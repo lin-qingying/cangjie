@@ -1,4 +1,6 @@
 FILE: nestedClassDecl.cj
     internal? class Outer {
-        init()
+        <element: CfirInvalidDeclaration>
+        init() {
+        }
     }

@@ -3,27 +3,39 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic
 
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieFileBasedDeclarationProvider
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.CfirDesignation
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.collectDiagnosticsForFile
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.targets.LLCfirResolveTargetVisitor
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.targets.LLCfirWholeElementResolveTarget
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.configurators.analysisApiCfirSourceTestConfigurator
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacadeForTest
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolvableSessionForTest
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.cjTestModuleStructure
+import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
+import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhaseRecursively
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.test.services.TestServices
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -137,9 +149,10 @@ class SourcePostSemaDiagnosticsTest : AbstractAnalysisApiExecutionTest(
     }
 
     /**
-     * 库模块 `.cjo` 的跨包依赖（`std.core` 的 `Array<Byte>`）必须能从库 provider 的依赖搜索根解析。
+     * 源码依赖模块的接口重载必须使用 SDK CJO provider 提供的 `std.core.Array<Byte>` 类型。
      *
-     * 缺 builtins 根时，库成员 {@code finish()} 的返回类型会退化成 error type，
+     * 此 fixture 的 lib/main 都是 Source 模块，二进制读取来自 SDK；缺 builtins 根时，
+     * 依赖成员 {@code finish()} 的返回类型会退化成 error type，
      * `reduceInvalidReturnTypeOverloads` 会把正确的零参候选淘汰，使 `sha256.finish()`
      * 误报 `WRONG_NUMBER_OF_ARGUMENTS`（真实项目 stdx `Digest.finish` 即此形态）。
      */
@@ -238,6 +251,133 @@ class SourcePostSemaDiagnosticsTest : AbstractAnalysisApiExecutionTest(
     /** 跨文件 typealias 函数值经 HashMap + match 投影后仍必须可调用。 */
     @Test
     fun matchedCrossFileFunctionTypeAlias(mainFile: CjFile) {
+        assertNoDiagnostics(mainFile)
+    }
+
+    /** 合法 alias RHS 都是 BODY 叶子：仍执行自身阶段，但不能创建 this 或 static 类 tower。 */
+    @Test
+    fun typeAliasesAreBodyLeaves(mainFile: CjFile) {
+        val cfirFile = mainFile.getOrBuildCfirFile(mainFile.getResolutionFacadeForTest())
+        val aliases = cfirFile.declarations.filterIsInstance<CfirTypeAlias>()
+        val expectedAliasNames =
+            listOf("Handler", "TupleAlias", "PrimitiveAlias", "NominalAlias", "GenericTupleAlias", "GenericHandler")
+        assertEquals(expectedAliasNames, aliases.map { it.name.asString() })
+        for (alias in aliases) {
+            assertTrue(alias.resolvePhase < CfirResolvePhase.BODY_RESOLVE, "${alias.name} 必须从未完成 BODY 的状态开始。")
+        }
+
+        val visitedAliases = mutableListOf<CfirTypeAlias>()
+        val classContexts = mutableListOf<CfirClassLikeDeclaration>()
+        var classContextDepth = 0
+        var memberActions = 0
+        val target = LLCfirWholeElementResolveTarget(CfirDesignation(emptyList(), cfirFile))
+        target.visit(
+            object : LLCfirResolveTargetVisitor {
+                override fun performAction(element: CfirElementWithResolveState) {
+                    if (element is CfirTypeAlias) {
+                        visitedAliases += element
+                        assertEquals(0, classContextDepth, "顶层 alias ${element.name} 的阶段动作不能处于类上下文中。")
+                    }
+                    if (element is CfirNamedFunction && element.name.asString() == "number") {
+                        memberActions++
+                        assertEquals(1, classContextDepth, "Payload 的真实成员必须在类上下文中访问。")
+                    }
+                }
+
+                override fun withClassLike(
+                    cfirClassLike: CfirClassDeclaration,
+                    action: () -> Unit,
+                ) {
+                    classContexts += cfirClassLike
+                    classContextDepth++
+                    try {
+                        action()
+                    } finally {
+                        classContextDepth--
+                    }
+                }
+            },
+        )
+        assertEquals(aliases.map { it.symbol }, visitedAliases.map { it.symbol })
+        assertEquals(listOf("Payload"), classContexts.map { it.name.asString() })
+        assertEquals(1, memberActions)
+        assertEquals(0, classContextDepth)
+
+        // alias 没有类成员或父类，只通过自身阶段解析入口完成 BODY。
+        val handler = aliases.single { it.name == Name.identifier("Handler") }
+        handler.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
+        assertEquals(CfirResolvePhase.BODY_RESOLVE, handler.resolvePhase, "Handler 自身的 BODY 阶段必须完成。")
+
+        val tupleAlias = aliases.single { it.name == Name.identifier("TupleAlias") }
+        tupleAlias.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
+        assertEquals(CfirResolvePhase.BODY_RESOLVE, tupleAlias.resolvePhase, "TupleAlias 自身的 BODY 阶段必须完成。")
+
+        val pendingAliases = aliases.filter { it !== handler && it !== tupleAlias }
+        assertEquals(4, pendingAliases.size)
+        for (alias in pendingAliases) {
+            assertTrue(alias.resolvePhase < CfirResolvePhase.BODY_RESOLVE, "${alias.name} 应留给整文件递归 BODY 请求。")
+        }
+
+        // 通过真实 LL resolver 递归解析其余 alias，保留未预先推进时的整文件 scope 回归覆盖。
+        cfirFile.lazyResolveToPhaseRecursively(CfirResolvePhase.BODY_RESOLVE)
+        for (alias in aliases) {
+            assertEquals(CfirResolvePhase.BODY_RESOLVE, alias.resolvePhase, "${alias.name} 的自身 BODY 阶段必须完成。")
+        }
+        assertNoDiagnostics(mainFile)
+    }
+
+    /** 四种名义声明保留真实成员上下文；alias 的静态/枚举成员访问仍解析其原声明。 */
+    @Test
+    fun nominalDeclarationsAndAliases(mainFile: CjFile) {
+        val cfirFile = mainFile.getOrBuildCfirFile(mainFile.getResolutionFacadeForTest())
+        val expectedNominalNames = listOf("AliasPayload", "AliasContract", "AliasValue", "AliasChoice")
+        val expectedAliasNames = listOf("PayloadAlias", "ContractAlias", "ValueAlias", "ChoiceAlias")
+        val nominalDeclarations = cfirFile.declarations.filterIsInstance<CfirClassDeclaration>()
+        val aliases = cfirFile.declarations.filterIsInstance<CfirTypeAlias>()
+        assertEquals(expectedNominalNames, nominalDeclarations.map { it.name.asString() })
+        assertEquals(expectedAliasNames, aliases.map { it.name.asString() })
+
+        val visitedClassNames = mutableListOf<String>()
+        val visitedMemberNames = mutableListOf<String>()
+        val visitedAliasNames = mutableListOf<String>()
+        val expectedMemberNames = listOf("classNumber", "contractNumber", "valueNumber", "choiceNumber")
+        var classContextDepth = 0
+        LLCfirWholeElementResolveTarget(CfirDesignation(emptyList(), cfirFile)).visit(
+            object : LLCfirResolveTargetVisitor {
+                override fun performAction(element: CfirElementWithResolveState) {
+                    if (element is CfirTypeAlias) {
+                        assertEquals(0, classContextDepth, "alias ${element.name} 不能取得类成员上下文。")
+                        visitedAliasNames += element.name.asString()
+                    }
+                    if (element is CfirNamedFunction && element.name.asString() in expectedMemberNames) {
+                        assertEquals(1, classContextDepth, "真实名义声明的成员必须保留自己的类上下文。")
+                        visitedMemberNames += element.name.asString()
+                    }
+                }
+
+                override fun withClassLike(
+                    cfirClassLike: CfirClassDeclaration,
+                    action: () -> Unit,
+                ) {
+                    visitedClassNames += cfirClassLike.name.asString()
+                    classContextDepth++
+                    try {
+                        action()
+                    } finally {
+                        classContextDepth--
+                    }
+                }
+            },
+        )
+        assertEquals(expectedNominalNames, visitedClassNames)
+        assertEquals(expectedMemberNames, visitedMemberNames)
+        assertEquals(expectedAliasNames, visitedAliasNames)
+        assertEquals(0, classContextDepth)
+
+        cfirFile.lazyResolveToPhaseRecursively(CfirResolvePhase.BODY_RESOLVE)
+        for (declaration in nominalDeclarations + aliases) {
+            assertEquals(CfirResolvePhase.BODY_RESOLVE, declaration.resolvePhase)
+        }
         assertNoDiagnostics(mainFile)
     }
 

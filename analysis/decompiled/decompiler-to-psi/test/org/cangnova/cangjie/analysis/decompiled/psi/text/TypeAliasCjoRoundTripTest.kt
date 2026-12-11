@@ -21,8 +21,12 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageMetadata
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriter
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
+import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
+import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
+import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CjFile
 import org.junit.jupiter.api.AfterEach
@@ -115,30 +119,55 @@ class TypeAliasCjoRoundTripTest : AbstractCfirAnalysisResolveTest() {
             (it as? CfirResolvedTypeRef)?.coneType
         })
 
-        val decodedFunction = decoded.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration>()
-            .flatMap { it.declarations }
+        val decodedFunction =
+            decoded
+                .filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration>()
+                .flatMap { it.declarations }
             .filterIsInstance<CfirNamedFunction>()
             .single { it.name.asString() == "take" }
         val parameterType = (decodedFunction.valueParameters.single().returnTypeRef as CfirResolvedTypeRef).coneType
-        val aliasType = assertInstanceOf(
-            ConeTypeAliasType::class.java,
-            parameterType,
-            "库签名里的 typealias 必须恢复成 ConeTypeAliasType，而不是错误类型或展开类型",
-        )
-        assertEquals(FqName("roundtrip"), aliasType.classId.packageFqName)
-        assertEquals("MyInt", aliasType.classId.shortClassName.asString())
-        assertTrue(aliasType.typeArguments.isEmpty())
-        assertEquals(
-            ConePrimitiveType.INT64,
-            aliasType.expandedType,
-            "同包非泛型别名的 expandedType 应内联为 RHS",
-        )
+        when (parameterType) {
+            is ConeTypeAliasType -> {
+                assertEquals(FqName("roundtrip"), parameterType.classId.packageFqName)
+                assertEquals("MyInt", parameterType.classId.shortClassName.asString())
+                assertTrue(parameterType.typeArguments.isEmpty())
+                assertEquals(
+                    ConePrimitiveType.INT64,
+                    parameterType.expandedType,
+                    "同包非泛型别名的 expandedType 应内联为 RHS",
+                )
+            }
 
-        // 反编译侧：别名渲染为它自己的名字，且文本里不能出现 `typealias ` 关键字或 `Any` 占位。
+            is ConeClassLikeType -> {
+                val fixedSymbol = (parameterType.lookupTag as? ConeClassLikeLookupTagWithFixedSymbol)?.symbol
+                val aliasSymbol =
+                    assertInstanceOf(
+                        CfirTypeAliasSymbol::class.java,
+                        fixedSymbol,
+                        "库签名里的 typealias 必须绑定到 CfirTypeAliasSymbol，而不是普通类或错误类型",
+                    )
+                assertEquals(FqName("roundtrip"), aliasSymbol.classId.packageFqName)
+                assertEquals("MyInt", aliasSymbol.classId.shortClassName.asString())
+                assertTrue(parameterType.typeArguments.isEmpty())
+                assertEquals(
+                    ConePrimitiveType.INT64,
+                    aliasSymbol.cfir.expandedTypeRef.coneTypeOrNull,
+                    "同包非泛型别名的声明 RHS 应保持为 Int64",
+                )
+            }
+
+            else -> {
+                org.junit.jupiter.api.Assertions
+                    .fail("库签名里的 typealias 必须恢复成别名类型，实际：$parameterType")
+            }
+        }
+
+        // 反编译侧：别名渲染为它自己的名字，且签名里不能出现 `typealias ` 关键字或 `Any` 占位。
         val text = buildDecompiledText(CjoFileStubBuilder.buildFileStub(loaded, cfirFile.moduleData))
-        assertTrue(text.contains("MyInt"), "反编译文本应保留别名名：\n$text")
+        val takeLine = text.lineSequence().single { it.contains("func take(") }
+        assertTrue(takeLine.contains("MyInt"), "反编译函数签名应保留别名名：\n$text")
         assertFalse(text.contains("typealias "), "反编译文本不得出现 `typealias ` 关键字：\n$text")
-        assertFalse(text.contains("std.core.Any"), "反编译文本不得退化成 Any 占位：\n$text")
+        assertFalse(takeLine.contains("std.core.Any"), "反编译函数签名不得退化成 Any 占位：\n$text")
     }
 
     private fun serializeAndLoad(file: CjFile): Pair<CfirFile, LoadedCjoPackage> {

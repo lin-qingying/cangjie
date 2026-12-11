@@ -5,7 +5,7 @@ package std.io
 
 import std.core.*
 
-let HIGH_1_UInt8: UInt8 = COMPILED_CODE /* compiled code */
+internal const HIGH_1_UInt8: UInt8 = COMPILED_CODE /* compiled code */
 
 public class BufferedInputStream<T> <: std.core.Object & std.io.InputStream {
     internal var inputStream: T
@@ -16,11 +16,11 @@ public class BufferedInputStream<T> <: std.core.Object & std.io.InputStream {
 
     internal var availLen: Int64 = COMPILED_CODE /* compiled code */
 
-    init(input: T) { /* compiled code */ }
+    public init(input: T) { /* compiled code */ }
 
-    init(input: T, capacity: Int64) { /* compiled code */ }
+    public init(input: T, capacity: Int64) { /* compiled code */ }
 
-    init(input: T, buffer: std.core.Array<UInt8>) { /* compiled code */ }
+    public init(input: T, buffer: std.core.Array<UInt8>) { /* compiled code */ }
 
     public func read(buffer: std.core.Array<UInt8>): Int64 { /* compiled code */ }
 
@@ -40,11 +40,11 @@ public class ByteBuffer <: std.core.Object & std.io.IOStream & std.io.Seekable {
 
     internal var _length: Int64
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
-    init(source: std.core.Array<UInt8>) { /* compiled code */ }
+    public init(source: std.core.Array<UInt8>) { /* compiled code */ }
 
     public prop capacity: Int64 {
         get() { /* compiled code */ }
@@ -72,9 +72,9 @@ public class ByteBuffer <: std.core.Object & std.io.IOStream & std.io.Seekable {
 }
 
 public class ContentFormatException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -132,11 +132,11 @@ public class BufferedOutputStream<T> <: std.core.Object & std.io.OutputStream {
 
     internal var curPos: Int64
 
-    init(output: T) { /* compiled code */ }
+    public init(output: T) { /* compiled code */ }
 
-    init(output: T, buffer: std.core.Array<UInt8>) { /* compiled code */ }
+    public init(output: T, buffer: std.core.Array<UInt8>) { /* compiled code */ }
 
-    init(output: T, capacity: Int64) { /* compiled code */ }
+    public init(output: T, capacity: Int64) { /* compiled code */ }
 
     public func write(buffer: std.core.Array<UInt8>): Unit { /* compiled code */ }
 
@@ -183,15 +183,15 @@ public class ChainedInputStream<T> <: std.core.Object & std.io.InputStream {
 
     private var curIndex: Int64
 
-    init(input: std.core.Array<T>) { /* compiled code */ }
+    public init(input: std.core.Array<T>) { /* compiled code */ }
 
     public func read(buffer: std.core.Array<UInt8>): Int64 { /* compiled code */ }
 }
 
 public open class IOException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected open override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -207,7 +207,7 @@ public func copy(from: std.io.InputStream, to!: std.io.OutputStream): Int64 { /*
 public class MultiOutputStream<T> <: std.core.Object & std.io.OutputStream {
     private var outputArr: std.core.Array<T>
 
-    init(output: std.core.Array<T>) { /* compiled code */ }
+    public init(output: std.core.Array<T>) { /* compiled code */ }
 
     public func write(buffer: std.core.Array<UInt8>): Unit { /* compiled code */ }
 
@@ -217,7 +217,7 @@ public class MultiOutputStream<T> <: std.core.Object & std.io.OutputStream {
 public class StringReader<T> {
     internal let inputBIS: std.io.BufferedInputStream<T>
 
-    init(input: T) { /* compiled code */ }
+    public init(input: T) { /* compiled code */ }
 
     @Frozen
     public func read(): std.core.Option<Rune> { /* compiled code */ }
@@ -262,7 +262,7 @@ extend std.io.StringReader<T> <: Seekable {
 public class StringWriter<T> {
     internal var outputBOS: std.io.BufferedOutputStream<T>
 
-    init(output: T) { /* compiled code */ }
+    public init(output: T) { /* compiled code */ }
 
     public func flush(): Unit { /* compiled code */ }
 

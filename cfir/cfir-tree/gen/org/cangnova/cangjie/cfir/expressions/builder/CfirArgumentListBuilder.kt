@@ -7,25 +7,25 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirArgumentList
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirArgumentListImpl
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirArgumentListBuilder {
     var source: CjSourceElement? = null
     val arguments: MutableList<CfirExpression> = mutableListOf()
 
-    fun build(): CfirArgumentList {
-        return CfirArgumentListImpl(
+    fun build(): CfirArgumentList =
+        CfirArgumentListImpl(
             source,
             arguments,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -37,7 +37,10 @@ inline fun buildArgumentList(init: CfirArgumentListBuilder.() -> Unit = {}): Cfi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildArgumentListCopy(original: CfirArgumentList, init: CfirArgumentListBuilder.() -> Unit = {}): CfirArgumentList {
+inline fun buildArgumentListCopy(
+    original: CfirArgumentList,
+    init: CfirArgumentListBuilder.() -> Unit = {},
+): CfirArgumentList {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

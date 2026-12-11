@@ -11,7 +11,7 @@ NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
 CFIR FILE:
 FILE: libraryBinaryDeclarations.cj
     package lowlevel.getorbuild.binary
-    internal? class Box<T> {
+    internal? class Box<T> <: R|Object| {
         internal? let value: R|T|
         internal? let count: R|Int64| = ...
             initializer:
@@ -22,7 +22,7 @@ FILE: libraryBinaryDeclarations.cj
     }
     internal? func wrap(value: R|Int64|): R|Box<Int64>| {
         RETURN {
-            FUNCTION_CALL(Box -> CfirConstructorSymbol) {
+            FUNCTION_CALL(Box -> CfirConstructorSymbol<R|Int64|>) {
                 NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             }
         }
@@ -51,7 +51,7 @@ NAMED_ACCESS(value -> CfirFieldVariableSymbol(value)) {
 CFIR FILE:
 FILE: libraryBinaryDeclarations.cj
     package lowlevel.getorbuild.binary
-    internal? class Box<T> {
+    internal? class Box<T> <: R|Object| {
         internal? let value: R|T|
         internal? let count: R|Int64| = ...
             initializer:
@@ -62,7 +62,7 @@ FILE: libraryBinaryDeclarations.cj
     }
     internal? func wrap(value: R|Int64|): R|Box<Int64>| {
         RETURN {
-            FUNCTION_CALL(Box -> CfirConstructorSymbol) {
+            FUNCTION_CALL(Box -> CfirConstructorSymbol<R|Int64|>) {
                 NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             }
         }
@@ -95,7 +95,7 @@ FUNCTION_CALL(wrap -> CfirNamedFunctionSymbol(wrap)) {
 CFIR FILE:
 FILE: libraryBinaryDeclarations.cj
     package lowlevel.getorbuild.binary
-    internal? class Box<T> {
+    internal? class Box<T> <: R|Object| {
         internal? let value: R|T|
         internal? let count: R|Int64| = ...
             initializer:
@@ -106,7 +106,7 @@ FILE: libraryBinaryDeclarations.cj
     }
     internal? func wrap(value: R|Int64|): R|Box<Int64>| {
         RETURN {
-            FUNCTION_CALL(Box -> CfirConstructorSymbol) {
+            FUNCTION_CALL(Box -> CfirConstructorSymbol<R|Int64|>) {
                 NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             }
         }
@@ -137,7 +137,7 @@ R|Int64|
 CFIR FILE:
 FILE: libraryBinaryDeclarations.cj
     package lowlevel.getorbuild.binary
-    internal? class Box<T> {
+    internal? class Box<T> <: R|Object| {
         internal? let value: R|T|
         internal? let count: R|Int64| = ...
             initializer:
@@ -148,7 +148,7 @@ FILE: libraryBinaryDeclarations.cj
     }
     internal? func wrap(value: R|Int64|): R|Box<Int64>| {
         RETURN {
-            FUNCTION_CALL(Box -> CfirConstructorSymbol) {
+            FUNCTION_CALL(Box -> CfirConstructorSymbol<R|Int64|>) {
                 NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             }
         }

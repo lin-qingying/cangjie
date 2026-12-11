@@ -7,13 +7,23 @@
 
 package org.cangnova.cangjie.cfir.expressions.impl
 
-import org.cangnova.cangjie.annotations.*
+import org.cangnova.cangjie.annotations.BuiltInAnnotationKind
+import org.cangnova.cangjie.annotations.CangjieAnnotationIdentity
+import org.cangnova.cangjie.annotations.CangjieAnnotationOrigin
+import org.cangnova.cangjie.annotations.CangjieAnnotationTarget
+import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
-import org.cangnova.cangjie.cfir.expressions.*
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationArgumentMapping
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationArgumentView
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationResolveState
+import org.cangnova.cangjie.cfir.expressions.CfirArgumentList
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.references.CfirReference
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
@@ -63,17 +73,26 @@ internal class CfirAnnotationCallImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirAnnotationCallImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnnotationCallImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeRef(transformer: CfirTransformer<D>, data: D): CfirAnnotationCallImpl {
+    override fun <D> transformTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnnotationCallImpl {
         typeRef = typeRef.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirAnnotationCallImpl {
+    override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnnotationCallImpl {
         calleeReference = calleeReference.transform(transformer, data)
         return this
     }

@@ -8,17 +8,20 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.api.targets
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.CfirDesignation
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.withCfirDesignationEntry
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.utils.exceptions.requireWithAttachment
 
 /**
  * class 类 resolve target 的公共基类，负责校验目标类型并在 class 作用域下访问成员。
  */
-internal sealed class LLCfirClassResolveTarget(designation: CfirDesignation) : LLCfirResolveTarget(designation) {
+internal sealed class LLCfirClassResolveTarget(
+    designation: CfirDesignation,
+) : LLCfirResolveTarget(designation) {
     init {
+        val classTarget = target
         requireWithAttachment(
-            target is CfirClassLikeDeclaration,
-            { "Expected type of '${::target.name}' is ${CfirClassLikeDeclaration::class.simpleName}, but ${target::class.simpleName} is found" },
+            classTarget is CfirClassDeclaration,
+            { "Expected a class body declaration for '${::target.name}', but ${classTarget::class.simpleName} is found" },
         ) {
             withCfirDesignationEntry("designation", this@LLCfirClassResolveTarget.designation)
         }
@@ -27,7 +30,10 @@ internal sealed class LLCfirClassResolveTarget(designation: CfirDesignation) : L
     /**
      * 在已经进入 class 上下文后访问该 target 需要解析的成员集合。
      */
-    abstract fun visitMembers(visitor: LLCfirResolveTargetVisitor, cfirClass: CfirClassLikeDeclaration)
+    abstract fun visitMembers(
+        visitor: LLCfirResolveTargetVisitor,
+        cfirClass: CfirClassDeclaration,
+    )
 
     /**
      * 当前 target 是否需要对 class 声明本身执行 resolve 动作。
@@ -45,7 +51,7 @@ internal sealed class LLCfirClassResolveTarget(designation: CfirDesignation) : L
             visitor.performAction(element)
         }
 
-        visitor.withClassLike(element as CfirClassLikeDeclaration) {
+        visitor.withClassLike(element as CfirClassDeclaration) {
             visitMembers(visitor, element)
         }
     }

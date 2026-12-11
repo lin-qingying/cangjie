@@ -8,7 +8,11 @@
 package org.cangnova.cangjie.cfir.patterns.impl
 
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.expressions.*
+import org.cangnova.cangjie.cfir.expressions.CfirCallExpression
+import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
+import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.patterns.CfirEnumPattern
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.CfirPatternTreeOwner
@@ -75,17 +79,26 @@ class CfirEnumPatternImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformSemanticTypeRef(transformer: CfirTransformer<D>, data: D): CfirEnumPatternImpl {
+    override fun <D> transformSemanticTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumPatternImpl {
         semanticTypeRef = semanticTypeRef?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformConstructor(transformer: CfirTransformer<D>, data: D): CfirEnumPatternImpl {
+    override fun <D> transformConstructor(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumPatternImpl {
         constructor = constructor.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformArguments(transformer: CfirTransformer<D>, data: D): CfirEnumPatternImpl {
+    override fun <D> transformArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumPatternImpl {
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {

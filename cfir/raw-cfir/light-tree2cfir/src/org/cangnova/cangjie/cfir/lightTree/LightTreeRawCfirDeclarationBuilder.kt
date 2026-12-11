@@ -1895,12 +1895,12 @@ class LightTreeRawCfirDeclarationBuilder(
     private fun annotationNameInfo(annotation: LighterASTNode): AnnotationNameInfo? {
         val nameNode = findAnnotationNameNode(annotation) ?: return null
         val rawName = nameNode.asText().trim().takeIf { it.isNotEmpty() } ?: return null
-        val segments = collectAnnotationNameSegmentSources(nameNode)
+        val segments = collectAnnotationNameSegments(nameNode)
         return AnnotationNameInfo(
             rawName = rawName,
-            segmentTexts = segments.map { source.subSequence(it.startOffset, it.endOffset).toString() },
+            segmentTexts = segments.map { it.first },
             nameSource = nameNode.toSource(),
-            segmentSources = segments,
+            segmentSources = segments.map { it.second },
         )
     }
 
@@ -1953,8 +1953,8 @@ class LightTreeRawCfirDeclarationBuilder(
         attrNode: LighterASTNode?,
     ): CjSourceElement? {
         return scan.attrRange
-            ?.let { range -> node.toSource().sliceMacroExpressionSource(range) }
-            ?: attrNode?.toSource()
+            ?.let { range -> node.toUnmappedCjSourceElement().sliceMacroExpressionSource(range) }
+            ?: attrNode?.toUnmappedCjSourceElement()
     }
 
     /**
@@ -2031,8 +2031,8 @@ class LightTreeRawCfirDeclarationBuilder(
         )
     }
 
-    /** 收集 annotation 限定名每一段对应的 source。 */
-    private fun collectAnnotationNameSegmentSources(nameNode: LighterASTNode): List<CjSourceElement> {
+    /** 收集 annotation 限定名每一段对应的文本与 source。 */
+    private fun collectAnnotationNameSegments(nameNode: LighterASTNode): List<Pair<String, CjSourceElement>> {
         check(
             nameNode.tokenType == CjNodeTypes.USER_TYPE ||
                 nameNode.tokenType == CjNodeTypes.DOT_QUALIFIED_EXPRESSION ||
@@ -2040,7 +2040,7 @@ class LightTreeRawCfirDeclarationBuilder(
         ) {
             "Annotation name traversal must start from USER_TYPE, DOT_QUALIFIED_EXPRESSION, or REFERENCE_EXPRESSION."
         }
-        val sources = mutableListOf<CjSourceElement>()
+        val segments = mutableListOf<Pair<String, CjSourceElement>>()
 
         /**
          * 名称主干只由 USER_TYPE、DOT_QUALIFIED_EXPRESSION 与 REFERENCE_EXPRESSION
@@ -2049,7 +2049,7 @@ class LightTreeRawCfirDeclarationBuilder(
          */
         fun visitNameNode(node: LighterASTNode) {
             when (node.tokenType) {
-                CjNodeTypes.REFERENCE_EXPRESSION -> sources += node.toSource()
+                CjNodeTypes.REFERENCE_EXPRESSION -> segments += node.asText() to node.toSource()
                 CjNodeTypes.USER_TYPE,
                 CjNodeTypes.DOT_QUALIFIED_EXPRESSION -> node.forEachChildren { child ->
                     when (child.tokenType) {
@@ -2069,10 +2069,10 @@ class LightTreeRawCfirDeclarationBuilder(
         }
 
         visitNameNode(nameNode)
-        check(sources.isNotEmpty()) {
+        check(segments.isNotEmpty()) {
             "Annotation name `${nameNode.asText()}` has no reference-expression segments."
         }
-        return sources
+        return segments
     }
 
     /** 查找第一个 token type 为 [tokenType] 的后代节点。 */
@@ -2760,29 +2760,32 @@ class LightTreeRawCfirDeclarationBuilder(
     private fun macroExpressionAttributePayloadTokens(attrNode: LighterASTNode?): List<MacroSurfaceToken> {
         if (attrNode == null) return emptyList()
         val leftDelimiter = tree.findChildByType(attrNode, CjTokens.LBRACKET) ?: return emptyList()
-        val rightDelimiter = tree.findChildByType(attrNode, CjTokens.RBRACKET) ?: return emptyList()
-        return tokenizeSourceSlice(
-            tree.getEndOffset(leftDelimiter),
-            minOf(
-                tree.getStartOffset(rightDelimiter),
-                tree.firstDirectParserErrorOffset(tree.findChildByType(attrNode, CjNodeTypes.QUOTE_TOKENS), source)
-                    ?: Int.MAX_VALUE,
-            ),
-        )
+        val rightDelimiter = tree.findChildByType(attrNode, CjTokens.RBRACKET)
+        val startOffset = tree.getEndOffset(leftDelimiter)
+        val errorOffset = tree.firstDirectParserErrorOffset(tree.findChildByType(attrNode, CjNodeTypes.QUOTE_TOKENS), source)
+        val endOffset =
+            when {
+                rightDelimiter != null -> minOf(tree.getStartOffset(rightDelimiter), errorOffset ?: Int.MAX_VALUE)
+                errorOffset != null && errorOffset >= startOffset -> errorOffset
+                else -> return emptyList()
+            }
+        return tokenizeSourceSlice(startOffset, endOffset)
     }
 
     /** annotation VALUE_ARGUMENT_LIST 使用方括号；executor payload 不包含 wrapper delimiter。 */
     private fun valueArgumentListAttributePayloadTokens(attrNode: LighterASTNode?): List<MacroSurfaceToken> {
         if (attrNode == null) return emptyList()
         val leftDelimiter = tree.findChildByType(attrNode, CjTokens.LBRACKET) ?: return emptyList()
-        val rightDelimiter = tree.findChildByType(attrNode, CjTokens.RBRACKET) ?: return emptyList()
-        return tokenizeSourceSlice(
-            tree.getEndOffset(leftDelimiter),
-            minOf(
-                tree.getStartOffset(rightDelimiter),
-                tree.firstDirectParserErrorOffset(attrNode, source) ?: Int.MAX_VALUE,
-            ),
-        )
+        val rightDelimiter = tree.findChildByType(attrNode, CjTokens.RBRACKET)
+        val startOffset = tree.getEndOffset(leftDelimiter)
+        val errorOffset = tree.firstDirectParserErrorOffset(attrNode, source)
+        val endOffset =
+            when {
+                rightDelimiter != null -> minOf(tree.getStartOffset(rightDelimiter), errorOffset ?: Int.MAX_VALUE)
+                errorOffset != null && errorOffset >= startOffset -> errorOffset
+                else -> return emptyList()
+            }
+        return tokenizeSourceSlice(startOffset, endOffset)
     }
 
     /**

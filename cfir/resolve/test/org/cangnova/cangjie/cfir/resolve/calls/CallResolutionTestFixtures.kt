@@ -20,6 +20,7 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
 import org.cangnova.cangjie.cfir.common.CfirSourceModuleData
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
@@ -182,9 +183,7 @@ object CallResolutionTestFixtures {
      *
      * [newTestSession] 已注册空 [CfirExtendProvider]；此处只补充符号提供器与类型感知父类型提供器。
      */
-    fun TestSession.registerHierarchyProviders(
-        declarations: List<CfirClassLikeDeclaration>,
-    ) {
+    fun TestSession.registerHierarchyProviders(declarations: List<CfirClassDeclaration>) {
         val symbols = TestSymbolProvider(this, declarations)
         register(CfirSymbolProvider::class, symbols)
         val graph = CfirSuperTypeGraphStore()

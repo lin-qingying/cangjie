@@ -13,7 +13,9 @@ import kotlin.test.assertTrue
 
 /**
  * 旧用例继续验收最终 published diagnostics；原 offset、message、origin、category、每个 hint
- * 和显式 source 全部保留。PARSE 是 parser 专测的真实类别期望，不能视为未指定。
+ * 全部核对。hint 的 null 来源表示本输入，显式来源使用绝对坐标；两者按实际快照和坐标比较。
+ * producer 原始字段保真由 Collector 专测独立核对，不把 lazy 父来源改写为本根来源。
+ * PARSE 是 parser 专测的真实类别期望，不能视为未指定。
  * 旧构造器未指定的新 rangeKind/mainRange 几何契约另行核对，显式 mainRange 仍作全值比较。
  * 规范范围由下面的独立算法核对，绝不调用 collector 或 SourceSnapshot.nativePosition 生成期望。
  */
@@ -34,10 +36,14 @@ internal fun assertLegacyParsingDiagnostics(
         if (raw.rangeKind != ParsingDiagnostic.RangeKind.RANGE) assertEquals(raw.rangeKind, published.rangeKind, message)
         assertEquals(raw.hints.size, published.hints.size, message)
         raw.hints.zip(published.hints).forEach { (hint, actualHint) ->
-            assertEquals(hint.startOffset, actualHint.startOffset, message)
-            assertEquals(hint.endOffset, actualHint.endOffset, message)
+            val expectedSource = hint.source ?: context.snapshot
+            val actualSource = actualHint.source ?: context.snapshot
+            val expectedOffset = if (hint.source == null) context.inputStart else 0
+            val actualOffset = if (actualHint.source == null) context.inputStart else 0
+            assertEquals(expectedOffset + hint.startOffset, actualOffset + actualHint.startOffset, message)
+            assertEquals(expectedOffset + hint.endOffset, actualOffset + actualHint.endOffset, message)
             assertEquals(hint.label, actualHint.label, message)
-            assertSame(hint.source, actualHint.source, message)
+            assertSame(expectedSource, actualSource, message)
             if (hint.rangeKind != ParsingDiagnostic.RangeKind.RANGE) assertEquals(hint.rangeKind, actualHint.rangeKind, message)
         }
         // 新协议的显式完整期望仍执行 data class 全值比较，不剥掉任何规范字段。
@@ -47,14 +53,31 @@ internal fun assertLegacyParsingDiagnostics(
     assertCanonicalParsingRanges(actual, context, message)
 }
 
-/** 两入口已共享真实输入，完整诊断值必须相等；分别核对坐标，不能只互相证明正确。 */
+/** 两入口共享输入；hint 可来自 lazy 父快照或本根，统一到同一来源坐标后完整比较 DTO。 */
 internal fun assertPublishedParsingDiagnosticParity(
-    psi: List<ParsingDiagnostic>, light: List<ParsingDiagnostic>, context: CjParserSourceContext, message: String = "",
+    psi: List<ParsingDiagnostic>,
+    light: List<ParsingDiagnostic>,
+    context: CjParserSourceContext,
+    message: String = "",
 ) {
     assertCanonicalParsingDiagnostics(psi, context, message)
     assertCanonicalParsingDiagnostics(light, context, message)
-    assertEquals(psi, light, message)
+    assertEquals(psi.map { it.withAbsoluteHintCoordinates(context) }, light.map { it.withAbsoluteHintCoordinates(context) }, message)
 }
+
+/** 仅构造比较视图；来源身份、全部 offset/label/rangeKind/nativeHints 等字段仍参与完整等值检查。 */
+private fun ParsingDiagnostic.withAbsoluteHintCoordinates(context: CjParserSourceContext): ParsingDiagnostic =
+    copy(
+        hints =
+            hints.map { hint ->
+                val offset = if (hint.source == null) context.inputStart else 0
+                hint.copy(
+                    startOffset = offset + hint.startOffset,
+                    endOffset = offset + hint.endOffset,
+                    source = hint.source ?: context.snapshot,
+                )
+            },
+    )
 
 /**
  * category 选择发布通道，不改变几何；一次 publication 不混合 LEX/PARSE。

@@ -134,6 +134,7 @@ abstract class AbstractVisitorPrinter<Element : AbstractElement<Element, Field, 
             },
             modality = modality,
             override = override,
+            allParametersOnSeparateLines = hasDataParameter,
         )
     }
 
@@ -170,10 +171,7 @@ abstract class AbstractVisitorPrinter<Element : AbstractElement<Element, Field, 
                 override = parentInVisitor != null && visitorSuperTypes.isNotEmpty(),
             )
             if (parentInVisitor != null) {
-                println(" =")
-                withIndent {
-                    print(parentInVisitor.visitFunctionName, "(", element.visitorParameterName, ", data)")
-                }
+                print(" = ", parentInVisitor.visitFunctionName, "(", element.visitorParameterName, ", data)")
             }
             println()
         }
@@ -231,7 +229,7 @@ abstract class AbstractVisitorPrinter<Element : AbstractElement<Element, Field, 
                 }
                 print(")")
             }
-            printInheritanceClause(visitorSuperTypes)
+            printInheritanceClause(visitorSuperTypes, multilineConstructor = constructorParameters.isNotEmpty())
             print(visitorTypeParameters.multipleUpperBoundsList())
             printBlock {
                 printAdditionalMethods()

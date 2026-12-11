@@ -116,7 +116,8 @@ open class CjNamedFunction : CjFunctionImpl<CangJieNamedFunctionStub, CjNamedFun
     private fun normalizedOperatorName(): Name? {
         if (!isOperator) return null
 
-        val rawName = nameIdentifier?.text ?: name ?: return null
+        // 名称由正式 stub/PSI 协议提供；二进制声明不能为读取名称而加载反编译 AST。
+        val rawName = name ?: return null
         return when (rawName) {
             "-", OperatorNameConventions.MINUS.asString(), OperatorNameConventions.UNARY_MINUS.asString() ->
                 if (valueParameters.isEmpty()) OperatorNameConventions.UNARY_MINUS else OperatorNameConventions.MINUS

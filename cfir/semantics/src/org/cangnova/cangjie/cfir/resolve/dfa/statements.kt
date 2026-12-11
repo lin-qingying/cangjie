@@ -1,9 +1,16 @@
 package org.cangnova.cangjie.cfir.resolve.dfa
 
 import kotlinx.collections.immutable.toPersistentList
-
 import org.cangnova.cangjie.cfir.DfaType
+import org.cangnova.cangjie.cfir.declarations.CfirControlFlowGraphOwner
+import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
+import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
+import org.cangnova.cangjie.cfir.declarations.CfirVariable
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.DataFlowAnalysisState
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.VariableDeclarationExitNode
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 
 /**
  * DFA 逻辑系统中的陈述基类。
@@ -174,8 +181,78 @@ data class ExpressionCompletion(val value: ValueVariable, val type: ConeCangJieT
  * 构造中的 own receiver 由 analyzer 的真实容器上下文排除，不以类型知识代替初始化。
  */
 sealed class ExternalReadInitialization {
-    class Declaration(val declaration: org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration) : ExternalReadInitialization()
-    class Receiver(val completion: ExpressionCompletion) : ExternalReadInitialization()
+    class Declaration(
+        val declaration: org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration,
+    ) : ExternalReadInitialization()
+
+    class Receiver(
+        val completion: ExpressionCompletion,
+    ) : ExternalReadInitialization()
+
+    /**
+     * 本模块全局初始化器的真实声明出口证明，不改写导出 initialized 位。
+     * 读取仍产生本次观察值，不能复用 initializer 的值或授予实例成员的地址别名。
+     */
+    class GlobalInitializer private constructor(
+        val declaration: CfirVariable,
+        private val exit: VariableDeclarationExitNode,
+        private val initializedBinding: ValueBinding,
+    ) : ExternalReadInitialization() {
+        /** 证明保持实际 owner、当前 initializer、存储符号与成功入口事件的一致性。 */
+        fun requireCurrent() {
+            require(bindingIfInitialized(declaration, exit) === initializedBinding) {
+                "Global initialization evidence no longer matches its actual owner graph"
+            }
+        }
+
+        companion object {
+            /** 只发布由实际声明出口完成的全局证明；缺少事件时不从类型或 phase 猜测。 */
+            fun from(declaration: CfirVariable): GlobalInitializer? {
+                val owner = initializerOwner(declaration) ?: return null
+                val graph = (owner as? CfirControlFlowGraphOwner)?.controlFlowGraphReference?.controlFlowGraph ?: return null
+                val exit =
+                    graph.nodes.filterIsInstance<VariableDeclarationExitNode>().singleOrNull { it.fir === declaration } ?: return null
+                val binding = bindingIfInitialized(declaration, exit) ?: return null
+                return GlobalInitializer(declaration, exit, binding)
+            }
+
+            private fun initializerOwner(declaration: CfirVariable): CfirVariable? =
+                when (declaration) {
+                    is CfirPatternBindingVariable -> declaration.patternTreeOwner as? CfirPatternVariable
+                    is CfirControlFlowGraphOwner -> declaration
+                    else -> null
+                }
+
+            private fun bindingIfInitialized(
+                declaration: CfirVariable,
+                exit: VariableDeclarationExitNode,
+            ): ValueBinding? {
+                if (declaration.isLocal || declaration.symbol.callableId.classId != null) return null
+                val owner = initializerOwner(declaration) ?: return null
+                if (owner.isLocal || owner.symbol.callableId.classId != null || exit.owner.declaration !== owner) return null
+                if (exit.owner.kind != ControlFlowGraph.Kind.VariableInitializer || exit.fir !== declaration ||
+                    !exit.flowInitialized || exit.dataFlowAnalysisState != DataFlowAnalysisState.SEMANTICS_READY
+                ) {
+                    return null
+                }
+                if ((owner as? CfirControlFlowGraphOwner)?.controlFlowGraphReference?.controlFlowGraph !== exit.owner) return null
+                val declaredType = declaration.returnTypeRef.coneTypeOrNull ?: return null
+                val prototype = RealVariable(declaration.symbol, false, null, null, declaredType)
+                val storage = exit.flow.getVariableIfKnown(prototype) ?: return null
+                val binding = exit.flow.getValueBinding(storage) ?: return null
+                val entry = binding.version as? BindingVersion.Entry ?: return null
+                if (entry.event.origin !== declaration || storage.originalType != declaredType) return null
+                val initializer = declaration.initializer ?: return null
+                val completed = exit.flow.getExpressionCompletionOrNull(initializer) ?: return null
+                if (completed.type != initializer.coneTypeOrNull || completed.value !== binding.value ||
+                    binding.type != completed.type
+                ) {
+                    return null
+                }
+                return binding
+            }
+        }
+    }
 }
 
 /** 单一表达式状态机：begin 替换旧索引，只有 finish 才可查询完成结果。 */

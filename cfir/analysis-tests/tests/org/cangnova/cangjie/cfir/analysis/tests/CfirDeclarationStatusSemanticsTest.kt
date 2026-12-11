@@ -1,13 +1,7 @@
 package org.cangnova.cangjie.cfir.analysis.tests
 
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
 import org.cangnova.cangjie.cfir.declarations.CfirBodyPresence
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
@@ -16,6 +10,12 @@ import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
 import org.cangnova.cangjie.descriptors.Modality
 import org.cangnova.cangjie.lang.declarations.CangJieDeclarationFileType
 import org.cangnova.cangjie.psi.CjFile
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 /** CFIR STATUS 以 raw body/source facts 为输入，统一产生 class 与 interface 的有效模态。 */
 class CfirDeclarationStatusSemanticsTest : AbstractCfirAnalysisResolveTest() {
@@ -245,10 +245,16 @@ class CfirDeclarationStatusSemanticsTest : AbstractCfirAnalysisResolveTest() {
         return cfirFile
     }
 
-    private fun CfirFile.member(ownerName: String, functionName: String): CfirFunction {
-        val owner = declarations.filterIsInstance<CfirClassLikeDeclaration>()
-            .single { it.name.asString() == ownerName }
-        return owner.declarations.filterIsInstance<CfirFunction>()
+    private fun CfirFile.member(
+        ownerName: String,
+        functionName: String,
+    ): CfirFunction {
+        val owner =
+            declarations
+                .filterIsInstance<CfirClassDeclaration>()
+                .single { it.name.asString() == ownerName }
+        return owner.declarations
+            .filterIsInstance<CfirFunction>()
             .single { it.symbol.name.asString() == functionName }
     }
 }

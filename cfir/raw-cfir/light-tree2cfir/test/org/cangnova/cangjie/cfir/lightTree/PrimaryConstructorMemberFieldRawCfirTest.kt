@@ -17,7 +17,7 @@ import org.cangnova.cangjie.cfir.correspondingValueParameter
 import org.cangnova.cangjie.cfir.isMemberParameter
 import org.cangnova.cangjie.cfir.memberParameterFieldInfo
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
@@ -95,7 +95,7 @@ class PrimaryConstructorMemberFieldRawCfirTest : AbstractLightTree2CfirConverter
     private fun assertFields(file: CfirFile) {
         val classOwner = file.declarations.filterIsInstance<CfirClass>().single { it.name.asString() == "ClassOwner" }
         val structOwner = file.declarations.filterIsInstance<CfirStruct>().single()
-        for (owner in listOf<CfirClassLikeDeclaration>(classOwner, structOwner)) {
+        for (owner in listOf<CfirClassDeclaration>(classOwner, structOwner)) {
             val primary = owner.declarations.filterIsInstance<CfirConstructor>().single { it.isPrimary }
             val parameters = primary.valueParameters.associateBy { it.name.asString() }
             assertEquals(setOf("immutable", "ordinary", "mutable"), parameters.keys)
@@ -154,7 +154,7 @@ class PrimaryConstructorMemberFieldRawCfirTest : AbstractLightTree2CfirConverter
         val raw = buildRawFixture(WRAPPED_SOURCE, mode, useLightTree)
         materializePrimaryConstructorParameterFields(raw.cfirFile, raw.annotationMetadata)
         val file = raw.cfirFile
-        val owners = file.declarations.filterIsInstance<CfirClassLikeDeclaration>()
+        val owners = file.declarations.filterIsInstance<CfirClassDeclaration>()
         assertEquals(setOf("WrappedClass", "WrappedStruct"), owners.map { it.name.asString() }.toSet())
         for (owner in owners) {
             val primary = owner.declarations.filterIsInstance<CfirConstructor>().single { it.isPrimary }

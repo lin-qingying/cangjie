@@ -25,15 +25,17 @@ interface ImportCollectingPrinter : ImportCollecting, IndentingPrinter
  * 打印类型声明后的继承子句。
  *
  * 类类型会附加父类构造参数，接口类型只输出类型引用。
+ * 多个父类型逐行打印；已展开主构造器时，第一个父类型紧随右括号。
  */
 fun ImportCollectingPrinter.printInheritanceClause(
     supertypes: List<ClassOrElementRef>,
     superclassConstructorArgs: List<String> = emptyList(),
+    multilineConstructor: Boolean = false,
 ) {
     if (supertypes.isEmpty()) return
-    print(
-        buildString {
-            supertypes.sortedBy { it.typeKind }.joinToWithBuffer(this, prefix = " : ") { supertype ->
+    val renderedSupertypes =
+        supertypes.sortedBy { it.typeKind }.map { supertype ->
+            buildString {
                 append(supertype.render())
                 if (supertype.typeKind == TypeKind.Class) {
                     append("(")
@@ -42,7 +44,18 @@ fun ImportCollectingPrinter.printInheritanceClause(
                 }
             }
         }
-    )
+    if (renderedSupertypes.size == 1) {
+        print(" : ", renderedSupertypes.single())
+        return
+    }
+    print(" :")
+    withIndent {
+        renderedSupertypes.forEachIndexed { index, supertype ->
+            if (index == 0 && multilineConstructor) print(" ") else println()
+            print(supertype)
+            if (index != renderedSupertypes.lastIndex) print(",")
+        }
+    }
 }
 
 /**
@@ -442,12 +455,10 @@ fun ImportCollectingPrinter.printAcceptMethod(
         returnType = resultTP,
         typeParameters = listOf(resultTP, dataTP),
         override = !element.isRootElement,
+        allParametersOnSeparateLines = true,
     )
     if (hasImplementation) {
-        println(" =")
-        withIndent {
-            print(visitorParameter.name, ".", element.visitFunctionName, "(this, ", dataParameter.name, ")")
-        }
+        print(" = ", visitorParameter.name, ".", element.visitFunctionName, "(this, ", dataParameter.name, ")")
     }
     println()
 }
@@ -501,12 +512,10 @@ fun ImportCollectingPrinter.printTransformMethod(
         returnType = returnType,
         typeParameters = listOfNotNull(returnType as? TypeVariable, dataTP),
         override = !element.isRootElement,
+        allParametersOnSeparateLines = true,
     )
     if (implementation != null) {
-        println(" =")
-        withIndent {
-            print(implementation, " as ", returnType.render())
-        }
+        print(" = ", implementation, " as ", returnType.render())
     }
     println()
 }

@@ -33,17 +33,24 @@ abstract class CfirResolvedImport : CfirImport() {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         condition?.accept(visitor, data)
         delegate.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitResolvedImport(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitResolvedImport(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformResolvedImport(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformResolvedImport(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -52,5 +59,8 @@ abstract class CfirResolvedImport : CfirImport() {
 
     abstract override fun replaceCondition(newCondition: CfirExpression?)
 
-    abstract override fun <D> transformCondition(transformer: CfirTransformer<D>, data: D): CfirResolvedImport
+    abstract override fun <D> transformCondition(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedImport
 }

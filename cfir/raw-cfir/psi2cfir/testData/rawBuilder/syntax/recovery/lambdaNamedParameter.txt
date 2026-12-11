@@ -4,6 +4,8 @@ FILE: lambdaNamedParameter.cj
             initializer:
                 LAMBDA() {
                     NAMED_ACCESS(a)
+                    NAMED_ACCESS(Int64)
+                    NAMED_ACCESS(Int64)
                 }
         local? let _: <implicit> = ...
             initializer:

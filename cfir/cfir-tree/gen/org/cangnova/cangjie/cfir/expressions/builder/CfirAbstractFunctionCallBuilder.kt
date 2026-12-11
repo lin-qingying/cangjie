@@ -9,14 +9,20 @@ package org.cangnova.cangjie.cfir.expressions.builder
 
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
-import org.cangnova.cangjie.cfir.expressions.*
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.expressions.CfirArgumentList
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
 import org.cangnova.cangjie.cfir.references.CfirReference
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
 
 @CfirBuilderDsl
-interface CfirAbstractFunctionCallBuilder : CfirQualifiedAccessExpressionBuilder, CfirCallBuilder {
+interface CfirAbstractFunctionCallBuilder :
+    CfirQualifiedAccessExpressionBuilder,
+    CfirCallBuilder {
     abstract override var source: CjSourceElement?
     abstract override val annotations: MutableList<CfirAnnotation>
     abstract override var coneTypeOrNull: ConeCangJieType?

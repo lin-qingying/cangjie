@@ -1,2 +1,4 @@
 FILE: constArrayInitializer.cj
-    internal? let A: R|Array<R|Int64|>|
+    internal? let A: R|Array<R|Int64|>| = ...
+        initializer:
+            <element: CfirLazyExpression>

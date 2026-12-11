@@ -62,7 +62,7 @@ private class LLCfirCjmpFinalMatchingTargetResolver(target: LLCfirResolveTarget)
                 declaration.lazyResolveToPhase(CfirResolvePhase.IMPLICIT_TYPES)
             }
             when (declaration) {
-                is CfirClassLikeDeclaration -> declaration.declarations.forEach(::resolveSignatureTree)
+                is CfirClassDeclaration -> declaration.declarations.forEach(::resolveSignatureTree)
                 is CfirExtend -> declaration.declarations.forEach(::resolveSignatureTree)
                 is CfirProperty -> listOfNotNull(declaration.getter, declaration.setter).forEach(::resolveSignatureTree)
                 is CfirPatternVariable -> declaration.pattern.bindingVariables().forEach(::resolveSignatureTree)

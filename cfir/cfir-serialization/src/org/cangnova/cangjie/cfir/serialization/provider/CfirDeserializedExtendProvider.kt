@@ -17,33 +17,70 @@ import org.cangnova.cangjie.cfir.types.expandedExtendTargetKey
 import org.cangnova.cangjie.cfir.types.extendLookupKinds
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 反序列化 extend provider。
  *
  * 除了按目标类型建索引，也要把 extend 内部 callable 映射回 owner extend，
  * 这样库符号路径与源码路径在 substitution scope 上保持一致。
+ *
+ * 采用按包懒装载 + 轻量 `.cjo` extend 目标摘要过滤，避免单包查询或单文件诊断
+ * 触发全部未导入标准库 `.cjo` 包的整包反序列化。
  */
 class CfirDeserializedExtendProvider(
     /** 当前 session 可见的反序列化 symbol provider 列表。 */
     private val providers: List<AbstractCfirDeserializedSymbolProvider>,
 ) : CfirExtendProvider {
-    /** 延迟构造的 extend 查询索引，首次查询时遍历所有可见包。 */
-    private val indexDelegate = lazy(LazyThreadSafetyMode.PUBLICATION) { buildIndex() }
-    private val index: ExtendIndex by indexDelegate
+    private val indexLock = Any()
+    private val loadedPackages = ConcurrentHashMap<FqName, List<CfirExtend>>()
+    private val loadedTargets = ConcurrentHashMap.newKeySet<CfirExtendTargetKey>()
+    private val byTargetKey = linkedMapOf<CfirExtendTargetKey, MutableList<CfirExtend>>()
+    private val byCallableSymbol = linkedMapOf<CfirCallableSymbol<*>, CfirExtend>()
+    private val byDeclarationPackage = linkedMapOf<CfirExtend, FqName>()
+    private val byStructuralKey = linkedMapOf<String, CfirExtend>()
+    private val targetRoutingIndex: ExtendTargetRoutingIndex by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildTargetRoutingIndex()
+    }
 
-    /** CJO provider 在会话生命周期内稳定；索引首次建成后版本固定为 1。 */
+    @Volatile
+    private var allPackagesLoaded = false
+
+    /** 反序列化 `.cjo` 元数据在 session 生命周期内不可变，且每次目标查询同步加载全部候选包，版本保持恒定。 */
     override val modificationCount: Long
-        get() = if (indexDelegate.isInitialized()) 1L else 0L
+        get() = 0L
 
-    override fun getAllExtends(): List<CfirExtend> = index.byDeclarationPackage.keys.toList()
+    override fun getAllExtends(): List<CfirExtend> {
+        ensureAllPackagesLoaded()
+        return synchronized(indexLock) { byDeclarationPackage.keys.toList() }
+    }
 
-    /** 按规范化目标 key 查询库中声明的 extend。 */
-    override fun getExtendsForTarget(targetKey: CfirExtendTargetKey): List<CfirExtend> =
-        index.byTargetKey[targetKey].orEmpty()
+    /** 按规范化目标 key 查询库中声明的 extend；通过轻量包头路由索引跳过无关包并缓存已完成的目标查询。 */
+    override fun getExtendsForTarget(targetKey: CfirExtendTargetKey): List<CfirExtend> {
+        if (!allPackagesLoaded && targetKey !in loadedTargets) {
+            for (packageFqName in targetRoutingIndex.candidatePackagesFor(targetKey)) {
+                ensurePackageLoaded(packageFqName)
+            }
+            loadedTargets += targetKey
+        }
+        return synchronized(indexLock) { byTargetKey[targetKey]?.toList().orEmpty() }
+    }
 
-    override fun getExtendsForTarget(targetKey: CfirExtendTargetKey, packageFqName: FqName): List<CfirExtend> =
-        index.byTargetKey[targetKey].orEmpty().filter { index.byDeclarationPackage[it] == packageFqName }
+    override fun getExtendsForTarget(
+        targetKey: CfirExtendTargetKey,
+        packageFqName: FqName,
+    ): List<CfirExtend> {
+        val mayMatch =
+            providers.any { provider ->
+                val quick = provider.quickExtendTargetIndex(packageFqName.asString())
+                quick == null || quick.mightMatch(targetKey)
+            }
+        if (!mayMatch) return emptyList()
+        ensurePackageLoaded(packageFqName)
+        return synchronized(indexLock) {
+            byTargetKey[targetKey].orEmpty().filter { byDeclarationPackage[it] == packageFqName }
+        }
+    }
 
     /** 按 class-like 目标类型查询 extend。 */
     override fun getExtendsForClass(classId: ClassId): List<CfirExtend> =
@@ -51,52 +88,59 @@ class CfirDeserializedExtendProvider(
 
     /** 查询指定包内所有顶层 extend 声明。 */
     override fun getExtendsInPackage(packageFqName: FqName): List<CfirExtend> =
-        index.byPackage[packageFqName].orEmpty()
+        ensurePackageLoaded(packageFqName)
 
     /** 查询内建基础类型族对应的 extend 声明。 */
     override fun getExtendsForBuiltinType(kind: PrimitiveTypeKind): List<CfirExtend> =
         kind.extendLookupKinds.flatMap { getExtendsForClass(it.classId) }.distinct()
 
-    /** 通过 extend 成员 callable 符号反查其所属 extend。 */
-    override fun getContainingExtend(symbol: CfirCallableSymbol<*>): CfirExtend? =
-        index.byCallableSymbol[symbol]
+    /** 通过 extend 成员 callable 符号反查其所属 extend；仅装载该 callable 所在包。 */
+    override fun getContainingExtend(symbol: CfirCallableSymbol<*>): CfirExtend? {
+        synchronized(indexLock) { byCallableSymbol[symbol] }?.let { return it }
+        ensurePackageLoaded(symbol.callableId.packageName)
+        return synchronized(indexLock) { byCallableSymbol[symbol] }
+    }
 
     /** 反查反序列化 extend 所属包名。 */
-    override fun getPackageFqName(extend: CfirExtend): FqName? =
-        index.byDeclarationPackage[extend]
+    override fun getPackageFqName(extend: CfirExtend): FqName? {
+        synchronized(indexLock) { byDeclarationPackage[extend] }?.let { return it }
+        ensureAllPackagesLoaded()
+        return synchronized(indexLock) { byDeclarationPackage[extend] }
+    }
 
     /** 按「接收者 + 父类型」结构签名查询 extend。 */
-    override fun getExtendByStructuralKey(key: String): CfirExtend? =
-        index.byStructuralKey[key]
+    override fun getExtendByStructuralKey(key: String): CfirExtend? {
+        synchronized(indexLock) { byStructuralKey[key] }?.let { return it }
+        ensureAllPackagesLoaded()
+        return synchronized(indexLock) { byStructuralKey[key] }
+    }
 
     /** 反序列化声明不携带可作为 use-site 身份的源码文件。 */
     override fun getContainingFile(extend: CfirExtend): CfirFile? = null
 
-    /**
-     * 遍历所有反序列化包并建立 extend 查询索引。
-     *
-     * 索引同时覆盖目标类型、包名、成员 callable 到 owner extend 的反查关系。
-     */
-    private fun buildIndex(): ExtendIndex {
-        val byTargetKey = linkedMapOf<CfirExtendTargetKey, MutableList<CfirExtend>>()
-        val byPackage = linkedMapOf<FqName, MutableList<CfirExtend>>()
-        val byCallableSymbol = linkedMapOf<CfirCallableSymbol<*>, CfirExtend>()
-        val byDeclarationPackage = linkedMapOf<CfirExtend, FqName>()
-        val byStructuralKey = linkedMapOf<String, CfirExtend>()
-
+    /** 按需装载单个包的顶层 extend 并增量写入多维索引。 */
+    private fun ensurePackageLoaded(packageFqName: FqName): List<CfirExtend> {
+        loadedPackages[packageFqName]?.let { return it }
+        val loaded = linkedSetOf<CfirExtend>()
         for (provider in providers) {
-            val packageNames = provider.symbolNamesProvider.getPackageNames().orEmpty()
-            for (packageName in packageNames) {
-                val packageFqName = FqName(packageName)
-                val extends = provider.getTopLevelExtendDeclarations(packageFqName)
-                if (extends.isEmpty()) continue
-
-                byPackage.getOrPut(packageFqName) { mutableListOf() }.addAll(extends)
-                for (extend in extends) {
+            val extends = provider.getTopLevelExtendDeclarations(packageFqName)
+            if (extends.isNotEmpty()) {
+                loaded.addAll(extends)
+            }
+        }
+        val frozen = loaded.toList()
+        synchronized(indexLock) {
+            loadedPackages[packageFqName]?.let { return it }
+            loadedPackages[packageFqName] = frozen
+            if (frozen.isNotEmpty()) {
+                for (extend in frozen) {
                     byDeclarationPackage[extend] = packageFqName
                     byStructuralKey.putIfAbsent(extend.extensionSignatureKey(), extend)
                     extend.extendedTypeRef.coneTypeOrNull?.expandedExtendTargetKey?.let { targetKey ->
-                        byTargetKey.getOrPut(targetKey) { mutableListOf() }.add(extend)
+                        val bucket = byTargetKey.getOrPut(targetKey) { mutableListOf() }
+                        if (extend !in bucket) {
+                            bucket.add(extend)
+                        }
                     }
                     for (declaration in extend.declarations) {
                         val callableDeclaration = declaration as? CfirCallableDeclaration ?: continue
@@ -104,30 +148,80 @@ class CfirDeserializedExtendProvider(
                     }
                 }
             }
+            return frozen
+        }
+    }
+
+    /** 装载所有可见包的顶层 extend（供全量枚举或结构签名回退查询使用）。 */
+    private fun ensureAllPackagesLoaded() {
+        if (allPackagesLoaded) return
+        for (provider in providers) {
+            val packageNames = provider.symbolNamesProvider.getPackageNames().orEmpty()
+            for (packageName in packageNames) {
+                ensurePackageLoaded(FqName(packageName))
+            }
+        }
+        allPackagesLoaded = true
+    }
+
+    /** 为本代反序列化 provider 构建一次轻量目标路由索引，避免热路径重复扫描所有可见包。 */
+    private fun buildTargetRoutingIndex(): ExtendTargetRoutingIndex {
+        val byExact = linkedMapOf<CfirExtendTargetKey, MutableList<FqName>>()
+        val byImportedPackage = linkedMapOf<FqName, MutableList<FqName>>()
+        val fallback = linkedSetOf<FqName>()
+
+        for (provider in providers) {
+            val packageNames = provider.symbolNamesProvider.getPackageNames().orEmpty()
+            for (packageName in packageNames) {
+                val packageFqName = FqName(packageName)
+                val quick = provider.quickExtendTargetIndex(packageName)
+                if (quick == null) {
+                    fallback += packageFqName
+                    continue
+                }
+                if (!quick.hasTopLevelExtends) continue
+                if (quick.hasUnclassifiedExtendTarget) {
+                    fallback += packageFqName
+                    continue
+                }
+                for (target in quick.exactExtendTargets) {
+                    val bucket = byExact.getOrPut(target) { mutableListOf() }
+                    if (packageFqName !in bucket) {
+                        bucket += packageFqName
+                    }
+                }
+                for (importedPkg in quick.importedPackageExtendTargets) {
+                    val bucket = byImportedPackage.getOrPut(importedPkg) { mutableListOf() }
+                    if (packageFqName !in bucket) {
+                        bucket += packageFqName
+                    }
+                }
+            }
         }
 
-        return ExtendIndex(
-            byTargetKey = byTargetKey.mapValues { (_, extends) -> extends.distinct() },
-            byPackage = byPackage.mapValues { (_, extends) -> extends.distinct() },
-            byCallableSymbol = byCallableSymbol,
-            byDeclarationPackage = byDeclarationPackage,
-            byStructuralKey = byStructuralKey,
+        return ExtendTargetRoutingIndex(
+            packagesByExactTarget = byExact,
+            packagesByImportedTargetPackage = byImportedPackage,
+            fallbackPackages = fallback.toList(),
         )
     }
 
-    /** 反序列化 extend provider 的多维查询索引。 */
-    private data class ExtendIndex(
-        /** extend 目标类型 key 到声明列表的索引。 */
-        val byTargetKey: Map<CfirExtendTargetKey, List<CfirExtend>>,
-        /** 包名到该包顶层 extend 声明列表的索引。 */
-        val byPackage: Map<FqName, List<CfirExtend>>,
-        /** extend 成员 callable symbol 到 owner extend 的反查索引。 */
-        val byCallableSymbol: Map<CfirCallableSymbol<*>, CfirExtend>,
-        /** extend 声明到所属包名的反查索引。 */
-        val byDeclarationPackage: Map<CfirExtend, FqName>,
-        /** 「接收者 + 父类型」结构签名到 extend 的索引。 */
-        val byStructuralKey: Map<String, CfirExtend>,
-    )
+    private class ExtendTargetRoutingIndex(
+        private val packagesByExactTarget: Map<CfirExtendTargetKey, List<FqName>>,
+        private val packagesByImportedTargetPackage: Map<FqName, List<FqName>>,
+        private val fallbackPackages: List<FqName>,
+    ) {
+        fun candidatePackagesFor(targetKey: CfirExtendTargetKey): List<FqName> {
+            val exact = packagesByExactTarget[targetKey]
+            val imported = targetKey.classIdOrNull?.packageFqName?.let { packagesByImportedTargetPackage[it] }
+            if (exact == null && imported == null) return fallbackPackages
+            return buildList {
+                if (exact != null) addAll(exact)
+                if (imported != null) addAll(imported)
+                addAll(fallbackPackages)
+            }.distinct()
+        }
+    }
 }
 
 /**

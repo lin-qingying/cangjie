@@ -18,13 +18,15 @@ import org.cangnova.cangjie.LanguageVersionSettings
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.builder.buildQualifierPart
+import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.builder.buildTypeAlias
+import org.cangnova.cangjie.cfir.declarations.builder.buildTypeParameter
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityChecker
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLibrarySessionProvider
@@ -43,11 +45,23 @@ import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirLazyDeclarationResolver
 import org.cangnova.cangjie.cfir.symbols.CfirDummyCompilerLazyDeclarationResolver
+import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
+import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
+import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.AbbreviatedTypeAttribute
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeClassLikeType
+import org.cangnova.cangjie.cfir.types.ConeClassifierType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
+import org.cangnova.cangjie.cfir.types.ConeFunctionType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
+import org.cangnova.cangjie.cfir.types.ConeTupleType
 import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
+import org.cangnova.cangjie.cfir.types.ConeTypePreparator
+import org.cangnova.cangjie.cfir.types.abbreviatedType
+import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.cfir.types.withAbbreviation
+import org.cangnova.cangjie.cfir.types.withAttributes
 import org.cangnova.cangjie.cfir.types.builder.buildBasicTypeRef
 import org.cangnova.cangjie.cfir.types.builder.buildUserTypeRef
 import org.cangnova.cangjie.name.ClassId
@@ -57,9 +71,11 @@ import org.cangnova.cangjie.source.CjBinarySourceElement
 import org.cangnova.cangjie.source.CjLightSourceElement
 import org.cangnova.cangjie.source.CjRealSourceElementKind
 import org.cangnova.cangjie.source.CjSourceElement
+import org.cangnova.cangjie.type.model.CangJieTypeMarker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -221,29 +237,341 @@ class CfirTypeResolverTypeAliasExpansionTest {
         val aliasClassId = ClassId(FqName.ROOT, Name.identifier("RemoteAlias"))
         val session = createSessionForTypeAlias(aliasClassId)
         val resolver = CfirTypeResolverImpl(session)
-        val typeRef = buildUserTypeRef {
-            source = testSourceElement()
-            qualifier += buildQualifierPart {
-                source = this@buildUserTypeRef.source
-                name = aliasClassId.shortClassName
+        val typeRef =
+            buildUserTypeRef {
+                source = testSourceElement()
+                qualifier +=
+                    buildQualifierPart {
+                        source = this@buildUserTypeRef.source
+                        name = aliasClassId.shortClassName
+                    }
             }
-        }
-        val supplier = object : SupertypeSupplier() {
-            override fun forClass(firClass: CfirClassLikeDeclaration, useSiteSession: CfirSession): List<ConeCangJieType> =
-                SupertypeSupplier.Default.forClass(firClass, useSiteSession)
+        val supplier =
+            object : SupertypeSupplier() {
+                override fun forClass(
+                    firClass: CfirClassDeclaration,
+                    useSiteSession: CfirSession,
+                ): List<ConeCangJieType> = SupertypeSupplier.Default.forClass(firClass, useSiteSession)
 
-            override fun expansionForTypeAlias(typeAlias: CfirTypeAlias, useSiteSession: CfirSession): ConeCangJieType =
-                ConePrimitiveType.FLOAT64
-        }
+                override fun expansionForTypeAlias(
+                    typeAlias: CfirTypeAlias,
+                    useSiteSession: CfirSession,
+                ): ConeCangJieType = ConePrimitiveType.FLOAT64
+            }
 
-        val resolvedType = resolver.resolveType(
-            typeRef, TypeResolutionConfiguration.EMPTY,
-            areBareTypesAllowed = false, isOperandOfIsOperator = false, resolveDeprecations = true,
-            supertypeSupplier = supplier, expandTypeAliases = true,
-        ).type
+        val resolvedType =
+            resolver
+                .resolveType(
+                    typeRef,
+                    TypeResolutionConfiguration.EMPTY,
+                    areBareTypesAllowed = false,
+                    isOperandOfIsOperator = false,
+                    resolveDeprecations = true,
+                    supertypeSupplier = supplier,
+                    expandTypeAliases = true,
+                ).type
 
         val primitive = assertInstanceOf(ConePrimitiveType::class.java, resolvedType)
         assertEquals(ConePrimitiveType.FLOAT64.kind, primitive.kind)
+    }
+
+    /** 同名 provider 不能覆盖 CJO fixed tag 已绑定的原 alias，包括属性中的别名视图。 */
+    @Test
+    fun `abbreviation expansion keeps fixed alias identity against conflicting providers`() {
+        val aliasId = ClassId(FqName("cjo.types"), Name.identifier("RemoteAlias"))
+        val session = createSessionForTypeAlias(aliasId)
+        val original =
+            createLibraryTypeAlias(createLibraryModuleData("cjo-original"), aliasId) {
+                ConePrimitiveType.FLOAT64
+            }
+        val conflicting =
+            createLibraryTypeAlias(createLibraryModuleData("cjo-conflicting"), aliasId) {
+                ConePrimitiveType.BOOLEAN
+            }
+        val selected = TestTypeAliasSymbolProvider(session, conflicting)
+        val fixedType = fixedAliasType(original)
+        val carrier = ConePrimitiveType.INT32.withAbbreviation(AbbreviatedTypeAttribute(fixedType))
+
+        assertSame(conflicting.symbol, selected.getClassLikeSymbolByClassId(aliasId))
+        for (symbols in listOf(session.symbolProvider, selected)) {
+            assertEquals(aliasId, symbols.getClassLikeSymbolByClassId(aliasId)?.classId)
+            assertFalse(original.symbol === symbols.getClassLikeSymbolByClassId(aliasId))
+            assertSame(original.symbol, fixedType.lookupTag.toSymbol(session, symbols))
+            for (type in listOf(fixedType, carrier)) {
+                val expanded =
+                    type.fullyExpandedTypeUsingAbbreviation(session, symbols) { declaration ->
+                        assertSame(original, declaration, "Supplier 必须读取 fixed tag 绑定的声明。")
+                        declaration.expandedConeTypeWithEnsuredPhase()
+                    }
+                val primitive = assertInstanceOf(ConePrimitiveType::class.java, expanded)
+                assertEquals(ConePrimitiveType.FLOAT64.kind, primitive.kind)
+                assertNull(expanded.abbreviatedType)
+            }
+        }
+    }
+
+    /** 先代入 A<T, U>，再递归展开 tuple、函数入参和返回值；同一形参在多个槽中必须一致。 */
+    @Test
+    fun `abbreviation expansion substitutes fixed alias parameters in tuple and function slots`() {
+        val aliasId = ClassId(FqName("cjo.types"), Name.identifier("StructuredAlias"))
+        val session = createSessionForTypeAlias(aliasId)
+        val original =
+            createLibraryTypeAlias(
+                createLibraryModuleData("cjo-structured"),
+                aliasId,
+                listOf("T", "U"),
+            ) { (t, u) ->
+                ConeTupleType(listOf(t, ConeFunctionType(listOf(u, t), ConeTupleType(listOf(u, t)))))
+            }
+        val fixedType = fixedAliasType(original, listOf(ConePrimitiveType.INT64, ConePrimitiveType.FLOAT64))
+        val carrier = ConePrimitiveType.INT32.withAbbreviation(AbbreviatedTypeAttribute(fixedType))
+        val expected =
+            ConeTupleType(
+                listOf(
+                    ConePrimitiveType.INT64,
+                    ConeFunctionType(
+                        listOf(ConePrimitiveType.FLOAT64, ConePrimitiveType.INT64),
+                        ConeTupleType(listOf(ConePrimitiveType.FLOAT64, ConePrimitiveType.INT64)),
+                    ),
+                ),
+            )
+        val nested = ConeTupleType(listOf(fixedType, ConeFunctionType(listOf(carrier), fixedType)))
+        val expectedNested = ConeTupleType(listOf(expected, ConeFunctionType(listOf(expected), expected)))
+        val missing =
+            org.cangnova.cangjie.cfir.resolve.providers
+                .CfirEmptySymbolProvider(session)
+
+        for (symbols in listOf(session.symbolProvider, missing)) {
+            for (type in listOf(fixedType, carrier)) {
+                val expanded =
+                    assertInstanceOf(
+                        ConeTupleType::class.java,
+                        type.fullyExpandedTypeUsingAbbreviation(session, symbols),
+                    )
+                assertEquals(expected, expanded)
+                assertEquals(ConePrimitiveType.INT64, expanded.elementTypes[0])
+                val function = assertInstanceOf(ConeFunctionType::class.java, expanded.elementTypes[1])
+                assertEquals(listOf(ConePrimitiveType.FLOAT64, ConePrimitiveType.INT64), function.parameterTypes)
+                val result = assertInstanceOf(ConeTupleType::class.java, function.returnType)
+                assertEquals(listOf(ConePrimitiveType.FLOAT64, ConePrimitiveType.INT64), result.elementTypes)
+            }
+            assertEquals(expectedNested, nested.fullyExpandedTypeUsingAbbreviation(session, symbols))
+        }
+    }
+
+    /** 不同库的同 ClassId 声明不是循环；嵌套 fixed 依赖不要求使用点 provider 再暴露它。 */
+    @Test
+    fun `abbreviation expansion follows distinct fixed aliases with the same ClassId without direct dependency lookup`() {
+        val aliasId = ClassId(FqName("cjo.types"), Name.identifier("SharedAlias"))
+        val session = createSessionForTypeAlias(aliasId)
+        val dependency =
+            createLibraryTypeAlias(
+                createLibraryModuleData("cjo-transitive"),
+                aliasId,
+                listOf("X", "Y"),
+            ) { (x, y) ->
+                ConeTupleType(listOf(x, ConeFunctionType(listOf(y), ConeTupleType(listOf(x, y)))))
+            }
+        val original =
+            createLibraryTypeAlias(
+                createLibraryModuleData("cjo-outer"),
+                aliasId,
+                listOf("T", "U"),
+            ) { (t, u) ->
+                ConeTupleType(listOf(t, fixedAliasType(dependency, listOf(u, t))))
+            }
+        val fixedType = fixedAliasType(original, listOf(ConePrimitiveType.INT64, ConePrimitiveType.FLOAT64))
+        val expected =
+            ConeTupleType(
+                listOf(
+                    ConePrimitiveType.INT64,
+                    ConeTupleType(
+                        listOf(
+                            ConePrimitiveType.FLOAT64,
+                            ConeFunctionType(
+                                listOf(ConePrimitiveType.INT64),
+                                ConeTupleType(listOf(ConePrimitiveType.FLOAT64, ConePrimitiveType.INT64)),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+        val missing =
+            org.cangnova.cangjie.cfir.resolve.providers
+                .CfirEmptySymbolProvider(session)
+
+        assertEquals(original.symbol.classId, dependency.symbol.classId)
+        assertFalse(original.symbol === dependency.symbol)
+        assertFalse(original.moduleData === dependency.moduleData)
+        assertNull(missing.getClassLikeSymbolByClassId(aliasId))
+        for (symbols in listOf(session.symbolProvider, missing)) {
+            assertEquals(expected, fixedType.fullyExpandedTypeUsingAbbreviation(session, symbols))
+        }
+    }
+
+    /** Supplier 尚未发布 fixed alias 产品时，原声明身份和实参必须在所有结构槽中恢复。 */
+    @Test
+    fun `abbreviation expansion preserves missing fixed alias products throughout tuple and function slots`() {
+        val aliasId = ClassId(FqName("cjo.types"), Name.identifier("PendingAlias"))
+        val session = createSessionForTypeAlias(aliasId)
+        val original =
+            createLibraryTypeAlias(
+                createLibraryModuleData("cjo-pending"),
+                aliasId,
+                listOf("T", "U"),
+            ) { (t, u) -> ConeTupleType(listOf(t, u)) }
+        val fixedType = fixedAliasType(original, listOf(ConePrimitiveType.INT64, ConePrimitiveType.FLOAT64))
+        val carrier = ConePrimitiveType.INT32.withAbbreviation(AbbreviatedTypeAttribute(fixedType))
+        val nested = ConeTupleType(listOf(fixedType, ConeFunctionType(listOf(carrier), carrier)))
+        val expectedCarrierAlias = fixedType.withAttributes(carrier.attributes)
+        val expected = ConeTupleType(listOf(fixedType, ConeFunctionType(listOf(expectedCarrierAlias), expectedCarrierAlias)))
+        val missing =
+            org.cangnova.cangjie.cfir.resolve.providers
+                .CfirEmptySymbolProvider(session)
+
+        // Kotlin 替换器复用缩写属性对象，但 add 会创建新的属性集合；不能比较集合的实例身份。
+        // 完整树比较保留所有结构字段、属性类型集合和缩写引用，期望只由原输入构造。
+        fun aliasFields(type: ConeCangJieType): List<Any?> {
+            val alias = assertInstanceOf(ConeClassLikeType::class.java, type)
+            return listOf(
+                alias::class,
+                alias.lookupTag,
+                alias.typeArguments,
+                alias.isInterface,
+                alias.isThisType,
+                alias.rawArrayDimensions,
+                alias.attributes.map { it.key }.toSet(),
+                alias.abbreviatedType,
+            )
+        }
+
+        fun treeFields(type: ConeCangJieType): List<Any?> {
+            val tuple = assertInstanceOf(ConeTupleType::class.java, type)
+            assertEquals(2, tuple.elementTypes.size)
+            val function = assertInstanceOf(ConeFunctionType::class.java, tuple.elementTypes[1])
+            assertEquals(1, function.parameterTypes.size)
+            return listOf(
+                tuple::class,
+                tuple.attributes.map { it.key }.toSet(),
+                aliasFields(tuple.elementTypes[0]),
+                function::class,
+                function.attributes.map { it.key }.toSet(),
+                function.parameterTypes.map { aliasFields(it) },
+                aliasFields(function.returnType),
+                function.isCFunc,
+                function.isClosureType,
+                function.hasVariableLenArg,
+            )
+        }
+
+        for (symbols in listOf(session.symbolProvider, missing)) {
+            fun expand(type: ConeCangJieType): ConeCangJieType =
+                type.fullyExpandedTypeUsingAbbreviation(session, symbols) { declaration ->
+                    assertSame(original, declaration)
+                    null
+                }
+            assertSame(fixedType, expand(fixedType))
+            val restored = assertInstanceOf(ConeClassLikeType::class.java, expand(carrier))
+            assertEquals(fixedType, restored)
+            assertSame(original.symbol, restored.lookupTag.toSymbol(session, symbols))
+            assertEquals(fixedType.typeArguments, restored.typeArguments)
+            assertNull(restored.abbreviatedType)
+            val restoredTree = assertInstanceOf(ConeTupleType::class.java, expand(nested))
+            assertEquals(treeFields(expected), treeFields(restoredTree))
+            assertSame(fixedType, restoredTree.elementTypes[0])
+            val function = assertInstanceOf(ConeFunctionType::class.java, restoredTree.elementTypes[1])
+            for (slot in function.parameterTypes + function.returnType) {
+                val alias = assertInstanceOf(ConeClassLikeType::class.java, slot)
+                val tag = assertInstanceOf(ConeClassLikeLookupTagWithFixedSymbol::class.java, alias.lookupTag)
+                assertSame(original.symbol, tag.symbol)
+                assertSame(original.symbol, alias.lookupTag.toSymbol(session, symbols))
+                assertEquals(fixedType.typeArguments, alias.typeArguments)
+                assertEquals(setOf(AbbreviatedTypeAttribute::class), alias.attributes.map { it.key }.toSet())
+                assertSame(fixedType, alias.abbreviatedType)
+            }
+        }
+    }
+
+    /** preparator、rigid 转换和静态 classifier 接收者都必须允许 alias 展开为 primitive。 */
+    @Test
+    fun `type preparator expands fixed class-like alias to primitive rigid type`() {
+        val aliasId = ClassId(FqName("cjo.types"), Name.identifier("PrimitiveAlias"))
+        val session = createSessionForTypeAlias(aliasId)
+        val original =
+            createLibraryTypeAlias(createLibraryModuleData("cjo-primitive"), aliasId) {
+                ConePrimitiveType.FLOAT64
+            }
+        val fixedType: ConeClassifierType = fixedAliasType(original)
+        val prepared = ConeTypePreparator(session).prepareType(fixedType)
+        val rigid = with(session.typeContext) { (fixedType as CangJieTypeMarker).asRigidType() }
+        val directlyExpanded: ConeCangJieType = fixedType.fullyExpandedType(session)
+
+        assertNotSame(fixedType, directlyExpanded, "classifier 静态接收者不能收窄回原 alias。")
+        for (type in listOf(prepared, rigid, directlyExpanded)) {
+            val primitive = assertInstanceOf(ConePrimitiveType::class.java, type)
+            assertEquals(ConePrimitiveType.FLOAT64.kind, primitive.kind)
+        }
+    }
+
+    /** 三个类型系统入口都须替换元组专用元素槽，并返回真实 tuple。 */
+    @Test
+    fun `type preparator expands fixed class-like alias to substituted tuple rigid type`() {
+        val aliasId = ClassId(FqName("cjo.types"), Name.identifier("TupleAlias"))
+        val session = createSessionForTypeAlias(aliasId)
+        val original =
+            createLibraryTypeAlias(
+                createLibraryModuleData("cjo-tuple"),
+                aliasId,
+                listOf("T", "U"),
+            ) { (t, u) -> ConeTupleType(listOf(t, u, t)) }
+        val fixedType: ConeClassifierType =
+            fixedAliasType(original, listOf(ConePrimitiveType.INT64, ConePrimitiveType.FLOAT64))
+        val prepared = ConeTypePreparator(session).prepareType(fixedType)
+        val rigid = with(session.typeContext) { (fixedType as CangJieTypeMarker).asRigidType() }
+        val directlyExpanded: ConeCangJieType = fixedType.fullyExpandedType(session)
+
+        assertNotSame(fixedType, directlyExpanded, "classifier 静态接收者不能收窄回原 alias。")
+        for (type in listOf(prepared, rigid, directlyExpanded)) {
+            val tuple = assertInstanceOf(ConeTupleType::class.java, type)
+            assertEquals(
+                listOf(ConePrimitiveType.INT64, ConePrimitiveType.FLOAT64, ConePrimitiveType.INT64),
+                tuple.elementTypes,
+            )
+        }
+    }
+
+    /** 三个类型系统入口都须替换函数入参和返回 tuple，并返回真实 function。 */
+    @Test
+    fun `type preparator expands fixed class-like alias to substituted function rigid type`() {
+        val aliasId = ClassId(FqName("cjo.types"), Name.identifier("FunctionAlias"))
+        val session = createSessionForTypeAlias(aliasId)
+        val original =
+            createLibraryTypeAlias(
+                createLibraryModuleData("cjo-function"),
+                aliasId,
+                listOf("T", "U"),
+            ) { (t, u) ->
+                ConeFunctionType(listOf(ConeTupleType(listOf(t, u)), u), ConeTupleType(listOf(u, t)))
+            }
+        val fixedType: ConeClassifierType =
+            fixedAliasType(original, listOf(ConePrimitiveType.INT64, ConePrimitiveType.FLOAT64))
+        val prepared = ConeTypePreparator(session).prepareType(fixedType)
+        val rigid = with(session.typeContext) { (fixedType as CangJieTypeMarker).asRigidType() }
+        val directlyExpanded: ConeCangJieType = fixedType.fullyExpandedType(session)
+
+        assertNotSame(fixedType, directlyExpanded, "classifier 静态接收者不能收窄回原 alias。")
+        for (type in listOf(prepared, rigid, directlyExpanded)) {
+            val function = assertInstanceOf(ConeFunctionType::class.java, type)
+            assertEquals(
+                listOf(ConeTupleType(listOf(ConePrimitiveType.INT64, ConePrimitiveType.FLOAT64)), ConePrimitiveType.FLOAT64),
+                function.parameterTypes,
+            )
+            val result = assertInstanceOf(ConeTupleType::class.java, function.returnType)
+            assertEquals(listOf(ConePrimitiveType.FLOAT64, ConePrimitiveType.INT64), result.elementTypes)
+            assertFalse(function.isCFunc)
+            assertFalse(function.isClosureType)
+            assertFalse(function.hasVariableLenArg)
+        }
     }
 
     /** 构造只包含一个 typealias 声明的测试 type resolver。 */
@@ -272,25 +600,7 @@ class CfirTypeResolverTypeAliasExpansionTest {
             CfirDefaultImportsProviderHolder.of(CfirDefaultImportsProvider),
         )
 
-        val aliasDeclaration = buildTypeAlias {
-            source = TestBinarySourceElement("type RemoteAlias = Int64")
-            this.moduleData = moduleData
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Library
-            attributes = CfirDeclarationAttributes.EMPTY
-            scopeProvider = TestScopeProvider
-            symbol = CfirTypeAliasSymbol(aliasClassId)
-            status = CfirDeclarationStatusImpl()
-            name = aliasClassId.shortClassName
-            expandedTypeRef = org.cangnova.cangjie.cfir.types.impl.CfirResolvedTypeRefImpl(
-                source = null,
-                annotations = org.cangnova.cangjie.cfir.MutableOrEmptyList.empty(),
-                customRenderer = false,
-                typeUseOrigin = org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin.SEMANTIC,
-                coneType = ConePrimitiveType.INT64,
-                delegatedTypeRef = null,
-            )
-        }
+        val aliasDeclaration = createLibraryTypeAlias(moduleData, aliasClassId) { ConePrimitiveType.INT64 }
 
         val symbolProvider = TestTypeAliasSymbolProvider(session, aliasDeclaration)
         session.register(CfirSymbolProvider::class, symbolProvider)
@@ -298,6 +608,59 @@ class CfirTypeResolverTypeAliasExpansionTest {
         session.register(CfirAccessibilityChecker::class, CfirAccessibilityChecker(session))
         return session
     }
+
+    /** 复用已有 session 设施，为 fixed 声明保留独立的库模块身份和解析器。 */
+    private fun createLibraryModuleData(name: String): CfirModuleData {
+        val (session, moduleData) = ExtendTestFixtures.newSessionAndModule(name)
+        session.register(CfirLazyDeclarationResolver::class, CfirDummyCompilerLazyDeclarationResolver)
+        return moduleData
+    }
+
+    /** 构造已绑定的库 alias；形参归属真实 alias symbol，RHS 直接使用同一组形参身份。 */
+    private fun createLibraryTypeAlias(
+        moduleData: CfirModuleData,
+        aliasClassId: ClassId,
+        typeParameterNames: List<String> = emptyList(),
+        expandedType: (List<ConeCangJieType>) -> ConeCangJieType,
+    ): CfirTypeAlias {
+        val aliasSymbol = CfirTypeAliasSymbol(aliasClassId)
+        val parameters =
+            typeParameterNames.map { parameterName ->
+                buildTypeParameter {
+                    this.moduleData = moduleData
+                    resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                    origin = CfirDeclarationOrigin.Library
+                    attributes = CfirDeclarationAttributes.EMPTY
+                    containingDeclarationSymbol = aliasSymbol
+                    symbol = CfirTypeParameterSymbol()
+                    name = Name.identifier(parameterName)
+                }
+            }
+        val parameterTypes = parameters.map { ExtendTestFixtures.typeParameterType(it) }
+        return buildTypeAlias {
+            source = TestBinarySourceElement("library-alias:${moduleData.name}:$aliasClassId")
+            this.moduleData = moduleData
+            resolvePhase = CfirResolvePhase.BODY_RESOLVE
+            origin = CfirDeclarationOrigin.Library
+            attributes = CfirDeclarationAttributes.EMPTY
+            scopeProvider = TestScopeProvider
+            symbol = aliasSymbol
+            status = CfirDeclarationStatusImpl()
+            name = aliasClassId.shortClassName
+            typeParameters += parameters
+            expandedTypeRef = expandedType(parameterTypes).toCfirResolvedTypeRef()
+        }
+    }
+
+    /** 使用 CJO 已确定的 classifier 身份构造别名使用点，不重新按 ClassId 查找声明。 */
+    private fun fixedAliasType(
+        alias: CfirTypeAlias,
+        typeArguments: List<ConeCangJieType> = emptyList(),
+    ): ConeClassLikeType =
+        ConeClassLikeType(
+            lookupTag = ConeClassLikeLookupTagWithFixedSymbol(alias.symbol.classId, alias.symbol),
+            typeArguments = typeArguments,
+        )
 
     /**
      * 为测试 typealias 提供 class-like symbol 查询能力。
@@ -384,7 +747,7 @@ class CfirTypeResolverTypeAliasExpansionTest {
          * 返回空的 use-site 成员 scope。
          */
         override fun getUseSiteMemberScope(
-            klass: CfirClass,
+            klass: CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
             memberRequiredPhase: CfirResolvePhase?,
@@ -394,7 +757,7 @@ class CfirTypeResolverTypeAliasExpansionTest {
          * 返回空的 declaration-site 成员 scope。
          */
         override fun getDeclarationSiteMemberScope(
-            klass: CfirClass,
+            klass: CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
         ): CfirTypeScope = CfirTypeScope.Empty

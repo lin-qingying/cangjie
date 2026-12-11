@@ -28,16 +28,23 @@ sealed class CfirLoopJump : CfirJump<CfirIterationOwner>() {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitLoopJump(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitLoopJump(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformLoopJump(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformLoopJump(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -50,5 +57,8 @@ sealed class CfirLoopJump : CfirJump<CfirIterationOwner>() {
 
     abstract override fun replaceOverflowStrategy(newOverflowStrategy: CangjieOverflowStrategy?)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirLoopJump
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLoopJump
 }

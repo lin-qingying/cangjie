@@ -38,18 +38,25 @@ abstract class CfirResolvedQualifier : CfirExpression() {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         explicitParent?.accept(visitor, data)
         typeArguments.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitResolvedQualifier(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitResolvedQualifier(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformResolvedQualifier(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformResolvedQualifier(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -68,9 +75,18 @@ abstract class CfirResolvedQualifier : CfirExpression() {
 
     abstract fun replaceTypeArguments(newTypeArguments: List<CfirTypeRef>)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirResolvedQualifier
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedQualifier
 
-    abstract fun <D> transformExplicitParent(transformer: CfirTransformer<D>, data: D): CfirResolvedQualifier
+    abstract fun <D> transformExplicitParent(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedQualifier
 
-    abstract fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirResolvedQualifier
+    abstract fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedQualifier
 }

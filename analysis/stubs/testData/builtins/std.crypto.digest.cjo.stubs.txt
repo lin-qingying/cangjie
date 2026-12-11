@@ -1,5 +1,7 @@
 CangJieFileStubImpl[Facade[packageFqName=std.crypto.digest, facadeFqName=std.crypto.digest]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$DOT_QUALIFIED_EXPRESSION
         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
@@ -25,7 +27,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.crypto.digest, facadeFqName=std.cry
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-  CangJieStub$INTERFACE[classId=std/crypto/digest/Digest, fqName=std.crypto.digest.Digest, name=Digest, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/crypto/digest/Digest, fqName=std.crypto.digest.Digest, name=Digest, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
@@ -49,7 +51,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.crypto.digest, facadeFqName=std.cry
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -67,7 +69,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.crypto.digest, facadeFqName=std.cry
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -85,7 +87,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.crypto.digest, facadeFqName=std.cry
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -100,13 +102,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.crypto.digest, facadeFqName=std.cry
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -146,7 +148,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.crypto.digest, facadeFqName=std.cry
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -175,7 +177,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.crypto.digest, facadeFqName=std.cry
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST

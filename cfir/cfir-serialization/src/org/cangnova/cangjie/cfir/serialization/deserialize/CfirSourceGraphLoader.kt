@@ -47,7 +47,7 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
     override fun header(function: CfirCallableDeclaration, body: FuncBody): org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader =
         context.materialize {
             context.sourceHeaders[function] ?: readSourceFunctionHeader(this, function, body).also {
-                context.sourceHeaders[function] = it
+                context.cacheWorkSourceHeader(function, it)
             }
         }
 
@@ -57,7 +57,7 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
 
     /** 一个保存槽请求只消费自身下行与已完成借用记录；缺产品不扩张拥有域。 */
     internal fun discoverFunctionHeaders(function: org.cangnova.cangjie.cfir.declarations.CfirFunction) = context.materialize {
-        check(context.isPublishedDeclaration(function))
+        check(context.isCompletedDeclaration(function))
         val registry = CjoSourceOwnershipPlan.discover(context.sourceHeaderRegistry,
             listOf(CjoSourceContentRoot.FunctionBody(context.sourceFunctionIdentity(function))))
         // 这里只登记原owning槽证明，不绑定local symbols、不创建canonical/ordinary正文产品。
@@ -67,23 +67,29 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
     /** 已冻结的真实内容请求，完成产品才进入目录。 */
     internal fun content(roots: List<CjoSourceContentRoot>): CfirDeserializedSourceGraph {
         val key = roots.toList()
-        context.materialize {
-            if (context.bodyState.selectedGraphs.containsKey(key)) return@materialize
-            val selection = CjoSourceOwnershipPlan.request(context.sourceHeaderRegistry, key)
-            context.registerSourceSelection(selection)
-            context.withSourceSelection(selection) {
-                val owned = OwnedDeclarations(selection.registeredHeaders)
-                val bound = owned.prepare(selection)
-                selection.borrowedBindings.forEach { binding ->
-                    check(context.bodyState.expressionSources.containsKey(binding.target)) {
-                        "Borrowed e ${binding.target} requires its explicitly completed owning product"
+        val decoded =
+            context.materialize {
+                context.bodyState.selectedGraphs[key] ?: run {
+                    val selection = CjoSourceOwnershipPlan.request(context.sourceHeaderRegistry, key)
+                    context.registerSourceSelection(selection)
+                    context.withSourceSelection(selection) {
+                        val owned = OwnedDeclarations(selection.registeredHeaders)
+                        val bound = owned.prepare(selection)
+                        selection.borrowedBindings.forEach { binding ->
+                            check(context.bodyState.expressionSources.containsKey(binding.target)) {
+                                "Borrowed e ${binding.target} requires its explicitly completed owning product"
+                            }
+                        }
+                        CfirCanonicalSourceDecoder(owned, context.sourceMetadataSnapshots)
+                            .decode(selection, bound)
+                            .also {
+                                context.bodyState.selectedGraphs[key] = it
+                            }
                     }
                 }
-                CfirCanonicalSourceDecoder(owned).decode(selection, bound).also {
-                    context.bodyState.selectedGraphs[key] = it
-                }
             }
-        }
+        // 嵌套 producer 只使用自己的完整 decoder 产品；成功语义根才登记完成收据。
+        if (context.inMaterialization) return decoded
         return checkNotNull(context.selectedSourceGraph(key))
     }
 
@@ -167,27 +173,56 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
         return checkNotNull(context.completedDefinitionSnapshot(request))
     }
 
-    /** 原FullId的metadata入口只绑定本次冻结header域；普通default/annotation由独立内容请求完成。 */
-    internal fun headerDeclaration(index: Int): CfirDeclaration {
-        val reference = (index + 1).toUInt()
-        val activeSelection = context.currentSourceSelection
-        if (activeSelection == null) {
-            // A completed header in this context already passed its owning and type demands.
-            // Scoped reads still validate the current selection, even for a completed header.
-            context.declCache[index]?.let { return it }
-        }
-        val selection = activeSelection ?: context.metadataDemand(CjoSourceContentRoot.DeclarationHeader(reference))
-        check(reference in selection.borrowedContexts.declarations)
-        if (!context.inMaterialization && selection.borrowedContexts.declarations.keys.all { it.toInt() - 1 in context.declCache } &&
-            selection.types.keys.all { it.toInt() - 1 in context.typeCache }) return context.declCache.getValue(index)
-        return context.materialize {
-            context.registerSourceSelection(selection)
-            context.withSourceSelection(selection) {
-                val owned = OwnedDeclarations(selection.registeredHeaders)
-                owned.prepare(selection).declarations.getValue(reference)
-            }
-        }
+    /** 普通 type-first 复用同一 owning barrier，完成整份 metadata 需求，不选择任何内容槽。 */
+    internal fun prepareMetadataHeaders(selection: CjoSourceContentSelection) {
+        check(context.currentSourceSelection === selection)
+        OwnedDeclarations(selection.registeredHeaders).prepareHeaders(selection)
     }
+
+    /** 原FullId的metadata入口只绑定本次冻结header域；普通default/annotation由独立内容请求完成。 */
+    internal fun headerDeclaration(index: Int): CfirDeclaration =
+        context.materialization.read {
+            val reference = (index + 1).toUInt()
+            val activeSelection = context.currentSourceSelection
+            if (activeSelection != null) {
+                // 活动域允许与 canonical declaration 相同的真实身份重入，不代表 header 或内容已经完成。
+                context.requireSourceDeclaration(index)
+                context.declarations[index]?.let { return@read it }
+            } else {
+                // 热 metadata 请求复用自身已验证的绑定；内容域中的读取仍按当前 selection 验证。
+                context.completedMetadataDeclaration(reference)?.let { return@read it }
+                context.preparedMetadataDeclaration(reference)?.let { return@read it }
+            }
+            val selection = activeSelection ?: context.metadataDemand(CjoSourceContentRoot.DeclarationHeader(reference))
+            check(reference in selection.borrowedContexts.declarations)
+            if (!context.inMaterialization &&
+                selection.borrowedContexts.declarations.keys
+                    .all { it.toInt() - 1 in context.declCache } &&
+                selection.types.keys.all { it.toInt() - 1 in context.typeCache }
+            ) {
+                if (activeSelection ==
+                    null
+                ) {
+                    context.rememberCompletedMetadataDemand(CjoSourceContentRoot.DeclarationHeader(reference), selection)
+                }
+                return@read context.declCache.getValue(index)
+            }
+            val declaration =
+                context.materialize {
+                    context.registerSourceSelection(selection)
+                    context.withSourceSelection(selection) {
+                        val owned = OwnedDeclarations(selection.registeredHeaders)
+                        owned.prepareHeaders(selection)
+                        owned.declaration(reference)
+                    }
+                }
+            if (activeSelection ==
+                null
+            ) {
+                context.rememberCompletedMetadataDemand(CjoSourceContentRoot.DeclarationHeader(reference), selection)
+            }
+            declaration
+        }
 
     private fun packageRoots(headers: CjoSourceOwnershipPlan, includeBodies: Boolean, includeInitializers: Boolean): List<CjoSourceContentRoot> = buildList {
         headers.declarations.values.forEach { declaration ->
@@ -223,6 +258,12 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
         private lateinit var selection: CjoSourceContentSelection
 
         fun prepare(selected: CjoSourceContentSelection): CfirBoundSourceContexts {
+            prepareHeaders(selected)
+            return boundContexts()
+        }
+
+        /** header 消费只生产实际身份和 F header，不构造 decoder 独占的各请求映射副本。 */
+        fun prepareHeaders(selected: CjoSourceContentSelection) {
             selection = selected
             check(selected.registeredHeaders === plan)
             selected.borrowedContexts.declarations.keys.forEach(::bindDeclaration)
@@ -244,18 +285,42 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
                     check((declaration as CfirPropertyAccessor).propertySymbol === declaration(owner).symbol)
                 }
             }
-            val boundDeclarations = selected.borrowedContexts.declarations.keys.associateWith(::declaration)
-            val boundFunctions = selected.borrowedContexts.functions.keys.associateWith(::function)
+            selected.borrowedContexts.functions.values.forEach { entry ->
+                val function = function(entry.identity)
+                context.sourceMetadataSnapshots.functionContext(
+                    function,
+                    declarationContext(entry.lexicalScope.declarationContext),
+                    entry.lexicalScope.function?.let(::function),
+                )
+                header(function, entry.body)
+            }
+        }
+
+        /** canonical decoder 才需要本 selection 的精确 d/F/owner 映射；不得缓存或借用另一请求的键域。 */
+        private fun boundContexts(): CfirBoundSourceContexts {
+            val selected = selection
+            val boundDeclarations =
+                selected.borrowedContexts.declarations.keys
+                    .associateWith(::declaration)
+            val boundFunctions =
+                selected.borrowedContexts.functions.keys
+                    .associateWith(::function)
             val owners = java.util.IdentityHashMap<CfirDeclaration, CfirDeclaration?>()
             val contexts = java.util.IdentityHashMap<CfirCallableDeclaration, org.cangnova.cangjie.cfir.source.CfirSourceFunctionContext>()
-            val headers = java.util.IdentityHashMap<CfirCallableDeclaration, org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader>()
+            val headers =
+                java.util
+                    .IdentityHashMap<CfirCallableDeclaration, org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader>()
             selected.borrowedContexts.declarations.values.forEach { entry ->
                 owners[boundDeclarations.getValue(entry.reference)] = owningDeclaration(entry)
             }
             selected.borrowedContexts.functions.values.forEach { entry ->
                 val function = boundFunctions.getValue(entry.identity)
-                contexts[function] = org.cangnova.cangjie.cfir.source.CfirSourceFunctionContext(
-                    declarationContext(entry.lexicalScope.declarationContext), entry.lexicalScope.function?.let(::function))
+                contexts[function] =
+                    context.sourceMetadataSnapshots.functionContext(
+                        function,
+                        declarationContext(entry.lexicalScope.declarationContext),
+                        entry.lexicalScope.function?.let(::function),
+                    )
                 headers[function] = header(function, entry.body)
             }
             return CfirBoundSourceContexts(selected, boundDeclarations, owners, boundFunctions, contexts, headers)
@@ -324,7 +389,7 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
                     val lambda = plan.expressionContexts.getValue(checkNotNull(entry.lambda)).single()
                     declarations.deserializeSourceLambda(identity, lambda.reference, entry.body, type(lambda.type) as ConeFunctionType, owner)
                 }
-                check(functions.putIfAbsent(identity, function).let { it == null || it === function }) {
+                check(context.cacheWorkSourceFunctionIfAbsent(identity, function).let { it == null || it === function }) {
                     "A saved FuncBody must retain its first bound callable owner"
                 }
                 return function

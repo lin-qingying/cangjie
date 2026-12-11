@@ -7,19 +7,21 @@ import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
 import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.CfirCallableSignature
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
-import org.cangnova.cangjie.cfir.scopes.impl.CfirClassDeclaredMemberScope
-import org.cangnova.cangjie.cfir.declarations.CfirFile
-import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
-import org.cangnova.cangjie.cfir.symbols.CfirAnonymousFunctionSymbol
 import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.scopes.impl.CfirClassDeclaredMemberScope
+import org.cangnova.cangjie.cfir.session.extendIndexStore
+import org.cangnova.cangjie.cfir.symbols.CfirAnonymousFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
-import org.cangnova.cangjie.cfir.session.extendIndexStore
+import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
+import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.Name
 
@@ -35,24 +37,47 @@ internal fun CaCfirSession.restoreCallablePublicSymbol(
     signature: CfirCallableSignature?,
 ): CaCallableSymbol? {
     val ownerClassId = callableId.classId
-    val candidates = when (ownerClassId) {
-        null -> getTopLevelCallableSymbols(callableId.packageName, callableId.callableName)
-        else -> {
-            val owner = cfirSession.symbolProvider.getClassLikeSymbolByClassId(ownerClassId)
-                ?: return null
-            // CallableId 指向声明所属 nominal，恢复时使用该 owner 的声明成员，覆盖 class/struct/interface/enum。
-            CfirClassDeclaredMemberScope(owner).let { scope ->
-                buildList {
-                    scope.processCallablesByName(callableId.callableName) { symbol ->
-                        add(cfirSymbolBuilder.buildSymbol(symbol) as CaCallableSymbol)
+    val candidates =
+        when (ownerClassId) {
+            null -> {
+                getTopLevelCallableSymbols(callableId.packageName, callableId.callableName)
+            }
+
+            else -> {
+                val owner =
+                    cfirSession.symbolProvider.getClassLikeSymbolByClassId(ownerClassId)
+                        ?: return null
+                when (owner) {
+                    is CfirClassDeclarationSymbol<*> -> {
+                        CfirClassDeclaredMemberScope(owner).let { scope ->
+                            buildList {
+                                scope.processCallablesByName(callableId.callableName) { symbol ->
+                                    add(cfirSymbolBuilder.buildSymbol(symbol) as CaCallableSymbol)
+                                }
+                            }
+                        }
+                    }
+
+                    // alias 的派生构造器属于专用 scope，不把原类成员借用成 alias 声明成员。
+                    is CfirTypeAliasSymbol -> {
+                        buildList {
+                            owner.cfir.scopeProvider
+                                .getTypealiasConstructorScope(
+                                    owner.cfir,
+                                    cfirSession,
+                                    getScopeSessionFor(cfirSession),
+                                ).processDeclaredConstructors { symbol ->
+                                    add(cfirSymbolBuilder.buildSymbol(symbol) as CaCallableSymbol)
+                                }
+                        }
                     }
                 }
             }
         }
-    }
-    val stableCandidate = candidates.singleOrNull { candidate ->
-        candidate.matchesStableCallable(callableId, kind, signature)
-    }
+    val stableCandidate =
+        candidates.singleOrNull { candidate ->
+            candidate.matchesStableCallable(callableId, kind, signature)
+        }
     if (stableCandidate != null) return stableCandidate
 
     return null
@@ -70,10 +95,11 @@ internal fun CaCfirSession.restoreTopLevelFunctionPublicSymbol(
     signature: CfirCallableSignature,
 ): CaNamedFunctionSymbol? {
     val candidates = cfirSession.symbolProvider.getTopLevelCallableSymbols(callableId.packageName, callableId.callableName)
-    val functionSymbol = candidates
-        .filterIsInstance<CfirNamedFunctionSymbol>()
-        .singleOrNull { candidate -> signature.hasTheSameSignature(candidate) }
-        ?: return null
+    val functionSymbol =
+        candidates
+            .filterIsInstance<CfirNamedFunctionSymbol>()
+            .singleOrNull { candidate -> signature.hasTheSameSignature(candidate) }
+            ?: return null
     return cfirSymbolBuilder.functionBuilder.buildNamedFunctionSymbol(functionSymbol)
 }
 
@@ -87,9 +113,10 @@ internal fun CaCfirSession.restoreExtendMemberCallablePublicSymbol(
     signature: CfirCallableSignature?,
 ): CaCallableSymbol? {
     val extendSymbol = restoreExtendPublicSymbol(extendIdentity) ?: return null
-    val candidates = with(this) {
-        extendSymbol.declaredMemberScope.callables(callableName).toList()
-    }
+    val candidates =
+        with(this) {
+            extendSymbol.declaredMemberScope.callables(callableName).toList()
+        }
     val expectedKey = CaCfirExtendMemberCallableSymbolCacheKey(extendIdentity, callableName, kind, signature)
     return candidates.singleOrNull { candidate ->
         candidate.publicSymbolCacheKeyOrNull() == expectedKey
@@ -102,14 +129,14 @@ internal fun CaCfirSession.restoreExtendMemberCallablePublicSymbol(
 internal fun CaCfirSession.restoreExtendPublicSymbol(
     extendIdentity: CaCfirExtendSymbolIdentity,
 ): org.cangnova.cangjie.analysis.api.symbols.CaExtendSymbol? {
-    val extendDeclaration = cfirSession.extendIndexStore
-        .modelsInPackage(extendIdentity.packageFqName)
-        .firstOrNull { model -> model.toPublicSymbolIdentity() == extendIdentity }
-        ?.declaration
-        ?: return null
+    val extendDeclaration =
+        cfirSession.extendIndexStore
+            .modelsInPackage(extendIdentity.packageFqName)
+            .firstOrNull { model -> model.toPublicSymbolIdentity() == extendIdentity }
+            ?.declaration
+            ?: return null
     return cfirSymbolBuilder.buildExtendSymbol(extendDeclaration.symbol)
 }
-
 
 /**
  * 判断公开 callable 符号是否匹配稳定缓存键中的 callableId、kind 与签名。
@@ -128,17 +155,42 @@ private fun CaCallableSymbol.matchesStableCallable(
         if (!signature.hasTheSameSignature(cfirCallable)) return false
     }
     return when (kind) {
-        CaCfirCallableSymbolKind.NAMED_FUNCTION -> this is CaNamedFunctionSymbol &&
-            this !is org.cangnova.cangjie.analysis.api.symbols.CaMainFunctionSymbol &&
-            this !is org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
+        CaCfirCallableSymbolKind.NAMED_FUNCTION -> {
+            this is CaNamedFunctionSymbol &&
+                this !is org.cangnova.cangjie.analysis.api.symbols.CaMainFunctionSymbol &&
+                this !is org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
+        }
 
-        CaCfirCallableSymbolKind.MAIN_FUNCTION -> this is org.cangnova.cangjie.analysis.api.symbols.CaMainFunctionSymbol
-        CaCfirCallableSymbolKind.MACRO -> this is org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
-        CaCfirCallableSymbolKind.FINALIZER -> this is org.cangnova.cangjie.analysis.api.symbols.CaFinalizerSymbol
-        CaCfirCallableSymbolKind.CONSTRUCTOR -> this is org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
-        CaCfirCallableSymbolKind.PROPERTY -> this is CaPropertySymbol
-        CaCfirCallableSymbolKind.FIELD -> this is org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
-        CaCfirCallableSymbolKind.PATTERN_BINDING -> this is org.cangnova.cangjie.analysis.api.symbols.CaPatternBindingSymbol
-        CaCfirCallableSymbolKind.ENUM_CONSTRUCTOR -> this is org.cangnova.cangjie.analysis.api.symbols.CaEnumConstructorSymbol
+        CaCfirCallableSymbolKind.MAIN_FUNCTION -> {
+            this is org.cangnova.cangjie.analysis.api.symbols.CaMainFunctionSymbol
+        }
+
+        CaCfirCallableSymbolKind.MACRO -> {
+            this is org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
+        }
+
+        CaCfirCallableSymbolKind.FINALIZER -> {
+            this is org.cangnova.cangjie.analysis.api.symbols.CaFinalizerSymbol
+        }
+
+        CaCfirCallableSymbolKind.CONSTRUCTOR -> {
+            this is org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
+        }
+
+        CaCfirCallableSymbolKind.PROPERTY -> {
+            this is CaPropertySymbol
+        }
+
+        CaCfirCallableSymbolKind.FIELD -> {
+            this is org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
+        }
+
+        CaCfirCallableSymbolKind.PATTERN_BINDING -> {
+            this is org.cangnova.cangjie.analysis.api.symbols.CaPatternBindingSymbol
+        }
+
+        CaCfirCallableSymbolKind.ENUM_CONSTRUCTOR -> {
+            this is org.cangnova.cangjie.analysis.api.symbols.CaEnumConstructorSymbol
+        }
     }
 }

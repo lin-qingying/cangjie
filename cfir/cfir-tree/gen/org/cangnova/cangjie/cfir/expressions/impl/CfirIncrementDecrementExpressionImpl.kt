@@ -10,10 +10,10 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirIncrementDecrementExpression
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -31,6 +31,7 @@ internal class CfirIncrementDecrementExpressionImpl(
     override val operationName: Name,
     override var expression: CfirExpression,
     override var operationSource: CjSourceElement?,
+    override var resolvedAssignment: CfirExpression?,
 ) : CfirIncrementDecrementExpression() {
 
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {
@@ -44,12 +45,18 @@ internal class CfirIncrementDecrementExpressionImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirIncrementDecrementExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIncrementDecrementExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformExpression(transformer: CfirTransformer<D>, data: D): CfirIncrementDecrementExpressionImpl {
+    override fun <D> transformExpression(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIncrementDecrementExpressionImpl {
         expression = expression.transform(transformer, data)
         return this
     }
@@ -77,5 +84,9 @@ internal class CfirIncrementDecrementExpressionImpl(
 
     override fun replaceOperationSource(newOperationSource: CjSourceElement?) {
         operationSource = newOperationSource
+    }
+
+    override fun replaceResolvedAssignment(newResolvedAssignment: CfirExpression?) {
+        resolvedAssignment = newResolvedAssignment
     }
 }

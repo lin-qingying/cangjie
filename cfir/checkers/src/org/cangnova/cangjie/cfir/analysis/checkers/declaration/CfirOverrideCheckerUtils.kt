@@ -52,12 +52,12 @@ import org.cangnova.cangjie.name.ClassId
  * 为 class-like 声明创建 use-site 成员 scope。
  */
 internal fun CheckerContext.createUseSiteMemberScope(
-    declaration: CfirClassLikeDeclaration,
+    declaration: CfirClassDeclaration,
     scopeKind: CfirClassMemberScopeKind = CfirClassMemberScopeKind.USE_SITE,
 ): CfirTypeScope {
     return when (declaration) {
         is CfirClass -> {
-            val symbol = declaration.symbol as? CfirClassLikeSymbol<*> ?: return CfirTypeScope.Empty
+            val symbol = declaration.symbol
             val rawScope = session.cangjieScopeProvider.getUseSiteMemberScope(
                 scopeSession = scopeSession,
                 useSiteSession = session,
@@ -72,7 +72,7 @@ internal fun CheckerContext.createUseSiteMemberScope(
         }
 
         is CfirStruct -> {
-            val symbol = declaration.symbol as CfirClassLikeSymbol<*>
+            val symbol = declaration.symbol
             session.cangjieScopeProvider.getUseSiteMemberScope(
                 scopeSession = scopeSession,
                 useSiteSession = session,
@@ -86,7 +86,7 @@ internal fun CheckerContext.createUseSiteMemberScope(
         }
 
         else -> {
-            val symbol = declaration.symbol as? CfirClassLikeSymbol<*> ?: return CfirTypeScope.Empty
+            val symbol = declaration.symbol
             session.cangjieScopeProvider.getUseSiteMemberScope(
                 scopeSession = scopeSession,
                 useSiteSession = session,
@@ -109,7 +109,7 @@ internal fun CheckerContext.createUseSiteMemberScope(
  */
 internal fun CheckerContext.createUseSiteMemberScope(ownerType: ConeCangJieType): CfirTypeScope {
     val classId = ownerType.expandedClassIdOrPrimitiveClassId ?: return CfirTypeScope.Empty
-    val symbol = session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return CfirTypeScope.Empty
+    val symbol = session.symbolProvider.getClassLikeSymbolByClassId(classId) as? CfirClassDeclarationSymbol<*> ?: return CfirTypeScope.Empty
     val rawScope = session.cangjieScopeProvider.getUseSiteMemberScope(
         scopeSession = scopeSession,
         useSiteSession = session,
@@ -139,7 +139,7 @@ internal fun CheckerContext.createUseSiteMemberScope(ownerType: ConeCangJieType)
  */
 internal fun CheckerContext.overrideOwnerUseSiteMemberScope(symbol: CfirCallableSymbol<*>): CfirTypeScope? {
     val normalized = symbol.unwrapSubstitutionOverrides()
-    val physicalOwner = ownerClassSymbol(normalized)?.cfir as? CfirClassLikeDeclaration
+    val physicalOwner = ownerClassSymbol(normalized)?.cfir
     if (physicalOwner != null) return createUseSiteMemberScope(physicalOwner)
 
     val containingExtend = normalized.getContainingExtend() ?: return null
@@ -151,10 +151,10 @@ internal fun CheckerContext.overrideOwnerUseSiteMemberScope(symbol: CfirCallable
 /**
  * 查找 callable 符号所属的 class-like 符号。
  */
-internal fun CheckerContext.ownerClassSymbol(symbol: CfirCallableSymbol<*>): CfirClassLikeSymbol<*>? {
+internal fun CheckerContext.ownerClassSymbol(symbol: CfirCallableSymbol<*>): CfirClassDeclarationSymbol<*>? {
     val ownerClassId = symbol.ownerClassId()
         ?: return null
-    return session.symbolProvider.getClassLikeSymbolByClassId(ownerClassId)
+    return session.symbolProvider.getClassLikeSymbolByClassId(ownerClassId) as? CfirClassDeclarationSymbol<*>
 }
 
 /**

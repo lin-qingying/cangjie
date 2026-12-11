@@ -7,9 +7,7 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
@@ -19,7 +17,11 @@ import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.impl.CfirMacroExpansionDeclarationImpl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirMacroExpansionDeclarationBuilder {
@@ -32,8 +34,8 @@ class CfirMacroExpansionDeclarationBuilder {
     lateinit var origin: CfirDeclarationOrigin
     lateinit var attributes: CfirDeclarationAttributes
 
-    fun build(): CfirMacroExpansionDeclaration {
-        return CfirMacroExpansionDeclarationImpl(
+    fun build(): CfirMacroExpansionDeclaration =
+        CfirMacroExpansionDeclarationImpl(
             source,
             moduleData,
             resolvePhase,
@@ -43,8 +45,6 @@ class CfirMacroExpansionDeclarationBuilder {
             origin,
             attributes,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

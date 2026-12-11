@@ -4,8 +4,6 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
-import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
@@ -17,21 +15,16 @@ import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
 import org.cangnova.cangjie.cfir.references.CfirResolvedErrorReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
-import org.cangnova.cangjie.cfir.session.builtinTypes
+import org.cangnova.cangjie.cfir.resolve.providers.resolveSpawnSchedulerHandle
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.symbols.CfirVariableSymbol
-import org.cangnova.cangjie.cfir.symbols.toLookupTag
-import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
-import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
-import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
-import org.cangnova.cangjie.name.ClassId
-import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.type.AbstractTypeChecker
 
 /**
@@ -45,9 +38,6 @@ import org.cangnova.cangjie.type.AbstractTypeChecker
  * 所以此 checker 需要在 check 方法中手动过滤类型。
  */
 object CfirSpawnSemanticsChecker : CfirBasicExpressionChecker(MppCheckerKind.Common) {
-    /** 官方要求 spawn 线程上下文提供该零参函数。 */
-    private val getSchedulerHandleName = Name.identifier("getSchedulerHandle")
-
     /** 过滤 spawn 表达式并执行 spawn body 类型与参数有效性检查。 */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(expression: CfirStatement) {
@@ -64,8 +54,17 @@ object CfirSpawnSemanticsChecker : CfirBasicExpressionChecker(MppCheckerKind.Com
         val actualType = ctxArg.coneTypeOrNull?.fullyExpandedType(context.session) ?: return
         if (actualType is ConeErrorType) return
 
-        val threadContextType = ConeClassLikeType(StdlibClassIds.ThreadContext.toLookupTag(), isInterface = true)
-        if (AbstractTypeChecker.isSubtypeOf(context.session.typeContext, actualType, threadContextType) != true) {
+        // 与 CJO 父类型图共用标准库接口符号的类型身份，不能从 ClassId 重新创建 lookup tag。
+        val threadContextSymbol =
+            context.session.symbolProvider.getClassLikeSymbolByClassId(StdlibClassIds.ThreadContext)
+        if (threadContextSymbol == null) {
+            reporter.reportOn(ctxArg.source ?: spawn.source, CfirErrors.NO_CORE_OBJECT)
+            return
+        }
+        val threadContextType = threadContextSymbol.constructType()
+        if (actualType !is ConeClassLikeType ||
+            AbstractTypeChecker.isSubtypeOf(context.session.typeContext, actualType, threadContextType) != true
+        ) {
             reporter.reportOn(
                 source = ctxArg.source ?: spawn.source,
                 factory = CfirErrors.TYPE_MISMATCH,
@@ -76,49 +75,17 @@ object CfirSpawnSemanticsChecker : CfirBasicExpressionChecker(MppCheckerKind.Com
             return
         }
 
-        if (!actualType.hasValidSchedulerHandle()) {
+        if (actualType.resolveSpawnSchedulerHandle(
+                context.session,
+                context.scopeSession,
+                checkNotNull(context.containingFileSymbol).cfir,
+            ) == null
+        ) {
             reporter.reportOn(
                 source = ctxArg.source ?: spawn.source,
                 factory = CfirErrors.SPAWN_ARG_INVALID,
             )
         }
-    }
-
-    /** 检查 `getSchedulerHandle(): CPointer<Unit>`，父类型中的实现也参与查找。 */
-    context(context: CheckerContext)
-    private fun ConeCangJieType.hasValidSchedulerHandle(): Boolean {
-        val classType = fullyExpandedType(context.session) as? ConeClassLikeType ?: return false
-        return classType.classId.hasValidSchedulerHandle(mutableSetOf())
-    }
-
-    context(context: CheckerContext)
-    private fun ClassId.hasValidSchedulerHandle(visited: MutableSet<ClassId>): Boolean {
-        if (!visited.add(this)) return false
-        val declaration = context.session.symbolProvider
-            .getClassLikeSymbolByClassId(this)
-            ?.cfir as? CfirClass
-            ?: return false
-
-        if (declaration.declarations.any { member -> member.isValidSchedulerHandleFunction(context) }) {
-            return true
-        }
-
-        return declaration.superTypeRefs.any { superTypeRef ->
-            val superType = (superTypeRef as? CfirResolvedTypeRef)
-                ?.coneType
-                ?.fullyExpandedType(context.session) as? ConeClassLikeType
-                ?: return@any false
-            superType.classId.hasValidSchedulerHandle(visited)
-        }
-    }
-
-    private fun CfirElement.isValidSchedulerHandleFunction(context: CheckerContext): Boolean {
-        val function = this as? CfirNamedFunction ?: return false
-        if (function.name != getSchedulerHandleName) return false
-        if (function.valueParameters.isNotEmpty()) return false
-        val returnType = (function.returnTypeRef as? CfirResolvedTypeRef)?.coneType ?: return false
-        val expectedReturnType = ConePointerType(context.session.builtinTypes.unitType)
-        return AbstractTypeChecker.isSubtypeOf(context.session.typeContext, returnType, expectedReturnType) == true
     }
 
     /**

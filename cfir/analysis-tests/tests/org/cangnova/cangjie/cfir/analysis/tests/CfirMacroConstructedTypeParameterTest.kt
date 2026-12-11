@@ -2,7 +2,7 @@ package org.cangnova.cangjie.cfir.analysis.tests
 
 import org.cangnova.cangjie.cfir.analysis.tests.runners.AbstractCfirLightTreeMacroDiagnosticsTest
 import org.cangnova.cangjie.cfir.analysis.tests.runners.AbstractCfirPsiMacroDiagnosticsTest
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructedClassTypeParameterRef
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
@@ -58,7 +58,7 @@ private class MacroConstructorIdentityHandler(testServices: TestServices) : Cfir
     override fun processModule(module: TestModule, info: CfirOutputArtifact) {
         val host = info.mainFirFilesByTestFile.values.single { it.packageDirective.packageFqName.asString() == "capture_use" }
         checkedHostFile = true
-        val owners = host.declarations.filterIsInstance<CfirClassLikeDeclaration>()
+        val owners = host.declarations.filterIsInstance<CfirClassDeclaration>()
         assertEquals(setOf("ViaInit", "ViaPrimary", "Emitted", "ViaNominal"), owners.map { it.symbol.classId.shortClassName.asString() }.toSet())
         for (owner in owners) {
             val parameter = owner.typeParameters.single() as CfirTypeParameter

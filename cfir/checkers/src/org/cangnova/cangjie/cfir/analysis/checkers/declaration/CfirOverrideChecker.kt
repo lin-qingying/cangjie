@@ -60,7 +60,7 @@ import org.cangnova.cangjie.type.AbstractTypeChecker
  * 这里处理的是“声明级继承规则”，因此应放在 declaration checker 层。
  * 解析阶段只负责把可见性失败保留在引用/候选上，不在这里反向改写解析语义。
  */
-object CfirOverrideChecker : CfirClassLikeChecker(MppCheckerKind.Platform) {
+object CfirOverrideChecker : CfirClassChecker(MppCheckerKind.Platform) {
     /**
      * 对单个 class-like 声明执行 override/redef 成员检查。
      *
@@ -68,7 +68,7 @@ object CfirOverrideChecker : CfirClassLikeChecker(MppCheckerKind.Platform) {
      * 参数命名、泛型约束、可见性强弱和返回类型兼容性。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         val classScope = context.createUseSiteMemberScope(declaration)
         val declarationScope by lazy(LazyThreadSafetyMode.NONE) {
             context.createUseSiteMemberScope(declaration, CfirClassMemberScopeKind.BODY_LOOKUP)

@@ -7,17 +7,19 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirWildcardExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirWildcardExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirWildcardExpressionBuilder {
@@ -28,16 +30,14 @@ class CfirWildcardExpressionBuilder {
     var overflowStrategy: CangjieOverflowStrategy? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirWildcardExpression {
-        return CfirWildcardExpressionImpl(
+    fun build(): CfirWildcardExpression =
+        CfirWildcardExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
             mappedExpression,
             overflowStrategy,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -49,7 +49,10 @@ inline fun buildWildcardExpression(init: CfirWildcardExpressionBuilder.() -> Uni
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildWildcardExpressionCopy(original: CfirWildcardExpression, init: CfirWildcardExpressionBuilder.() -> Unit = {}): CfirWildcardExpression {
+inline fun buildWildcardExpressionCopy(
+    original: CfirWildcardExpression,
+    init: CfirWildcardExpressionBuilder.() -> Unit = {},
+): CfirWildcardExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

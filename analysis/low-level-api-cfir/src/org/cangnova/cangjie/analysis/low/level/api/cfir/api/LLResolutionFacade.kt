@@ -30,11 +30,13 @@ import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaLibrarySourceModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileModule
 import org.cangnova.cangjie.analysis.api.util.withPsiEntry
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.getNonLocalContainingOrThisElement
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
+import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSessionCache
 import org.cangnova.cangjie.analysis.low.level.api.cfir.state.*
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbols.CfirResolution
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbols.getOrThrow
@@ -144,18 +146,18 @@ class LLResolutionFacade internal constructor(
                 else -> null
             }
         }
-        if (patternDeclaration != null && patternDeclaration.containingCjFile.isCompiled) {
-            val owningModule = CangJieProjectStructureProvider.getModule(project, patternDeclaration, useSiteModule = null)
-            if (getModuleResolutionStrategy(owningModule) == LLModuleResolutionStrategy.STATIC) {
-                val searcher = org.cangnova.cangjie.analysis.low.level.api.cfir.util.CfirDeclarationForCompiledElementSearcher(getSessionFor(owningModule))
-                val result = when (patternDeclaration) {
-                    is CjNamedPattern -> searcher.findNonLocalPatternBinding(patternDeclaration)
-                    is CjPatternVariable -> searcher.findNonLocalDeclaration(patternDeclaration)
-                    is CjFieldVariable, is CjEnumConstructor -> searcher.findNonLocalDeclaration(patternDeclaration as CjDeclaration)
-                    else -> error("Unexpected compiled pattern target")
+        val compiledDeclaration =
+            (patternDeclaration ?: element as? CjDeclaration)
+                ?.takeIf { it.containingCjFile.isCompiled }
+        if (compiledDeclaration != null) {
+            val searcher = compiledDeclarationSearcher(compiledDeclaration)
+            val result =
+                when (compiledDeclaration) {
+                    is CjNamedPattern -> searcher.findNonLocalPatternBinding(compiledDeclaration)
+                    is CjDeclaration -> searcher.findNonLocalDeclaration(compiledDeclaration)
+                    else -> error("A compiled declaration query must identify its CJO declaration model.")
                 }
-                return (result as? CfirResolution.Resolved)?.value
-            }
+            return (result as? CfirResolution.Resolved)?.value
         }
         val moduleComponents = getModuleComponentsForElement(element)
         return moduleComponents.elementsBuilder.getOrBuildCfirFor(element)
@@ -219,6 +221,8 @@ class LLResolutionFacade internal constructor(
     ): CfirResolution<CfirBasedSymbol<*>> {
         val containingCjFile = cjDeclaration.containingCjFile
         val module = getModule(containingCjFile)
+
+        if (containingCjFile.isCompiled) return findCompiledCfirSymbol(cjDeclaration, module)
 
         return when (getModuleResolutionStrategy(module)) {
             LLModuleResolutionStrategy.LAZY ->
@@ -307,6 +311,15 @@ class LLResolutionFacade internal constructor(
         }
     }
 
+    /** compiled PSI 的恢复统一进入其 CJO owner；库源码模块先对应到实际 binary 模块。 */
+    private fun compiledDeclarationSearcher(declaration: CjElement): CfirDeclarationForCompiledElementSearcher {
+        require(declaration.containingCjFile.isCompiled)
+        val owningModule = CangJieProjectStructureProvider.getModule(project, declaration, useSiteModule = null)
+        val binaryModule = if (owningModule is CaLibrarySourceModule) owningModule.binaryLibraryModule else owningModule
+        val session = LLCfirSessionCache.getInstance(project).getSession(binaryModule, preferBinary = true)
+        return CfirDeclarationForCompiledElementSearcher(session)
+    }
+
     /**
      * 在 compiled/static 模块中通过反编译声明搜索器恢复 CFIR symbol。
      *
@@ -322,9 +335,7 @@ class LLResolutionFacade internal constructor(
 
         // compiled 声明属于其所在文件（library/builtins）的模块，与 use-site 无关；
         // 用 use-site module 查会落到完成/表达式所在的 source/temp module，找不到库 class-like 符号。
-        val owningModule = CangJieProjectStructureProvider.getModule(project, cjDeclaration, useSiteModule = null)
-        val session = getSessionFor(owningModule)
-        val searcher = CfirDeclarationForCompiledElementSearcher(session)
+        val searcher = compiledDeclarationSearcher(cjDeclaration)
         return searcher.findNonLocalDeclaration(cjDeclaration).map { it.symbol }
     }
 

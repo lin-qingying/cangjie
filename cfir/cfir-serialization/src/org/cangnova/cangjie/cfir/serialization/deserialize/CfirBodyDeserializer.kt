@@ -229,7 +229,7 @@ internal class CfirBodyDeserializer(private val context: CfirDeserializationCont
                     is CfirSourceExpressionPayload.Throw -> buildThrowExpression { exception = expression(value.exception) }
                     is CfirSourceExpressionPayload.Perform -> buildPerformExpression { expression = expression(value.value) }
                     is CfirSourceExpressionPayload.Spawn -> buildResolvedSpawnExpression {
-                        argument = value.argument?.let { argument(it) }
+                        argument = value.argument?.let(::expression)
                         future = value.future as CfirFieldVariable
                     }
                     is CfirSourceExpressionPayload.Tuple -> buildTupleLiteral { elements += value.elements.map(::expression) }

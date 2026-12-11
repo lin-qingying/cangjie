@@ -57,7 +57,7 @@ class CfirConstructedTypeParameterLazyResolveTest : AbstractAnalysisApiExecution
 
     private fun checkConstructors(mainFile: CjFile, primaryFirst: Boolean, expectedCount: Int) {
         val file = mainFile.getOrBuildCfirFile(mainFile.getResolutionFacadeForTest())
-        val owner = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
         val constructors = owner.declarations.filterIsInstance<CfirConstructor>()
         assertEquals(expectedCount, constructors.size)
         assertTrue(constructors.none { it.status.isStatic })
@@ -82,7 +82,10 @@ class CfirConstructedTypeParameterLazyResolveTest : AbstractAnalysisApiExecution
     }
 
     /** 不先解析 owner；每轮分别从目标构造器进入，检查真实声明、引用和已解析类型。 */
-    private fun checkPhases(owner: CfirClassLikeDeclaration, targets: List<CfirCallableDeclaration>) {
+    private fun checkPhases(
+        owner: CfirClassDeclaration,
+        targets: List<CfirCallableDeclaration>,
+    ) {
         val ownerParameters = owner.typeParameters.toList()
         assertEquals(1, ownerParameters.size)
         val references = targets.map { it.typeParameters.toList() }

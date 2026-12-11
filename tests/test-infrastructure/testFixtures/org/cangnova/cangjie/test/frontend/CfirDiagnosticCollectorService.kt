@@ -33,6 +33,8 @@ import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
 import org.cangnova.cangjie.cfir.pipeline.reportParsingDiagnostics
 import org.cangnova.cangjie.cfir.session.lazyDeclarationResolver
+import org.cangnova.cangjie.test.model.DependencyKind
+import org.cangnova.cangjie.test.model.TestModule
 import org.cangnova.cangjie.test.services.TestService
 import org.cangnova.cangjie.test.services.TestServices
 
@@ -105,18 +107,58 @@ open class CfirDiagnosticCollectorService(
                 )
                 appendComputedDiagnostics(diagnostics, diagnosticsByFile)
             }
-            appendComputedDiagnostics(
-                platformPart.session.runCheckers(
-                    scopeSession = platformPart.scopeSession,
-                    firFiles = allFiles,
-                    diagnosticsCollector = DiagnosticsCollectorImpl(),
-                    mppCheckerKind = MppCheckerKind.Platform,
-                ),
-                diagnosticsByFile,
-            )
+            val partsByModule = info.partsForDependsOnModules.associateBy { it.module }
+            val dependsOnClosureByModule =
+                info.partsForDependsOnModules.associate { part ->
+                    part.module to collectTransitiveDependsOnModules(part.module, partsByModule.keys)
+                }
+            val refinedModules = dependsOnClosureByModule.values.flatten().toSet()
+            for (part in info.partsForDependsOnModules) {
+                // 只有作为 CJMP refinement (dependsOn) 依赖的 common 模块才交由下游平台 session 检查；
+                // 普通 source 依赖模块（如 main(dep) -> dep(labels) 中的 labels）不在下游 session 的直接依赖中，
+                // 必须留在自身 session 中运行 Platform checkers。
+                if (part.module in refinedModules) continue
+                val platformFiles =
+                    buildList {
+                        dependsOnClosureByModule.getValue(part.module).forEach { refinedModule ->
+                            partsByModule[refinedModule]?.firFilesByTestFile?.values?.let(::addAll)
+                        }
+                        addAll(part.firFilesByTestFile.values)
+                    }
+                appendComputedDiagnostics(
+                    part.session.runCheckers(
+                        scopeSession = part.scopeSession,
+                        firFiles = platformFiles,
+                        diagnosticsCollector = DiagnosticsCollectorImpl(),
+                        mppCheckerKind = MppCheckerKind.Platform,
+                        includeParsingDiagnostics = false,
+                    ),
+                    diagnosticsByFile,
+                )
+            }
         }
 
         return diagnosticsByFile.mapValues { (_, value) -> value.toList() }
+    }
+
+    /** 收集 [module] 在当前 artifact 中可见的传递 `dependsOn` 源模块集合（不含自身）。 */
+    private fun collectTransitiveDependsOnModules(
+        module: TestModule,
+        availableModules: Set<TestModule>,
+    ): Set<TestModule> {
+        val result = linkedSetOf<TestModule>()
+
+        fun visit(current: TestModule) {
+            for (dependency in current.dependsOnDependencies) {
+                if (dependency.kind != DependencyKind.Source) continue
+                val target = dependency.dependencyModule ?: continue
+                if (target in availableModules && target != module && result.add(target)) {
+                    visit(target)
+                }
+            }
+        }
+        visit(module)
+        return result
     }
 
     /**

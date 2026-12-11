@@ -355,7 +355,7 @@ interface IgNxI {
     func foo(): Int64
 }
 struct IgNxS {}
-<!NEED_MEMBER_IMPLEMENTATION!>extend IgNxS <: IgNxI {}<!>
+<!NEED_MEMBER_IMPLEMENTATION!>e<!>xtend IgNxS <: IgNxI {}
 
 // ── 形态 23：enum 宿主 + 接口无体成员 —— 锚 enum 首字母
 // kind：sema_need_member_implementation "… is needed in 'IgNe2E'"；Range (4,1)..(4,2)，两版一致。

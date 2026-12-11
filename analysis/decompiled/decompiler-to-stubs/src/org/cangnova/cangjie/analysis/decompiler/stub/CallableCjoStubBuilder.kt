@@ -607,10 +607,19 @@ private fun createPropertyBodyStub(
         context = context,
     )
     if (declaration.status.isMut) {
+        val setterParameterName =
+            declaration.setter
+                ?.valueParameters
+                ?.singleOrNull()
+                ?.name
+                ?.takeUnless { it.isSpecial }
+                ?.asString()
+                ?: PROPERTY_SETTER_PARAMETER_NAME
         createPropertyAccessorStub(
             parent = propertyBodyStub,
             isGetter = false,
             context = context,
+            setterParameterName = setterParameterName,
         )
     }
 }
@@ -628,6 +637,7 @@ private fun createPropertyAccessorStub(
     parent: StubElement<*>,
     isGetter: Boolean,
     context: CjoStubBuilderContext,
+    setterParameterName: String = PROPERTY_SETTER_PARAMETER_NAME,
 ) {
     val accessorStub = CangJiePropertyAccessorStubImpl(
         parent = parent,
@@ -643,7 +653,7 @@ private fun createPropertyAccessorStub(
     } else {
         context.typeStubBuilder.createSimpleParameterListStub(
             parent = accessorStub,
-            parameterNames = listOf(PROPERTY_SETTER_PARAMETER_NAME),
+            parameterNames = listOf(setterParameterName),
         )
     }
 }

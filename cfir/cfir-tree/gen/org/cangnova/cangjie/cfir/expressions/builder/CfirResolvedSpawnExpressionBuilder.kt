@@ -7,19 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
-import org.cangnova.cangjie.cfir.expressions.CfirFunctionArgument
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedSpawnExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirResolvedSpawnExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirResolvedSpawnExpressionBuilder {
@@ -28,12 +29,12 @@ class CfirResolvedSpawnExpressionBuilder {
     var coneTypeOrNull: ConeCangJieType? = null
     var mappedExpression: CfirExpression? = null
     var overflowStrategy: CangjieOverflowStrategy? = null
-    var argument: CfirFunctionArgument? = null
+    var argument: CfirExpression? = null
     lateinit var future: CfirFieldVariable
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedSpawnExpression {
-        return CfirResolvedSpawnExpressionImpl(
+    fun build(): CfirResolvedSpawnExpression =
+        CfirResolvedSpawnExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -42,8 +43,6 @@ class CfirResolvedSpawnExpressionBuilder {
             argument,
             future,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -55,7 +54,10 @@ inline fun buildResolvedSpawnExpression(init: CfirResolvedSpawnExpressionBuilder
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedSpawnExpressionCopy(original: CfirResolvedSpawnExpression, init: CfirResolvedSpawnExpressionBuilder.() -> Unit): CfirResolvedSpawnExpression {
+inline fun buildResolvedSpawnExpressionCopy(
+    original: CfirResolvedSpawnExpression,
+    init: CfirResolvedSpawnExpressionBuilder.() -> Unit,
+): CfirResolvedSpawnExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

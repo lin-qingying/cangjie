@@ -219,6 +219,7 @@ class CfirLazyBodyPublicationTest : AbstractAnalysisApiExecutionTest(
                 CfirTowerDataContext(),
                 CfirDataFlowAnalyzerContext(),
                 smartCastPosition = null, // 本例只复用 raw 前缀，没有执行语义事件或建立 flow 游标。
+                controlFlowGraphNodes = emptyList(), // 同一 raw 输入没有 CFG 节点，不能伪造已分析前缀。
             ),
         )
         target.partialBodyAnalysisState = partialState

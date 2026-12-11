@@ -3363,7 +3363,6 @@ FILE: manyDeclarations.cj
         A01
         B01(R|Int64|)
         C01(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -3386,7 +3385,6 @@ FILE: manyDeclarations.cj
         A02
         B02(R|Int64|)
         C02(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -3409,7 +3407,6 @@ FILE: manyDeclarations.cj
         A03
         B03(R|Int64|)
         C03(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -3432,7 +3429,6 @@ FILE: manyDeclarations.cj
         A04
         B04(R|Int64|)
         C04(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -3455,7 +3451,6 @@ FILE: manyDeclarations.cj
         A05
         B05(R|Int64|)
         C05(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -3478,7 +3473,6 @@ FILE: manyDeclarations.cj
         A06
         B06(R|Int64|)
         C06(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -3501,7 +3495,6 @@ FILE: manyDeclarations.cj
         A07
         B07(R|Int64|)
         C07(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -3524,7 +3517,6 @@ FILE: manyDeclarations.cj
         A08
         B08(R|Int64|)
         C08(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -3547,7 +3539,6 @@ FILE: manyDeclarations.cj
         A09
         B09(R|Int64|)
         C09(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -3570,7 +3561,6 @@ FILE: manyDeclarations.cj
         A10
         B10(R|Int64|)
         C10(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             RETURN {
                 MATCH {
@@ -4074,7 +4064,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4124,7 +4115,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4174,7 +4166,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4224,7 +4217,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4274,7 +4268,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4324,7 +4319,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4374,7 +4370,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4424,7 +4421,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4474,7 +4472,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4524,7 +4523,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4574,7 +4574,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -4624,7 +4625,8 @@ FILE: manyDeclarations.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)

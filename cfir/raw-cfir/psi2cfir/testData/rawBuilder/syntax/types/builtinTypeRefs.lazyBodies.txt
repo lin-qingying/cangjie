@@ -63,7 +63,9 @@ FILE: builtinTypeRefs.cj
         <element: CfirLazyBlock>
     }
     internal? class ThisHolder {
-        internal? var v: R|Int64|
+        internal? var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -72,6 +74,9 @@ FILE: builtinTypeRefs.cj
         }
     }
     internal? struct UnitHolder {
-        init()
-        internal? var u: R|Unit|
+        internal? var u: R|Unit| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        init() {
+        }
     }

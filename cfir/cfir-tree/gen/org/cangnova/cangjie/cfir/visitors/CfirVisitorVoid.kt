@@ -5,26 +5,189 @@
 
 package org.cangnova.cangjie.cfir.visitors
 
-import org.cangnova.cangjie.cfir.*
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.CfirAnnotationContainer
+import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.CfirElementWithResolveState
+import org.cangnova.cangjie.cfir.CfirFeaturesDirective
+import org.cangnova.cangjie.cfir.CfirFunctionBodyOwner
+import org.cangnova.cangjie.cfir.CfirIterationOwner
+import org.cangnova.cangjie.cfir.CfirQualifierPart
+import org.cangnova.cangjie.cfir.CfirTargetElement
+import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
+import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
+import org.cangnova.cangjie.cfir.declarations.CfirConstructedClassTypeParameterRef
+import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirControlFlowGraphOwner
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirEnum
+import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirErrorFunction
+import org.cangnova.cangjie.cfir.declarations.CfirErrorNamedValue
+import org.cangnova.cangjie.cfir.declarations.CfirErrorPrimaryConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirExtend
+import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.declarations.CfirFinalizer
+import org.cangnova.cangjie.cfir.declarations.CfirFunction
+import org.cangnova.cangjie.cfir.declarations.CfirImport
+import org.cangnova.cangjie.cfir.declarations.CfirInterface
+import org.cangnova.cangjie.cfir.declarations.CfirInvalidDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirMacroExpansionDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirMainFunction
+import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.CfirPackageDirective
+import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
+import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
+import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
+import org.cangnova.cangjie.cfir.declarations.CfirResolvedDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirResolvedImport
+import org.cangnova.cangjie.cfir.declarations.CfirResourceVariable
+import org.cangnova.cangjie.cfir.declarations.CfirStruct
+import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRefsOwner
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParametersOwner
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder
-import org.cangnova.cangjie.cfir.expressions.*
-import org.cangnova.cangjie.cfir.patterns.*
-import org.cangnova.cangjie.cfir.references.*
-import org.cangnova.cangjie.cfir.types.*
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationArgumentMapping
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
+import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
+import org.cangnova.cangjie.cfir.expressions.CfirArgumentList
+import org.cangnova.cangjie.cfir.expressions.CfirArrayCreationExpression
+import org.cangnova.cangjie.cfir.expressions.CfirArrayLiteral
+import org.cangnova.cangjie.cfir.expressions.CfirAssignment
+import org.cangnova.cangjie.cfir.expressions.CfirAugmentedAssignment
+import org.cangnova.cangjie.cfir.expressions.CfirBinaryExpression
+import org.cangnova.cangjie.cfir.expressions.CfirBinaryOp
+import org.cangnova.cangjie.cfir.expressions.CfirBlock
+import org.cangnova.cangjie.cfir.expressions.CfirBreakExpression
+import org.cangnova.cangjie.cfir.expressions.CfirCall
+import org.cangnova.cangjie.cfir.expressions.CfirCallExpression
+import org.cangnova.cangjie.cfir.expressions.CfirCatch
+import org.cangnova.cangjie.cfir.expressions.CfirComparisonExpression
+import org.cangnova.cangjie.cfir.expressions.CfirContinueExpression
+import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
+import org.cangnova.cangjie.cfir.expressions.CfirErrorResolvedQualifier
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionArgument
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
+import org.cangnova.cangjie.cfir.expressions.CfirHandleClause
+import org.cangnova.cangjie.cfir.expressions.CfirIfAvailableExpression
+import org.cangnova.cangjie.cfir.expressions.CfirIfExpression
+import org.cangnova.cangjie.cfir.expressions.CfirIncrementDecrementExpression
+import org.cangnova.cangjie.cfir.expressions.CfirInoutArgumentExpression
+import org.cangnova.cangjie.cfir.expressions.CfirJump
+import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
+import org.cangnova.cangjie.cfir.expressions.CfirLazyExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLetPatternDestructorExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLetPatternExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLoopExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLoopJump
+import org.cangnova.cangjie.cfir.expressions.CfirMatchBranch
+import org.cangnova.cangjie.cfir.expressions.CfirMatchExpression
+import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
+import org.cangnova.cangjie.cfir.expressions.CfirNamedArgumentExpression
+import org.cangnova.cangjie.cfir.expressions.CfirNativeCatch
+import org.cangnova.cangjie.cfir.expressions.CfirNativeConditionMatchCase
+import org.cangnova.cangjie.cfir.expressions.CfirNativeConditionMatchExpression
+import org.cangnova.cangjie.cfir.expressions.CfirNativeMatchCase
+import org.cangnova.cangjie.cfir.expressions.CfirNativeMatchExpression
+import org.cangnova.cangjie.cfir.expressions.CfirNativeTryExpression
+import org.cangnova.cangjie.cfir.expressions.CfirOptionalChainExpression
+import org.cangnova.cangjie.cfir.expressions.CfirOptionalExpression
+import org.cangnova.cangjie.cfir.expressions.CfirPerformExpression
+import org.cangnova.cangjie.cfir.expressions.CfirPointerExpression
+import org.cangnova.cangjie.cfir.expressions.CfirPrimitiveTypeExpression
+import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
+import org.cangnova.cangjie.cfir.expressions.CfirQuoteExpression
+import org.cangnova.cangjie.cfir.expressions.CfirRangeExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResolvable
+import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
+import org.cangnova.cangjie.cfir.expressions.CfirResolvedSpawnExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResumeExpression
+import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
+import org.cangnova.cangjie.cfir.expressions.CfirStatement
+import org.cangnova.cangjie.cfir.expressions.CfirStringInterpolation
+import org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSuperReceiverExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSynchronizedExpression
+import org.cangnova.cangjie.cfir.expressions.CfirThrowExpression
+import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
+import org.cangnova.cangjie.cfir.expressions.CfirTupleLiteral
+import org.cangnova.cangjie.cfir.expressions.CfirTypeConversion
+import org.cangnova.cangjie.cfir.expressions.CfirTypeOperator
+import org.cangnova.cangjie.cfir.expressions.CfirUnaryExpression
+import org.cangnova.cangjie.cfir.expressions.CfirUnsafeExpression
+import org.cangnova.cangjie.cfir.expressions.CfirWildcardExpression
+import org.cangnova.cangjie.cfir.expressions.CfirWrappedExpression
+import org.cangnova.cangjie.cfir.patterns.CfirBindingPattern
+import org.cangnova.cangjie.cfir.patterns.CfirCatchPattern
+import org.cangnova.cangjie.cfir.patterns.CfirCommandTypePattern
+import org.cangnova.cangjie.cfir.patterns.CfirConstPattern
+import org.cangnova.cangjie.cfir.patterns.CfirEnumPattern
+import org.cangnova.cangjie.cfir.patterns.CfirExpressionPattern
+import org.cangnova.cangjie.cfir.patterns.CfirOrPattern
+import org.cangnova.cangjie.cfir.patterns.CfirPattern
+import org.cangnova.cangjie.cfir.patterns.CfirTuplePattern
+import org.cangnova.cangjie.cfir.patterns.CfirTypePattern
+import org.cangnova.cangjie.cfir.patterns.CfirVarOrEnumPattern
+import org.cangnova.cangjie.cfir.patterns.CfirWildcardPattern
+import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
+import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
+import org.cangnova.cangjie.cfir.references.CfirErrorReference
+import org.cangnova.cangjie.cfir.references.CfirNamedReference
+import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
+import org.cangnova.cangjie.cfir.references.CfirReference
+import org.cangnova.cangjie.cfir.references.CfirResolvedBuiltinOperatorReference
+import org.cangnova.cangjie.cfir.references.CfirResolvedErrorReference
+import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.references.CfirSuperReference
+import org.cangnova.cangjie.cfir.references.CfirThisReference
+import org.cangnova.cangjie.cfir.types.CfirBasicTypeRef
+import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
+import org.cangnova.cangjie.cfir.types.CfirFunctionTypeRef
+import org.cangnova.cangjie.cfir.types.CfirImplicitTypeRef
+import org.cangnova.cangjie.cfir.types.CfirOptionTypeRef
+import org.cangnova.cangjie.cfir.types.CfirParenthesizedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTupleTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.CfirUnresolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirUserTypeRef
+import org.cangnova.cangjie.cfir.types.CfirVArrayTypeRef
 
 /**
  * Auto-generated by [org.cangnova.cangjie.cfir.tree.generator.printer.VisitorVoidPrinter]
  */
 abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
 
-    final override fun visitElement(element: CfirElement, data: Nothing?) {
+    final override fun visitElement(
+        element: CfirElement,
+        data: Nothing?,
+    ) {
         visitElement(element)
     }
 
     abstract fun visitElement(element: CfirElement)
 
-    final override fun visitElementWithResolveState(elementWithResolveState: CfirElementWithResolveState, data: Nothing?) {
+    final override fun visitElementWithResolveState(
+        elementWithResolveState: CfirElementWithResolveState,
+        data: Nothing?,
+    ) {
         visitElementWithResolveState(elementWithResolveState)
     }
 
@@ -32,7 +195,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(elementWithResolveState)
     }
 
-    final override fun visitAnnotationContainer(annotationContainer: CfirAnnotationContainer, data: Nothing?) {
+    final override fun visitAnnotationContainer(
+        annotationContainer: CfirAnnotationContainer,
+        data: Nothing?,
+    ) {
         visitAnnotationContainer(annotationContainer)
     }
 
@@ -40,7 +206,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(annotationContainer)
     }
 
-    final override fun visitControlFlowGraphOwner(controlFlowGraphOwner: CfirControlFlowGraphOwner, data: Nothing?) {
+    final override fun visitControlFlowGraphOwner(
+        controlFlowGraphOwner: CfirControlFlowGraphOwner,
+        data: Nothing?,
+    ) {
         visitControlFlowGraphOwner(controlFlowGraphOwner)
     }
 
@@ -48,7 +217,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(controlFlowGraphOwner)
     }
 
-    final override fun visitWrappedExpression(wrappedExpression: CfirWrappedExpression, data: Nothing?) {
+    final override fun visitWrappedExpression(
+        wrappedExpression: CfirWrappedExpression,
+        data: Nothing?,
+    ) {
         visitWrappedExpression(wrappedExpression)
     }
 
@@ -56,7 +228,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(wrappedExpression)
     }
 
-    final override fun visitOptionalExpression(optionalExpression: CfirOptionalExpression, data: Nothing?) {
+    final override fun visitOptionalExpression(
+        optionalExpression: CfirOptionalExpression,
+        data: Nothing?,
+    ) {
         visitOptionalExpression(optionalExpression)
     }
 
@@ -64,7 +239,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(optionalExpression)
     }
 
-    final override fun visitOptionalChainExpression(optionalChainExpression: CfirOptionalChainExpression, data: Nothing?) {
+    final override fun visitOptionalChainExpression(
+        optionalChainExpression: CfirOptionalChainExpression,
+        data: Nothing?,
+    ) {
         visitOptionalChainExpression(optionalChainExpression)
     }
 
@@ -72,7 +250,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(optionalChainExpression)
     }
 
-    final override fun visitIfAvailableExpression(ifAvailableExpression: CfirIfAvailableExpression, data: Nothing?) {
+    final override fun visitIfAvailableExpression(
+        ifAvailableExpression: CfirIfAvailableExpression,
+        data: Nothing?,
+    ) {
         visitIfAvailableExpression(ifAvailableExpression)
     }
 
@@ -80,7 +261,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(ifAvailableExpression)
     }
 
-    final override fun visitFeaturesDirective(featuresDirective: CfirFeaturesDirective, data: Nothing?) {
+    final override fun visitFeaturesDirective(
+        featuresDirective: CfirFeaturesDirective,
+        data: Nothing?,
+    ) {
         visitFeaturesDirective(featuresDirective)
     }
 
@@ -88,7 +272,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(featuresDirective)
     }
 
-    final override fun visitResolvable(resolvable: CfirResolvable, data: Nothing?) {
+    final override fun visitResolvable(
+        resolvable: CfirResolvable,
+        data: Nothing?,
+    ) {
         visitResolvable(resolvable)
     }
 
@@ -96,7 +283,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resolvable)
     }
 
-    final override fun visitPackageDirective(packageDirective: CfirPackageDirective, data: Nothing?) {
+    final override fun visitPackageDirective(
+        packageDirective: CfirPackageDirective,
+        data: Nothing?,
+    ) {
         visitPackageDirective(packageDirective)
     }
 
@@ -104,7 +294,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(packageDirective)
     }
 
-    final override fun visitImport(import: CfirImport, data: Nothing?) {
+    final override fun visitImport(
+        import: CfirImport,
+        data: Nothing?,
+    ) {
         visitImport(import)
     }
 
@@ -112,7 +305,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(import)
     }
 
-    final override fun visitResolvedImport(resolvedImport: CfirResolvedImport, data: Nothing?) {
+    final override fun visitResolvedImport(
+        resolvedImport: CfirResolvedImport,
+        data: Nothing?,
+    ) {
         visitResolvedImport(resolvedImport)
     }
 
@@ -120,7 +316,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resolvedImport)
     }
 
-    final override fun visitAnnotation(annotation: CfirAnnotation, data: Nothing?) {
+    final override fun visitAnnotation(
+        annotation: CfirAnnotation,
+        data: Nothing?,
+    ) {
         visitAnnotation(annotation)
     }
 
@@ -128,7 +327,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(annotation)
     }
 
-    final override fun visitStatement(statement: CfirStatement, data: Nothing?) {
+    final override fun visitStatement(
+        statement: CfirStatement,
+        data: Nothing?,
+    ) {
         visitStatement(statement)
     }
 
@@ -136,7 +338,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(statement)
     }
 
-    final override fun visitTypeParameterRef(typeParameterRef: CfirTypeParameterRef, data: Nothing?) {
+    final override fun visitTypeParameterRef(
+        typeParameterRef: CfirTypeParameterRef,
+        data: Nothing?,
+    ) {
         visitTypeParameterRef(typeParameterRef)
     }
 
@@ -144,7 +349,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(typeParameterRef)
     }
 
-    final override fun visitDeclaration(declaration: CfirDeclaration, data: Nothing?) {
+    final override fun visitDeclaration(
+        declaration: CfirDeclaration,
+        data: Nothing?,
+    ) {
         visitDeclaration(declaration)
     }
 
@@ -152,7 +360,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(declaration)
     }
 
-    final override fun visitTypeParameterRefsOwner(typeParameterRefsOwner: CfirTypeParameterRefsOwner, data: Nothing?) {
+    final override fun visitTypeParameterRefsOwner(
+        typeParameterRefsOwner: CfirTypeParameterRefsOwner,
+        data: Nothing?,
+    ) {
         visitTypeParameterRefsOwner(typeParameterRefsOwner)
     }
 
@@ -160,7 +371,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(typeParameterRefsOwner)
     }
 
-    final override fun visitTypeParametersOwner(typeParametersOwner: CfirTypeParametersOwner, data: Nothing?) {
+    final override fun visitTypeParametersOwner(
+        typeParametersOwner: CfirTypeParametersOwner,
+        data: Nothing?,
+    ) {
         visitTypeParametersOwner(typeParametersOwner)
     }
 
@@ -168,7 +382,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(typeParametersOwner)
     }
 
-    final override fun visitMemberDeclaration(memberDeclaration: CfirMemberDeclaration, data: Nothing?) {
+    final override fun visitMemberDeclaration(
+        memberDeclaration: CfirMemberDeclaration,
+        data: Nothing?,
+    ) {
         visitMemberDeclaration(memberDeclaration)
     }
 
@@ -176,7 +393,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(memberDeclaration)
     }
 
-    final override fun visitCallableDeclaration(callableDeclaration: CfirCallableDeclaration, data: Nothing?) {
+    final override fun visitCallableDeclaration(
+        callableDeclaration: CfirCallableDeclaration,
+        data: Nothing?,
+    ) {
         visitCallableDeclaration(callableDeclaration)
     }
 
@@ -184,7 +404,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(callableDeclaration)
     }
 
-    final override fun visitClassLikeDeclaration(classLikeDeclaration: CfirClassLikeDeclaration, data: Nothing?) {
+    final override fun visitClassLikeDeclaration(
+        classLikeDeclaration: CfirClassLikeDeclaration,
+        data: Nothing?,
+    ) {
         visitClassLikeDeclaration(classLikeDeclaration)
     }
 
@@ -192,7 +415,21 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(classLikeDeclaration)
     }
 
-    final override fun visitFile(file: CfirFile, data: Nothing?) {
+    final override fun visitClassDeclaration(
+        classDeclaration: CfirClassDeclaration,
+        data: Nothing?,
+    ) {
+        visitClassDeclaration(classDeclaration)
+    }
+
+    open fun visitClassDeclaration(classDeclaration: CfirClassDeclaration) {
+        visitElement(classDeclaration)
+    }
+
+    final override fun visitFile(
+        file: CfirFile,
+        data: Nothing?,
+    ) {
         visitFile(file)
     }
 
@@ -200,7 +437,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(file)
     }
 
-    final override fun visitCodeFragment(codeFragment: CfirCodeFragment, data: Nothing?) {
+    final override fun visitCodeFragment(
+        codeFragment: CfirCodeFragment,
+        data: Nothing?,
+    ) {
         visitCodeFragment(codeFragment)
     }
 
@@ -208,7 +448,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(codeFragment)
     }
 
-    final override fun visitClass(klass: CfirClass, data: Nothing?) {
+    final override fun visitClass(
+        klass: CfirClass,
+        data: Nothing?,
+    ) {
         visitClass(klass)
     }
 
@@ -216,7 +459,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(klass)
     }
 
-    final override fun visitInterface(`interface`: CfirInterface, data: Nothing?) {
+    final override fun visitInterface(
+        `interface`: CfirInterface,
+        data: Nothing?,
+    ) {
         visitInterface(`interface`)
     }
 
@@ -224,7 +470,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(`interface`)
     }
 
-    final override fun visitStruct(struct: CfirStruct, data: Nothing?) {
+    final override fun visitStruct(
+        struct: CfirStruct,
+        data: Nothing?,
+    ) {
         visitStruct(struct)
     }
 
@@ -232,7 +481,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(struct)
     }
 
-    final override fun visitEnum(enum: CfirEnum, data: Nothing?) {
+    final override fun visitEnum(
+        enum: CfirEnum,
+        data: Nothing?,
+    ) {
         visitEnum(enum)
     }
 
@@ -240,7 +492,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(enum)
     }
 
-    final override fun visitEnumConstructor(enumConstructor: CfirEnumConstructor, data: Nothing?) {
+    final override fun visitEnumConstructor(
+        enumConstructor: CfirEnumConstructor,
+        data: Nothing?,
+    ) {
         visitEnumConstructor(enumConstructor)
     }
 
@@ -248,7 +503,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(enumConstructor)
     }
 
-    final override fun visitExtend(extend: CfirExtend, data: Nothing?) {
+    final override fun visitExtend(
+        extend: CfirExtend,
+        data: Nothing?,
+    ) {
         visitExtend(extend)
     }
 
@@ -256,7 +514,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(extend)
     }
 
-    final override fun visitTypeAlias(typeAlias: CfirTypeAlias, data: Nothing?) {
+    final override fun visitTypeAlias(
+        typeAlias: CfirTypeAlias,
+        data: Nothing?,
+    ) {
         visitTypeAlias(typeAlias)
     }
 
@@ -264,7 +525,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(typeAlias)
     }
 
-    final override fun visitFunction(function: CfirFunction, data: Nothing?) {
+    final override fun visitFunction(
+        function: CfirFunction,
+        data: Nothing?,
+    ) {
         visitFunction(function)
     }
 
@@ -272,7 +536,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(function)
     }
 
-    final override fun visitNamedFunction(namedFunction: CfirNamedFunction, data: Nothing?) {
+    final override fun visitNamedFunction(
+        namedFunction: CfirNamedFunction,
+        data: Nothing?,
+    ) {
         visitNamedFunction(namedFunction)
     }
 
@@ -280,7 +547,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(namedFunction)
     }
 
-    final override fun visitMainFunction(mainFunction: CfirMainFunction, data: Nothing?) {
+    final override fun visitMainFunction(
+        mainFunction: CfirMainFunction,
+        data: Nothing?,
+    ) {
         visitMainFunction(mainFunction)
     }
 
@@ -288,7 +558,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(mainFunction)
     }
 
-    final override fun visitMacroDeclaration(macroDeclaration: CfirMacroDeclaration, data: Nothing?) {
+    final override fun visitMacroDeclaration(
+        macroDeclaration: CfirMacroDeclaration,
+        data: Nothing?,
+    ) {
         visitMacroDeclaration(macroDeclaration)
     }
 
@@ -296,7 +569,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(macroDeclaration)
     }
 
-    final override fun visitFinalizer(finalizer: CfirFinalizer, data: Nothing?) {
+    final override fun visitFinalizer(
+        finalizer: CfirFinalizer,
+        data: Nothing?,
+    ) {
         visitFinalizer(finalizer)
     }
 
@@ -304,7 +580,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(finalizer)
     }
 
-    final override fun visitConstructor(constructor: CfirConstructor, data: Nothing?) {
+    final override fun visitConstructor(
+        constructor: CfirConstructor,
+        data: Nothing?,
+    ) {
         visitConstructor(constructor)
     }
 
@@ -312,7 +591,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(constructor)
     }
 
-    final override fun visitInvalidDeclaration(invalidDeclaration: CfirInvalidDeclaration, data: Nothing?) {
+    final override fun visitInvalidDeclaration(
+        invalidDeclaration: CfirInvalidDeclaration,
+        data: Nothing?,
+    ) {
         visitInvalidDeclaration(invalidDeclaration)
     }
 
@@ -320,7 +602,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(invalidDeclaration)
     }
 
-    final override fun visitMacroExpansionDeclaration(macroExpansionDeclaration: CfirMacroExpansionDeclaration, data: Nothing?) {
+    final override fun visitMacroExpansionDeclaration(
+        macroExpansionDeclaration: CfirMacroExpansionDeclaration,
+        data: Nothing?,
+    ) {
         visitMacroExpansionDeclaration(macroExpansionDeclaration)
     }
 
@@ -328,7 +613,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(macroExpansionDeclaration)
     }
 
-    final override fun visitProperty(property: CfirProperty, data: Nothing?) {
+    final override fun visitProperty(
+        property: CfirProperty,
+        data: Nothing?,
+    ) {
         visitProperty(property)
     }
 
@@ -336,7 +624,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(property)
     }
 
-    final override fun visitPropertyAccessor(propertyAccessor: CfirPropertyAccessor, data: Nothing?) {
+    final override fun visitPropertyAccessor(
+        propertyAccessor: CfirPropertyAccessor,
+        data: Nothing?,
+    ) {
         visitPropertyAccessor(propertyAccessor)
     }
 
@@ -344,7 +635,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(propertyAccessor)
     }
 
-    final override fun visitVariable(variable: CfirVariable, data: Nothing?) {
+    final override fun visitVariable(
+        variable: CfirVariable,
+        data: Nothing?,
+    ) {
         visitVariable(variable)
     }
 
@@ -352,7 +646,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(variable)
     }
 
-    final override fun visitFieldVariable(fieldVariable: CfirFieldVariable, data: Nothing?) {
+    final override fun visitFieldVariable(
+        fieldVariable: CfirFieldVariable,
+        data: Nothing?,
+    ) {
         visitFieldVariable(fieldVariable)
     }
 
@@ -360,7 +657,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(fieldVariable)
     }
 
-    final override fun visitResourceVariable(resourceVariable: CfirResourceVariable, data: Nothing?) {
+    final override fun visitResourceVariable(
+        resourceVariable: CfirResourceVariable,
+        data: Nothing?,
+    ) {
         visitResourceVariable(resourceVariable)
     }
 
@@ -368,7 +668,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resourceVariable)
     }
 
-    final override fun visitPatternVariable(patternVariable: CfirPatternVariable, data: Nothing?) {
+    final override fun visitPatternVariable(
+        patternVariable: CfirPatternVariable,
+        data: Nothing?,
+    ) {
         visitPatternVariable(patternVariable)
     }
 
@@ -376,7 +679,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(patternVariable)
     }
 
-    final override fun visitPatternBindingVariable(patternBindingVariable: CfirPatternBindingVariable, data: Nothing?) {
+    final override fun visitPatternBindingVariable(
+        patternBindingVariable: CfirPatternBindingVariable,
+        data: Nothing?,
+    ) {
         visitPatternBindingVariable(patternBindingVariable)
     }
 
@@ -384,7 +690,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(patternBindingVariable)
     }
 
-    final override fun visitValueParameter(valueParameter: CfirValueParameter, data: Nothing?) {
+    final override fun visitValueParameter(
+        valueParameter: CfirValueParameter,
+        data: Nothing?,
+    ) {
         visitValueParameter(valueParameter)
     }
 
@@ -392,7 +701,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(valueParameter)
     }
 
-    final override fun visitTypeParameter(typeParameter: CfirTypeParameter, data: Nothing?) {
+    final override fun visitTypeParameter(
+        typeParameter: CfirTypeParameter,
+        data: Nothing?,
+    ) {
         visitTypeParameter(typeParameter)
     }
 
@@ -400,7 +712,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(typeParameter)
     }
 
-    final override fun visitConstructedClassTypeParameterRef(constructedClassTypeParameterRef: CfirConstructedClassTypeParameterRef, data: Nothing?) {
+    final override fun visitConstructedClassTypeParameterRef(
+        constructedClassTypeParameterRef: CfirConstructedClassTypeParameterRef,
+        data: Nothing?,
+    ) {
         visitConstructedClassTypeParameterRef(constructedClassTypeParameterRef)
     }
 
@@ -408,7 +723,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(constructedClassTypeParameterRef)
     }
 
-    final override fun visitDeclarationStatus(declarationStatus: CfirDeclarationStatus, data: Nothing?) {
+    final override fun visitDeclarationStatus(
+        declarationStatus: CfirDeclarationStatus,
+        data: Nothing?,
+    ) {
         visitDeclarationStatus(declarationStatus)
     }
 
@@ -416,7 +734,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(declarationStatus)
     }
 
-    final override fun visitExpression(expression: CfirExpression, data: Nothing?) {
+    final override fun visitExpression(
+        expression: CfirExpression,
+        data: Nothing?,
+    ) {
         visitExpression(expression)
     }
 
@@ -424,7 +745,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(expression)
     }
 
-    final override fun visitNativeMatchExpression(nativeMatchExpression: CfirNativeMatchExpression, data: Nothing?) {
+    final override fun visitNativeMatchExpression(
+        nativeMatchExpression: CfirNativeMatchExpression,
+        data: Nothing?,
+    ) {
         visitNativeMatchExpression(nativeMatchExpression)
     }
 
@@ -432,7 +756,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(nativeMatchExpression)
     }
 
-    final override fun visitNativeMatchCase(nativeMatchCase: CfirNativeMatchCase, data: Nothing?) {
+    final override fun visitNativeMatchCase(
+        nativeMatchCase: CfirNativeMatchCase,
+        data: Nothing?,
+    ) {
         visitNativeMatchCase(nativeMatchCase)
     }
 
@@ -440,7 +767,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(nativeMatchCase)
     }
 
-    final override fun visitNativeConditionMatchExpression(nativeConditionMatchExpression: CfirNativeConditionMatchExpression, data: Nothing?) {
+    final override fun visitNativeConditionMatchExpression(
+        nativeConditionMatchExpression: CfirNativeConditionMatchExpression,
+        data: Nothing?,
+    ) {
         visitNativeConditionMatchExpression(nativeConditionMatchExpression)
     }
 
@@ -448,7 +778,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(nativeConditionMatchExpression)
     }
 
-    final override fun visitNativeConditionMatchCase(nativeConditionMatchCase: CfirNativeConditionMatchCase, data: Nothing?) {
+    final override fun visitNativeConditionMatchCase(
+        nativeConditionMatchCase: CfirNativeConditionMatchCase,
+        data: Nothing?,
+    ) {
         visitNativeConditionMatchCase(nativeConditionMatchCase)
     }
 
@@ -456,7 +789,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(nativeConditionMatchCase)
     }
 
-    final override fun visitLetPatternDestructorExpression(letPatternDestructorExpression: CfirLetPatternDestructorExpression, data: Nothing?) {
+    final override fun visitLetPatternDestructorExpression(
+        letPatternDestructorExpression: CfirLetPatternDestructorExpression,
+        data: Nothing?,
+    ) {
         visitLetPatternDestructorExpression(letPatternDestructorExpression)
     }
 
@@ -464,7 +800,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(letPatternDestructorExpression)
     }
 
-    final override fun visitNativeCatch(nativeCatch: CfirNativeCatch, data: Nothing?) {
+    final override fun visitNativeCatch(
+        nativeCatch: CfirNativeCatch,
+        data: Nothing?,
+    ) {
         visitNativeCatch(nativeCatch)
     }
 
@@ -472,7 +811,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(nativeCatch)
     }
 
-    final override fun visitNativeTryExpression(nativeTryExpression: CfirNativeTryExpression, data: Nothing?) {
+    final override fun visitNativeTryExpression(
+        nativeTryExpression: CfirNativeTryExpression,
+        data: Nothing?,
+    ) {
         visitNativeTryExpression(nativeTryExpression)
     }
 
@@ -480,7 +822,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(nativeTryExpression)
     }
 
-    final override fun visitPrimitiveTypeExpression(primitiveTypeExpression: CfirPrimitiveTypeExpression, data: Nothing?) {
+    final override fun visitPrimitiveTypeExpression(
+        primitiveTypeExpression: CfirPrimitiveTypeExpression,
+        data: Nothing?,
+    ) {
         visitPrimitiveTypeExpression(primitiveTypeExpression)
     }
 
@@ -488,7 +833,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(primitiveTypeExpression)
     }
 
-    final override fun visitWildcardExpression(wildcardExpression: CfirWildcardExpression, data: Nothing?) {
+    final override fun visitWildcardExpression(
+        wildcardExpression: CfirWildcardExpression,
+        data: Nothing?,
+    ) {
         visitWildcardExpression(wildcardExpression)
     }
 
@@ -496,7 +844,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(wildcardExpression)
     }
 
-    final override fun visitFunctionArgument(functionArgument: CfirFunctionArgument, data: Nothing?) {
+    final override fun visitFunctionArgument(
+        functionArgument: CfirFunctionArgument,
+        data: Nothing?,
+    ) {
         visitFunctionArgument(functionArgument)
     }
 
@@ -504,7 +855,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(functionArgument)
     }
 
-    final override fun visitCallExpression(callExpression: CfirCallExpression, data: Nothing?) {
+    final override fun visitCallExpression(
+        callExpression: CfirCallExpression,
+        data: Nothing?,
+    ) {
         visitCallExpression(callExpression)
     }
 
@@ -512,7 +866,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(callExpression)
     }
 
-    final override fun visitUnaryExpression(unaryExpression: CfirUnaryExpression, data: Nothing?) {
+    final override fun visitUnaryExpression(
+        unaryExpression: CfirUnaryExpression,
+        data: Nothing?,
+    ) {
         visitUnaryExpression(unaryExpression)
     }
 
@@ -520,7 +877,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(unaryExpression)
     }
 
-    final override fun visitBinaryExpression(binaryExpression: CfirBinaryExpression, data: Nothing?) {
+    final override fun visitBinaryExpression(
+        binaryExpression: CfirBinaryExpression,
+        data: Nothing?,
+    ) {
         visitBinaryExpression(binaryExpression)
     }
 
@@ -528,7 +888,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(binaryExpression)
     }
 
-    final override fun visitArrayCreationExpression(arrayCreationExpression: CfirArrayCreationExpression, data: Nothing?) {
+    final override fun visitArrayCreationExpression(
+        arrayCreationExpression: CfirArrayCreationExpression,
+        data: Nothing?,
+    ) {
         visitArrayCreationExpression(arrayCreationExpression)
     }
 
@@ -536,7 +899,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(arrayCreationExpression)
     }
 
-    final override fun visitPointerExpression(pointerExpression: CfirPointerExpression, data: Nothing?) {
+    final override fun visitPointerExpression(
+        pointerExpression: CfirPointerExpression,
+        data: Nothing?,
+    ) {
         visitPointerExpression(pointerExpression)
     }
 
@@ -544,7 +910,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(pointerExpression)
     }
 
-    final override fun visitResolvedSpawnExpression(resolvedSpawnExpression: CfirResolvedSpawnExpression, data: Nothing?) {
+    final override fun visitResolvedSpawnExpression(
+        resolvedSpawnExpression: CfirResolvedSpawnExpression,
+        data: Nothing?,
+    ) {
         visitResolvedSpawnExpression(resolvedSpawnExpression)
     }
 
@@ -552,7 +921,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resolvedSpawnExpression)
     }
 
-    final override fun visitBlock(block: CfirBlock, data: Nothing?) {
+    final override fun visitBlock(
+        block: CfirBlock,
+        data: Nothing?,
+    ) {
         visitBlock(block)
     }
 
@@ -560,7 +932,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(block)
     }
 
-    final override fun visitLazyBlock(lazyBlock: CfirLazyBlock, data: Nothing?) {
+    final override fun visitLazyBlock(
+        lazyBlock: CfirLazyBlock,
+        data: Nothing?,
+    ) {
         visitLazyBlock(lazyBlock)
     }
 
@@ -568,7 +943,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(lazyBlock)
     }
 
-    final override fun visitLazyExpression(lazyExpression: CfirLazyExpression, data: Nothing?) {
+    final override fun visitLazyExpression(
+        lazyExpression: CfirLazyExpression,
+        data: Nothing?,
+    ) {
         visitLazyExpression(lazyExpression)
     }
 
@@ -576,7 +954,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(lazyExpression)
     }
 
-    final override fun visitLiteralExpression(literalExpression: CfirLiteralExpression, data: Nothing?) {
+    final override fun visitLiteralExpression(
+        literalExpression: CfirLiteralExpression,
+        data: Nothing?,
+    ) {
         visitLiteralExpression(literalExpression)
     }
 
@@ -584,7 +965,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(literalExpression)
     }
 
-    final override fun visitStringInterpolation(stringInterpolation: CfirStringInterpolation, data: Nothing?) {
+    final override fun visitStringInterpolation(
+        stringInterpolation: CfirStringInterpolation,
+        data: Nothing?,
+    ) {
         visitStringInterpolation(stringInterpolation)
     }
 
@@ -592,7 +976,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(stringInterpolation)
     }
 
-    final override fun visitNamedReferenceWithCandidateBase(namedReferenceWithCandidateBase: CfirNamedReferenceWithCandidateBase, data: Nothing?) {
+    final override fun visitNamedReferenceWithCandidateBase(
+        namedReferenceWithCandidateBase: CfirNamedReferenceWithCandidateBase,
+        data: Nothing?,
+    ) {
         visitNamedReferenceWithCandidateBase(namedReferenceWithCandidateBase)
     }
 
@@ -600,7 +987,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(namedReferenceWithCandidateBase)
     }
 
-    final override fun visitErrorPrimaryConstructor(errorPrimaryConstructor: CfirErrorPrimaryConstructor, data: Nothing?) {
+    final override fun visitErrorPrimaryConstructor(
+        errorPrimaryConstructor: CfirErrorPrimaryConstructor,
+        data: Nothing?,
+    ) {
         visitErrorPrimaryConstructor(errorPrimaryConstructor)
     }
 
@@ -608,7 +998,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(errorPrimaryConstructor)
     }
 
-    final override fun visitFunctionCall(functionCall: CfirFunctionCall, data: Nothing?) {
+    final override fun visitFunctionCall(
+        functionCall: CfirFunctionCall,
+        data: Nothing?,
+    ) {
         visitFunctionCall(functionCall)
     }
 
@@ -616,7 +1009,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(functionCall)
     }
 
-    final override fun visitIncrementDecrementExpression(incrementDecrementExpression: CfirIncrementDecrementExpression, data: Nothing?) {
+    final override fun visitIncrementDecrementExpression(
+        incrementDecrementExpression: CfirIncrementDecrementExpression,
+        data: Nothing?,
+    ) {
         visitIncrementDecrementExpression(incrementDecrementExpression)
     }
 
@@ -624,7 +1020,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(incrementDecrementExpression)
     }
 
-    final override fun visitErrorNamedReference(errorNamedReference: CfirErrorNamedReference, data: Nothing?) {
+    final override fun visitErrorNamedReference(
+        errorNamedReference: CfirErrorNamedReference,
+        data: Nothing?,
+    ) {
         visitErrorNamedReference(errorNamedReference)
     }
 
@@ -632,7 +1031,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(errorNamedReference)
     }
 
-    final override fun visitArgumentList(argumentList: CfirArgumentList, data: Nothing?) {
+    final override fun visitArgumentList(
+        argumentList: CfirArgumentList,
+        data: Nothing?,
+    ) {
         visitArgumentList(argumentList)
     }
 
@@ -640,7 +1042,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(argumentList)
     }
 
-    final override fun visitInoutArgumentExpression(inoutArgumentExpression: CfirInoutArgumentExpression, data: Nothing?) {
+    final override fun visitInoutArgumentExpression(
+        inoutArgumentExpression: CfirInoutArgumentExpression,
+        data: Nothing?,
+    ) {
         visitInoutArgumentExpression(inoutArgumentExpression)
     }
 
@@ -648,7 +1053,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(inoutArgumentExpression)
     }
 
-    final override fun visitNamedArgumentExpression(namedArgumentExpression: CfirNamedArgumentExpression, data: Nothing?) {
+    final override fun visitNamedArgumentExpression(
+        namedArgumentExpression: CfirNamedArgumentExpression,
+        data: Nothing?,
+    ) {
         visitNamedArgumentExpression(namedArgumentExpression)
     }
 
@@ -656,7 +1064,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(namedArgumentExpression)
     }
 
-    final override fun visitCall(call: CfirCall, data: Nothing?) {
+    final override fun visitCall(
+        call: CfirCall,
+        data: Nothing?,
+    ) {
         visitCall(call)
     }
 
@@ -664,7 +1075,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(call)
     }
 
-    final override fun visitAnnotationArgumentMapping(annotationArgumentMapping: CfirAnnotationArgumentMapping, data: Nothing?) {
+    final override fun visitAnnotationArgumentMapping(
+        annotationArgumentMapping: CfirAnnotationArgumentMapping,
+        data: Nothing?,
+    ) {
         visitAnnotationArgumentMapping(annotationArgumentMapping)
     }
 
@@ -672,7 +1086,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(annotationArgumentMapping)
     }
 
-    final override fun visitAnnotationCall(annotationCall: CfirAnnotationCall, data: Nothing?) {
+    final override fun visitAnnotationCall(
+        annotationCall: CfirAnnotationCall,
+        data: Nothing?,
+    ) {
         visitAnnotationCall(annotationCall)
     }
 
@@ -680,7 +1097,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(annotationCall)
     }
 
-    final override fun visitSuperReference(superReference: CfirSuperReference, data: Nothing?) {
+    final override fun visitSuperReference(
+        superReference: CfirSuperReference,
+        data: Nothing?,
+    ) {
         visitSuperReference(superReference)
     }
 
@@ -688,7 +1108,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(superReference)
     }
 
-    final override fun visitThisReference(thisReference: CfirThisReference, data: Nothing?) {
+    final override fun visitThisReference(
+        thisReference: CfirThisReference,
+        data: Nothing?,
+    ) {
         visitThisReference(thisReference)
     }
 
@@ -696,7 +1119,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(thisReference)
     }
 
-    final override fun visitResolvedQualifier(resolvedQualifier: CfirResolvedQualifier, data: Nothing?) {
+    final override fun visitResolvedQualifier(
+        resolvedQualifier: CfirResolvedQualifier,
+        data: Nothing?,
+    ) {
         visitResolvedQualifier(resolvedQualifier)
     }
 
@@ -704,7 +1130,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resolvedQualifier)
     }
 
-    final override fun visitErrorResolvedQualifier(errorResolvedQualifier: CfirErrorResolvedQualifier, data: Nothing?) {
+    final override fun visitErrorResolvedQualifier(
+        errorResolvedQualifier: CfirErrorResolvedQualifier,
+        data: Nothing?,
+    ) {
         visitErrorResolvedQualifier(errorResolvedQualifier)
     }
 
@@ -712,7 +1141,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(errorResolvedQualifier)
     }
 
-    final override fun visitNamedAccessExpression(namedAccessExpression: CfirNamedAccessExpression, data: Nothing?) {
+    final override fun visitNamedAccessExpression(
+        namedAccessExpression: CfirNamedAccessExpression,
+        data: Nothing?,
+    ) {
         visitNamedAccessExpression(namedAccessExpression)
     }
 
@@ -720,7 +1152,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(namedAccessExpression)
     }
 
-    final override fun visitQualifiedAccessExpression(qualifiedAccessExpression: CfirQualifiedAccessExpression, data: Nothing?) {
+    final override fun visitQualifiedAccessExpression(
+        qualifiedAccessExpression: CfirQualifiedAccessExpression,
+        data: Nothing?,
+    ) {
         visitQualifiedAccessExpression(qualifiedAccessExpression)
     }
 
@@ -728,7 +1163,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(qualifiedAccessExpression)
     }
 
-    final override fun visitSuperReceiverExpression(superReceiverExpression: CfirSuperReceiverExpression, data: Nothing?) {
+    final override fun visitSuperReceiverExpression(
+        superReceiverExpression: CfirSuperReceiverExpression,
+        data: Nothing?,
+    ) {
         visitSuperReceiverExpression(superReceiverExpression)
     }
 
@@ -736,7 +1174,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(superReceiverExpression)
     }
 
-    final override fun visitErrorFunction(errorFunction: CfirErrorFunction, data: Nothing?) {
+    final override fun visitErrorFunction(
+        errorFunction: CfirErrorFunction,
+        data: Nothing?,
+    ) {
         visitErrorFunction(errorFunction)
     }
 
@@ -744,7 +1185,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(errorFunction)
     }
 
-    final override fun visitErrorNamedValue(errorNamedValue: CfirErrorNamedValue, data: Nothing?) {
+    final override fun visitErrorNamedValue(
+        errorNamedValue: CfirErrorNamedValue,
+        data: Nothing?,
+    ) {
         visitErrorNamedValue(errorNamedValue)
     }
 
@@ -752,7 +1196,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(errorNamedValue)
     }
 
-    final override fun visitAssignment(assignment: CfirAssignment, data: Nothing?) {
+    final override fun visitAssignment(
+        assignment: CfirAssignment,
+        data: Nothing?,
+    ) {
         visitAssignment(assignment)
     }
 
@@ -760,7 +1207,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(assignment)
     }
 
-    final override fun visitAugmentedAssignment(augmentedAssignment: CfirAugmentedAssignment, data: Nothing?) {
+    final override fun visitAugmentedAssignment(
+        augmentedAssignment: CfirAugmentedAssignment,
+        data: Nothing?,
+    ) {
         visitAugmentedAssignment(augmentedAssignment)
     }
 
@@ -768,7 +1218,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(augmentedAssignment)
     }
 
-    final override fun visitBinaryOp(binaryOp: CfirBinaryOp, data: Nothing?) {
+    final override fun visitBinaryOp(
+        binaryOp: CfirBinaryOp,
+        data: Nothing?,
+    ) {
         visitBinaryOp(binaryOp)
     }
 
@@ -776,7 +1229,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(binaryOp)
     }
 
-    final override fun visitComparisonExpression(comparisonExpression: CfirComparisonExpression, data: Nothing?) {
+    final override fun visitComparisonExpression(
+        comparisonExpression: CfirComparisonExpression,
+        data: Nothing?,
+    ) {
         visitComparisonExpression(comparisonExpression)
     }
 
@@ -784,7 +1240,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(comparisonExpression)
     }
 
-    final override fun visitTypeOperator(typeOperator: CfirTypeOperator, data: Nothing?) {
+    final override fun visitTypeOperator(
+        typeOperator: CfirTypeOperator,
+        data: Nothing?,
+    ) {
         visitTypeOperator(typeOperator)
     }
 
@@ -792,7 +1251,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(typeOperator)
     }
 
-    final override fun visitTypeConversion(typeConversion: CfirTypeConversion, data: Nothing?) {
+    final override fun visitTypeConversion(
+        typeConversion: CfirTypeConversion,
+        data: Nothing?,
+    ) {
         visitTypeConversion(typeConversion)
     }
 
@@ -800,7 +1262,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(typeConversion)
     }
 
-    final override fun visitLetPatternExpression(letPatternExpression: CfirLetPatternExpression, data: Nothing?) {
+    final override fun visitLetPatternExpression(
+        letPatternExpression: CfirLetPatternExpression,
+        data: Nothing?,
+    ) {
         visitLetPatternExpression(letPatternExpression)
     }
 
@@ -808,7 +1273,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(letPatternExpression)
     }
 
-    final override fun visitIfExpression(ifExpression: CfirIfExpression, data: Nothing?) {
+    final override fun visitIfExpression(
+        ifExpression: CfirIfExpression,
+        data: Nothing?,
+    ) {
         visitIfExpression(ifExpression)
     }
 
@@ -816,7 +1284,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(ifExpression)
     }
 
-    final override fun visitMatchExpression(matchExpression: CfirMatchExpression, data: Nothing?) {
+    final override fun visitMatchExpression(
+        matchExpression: CfirMatchExpression,
+        data: Nothing?,
+    ) {
         visitMatchExpression(matchExpression)
     }
 
@@ -824,7 +1295,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(matchExpression)
     }
 
-    final override fun visitOrPattern(orPattern: CfirOrPattern, data: Nothing?) {
+    final override fun visitOrPattern(
+        orPattern: CfirOrPattern,
+        data: Nothing?,
+    ) {
         visitOrPattern(orPattern)
     }
 
@@ -832,7 +1306,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(orPattern)
     }
 
-    final override fun visitExpressionPattern(expressionPattern: CfirExpressionPattern, data: Nothing?) {
+    final override fun visitExpressionPattern(
+        expressionPattern: CfirExpressionPattern,
+        data: Nothing?,
+    ) {
         visitExpressionPattern(expressionPattern)
     }
 
@@ -840,7 +1317,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(expressionPattern)
     }
 
-    final override fun visitMatchBranch(matchBranch: CfirMatchBranch, data: Nothing?) {
+    final override fun visitMatchBranch(
+        matchBranch: CfirMatchBranch,
+        data: Nothing?,
+    ) {
         visitMatchBranch(matchBranch)
     }
 
@@ -848,7 +1328,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(matchBranch)
     }
 
-    final override fun visitCatchPattern(catchPattern: CfirCatchPattern, data: Nothing?) {
+    final override fun visitCatchPattern(
+        catchPattern: CfirCatchPattern,
+        data: Nothing?,
+    ) {
         visitCatchPattern(catchPattern)
     }
 
@@ -856,7 +1339,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(catchPattern)
     }
 
-    final override fun visitCatch(catch: CfirCatch, data: Nothing?) {
+    final override fun visitCatch(
+        catch: CfirCatch,
+        data: Nothing?,
+    ) {
         visitCatch(catch)
     }
 
@@ -864,7 +1350,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(catch)
     }
 
-    final override fun visitCommandTypePattern(commandTypePattern: CfirCommandTypePattern, data: Nothing?) {
+    final override fun visitCommandTypePattern(
+        commandTypePattern: CfirCommandTypePattern,
+        data: Nothing?,
+    ) {
         visitCommandTypePattern(commandTypePattern)
     }
 
@@ -872,7 +1361,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(commandTypePattern)
     }
 
-    final override fun visitHandleClause(handleClause: CfirHandleClause, data: Nothing?) {
+    final override fun visitHandleClause(
+        handleClause: CfirHandleClause,
+        data: Nothing?,
+    ) {
         visitHandleClause(handleClause)
     }
 
@@ -880,7 +1372,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(handleClause)
     }
 
-    final override fun visitLoopExpression(loopExpression: CfirLoopExpression, data: Nothing?) {
+    final override fun visitLoopExpression(
+        loopExpression: CfirLoopExpression,
+        data: Nothing?,
+    ) {
         visitLoopExpression(loopExpression)
     }
 
@@ -888,7 +1383,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(loopExpression)
     }
 
-    final override fun visitForInExpression(forInExpression: CfirForInExpression, data: Nothing?) {
+    final override fun visitForInExpression(
+        forInExpression: CfirForInExpression,
+        data: Nothing?,
+    ) {
         visitForInExpression(forInExpression)
     }
 
@@ -896,7 +1394,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(forInExpression)
     }
 
-    final override fun visitTryExpression(tryExpression: CfirTryExpression, data: Nothing?) {
+    final override fun visitTryExpression(
+        tryExpression: CfirTryExpression,
+        data: Nothing?,
+    ) {
         visitTryExpression(tryExpression)
     }
 
@@ -904,7 +1405,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(tryExpression)
     }
 
-    final override fun visitThrowExpression(throwExpression: CfirThrowExpression, data: Nothing?) {
+    final override fun visitThrowExpression(
+        throwExpression: CfirThrowExpression,
+        data: Nothing?,
+    ) {
         visitThrowExpression(throwExpression)
     }
 
@@ -912,7 +1416,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(throwExpression)
     }
 
-    final override fun visitResolvedDeclarationStatus(resolvedDeclarationStatus: CfirResolvedDeclarationStatus, data: Nothing?) {
+    final override fun visitResolvedDeclarationStatus(
+        resolvedDeclarationStatus: CfirResolvedDeclarationStatus,
+        data: Nothing?,
+    ) {
         visitResolvedDeclarationStatus(resolvedDeclarationStatus)
     }
 
@@ -920,7 +1427,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resolvedDeclarationStatus)
     }
 
-    final override fun visitPerformExpression(performExpression: CfirPerformExpression, data: Nothing?) {
+    final override fun visitPerformExpression(
+        performExpression: CfirPerformExpression,
+        data: Nothing?,
+    ) {
         visitPerformExpression(performExpression)
     }
 
@@ -928,7 +1438,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(performExpression)
     }
 
-    final override fun visitResumeExpression(resumeExpression: CfirResumeExpression, data: Nothing?) {
+    final override fun visitResumeExpression(
+        resumeExpression: CfirResumeExpression,
+        data: Nothing?,
+    ) {
         visitResumeExpression(resumeExpression)
     }
 
@@ -936,7 +1449,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resumeExpression)
     }
 
-    final override fun visitReturnExpression(returnExpression: CfirReturnExpression, data: Nothing?) {
+    final override fun visitReturnExpression(
+        returnExpression: CfirReturnExpression,
+        data: Nothing?,
+    ) {
         visitReturnExpression(returnExpression)
     }
 
@@ -944,7 +1460,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(returnExpression)
     }
 
-    final override fun <E : CfirTargetElement> visitJump(jump: CfirJump<E>, data: Nothing?) {
+    final override fun <E : CfirTargetElement> visitJump(
+        jump: CfirJump<E>,
+        data: Nothing?,
+    ) {
         visitJump(jump)
     }
 
@@ -952,7 +1471,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(jump)
     }
 
-    final override fun visitLoopJump(loopJump: CfirLoopJump, data: Nothing?) {
+    final override fun visitLoopJump(
+        loopJump: CfirLoopJump,
+        data: Nothing?,
+    ) {
         visitLoopJump(loopJump)
     }
 
@@ -960,7 +1482,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(loopJump)
     }
 
-    final override fun visitBreakExpression(breakExpression: CfirBreakExpression, data: Nothing?) {
+    final override fun visitBreakExpression(
+        breakExpression: CfirBreakExpression,
+        data: Nothing?,
+    ) {
         visitBreakExpression(breakExpression)
     }
 
@@ -968,7 +1493,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(breakExpression)
     }
 
-    final override fun visitContinueExpression(continueExpression: CfirContinueExpression, data: Nothing?) {
+    final override fun visitContinueExpression(
+        continueExpression: CfirContinueExpression,
+        data: Nothing?,
+    ) {
         visitContinueExpression(continueExpression)
     }
 
@@ -976,7 +1504,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(continueExpression)
     }
 
-    final override fun visitAnonymousFunction(anonymousFunction: CfirAnonymousFunction, data: Nothing?) {
+    final override fun visitAnonymousFunction(
+        anonymousFunction: CfirAnonymousFunction,
+        data: Nothing?,
+    ) {
         visitAnonymousFunction(anonymousFunction)
     }
 
@@ -984,7 +1515,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(anonymousFunction)
     }
 
-    final override fun visitResolvedErrorReference(resolvedErrorReference: CfirResolvedErrorReference, data: Nothing?) {
+    final override fun visitResolvedErrorReference(
+        resolvedErrorReference: CfirResolvedErrorReference,
+        data: Nothing?,
+    ) {
         visitResolvedErrorReference(resolvedErrorReference)
     }
 
@@ -992,7 +1526,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resolvedErrorReference)
     }
 
-    final override fun visitAnonymousFunctionExpression(anonymousFunctionExpression: CfirAnonymousFunctionExpression, data: Nothing?) {
+    final override fun visitAnonymousFunctionExpression(
+        anonymousFunctionExpression: CfirAnonymousFunctionExpression,
+        data: Nothing?,
+    ) {
         visitAnonymousFunctionExpression(anonymousFunctionExpression)
     }
 
@@ -1000,7 +1537,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(anonymousFunctionExpression)
     }
 
-    final override fun visitRangeExpression(rangeExpression: CfirRangeExpression, data: Nothing?) {
+    final override fun visitRangeExpression(
+        rangeExpression: CfirRangeExpression,
+        data: Nothing?,
+    ) {
         visitRangeExpression(rangeExpression)
     }
 
@@ -1008,7 +1548,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(rangeExpression)
     }
 
-    final override fun visitArrayLiteral(arrayLiteral: CfirArrayLiteral, data: Nothing?) {
+    final override fun visitArrayLiteral(
+        arrayLiteral: CfirArrayLiteral,
+        data: Nothing?,
+    ) {
         visitArrayLiteral(arrayLiteral)
     }
 
@@ -1016,7 +1559,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(arrayLiteral)
     }
 
-    final override fun visitTupleLiteral(tupleLiteral: CfirTupleLiteral, data: Nothing?) {
+    final override fun visitTupleLiteral(
+        tupleLiteral: CfirTupleLiteral,
+        data: Nothing?,
+    ) {
         visitTupleLiteral(tupleLiteral)
     }
 
@@ -1024,7 +1570,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(tupleLiteral)
     }
 
-    final override fun visitFunctionBodyOwner(functionBodyOwner: CfirFunctionBodyOwner, data: Nothing?) {
+    final override fun visitFunctionBodyOwner(
+        functionBodyOwner: CfirFunctionBodyOwner,
+        data: Nothing?,
+    ) {
         visitFunctionBodyOwner(functionBodyOwner)
     }
 
@@ -1032,7 +1581,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(functionBodyOwner)
     }
 
-    final override fun visitIterationOwner(iterationOwner: CfirIterationOwner, data: Nothing?) {
+    final override fun visitIterationOwner(
+        iterationOwner: CfirIterationOwner,
+        data: Nothing?,
+    ) {
         visitIterationOwner(iterationOwner)
     }
 
@@ -1040,7 +1592,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(iterationOwner)
     }
 
-    final override fun visitTargetElement(targetElement: CfirTargetElement, data: Nothing?) {
+    final override fun visitTargetElement(
+        targetElement: CfirTargetElement,
+        data: Nothing?,
+    ) {
         visitTargetElement(targetElement)
     }
 
@@ -1048,7 +1603,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(targetElement)
     }
 
-    final override fun visitSpawnExpression(spawnExpression: CfirSpawnExpression, data: Nothing?) {
+    final override fun visitSpawnExpression(
+        spawnExpression: CfirSpawnExpression,
+        data: Nothing?,
+    ) {
         visitSpawnExpression(spawnExpression)
     }
 
@@ -1056,7 +1614,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(spawnExpression)
     }
 
-    final override fun visitSynchronizedExpression(synchronizedExpression: CfirSynchronizedExpression, data: Nothing?) {
+    final override fun visitSynchronizedExpression(
+        synchronizedExpression: CfirSynchronizedExpression,
+        data: Nothing?,
+    ) {
         visitSynchronizedExpression(synchronizedExpression)
     }
 
@@ -1064,7 +1625,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(synchronizedExpression)
     }
 
-    final override fun visitUnsafeExpression(unsafeExpression: CfirUnsafeExpression, data: Nothing?) {
+    final override fun visitUnsafeExpression(
+        unsafeExpression: CfirUnsafeExpression,
+        data: Nothing?,
+    ) {
         visitUnsafeExpression(unsafeExpression)
     }
 
@@ -1072,7 +1636,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(unsafeExpression)
     }
 
-    final override fun visitQuoteExpression(quoteExpression: CfirQuoteExpression, data: Nothing?) {
+    final override fun visitQuoteExpression(
+        quoteExpression: CfirQuoteExpression,
+        data: Nothing?,
+    ) {
         visitQuoteExpression(quoteExpression)
     }
 
@@ -1080,7 +1647,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(quoteExpression)
     }
 
-    final override fun visitSubscriptExpression(subscriptExpression: CfirSubscriptExpression, data: Nothing?) {
+    final override fun visitSubscriptExpression(
+        subscriptExpression: CfirSubscriptExpression,
+        data: Nothing?,
+    ) {
         visitSubscriptExpression(subscriptExpression)
     }
 
@@ -1088,7 +1658,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(subscriptExpression)
     }
 
-    final override fun visitDiagnosticHolder(diagnosticHolder: CfirDiagnosticHolder, data: Nothing?) {
+    final override fun visitDiagnosticHolder(
+        diagnosticHolder: CfirDiagnosticHolder,
+        data: Nothing?,
+    ) {
         visitDiagnosticHolder(diagnosticHolder)
     }
 
@@ -1096,7 +1669,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(diagnosticHolder)
     }
 
-    final override fun visitErrorExpression(errorExpression: CfirErrorExpression, data: Nothing?) {
+    final override fun visitErrorExpression(
+        errorExpression: CfirErrorExpression,
+        data: Nothing?,
+    ) {
         visitErrorExpression(errorExpression)
     }
 
@@ -1104,7 +1680,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(errorExpression)
     }
 
-    final override fun visitPattern(pattern: CfirPattern, data: Nothing?) {
+    final override fun visitPattern(
+        pattern: CfirPattern,
+        data: Nothing?,
+    ) {
         visitPattern(pattern)
     }
 
@@ -1112,7 +1691,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(pattern)
     }
 
-    final override fun visitConstPattern(constPattern: CfirConstPattern, data: Nothing?) {
+    final override fun visitConstPattern(
+        constPattern: CfirConstPattern,
+        data: Nothing?,
+    ) {
         visitConstPattern(constPattern)
     }
 
@@ -1120,7 +1702,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(constPattern)
     }
 
-    final override fun visitWildcardPattern(wildcardPattern: CfirWildcardPattern, data: Nothing?) {
+    final override fun visitWildcardPattern(
+        wildcardPattern: CfirWildcardPattern,
+        data: Nothing?,
+    ) {
         visitWildcardPattern(wildcardPattern)
     }
 
@@ -1128,7 +1713,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(wildcardPattern)
     }
 
-    final override fun visitBindingPattern(bindingPattern: CfirBindingPattern, data: Nothing?) {
+    final override fun visitBindingPattern(
+        bindingPattern: CfirBindingPattern,
+        data: Nothing?,
+    ) {
         visitBindingPattern(bindingPattern)
     }
 
@@ -1136,7 +1724,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(bindingPattern)
     }
 
-    final override fun visitVarOrEnumPattern(varOrEnumPattern: CfirVarOrEnumPattern, data: Nothing?) {
+    final override fun visitVarOrEnumPattern(
+        varOrEnumPattern: CfirVarOrEnumPattern,
+        data: Nothing?,
+    ) {
         visitVarOrEnumPattern(varOrEnumPattern)
     }
 
@@ -1144,7 +1735,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(varOrEnumPattern)
     }
 
-    final override fun visitTuplePattern(tuplePattern: CfirTuplePattern, data: Nothing?) {
+    final override fun visitTuplePattern(
+        tuplePattern: CfirTuplePattern,
+        data: Nothing?,
+    ) {
         visitTuplePattern(tuplePattern)
     }
 
@@ -1152,7 +1746,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(tuplePattern)
     }
 
-    final override fun visitEnumPattern(enumPattern: CfirEnumPattern, data: Nothing?) {
+    final override fun visitEnumPattern(
+        enumPattern: CfirEnumPattern,
+        data: Nothing?,
+    ) {
         visitEnumPattern(enumPattern)
     }
 
@@ -1160,7 +1757,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(enumPattern)
     }
 
-    final override fun visitTypePattern(typePattern: CfirTypePattern, data: Nothing?) {
+    final override fun visitTypePattern(
+        typePattern: CfirTypePattern,
+        data: Nothing?,
+    ) {
         visitTypePattern(typePattern)
     }
 
@@ -1168,7 +1768,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(typePattern)
     }
 
-    final override fun visitTypeRef(typeRef: CfirTypeRef, data: Nothing?) {
+    final override fun visitTypeRef(
+        typeRef: CfirTypeRef,
+        data: Nothing?,
+    ) {
         visitTypeRef(typeRef)
     }
 
@@ -1176,7 +1779,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(typeRef)
     }
 
-    final override fun visitResolvedTypeRef(resolvedTypeRef: CfirResolvedTypeRef, data: Nothing?) {
+    final override fun visitResolvedTypeRef(
+        resolvedTypeRef: CfirResolvedTypeRef,
+        data: Nothing?,
+    ) {
         visitResolvedTypeRef(resolvedTypeRef)
     }
 
@@ -1184,7 +1790,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resolvedTypeRef)
     }
 
-    final override fun visitUnresolvedTypeRef(unresolvedTypeRef: CfirUnresolvedTypeRef, data: Nothing?) {
+    final override fun visitUnresolvedTypeRef(
+        unresolvedTypeRef: CfirUnresolvedTypeRef,
+        data: Nothing?,
+    ) {
         visitUnresolvedTypeRef(unresolvedTypeRef)
     }
 
@@ -1192,7 +1801,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(unresolvedTypeRef)
     }
 
-    final override fun visitQualifierPart(qualifierPart: CfirQualifierPart, data: Nothing?) {
+    final override fun visitQualifierPart(
+        qualifierPart: CfirQualifierPart,
+        data: Nothing?,
+    ) {
         visitQualifierPart(qualifierPart)
     }
 
@@ -1200,7 +1812,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(qualifierPart)
     }
 
-    final override fun visitParenthesizedTypeRef(parenthesizedTypeRef: CfirParenthesizedTypeRef, data: Nothing?) {
+    final override fun visitParenthesizedTypeRef(
+        parenthesizedTypeRef: CfirParenthesizedTypeRef,
+        data: Nothing?,
+    ) {
         visitParenthesizedTypeRef(parenthesizedTypeRef)
     }
 
@@ -1208,7 +1823,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(parenthesizedTypeRef)
     }
 
-    final override fun visitUserTypeRef(userTypeRef: CfirUserTypeRef, data: Nothing?) {
+    final override fun visitUserTypeRef(
+        userTypeRef: CfirUserTypeRef,
+        data: Nothing?,
+    ) {
         visitUserTypeRef(userTypeRef)
     }
 
@@ -1216,7 +1834,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(userTypeRef)
     }
 
-    final override fun visitBasicTypeRef(basicTypeRef: CfirBasicTypeRef, data: Nothing?) {
+    final override fun visitBasicTypeRef(
+        basicTypeRef: CfirBasicTypeRef,
+        data: Nothing?,
+    ) {
         visitBasicTypeRef(basicTypeRef)
     }
 
@@ -1224,7 +1845,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(basicTypeRef)
     }
 
-    final override fun visitImplicitTypeRef(implicitTypeRef: CfirImplicitTypeRef, data: Nothing?) {
+    final override fun visitImplicitTypeRef(
+        implicitTypeRef: CfirImplicitTypeRef,
+        data: Nothing?,
+    ) {
         visitImplicitTypeRef(implicitTypeRef)
     }
 
@@ -1232,7 +1856,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(implicitTypeRef)
     }
 
-    final override fun visitFunctionTypeRef(functionTypeRef: CfirFunctionTypeRef, data: Nothing?) {
+    final override fun visitFunctionTypeRef(
+        functionTypeRef: CfirFunctionTypeRef,
+        data: Nothing?,
+    ) {
         visitFunctionTypeRef(functionTypeRef)
     }
 
@@ -1240,7 +1867,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(functionTypeRef)
     }
 
-    final override fun visitOptionTypeRef(optionTypeRef: CfirOptionTypeRef, data: Nothing?) {
+    final override fun visitOptionTypeRef(
+        optionTypeRef: CfirOptionTypeRef,
+        data: Nothing?,
+    ) {
         visitOptionTypeRef(optionTypeRef)
     }
 
@@ -1248,7 +1878,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(optionTypeRef)
     }
 
-    final override fun visitTupleTypeRef(tupleTypeRef: CfirTupleTypeRef, data: Nothing?) {
+    final override fun visitTupleTypeRef(
+        tupleTypeRef: CfirTupleTypeRef,
+        data: Nothing?,
+    ) {
         visitTupleTypeRef(tupleTypeRef)
     }
 
@@ -1256,7 +1889,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(tupleTypeRef)
     }
 
-    final override fun visitVArrayTypeRef(vArrayTypeRef: CfirVArrayTypeRef, data: Nothing?) {
+    final override fun visitVArrayTypeRef(
+        vArrayTypeRef: CfirVArrayTypeRef,
+        data: Nothing?,
+    ) {
         visitVArrayTypeRef(vArrayTypeRef)
     }
 
@@ -1264,7 +1900,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(vArrayTypeRef)
     }
 
-    final override fun visitErrorTypeRef(errorTypeRef: CfirErrorTypeRef, data: Nothing?) {
+    final override fun visitErrorTypeRef(
+        errorTypeRef: CfirErrorTypeRef,
+        data: Nothing?,
+    ) {
         visitErrorTypeRef(errorTypeRef)
     }
 
@@ -1272,7 +1911,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(errorTypeRef)
     }
 
-    final override fun visitReference(reference: CfirReference, data: Nothing?) {
+    final override fun visitReference(
+        reference: CfirReference,
+        data: Nothing?,
+    ) {
         visitReference(reference)
     }
 
@@ -1280,7 +1922,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(reference)
     }
 
-    final override fun visitControlFlowGraphReference(controlFlowGraphReference: CfirControlFlowGraphReference, data: Nothing?) {
+    final override fun visitControlFlowGraphReference(
+        controlFlowGraphReference: CfirControlFlowGraphReference,
+        data: Nothing?,
+    ) {
         visitControlFlowGraphReference(controlFlowGraphReference)
     }
 
@@ -1288,7 +1933,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(controlFlowGraphReference)
     }
 
-    final override fun visitNamedReference(namedReference: CfirNamedReference, data: Nothing?) {
+    final override fun visitNamedReference(
+        namedReference: CfirNamedReference,
+        data: Nothing?,
+    ) {
         visitNamedReference(namedReference)
     }
 
@@ -1296,7 +1944,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(namedReference)
     }
 
-    final override fun visitResolvedNamedReference(resolvedNamedReference: CfirResolvedNamedReference, data: Nothing?) {
+    final override fun visitResolvedNamedReference(
+        resolvedNamedReference: CfirResolvedNamedReference,
+        data: Nothing?,
+    ) {
         visitResolvedNamedReference(resolvedNamedReference)
     }
 
@@ -1304,7 +1955,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resolvedNamedReference)
     }
 
-    final override fun visitResolvedBuiltinOperatorReference(resolvedBuiltinOperatorReference: CfirResolvedBuiltinOperatorReference, data: Nothing?) {
+    final override fun visitResolvedBuiltinOperatorReference(
+        resolvedBuiltinOperatorReference: CfirResolvedBuiltinOperatorReference,
+        data: Nothing?,
+    ) {
         visitResolvedBuiltinOperatorReference(resolvedBuiltinOperatorReference)
     }
 
@@ -1312,7 +1966,10 @@ abstract class CfirVisitorVoid : CfirVisitor<Unit, Nothing?>() {
         visitElement(resolvedBuiltinOperatorReference)
     }
 
-    final override fun visitErrorReference(errorReference: CfirErrorReference, data: Nothing?) {
+    final override fun visitErrorReference(
+        errorReference: CfirErrorReference,
+        data: Nothing?,
+    ) {
         visitErrorReference(errorReference)
     }
 

@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
@@ -30,12 +31,12 @@ import org.cangnova.cangjie.source.AbstractCjSourceElement
  *   白名单（仅 std.core.ThreadContext / ohos.base.MainThreadContext）。
  * - 通过 `extend X <: ThreadContext` 引入继承时，同样对目标声明 X 施加同一约束。
  */
-object CfirInheritanceThreadContextChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirInheritanceThreadContextChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 检查 class / interface 的直接父类型中是否包含 `ThreadContext`。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         // struct 不能继承类；只有普通 class 与 interface 可能 `<: ThreadContext`。
         if (declaration !is CfirClass && declaration !is CfirInterface) return
         if (!declaration.directlyInheritsThreadContext()) return
@@ -56,7 +57,7 @@ object CfirExtendThreadContextChecker : CfirExtendChecker(MppCheckerKind.Common)
             superTypeRef.toResolvedClassId() == StdlibClassIds.ThreadContext
         }
         if (!hasThreadContextSuper) return
-        val target = CfirExtendSemantics.targetDeclaration(context, declaration) ?: return
+        val target = CfirExtendSemantics.targetDeclaration(context, declaration) as? CfirClassDeclaration ?: return
         checkThreadContextInheritance(target, target.classLikeWholeDeclarationDiagnosticSource(), reporter)
     }
 }
@@ -69,7 +70,7 @@ object CfirExtendThreadContextChecker : CfirExtendChecker(MppCheckerKind.Common)
  */
  context(diagnosticContext: DiagnosticContext)
 private fun checkThreadContextInheritance(
-    declaration: CfirClassLikeDeclaration,
+    declaration: CfirClassDeclaration,
     source: AbstractCjSourceElement?,
     reporter: DiagnosticReporter,
 ) {
@@ -89,7 +90,7 @@ private fun checkThreadContextInheritance(
 /**
  * 判断 class-like 声明的直接父类型中是否包含 `ThreadContext`。
  */
-private fun CfirClassLikeDeclaration.directlyInheritsThreadContext(): Boolean =
+private fun CfirClassDeclaration.directlyInheritsThreadContext(): Boolean =
     superTypeRefs.any { superTypeRef ->
         superTypeRef.toResolvedClassId() == StdlibClassIds.ThreadContext
     }

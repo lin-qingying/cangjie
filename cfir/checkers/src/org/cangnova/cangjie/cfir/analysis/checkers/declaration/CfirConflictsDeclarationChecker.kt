@@ -147,6 +147,8 @@ object CfirConflictsDeclarationChecker : CfirBasicDeclarationChecker(MppCheckerK
                     checkForLocalRedeclarations(declaration.typeParameters)
                 }
 
+                // classifier 的形参检查包含 alias；成员冲突只属于真实名义类体。
+                if (declaration !is CfirClassDeclaration) return
                 val inspector = CfirDeclarationCollector<CfirBasedSymbol<*>>(context)
                 inspector.collectClassMembers(declaration)
                 reportConflicts(
@@ -445,7 +447,8 @@ private fun CfirBasedSymbol<*>.isFunctionConflictOwner(container: CfirDeclaratio
 
         is CfirClassLikeDeclaration -> {
             if (sourceDeclaration !== this) return false
-            val expectedOwner = container.symbol as? CfirClassLikeSymbol<*> ?: return false
+            if (container !is CfirClassDeclaration) return false
+            val expectedOwner = container.symbol
             val actualOwner = callable.getContainingClass() ?: return false
             val sameClassOwner = actualOwner === expectedOwner
             val nestedConstructorOwner =

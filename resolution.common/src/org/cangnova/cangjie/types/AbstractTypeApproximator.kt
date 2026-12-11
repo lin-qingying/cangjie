@@ -382,6 +382,9 @@ abstract class AbstractTypeApproximator(
         toSuper: Boolean,
         depth: Int
     ): CangJieTypeMarker? {
+        if (type.isVArrayType()) {
+            return approximateVArrayType(type, toSuper, depth + 1)
+        }
         if (type.argumentsCount() != 0) {
             return approximateParametrizedType(type, toSuper, depth + 1)
         }
@@ -414,6 +417,34 @@ abstract class AbstractTypeApproximator(
         }
 
         return approximateAnonymousTypes(type, toSuper, depth) // simple classifier type
+    }
+
+    /**
+     * 近似内建结构化的 `VArray<T, $N>` 类型。
+     *
+     * `VArray` 是结构类型，在类型系统中将元素类型作为唯一 type argument 暴露给约束拆解，
+     * 其自身作为类型构造器不拥有名义声明类型参数（`parametersCount() == 0`），因此不能走
+     * 名义参数化类型的 `parametersCount == argumentsCount` 校验路径。
+     */
+    context(conf: TypeApproximatorConfiguration, cache: Cache)
+    private fun approximateVArrayType(
+        type: RigidTypeMarker,
+        toSuper: Boolean,
+        depth: Int,
+    ): RigidTypeMarker? {
+        val elementType = type.extractElementTypeForVArrayType()
+        val simpleElementType = elementType.asRigidType() ?: return type.defaultResult(toSuper)
+        val approximatedElement =
+            if (toSuper) {
+                if (simpleElementType in cache.typesBeingApproximatedToSupertype) {
+                    if (simpleElementType.requiresAnonymousApproximation()) anyType() else return null
+                } else {
+                    approximateToSuperType(elementType, depth) ?: return null
+                }
+            } else {
+                approximateToSubType(elementType, depth) ?: return null
+            }
+        return type.replaceArguments(listOf(approximatedElement.asTypeArgument()))
     }
 
     /**

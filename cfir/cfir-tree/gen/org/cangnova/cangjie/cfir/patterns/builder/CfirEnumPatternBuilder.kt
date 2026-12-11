@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.patterns.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
@@ -17,6 +16,9 @@ import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.impl.CfirEnumPatternImpl
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirEnumPatternBuilder {
@@ -28,8 +30,8 @@ class CfirEnumPatternBuilder {
     val arguments: MutableList<CfirPattern> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirEnumPattern {
-        return CfirEnumPatternImpl(
+    fun build(): CfirEnumPattern =
+        CfirEnumPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -37,8 +39,6 @@ class CfirEnumPatternBuilder {
             constructor,
             arguments,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -50,7 +50,10 @@ inline fun buildEnumPattern(init: CfirEnumPatternBuilder.() -> Unit): CfirEnumPa
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildEnumPatternCopy(original: CfirEnumPattern, init: CfirEnumPatternBuilder.() -> Unit): CfirEnumPattern {
+inline fun buildEnumPatternCopy(
+    original: CfirEnumPattern,
+    init: CfirEnumPatternBuilder.() -> Unit,
+): CfirEnumPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

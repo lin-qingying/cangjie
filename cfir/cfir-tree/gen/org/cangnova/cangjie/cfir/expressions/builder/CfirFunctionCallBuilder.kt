@@ -7,17 +7,24 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
-import org.cangnova.cangjie.cfir.expressions.*
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.expressions.CfirArgumentList
+import org.cangnova.cangjie.cfir.expressions.CfirEmptyArgumentList
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
 import org.cangnova.cangjie.cfir.expressions.impl.CfirFunctionCallImpl
 import org.cangnova.cangjie.cfir.references.CfirReference
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 open class CfirFunctionCallBuilder : CfirAbstractFunctionCallBuilder {
@@ -37,8 +44,8 @@ open class CfirFunctionCallBuilder : CfirAbstractFunctionCallBuilder {
     override var sourceCallHasSideEffect: Boolean = false
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirFunctionCall {
-        return CfirFunctionCallImpl(
+    override fun build(): CfirFunctionCall =
+        CfirFunctionCallImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -54,8 +61,6 @@ open class CfirFunctionCallBuilder : CfirAbstractFunctionCallBuilder {
             varraySizeLiteral,
             sourceCallHasSideEffect,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -67,7 +72,10 @@ inline fun buildFunctionCall(init: CfirFunctionCallBuilder.() -> Unit): CfirFunc
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFunctionCallCopy(original: CfirFunctionCall, init: CfirFunctionCallBuilder.() -> Unit): CfirFunctionCall {
+inline fun buildFunctionCallCopy(
+    original: CfirFunctionCall,
+    init: CfirFunctionCallBuilder.() -> Unit,
+): CfirFunctionCall {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

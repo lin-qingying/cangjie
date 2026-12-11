@@ -254,7 +254,7 @@ public struct Function0Wrapper<R> {
 
     public let function: () -> R
 
-    Function0Wrapper(function: () -> R) { /* compiled code */ }
+    public Function0Wrapper(function: () -> R) { /* compiled code */ }
 }
 
 extend std.unittest.prop_test.TupleWrapper2<T0, T1> <: Arbitrary {
@@ -266,7 +266,7 @@ public struct TupleWrapper2<T0, T1> {
 
     public let tuple: (T0, T1)
 
-    TupleWrapper2(tuple: (T0, T1)) { /* compiled code */ }
+    public TupleWrapper2(tuple: (T0, T1)) { /* compiled code */ }
 }
 
 extend std.unittest.prop_test.TupleWrapper3<T0, T1, T2> <: Arbitrary {
@@ -278,7 +278,7 @@ public struct TupleWrapper3<T0, T1, T2> {
 
     public let tuple: (T0, T1, T2)
 
-    TupleWrapper3(tuple: (T0, T1, T2)) { /* compiled code */ }
+    public TupleWrapper3(tuple: (T0, T1, T2)) { /* compiled code */ }
 }
 
 extend std.unittest.prop_test.TupleWrapper4<T0, T1, T2, T3> <: Arbitrary {
@@ -290,7 +290,7 @@ public struct TupleWrapper4<T0, T1, T2, T3> {
 
     public let tuple: (T0, T1, T2, T3)
 
-    TupleWrapper4(tuple: (T0, T1, T2, T3)) { /* compiled code */ }
+    public TupleWrapper4(tuple: (T0, T1, T2, T3)) { /* compiled code */ }
 }
 
 extend std.unittest.prop_test.TupleWrapper5<T0, T1, T2, T3, T4> <: Arbitrary {
@@ -302,7 +302,7 @@ public struct TupleWrapper5<T0, T1, T2, T3, T4> {
 
     public let tuple: (T0, T1, T2, T3, T4)
 
-    TupleWrapper5(tuple: (T0, T1, T2, T3, T4)) { /* compiled code */ }
+    public TupleWrapper5(tuple: (T0, T1, T2, T3, T4)) { /* compiled code */ }
 }
 
 public interface ArbitraryRange<T> {
@@ -440,7 +440,7 @@ public class Generators {
 
     public static func mapped<T1, T2, T3, T4, R>(random: std.unittest.prop_test.RandomSource, body: (T1, T2, T3, T4) -> R): std.unittest.prop_test.Generator<R> { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal enum Thunk<T> {
@@ -484,9 +484,9 @@ public class LazySeq<T> <: std.core.Object & std.core.Iterable<T> {
 
     public static func of(array: std.core.Array<T>): std.unittest.prop_test.LazySeq<T> { /* compiled code */ }
 
-    init(element: T) { /* compiled code */ }
+    public init(element: T) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     public func iterator(): std.core.Iterator<T> { /* compiled code */ }
 
@@ -582,7 +582,7 @@ public struct KeyRandom <: std.unittest.common.KeyFor<std.unittest.prop_test.Ran
         get() { /* compiled code */ }
     }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public class RandomDataProvider<T> <: std.core.Object & std.unittest.common.DataProvider<T> {
@@ -592,13 +592,13 @@ public class RandomDataProvider<T> <: std.core.Object & std.unittest.common.Data
 
     private let configuration: std.unittest.common.Configuration
 
-    RandomDataProvider(configuration: std.unittest.common.Configuration) { /* compiled code */ }
+    public RandomDataProvider(configuration: std.unittest.common.Configuration) { /* compiled code */ }
 }
 
 public class RandomDataShrinker<T> <: std.core.Object & std.unittest.common.DataShrinker<T> {
     public override func shrink(value: T): std.core.Iterable<T> { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public class RandomDataStrategy<T> <: std.core.Object & std.unittest.common.DataStrategy<T> {
@@ -610,7 +610,7 @@ public class RandomDataStrategy<T> <: std.core.Object & std.unittest.common.Data
         get() { /* compiled code */ }
     }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public func random<T>(): std.unittest.prop_test.RandomDataStrategy<T> { /* compiled code */ }
@@ -626,7 +626,7 @@ public class RandomDataProviderRange<T> <: std.core.Object & std.unittest.common
 
     private let max: T
 
-    RandomDataProviderRange(configuration: std.unittest.common.Configuration, min: T, max: T) { /* compiled code */ }
+    public RandomDataProviderRange(configuration: std.unittest.common.Configuration, min: T, max: T) { /* compiled code */ }
 }
 
 public class RandomDataShrinkerRange<T> <: std.core.Object & std.unittest.common.DataShrinker<T> {
@@ -651,7 +651,7 @@ public class RandomDataStrategyRange<T> <: std.core.Object & std.unittest.common
     private let max: T
 }
 
-public func randomInRange<T>(min!: std.core.Option<T> = COMPILED_CODE /* compiled code */, max!: std.core.Option<T> = COMPILED_CODE /* compiled code */): std.unittest.prop_test.RandomDataStrategyRange<T> { /* compiled code */ }
+public func randomInRange<T>(min!: std.core.Option<T>, max!: std.core.Option<T>): std.unittest.prop_test.RandomDataStrategyRange<T> { /* compiled code */ }
 
 public interface Shrink<T> {
     public open func shrink(): std.core.Iterable<T> { /* compiled code */ }
@@ -773,7 +773,7 @@ public class ShrinkHelpers {
 
     public static func mix<T>(iterables: std.core.Array<std.core.Iterable<T>>): std.core.Iterable<T> { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 extend std.unittest.prop_test.TupleWrapper2<T0, T1> <: ToString {

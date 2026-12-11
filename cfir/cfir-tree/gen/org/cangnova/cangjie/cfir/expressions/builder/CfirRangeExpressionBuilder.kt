@@ -7,17 +7,19 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirRangeExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirRangeExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirRangeExpressionBuilder {
@@ -32,8 +34,8 @@ class CfirRangeExpressionBuilder {
     var isInclusive: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirRangeExpression {
-        return CfirRangeExpressionImpl(
+    fun build(): CfirRangeExpression =
+        CfirRangeExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -44,8 +46,6 @@ class CfirRangeExpressionBuilder {
             step,
             isInclusive,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -57,7 +57,10 @@ inline fun buildRangeExpression(init: CfirRangeExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildRangeExpressionCopy(original: CfirRangeExpression, init: CfirRangeExpressionBuilder.() -> Unit): CfirRangeExpression {
+inline fun buildRangeExpressionCopy(
+    original: CfirRangeExpression,
+    init: CfirRangeExpressionBuilder.() -> Unit,
+): CfirRangeExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -7,18 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirNativeConditionMatchCase
 import org.cangnova.cangjie.cfir.expressions.CfirNativeConditionMatchExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirNativeConditionMatchExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirNativeConditionMatchExpressionBuilder {
@@ -30,8 +32,8 @@ class CfirNativeConditionMatchExpressionBuilder {
     val cases: MutableList<CfirNativeConditionMatchCase> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNativeConditionMatchExpression {
-        return CfirNativeConditionMatchExpressionImpl(
+    fun build(): CfirNativeConditionMatchExpression =
+        CfirNativeConditionMatchExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -39,8 +41,6 @@ class CfirNativeConditionMatchExpressionBuilder {
             overflowStrategy,
             cases,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -52,7 +52,10 @@ inline fun buildNativeConditionMatchExpression(init: CfirNativeConditionMatchExp
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNativeConditionMatchExpressionCopy(original: CfirNativeConditionMatchExpression, init: CfirNativeConditionMatchExpressionBuilder.() -> Unit = {}): CfirNativeConditionMatchExpression {
+inline fun buildNativeConditionMatchExpressionCopy(
+    original: CfirNativeConditionMatchExpression,
+    init: CfirNativeConditionMatchExpressionBuilder.() -> Unit = {},
+): CfirNativeConditionMatchExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

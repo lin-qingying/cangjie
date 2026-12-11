@@ -23,7 +23,7 @@ The dependency direction is `providers → semantics.api → cfir-tree → cfir-
 
 The tree module owns generated declaration builders, status values and expression-stub implementations. Source export analysis and its frozen input products remain in [providers](../providers/README.md); CJO encoding and binary package snapshots remain in `:cfir:cfir-serialization`.
 
-Constructor-identity mappings use `createTypeSubstitutorByTypeConstructor` with the actual type context; declaration-symbol mappings use `substitutorByMap` with the actual session. Both factories belong to `cfir.resolve.substitution` and share recursive substitution and attribute handling. The former `cfir.types.CfirTypeSubstitutorByMap` has been removed. The complete SOURCE payload, default-helper lifecycle, and remaining LL/Analysis API validation are tracked in the [CJMP audit](../../docs/cjmp-progress-audit-20261008.md).
+Constructor-identity mappings use `createTypeSubstitutorByTypeConstructor` with the actual type context; declaration-symbol mappings use `substitutorByMap` with the actual session. Both factories belong to `cfir.resolve.substitution` and share recursive substitution and attribute handling. The former `cfir.types.CfirTypeSubstitutorByMap` has been removed. Current CJMP scope and remaining closure tasks are tracked in the [CJMP active plan](../../docs/cjmp-active-plan.md).
 
 On Windows, use the queued Gradle entrypoint:
 

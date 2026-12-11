@@ -7,6 +7,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.Candidate
+import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.arrayElementType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
@@ -106,7 +107,8 @@ internal fun List<CfirValueParameter>.cangjieVariadicParameterOrNull(
  * `Array<Array<Undefined>>`、`Array<(Int, Undefined)>` 这类嵌套形态，它们同样不是变参。
  */
 internal fun CfirValueParameter.cangjieVariadicElementTypeOrNull(): ConeCangJieType? {
-    val parameterType = returnTypeRef.coneTypeOrNull ?: return null
+    // 声明保留 alias 时，变参形状也必须读取声明 RHS 经真实实参替换后的 Array 类型。
+    val parameterType = returnTypeRef.coneTypeOrNull?.fullyExpandedType(moduleData.session) ?: return null
     if (parameterType.containsErrorType()) return null
     return parameterType.arrayElementType
 }

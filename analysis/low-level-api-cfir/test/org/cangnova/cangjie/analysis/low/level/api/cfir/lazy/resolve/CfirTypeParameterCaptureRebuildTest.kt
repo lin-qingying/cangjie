@@ -8,7 +8,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.test.configurators.analy
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacadeForTest
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.cfir.CfirElement
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
@@ -85,7 +85,7 @@ class CfirTypeParameterCaptureRebuildTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun freshExtendHeader(mainFile: CjFile) {
         val file = rawFile(mainFile)
-        val originalClass = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val originalClass = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
         val original = file.declarations.filterIsInstance<CfirExtend>().single()
         withRebuild(file, original, listOf(file)) { copy, _ ->
             val extend = copy as CfirExtend
@@ -101,7 +101,7 @@ class CfirTypeParameterCaptureRebuildTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun memberRebuildKeepsOriginalClassSelf(mainFile: CjFile) {
         val file = rawFile(mainFile)
-        val owner = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
         val original = owner.declarations.filterIsInstance<CfirNamedFunction>().single()
         withRebuild(file, original, listOf(file, owner)) { copy, surfaces ->
             val function = copy as CfirNamedFunction
@@ -150,7 +150,7 @@ class CfirTypeParameterCaptureRebuildTest : AbstractAnalysisApiExecutionTest(
 
     @Test
     fun staticInitHasNoConstructedRefs(mainFile: CjFile) {
-        val owner = rawFile(mainFile).declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = rawFile(mainFile).declarations.filterIsInstance<CfirClassDeclaration>().single()
         val initializer = owner.declarations.filterIsInstance<CfirConstructor>().single { it.status.isStatic }
         assertEquals(1, owner.typeParameters.size)
         assertTrue(initializer.typeParameters.isEmpty(), "Static init must not inherit constructed-class type parameters")
@@ -159,7 +159,7 @@ class CfirTypeParameterCaptureRebuildTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun genericLocalAndLambdaCapture(mainFile: CjFile) {
         val file = rawFile(mainFile)
-        val owner = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
         val original = owner.declarations.filterIsInstance<CfirNamedFunction>().single()
         withRebuild(file, original, listOf(file, owner)) { copy, surfaces ->
             val function = copy as CfirNamedFunction
@@ -199,9 +199,9 @@ class CfirTypeParameterCaptureRebuildTest : AbstractAnalysisApiExecutionTest(
 
     private fun assertFreshNominal(mainFile: CjFile) {
         val file = rawFile(mainFile)
-        val original = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val original = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
         withRebuild(file, original, listOf(file)) { copy, _ ->
-            val nominal = copy as CfirClassLikeDeclaration
+            val nominal = copy as CfirClassDeclaration
             val member = nominal.declarations.filterIsInstance<CfirNamedFunction>().single()
             assertAll(
                 { assertFreshHeader(original, nominal) },
@@ -214,7 +214,7 @@ class CfirTypeParameterCaptureRebuildTest : AbstractAnalysisApiExecutionTest(
     /** 普通、主、隐式实例构造器都引用实际 constructed class 的参数，不声明自己的泛型。 */
     private fun assertInstanceConstructors(mainFile: CjFile) {
         val file = rawFile(mainFile)
-        val owner = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
         val constructors = owner.declarations.filterIsInstance<CfirConstructor>().filter { !it.status.isStatic }
         assertTrue(constructors.isNotEmpty())
         val primary = constructors.single { it.isPrimary }
@@ -236,7 +236,10 @@ class CfirTypeParameterCaptureRebuildTest : AbstractAnalysisApiExecutionTest(
         }
     }
 
-    private fun assertConstructedRefs(owner: CfirClassLikeDeclaration, refs: List<CfirTypeParameterRef>) {
+    private fun assertConstructedRefs(
+        owner: CfirClassDeclaration,
+        refs: List<CfirTypeParameterRef>,
+    ) {
         assertEquals(owner.typeParameters.size, refs.size, "Constructed refs must cover the class header in order")
         owner.typeParameters.zip(refs).forEach { (declared, reference) ->
             assertSame(declared.symbol, reference.symbol)
@@ -270,7 +273,10 @@ class CfirTypeParameterCaptureRebuildTest : AbstractAnalysisApiExecutionTest(
     }
 
     /** 完整 nominal 使用自己的 fresh self；成员 designation 使用传入的实际保留祖先。 */
-    private fun assertSelf(self: ConeSimpleCangJieType, owner: CfirClassLikeDeclaration) {
+    private fun assertSelf(
+        self: ConeSimpleCangJieType,
+        owner: CfirClassDeclaration,
+    ) {
         val classifier = self as ConeClassifierType
         assertSame(owner.symbol.toLookupTag(), classifier.lookupTag)
         assertEquals(owner.typeParameters.size, classifier.typeArguments.size)

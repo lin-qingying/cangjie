@@ -6,6 +6,7 @@ import PackageFormat.FuncInfo
 import PackageFormat.Package
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.util.text.StringUtil
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.cangnova.cangjie.config.*
@@ -91,6 +92,9 @@ class CfirReceiverSourceLifecycleTest {
     @Test fun psiRhsReadBeforeReceiverInitialization() = invalid("write_rhs_read_invalid", false)
     @Test fun lightTreeRhsReadBeforeReceiverInitialization() = invalid("write_rhs_read_invalid", true)
 
+    /** PSI 与 LightTree 均采用平台 LF 输入域；磁盘 CRLF 不改变测试源语义或诊断坐标域。 */
+    private fun compilerInputText(sourcePath: Path): String = StringUtil.convertLineSeparators(Files.readString(sourcePath, UTF_8))
+
     /** BODY 先完成且零错误，再要求正式 frontend 写出的真实非零 SOURCE；失败不继续导出。 */
     private fun valid(id: String, lightTree: Boolean) {
         // 原普通输入保留为 BODY 回归；只有独立实编译的 @Frozen SOURCE 输入申请正文写出。
@@ -101,7 +105,7 @@ class CfirReceiverSourceLifecycleTest {
             assertEquals(CfirSession.Kind.Source, session.kind)
             files.forEach { file ->
                 assertSame(session, file.moduleData.session)
-                assertEquals(Files.readString(sourcePath, UTF_8), checkNotNull(file.parsingSourceContext).snapshot.text)
+                assertEquals(compilerInputText(sourcePath), checkNotNull(file.parsingSourceContext).snapshot.text)
             }
             val nodes = nodes(files)
             assertBodyReceiverIdentity(id, nodes)
@@ -188,20 +192,27 @@ class CfirReceiverSourceLifecycleTest {
             }
             assertEquals(expected, actual, "真实 cjc 错误多重集，额外诊断不能过滤；messages=${messages.messages}")
             if (id == "write_rhs_read_invalid") {
-                val text = Files.readString(sourcePath, UTF_8)
+                val text = compilerInputText(sourcePath)
                 val start = text.indexOf("= x\n") + 2
                 assertTrue(start >= 2)
                 val diagnostic = diagnostics.diagnostics.single { it.severity.isError } as CjDiagnosticWithSource
                 assertEquals(TextRange(start, start + 1), diagnostic.firstRange, "真实 RHS x @6:72–73")
             }
-            assertEquals(expected.isNotEmpty(), CheckCompilationErrors.CheckDiagnosticCollector.checkHasErrors(configuration))
+            assertEquals(
+                expected.isNotEmpty(),
+                CheckCompilationErrors.CheckDiagnosticCollector.checkHasErrors(configuration),
+                "完整管线错误状态必须匹配实际诊断：messages=${messages.messages}; " +
+                    "sameCollector=${configuration.diagnosticsCollector === diagnostics}; " +
+                    "configured=${configuration.diagnosticsCollector.diagnostics.map { it.factoryName to it.renderMessage() }}; " +
+                    "localHasErrors=${diagnostics.hasErrors}",
+            )
             if (expected.isEmpty()) {
                 assertFalse(messages.hasErrors(), messages.messages.toString())
                 val result = checkNotNull(artifact) { messages.messages.toString() }.frontendOutput.outputs.single()
                 val file = result.fir.single()
                 assertEquals(sourcePath.toAbsolutePath().normalize(), Path.of(checkNotNull(file.sourceFile).path).toAbsolutePath().normalize())
                 val parserContext = checkNotNull(file.parsingSourceContext)
-                assertEquals(Files.readString(sourcePath, UTF_8), parserContext.snapshot.text)
+                assertEquals(compilerInputText(sourcePath), parserContext.snapshot.text)
                 assertEquals(0, parserContext.inputStart)
                 assertEquals(parserContext.snapshot.text.length, parserContext.inputEnd)
                 assertSame(result.session, file.moduleData.session)
@@ -677,7 +688,7 @@ class CfirReceiverSourceLifecycleTest {
         val ERRORS = mapOf(
             "write_rhs_first" to listOf("parse_invalid_left_hand_expr" to "invalid left-hand expression of assignment '='"),
             "compound" to listOf("parse_invalid_left_hand_expr" to "invalid left-hand expression of assignment '+='"),
-            "write_rhs_read_invalid" to listOf("CFIR_USED_BEFORE_INITIALIZATION" to "Variable 'x' is used before initialization"),
+            "write_rhs_read_invalid" to listOf("CFIR_USED_BEFORE_INITIALIZATION" to "variable 'x' is used before initialization"),
             "nested_this_invalid" to listOf("CFIR_ILLEGAL_USAGE_OF_MEMBER" to "'value' is not allowed to be accessed before all member variables are initialized"),
             "finalizer_this_invalid" to listOf("CFIR_THIS_AS_EXPRESSION_IN_FUNC" to "'this' cannot be used as an expression in the finalizer"),
             "finalizer_function_invalid" to listOf(

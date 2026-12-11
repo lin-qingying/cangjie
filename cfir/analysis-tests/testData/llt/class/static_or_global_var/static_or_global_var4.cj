@@ -11,7 +11,7 @@ class A {
 class C {
     static let MAP = HashMap<String, String>()
     public static func fun(): Int64 {
-        <!USED_BEFORE_INITIALIZATION!>MAP<!>.size
+        <!GLOBAL_VAR_USED_BEFORE_INITIALIZATION!>MAP<!>.size
     }
 }
 

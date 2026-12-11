@@ -244,8 +244,9 @@ internal class CjoSourceExportPlan private constructor(
                     }
                     else -> Unit
                 }
-                if ((declaration is CfirClassLikeDeclaration || declaration is CfirExtend) &&
-                    analysis.linkageOf(declaration) != CfirDeclarationLinkage.INTERNAL) {
+                if ((declaration is CfirClassDeclaration || declaration is CfirExtend) &&
+                    analysis.linkageOf(declaration) != CfirDeclarationLinkage.INTERNAL
+                ) {
                     if (declaration is CfirClass) annotations(declaration)
                         .firstOrNull { it.kind == CfirAnnotationExportKind.ANNOTATION }
                         ?.arguments?.firstOrNull()?.let { annotations += it.expression }
@@ -369,7 +370,8 @@ internal class CjoSourceExportPlan private constructor(
                     saveType(analysis.typeUseGraph().aliasRightHandSide(declaration), declaration)
                     saveGeneric(declaration, stage)
                 }
-                is CfirClassLikeDeclaration, is CfirExtend -> {
+
+                is CfirClassDeclaration, is CfirExtend -> {
                     analysis.typeUseGraph().superTypes(declaration).forEach { saveType(it, declaration) }
                     bodyMembers(declaration).forEach { saveDeclaration(it, stage) }
                     saveGeneric(declaration, stage)

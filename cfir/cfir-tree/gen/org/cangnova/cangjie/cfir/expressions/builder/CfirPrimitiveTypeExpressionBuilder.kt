@@ -7,17 +7,19 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirPrimitiveTypeExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirPrimitiveTypeExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirPrimitiveTypeExpressionBuilder {
@@ -28,16 +30,14 @@ class CfirPrimitiveTypeExpressionBuilder {
     var overflowStrategy: CangjieOverflowStrategy? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirPrimitiveTypeExpression {
-        return CfirPrimitiveTypeExpressionImpl(
+    fun build(): CfirPrimitiveTypeExpression =
+        CfirPrimitiveTypeExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
             mappedExpression,
             overflowStrategy,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -49,7 +49,10 @@ inline fun buildPrimitiveTypeExpression(init: CfirPrimitiveTypeExpressionBuilder
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPrimitiveTypeExpressionCopy(original: CfirPrimitiveTypeExpression, init: CfirPrimitiveTypeExpressionBuilder.() -> Unit = {}): CfirPrimitiveTypeExpression {
+inline fun buildPrimitiveTypeExpressionCopy(
+    original: CfirPrimitiveTypeExpression,
+    init: CfirPrimitiveTypeExpressionBuilder.() -> Unit = {},
+): CfirPrimitiveTypeExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

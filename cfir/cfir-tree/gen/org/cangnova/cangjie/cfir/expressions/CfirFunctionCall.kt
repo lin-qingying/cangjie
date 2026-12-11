@@ -18,7 +18,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.functionCall]
  */
-abstract class CfirFunctionCall : CfirQualifiedAccessExpression(), CfirCall {
+abstract class CfirFunctionCall :
+    CfirQualifiedAccessExpression(),
+    CfirCall {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val coneTypeOrNull: ConeCangJieType?
@@ -36,7 +38,10 @@ abstract class CfirFunctionCall : CfirQualifiedAccessExpression(), CfirCall {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         calleeReference.accept(visitor, data)
         dispatchReceiver?.accept(visitor, data)
@@ -45,12 +50,16 @@ abstract class CfirFunctionCall : CfirQualifiedAccessExpression(), CfirCall {
         argumentList.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitFunctionCall(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitFunctionCall(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformFunctionCall(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformFunctionCall(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -75,11 +84,23 @@ abstract class CfirFunctionCall : CfirQualifiedAccessExpression(), CfirCall {
 
     abstract fun replaceSourceCallHasSideEffect(newSourceCallHasSideEffect: Boolean)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirFunctionCall
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunctionCall
 
-    abstract override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirFunctionCall
+    abstract override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunctionCall
 
-    abstract override fun <D> transformExplicitReceiver(transformer: CfirTransformer<D>, data: D): CfirFunctionCall
+    abstract override fun <D> transformExplicitReceiver(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunctionCall
 
-    abstract override fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirFunctionCall
+    abstract override fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunctionCall
 }

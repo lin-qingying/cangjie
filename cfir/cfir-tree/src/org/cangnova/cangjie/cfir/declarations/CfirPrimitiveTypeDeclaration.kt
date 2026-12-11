@@ -91,7 +91,16 @@ class CfirPrimitiveTypeDeclaration(
      * primitive 类型父类型引用。
      */
     override var superTypeRefs: MutableList<CfirTypeRef> = mutableListOf(),
-) : CfirClassLikeDeclaration() {
+) : CfirClassDeclaration() {
+    /** 内建成员没有源码初始化器 CFG；仍遵循共同类体图的拥有协议。 */
+    override var controlFlowGraphReference: org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference? = null
+
+    override fun replaceControlFlowGraphReference(
+        newControlFlowGraphReference: org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference?,
+    ) {
+        controlFlowGraphReference = newControlFlowGraphReference
+    }
+
     override val contentSource: org.cangnova.cangjie.cfir.CfirContentSource = org.cangnova.cangjie.cfir.CfirContentSource.Owned
     /**
      * primitive 类型由编译器内建表生成，没有对应源码节点。
@@ -115,9 +124,11 @@ class CfirPrimitiveTypeDeclaration(
      */
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {
         annotations.forEach { it.accept(visitor, data) }
+        controlFlowGraphReference?.accept(visitor, data)
         typeParameters.forEach { it.accept(visitor, data) }
-        declarations.forEach { it.accept(visitor, data) }
+        status.accept(visitor, data)
         superTypeRefs.forEach { it.accept(visitor, data) }
+        declarations.forEach { it.accept(visitor, data) }
     }
 
     /**
@@ -188,10 +199,11 @@ class CfirPrimitiveTypeDeclaration(
      */
     override fun <D> transformChildren(transformer: CfirTransformer<D>, data: D): CfirPrimitiveTypeDeclaration {
         transformAnnotations(transformer, data)
+        controlFlowGraphReference = controlFlowGraphReference?.transform(transformer, data)
         transformTypeParameters(transformer, data)
         transformStatus(transformer, data)
-        transformDeclarations(transformer, data)
         transformSuperTypeRefs(transformer, data)
+        transformDeclarations(transformer, data)
         return this
     }
 }

@@ -113,27 +113,52 @@ class CjmpInheritedPrefixOriginParsingTest : CjParsingTestCase(
     fun conflictOrderingUsesOriginLineInsteadOfOffsetsFromDifferentRoots() {
         val prefix = capturePrefix("\nspecific func origin(): Unit {}")
         val source = "/*abcdefghijkl*/ private func origin(): Unit {}"
-        val inherited = prefix.sourceModifiers.single().origin.range
-        val local = capturePrefix(source, "line-local-origin.cj").sourceModifiers.single().origin.range
+        val inherited =
+            prefix.sourceModifiers
+                .single()
+                .origin.range
+        val local =
+            capturePrefix(source, "line-local-origin.cj")
+                .sourceModifiers
+                .single()
+                .origin.range
         assertValueEquals(2 to 1, inherited.source.nativePosition(inherited.startOffset))
         assertValueEquals(1 to 18, local.source.nativePosition(local.startOffset))
         assertValueEquals(17, local.startOffset)
         assertValueTrue(inherited.startOffset < local.startOffset)
-        val parsed = parseBuffered(source, prefix, rootType = CjNodeTypes.FUNC,
-            context = CjmpParsingContext.SyntaxOnly, expectedRootStart = 17)
+        val parsed =
+            parseBuffered(
+                source,
+                prefix,
+                rootType = CjNodeTypes.FUNC,
+                context = CjmpParsingContext.SyntaxOnly,
+                expectedRootStart = 17,
+            )
 
-        assertDiagnostics(parsed, ParsingDiagnostic(
-            inherited.startOffset, inherited.endOffset,
-            message("parsing.error.cjmp.conflicting.modifiers", "specific", "private"),
-            hints = listOf(
-                ParsingDiagnosticHint(local.startOffset, local.endOffset, CONFLICT_HINT),
-                functionHint(source),
+        assertDiagnostics(
+            parsed,
+            ParsingDiagnostic(
+                inherited.startOffset,
+                inherited.endOffset,
+                message("parsing.error.modifier.conflict", "specific", "private", "function declaration"),
+                hints =
+                    listOf(
+                        ParsingDiagnosticHint(local.startOffset, local.endOffset, CONFLICT_HINT),
+                        functionHint(source),
+                    ),
+                source = inherited.source,
             ),
-            source = inherited.source,
-        ))
+        )
         val functionCheck = source.indexOf("func origin") to CjmpRoleEventKind.Check(SPECIFIC_MODIFIERS)
-        assertEvents(parsed, functionCheck, expectedPsi = listOf(functionCheck,
-            source.lastIndexOf('{') to CjmpRoleEventKind.Unknown))
+        assertEvents(
+            parsed,
+            functionCheck,
+            expectedPsi =
+                listOf(
+                    functionCheck,
+                    source.lastIndexOf('{') to CjmpRoleEventKind.Unknown,
+                ),
+        )
         assertChecks(parsed, source.indexOf("func origin") to CjmpDeclarationRoleCheck.NOT_CHECKED)
         assertValueEquals(CjmpDeclarationRoleCheck.NOT_CHECKED, parsed.fragment.parsingInfo.inheritedPrefixRoleCheck)
         // SyntaxOnly 不做编译模式验收，但仍按真实 modifier 记录文件角色；NOT_CHECKED 不是角色缺失。
@@ -191,33 +216,61 @@ class CjmpInheritedPrefixOriginParsingTest : CjParsingTestCase(
     fun localSpecificAfterInheritedPrivateReportsConflictAtOriginUtf8ByteColumns() {
         val prefix = capturePrefix("/*abcdefghij*/ private func origin(): Unit {}")
         val source = "/*中中中中*/ specific func origin(): Unit {}"
-        val inherited = prefix.sourceModifiers.single().origin.range
-        val local = capturePrefix(source, "column-local-origin.cj").sourceModifiers.single().origin.range
+        val inherited =
+            prefix.sourceModifiers
+                .single()
+                .origin.range
+        val local =
+            capturePrefix(source, "column-local-origin.cj")
+                .sourceModifiers
+                .single()
+                .origin.range
         assertValueEquals(1 to 16, inherited.source.nativePosition(inherited.startOffset))
         assertValueEquals(1 to 18, local.source.nativePosition(local.startOffset))
         assertValueEquals(9, local.startOffset)
         assertValueTrue(inherited.startOffset > local.startOffset)
-        val parsed = parseBuffered(source, prefix, rootType = CjNodeTypes.FUNC,
-            context = CjmpParsingContext.SyntaxOnly, expectedRootStart = 9)
+        val parsed =
+            parseBuffered(
+                source,
+                prefix,
+                rootType = CjNodeTypes.FUNC,
+                context = CjmpParsingContext.SyntaxOnly,
+                expectedRootStart = 9,
+            )
 
-        assertDiagnostics(parsed, ParsingDiagnostic(
-            local.startOffset, local.endOffset,
-            message("parsing.error.cjmp.conflicting.modifiers", "specific", "private"),
-            hints = listOf(
-                ParsingDiagnosticHint(inherited.startOffset, inherited.endOffset, CONFLICT_HINT, inherited.source),
-                functionHint(source),
+        assertDiagnostics(
+            parsed,
+            ParsingDiagnostic(
+                local.startOffset,
+                local.endOffset,
+                message("parsing.error.modifier.conflict", "specific", "private", "function declaration"),
+                hints =
+                    listOf(
+                        ParsingDiagnosticHint(inherited.startOffset, inherited.endOffset, CONFLICT_HINT, inherited.source),
+                        functionHint(source),
+                    ),
             ),
-        ))
+        )
         val functionCheck = source.indexOf("func origin") to CjmpRoleEventKind.Check(SPECIFIC_MODIFIERS)
-        assertEvents(parsed, functionCheck, expectedPsi = listOf(functionCheck,
-            source.lastIndexOf('{') to CjmpRoleEventKind.Unknown))
+        assertEvents(
+            parsed,
+            functionCheck,
+            expectedPsi =
+                listOf(
+                    functionCheck,
+                    source.lastIndexOf('{') to CjmpRoleEventKind.Unknown,
+                ),
+        )
         assertChecks(parsed, source.indexOf("func origin") to CjmpDeclarationRoleCheck.NOT_CHECKED)
         assertValueEquals(CjmpDeclarationRoleCheck.NOT_CHECKED, parsed.fragment.parsingInfo.inheritedPrefixRoleCheck)
         assertValueEquals(CjmpFileRole.SPECIFIC, parsed.fragment.fileFacts.cjmpRole)
     }
 
     /** 前缀必须来自独立原始文件的真实解析；位置、快照身份及 journal 身份均由 parser 捕获。 */
-    private fun capturePrefix(text: String, name: String = "inherited-prefix-origin.cj"): CjMacroDeclarationPrefix {
+    private fun capturePrefix(
+        text: String,
+        name: String = "inherited-prefix-origin.cj",
+    ): CjMacroDeclarationPrefix {
         val sourceFile = CjInMemoryTextSourceFile(name, "test-origins/$name", text)
         val builder = PsiBuilderFactory.getInstance().createBuilder(CangJieParserDefinition(), CangJieLexer(), text)
         val parsed = CangJieLightParser.parseBuffered(builder, sourceFile = sourceFile)

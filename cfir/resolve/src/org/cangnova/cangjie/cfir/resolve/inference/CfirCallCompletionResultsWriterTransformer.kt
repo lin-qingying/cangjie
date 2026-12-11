@@ -79,10 +79,12 @@ import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.isPostponedIn
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.builtinTypes
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.scopes.impl.typeAliasConstructorInfo
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.types.builder.buildErrorTypeRef
@@ -1156,7 +1158,51 @@ class CfirCallCompletionResultsWriterTransformer(
             return replacement.transformSingle(this, data)
         }
         if (!prepareCandidateExpressionForCompletion(namedAccessExpression)) return namedAccessExpression
-        return transformQualifiedAccessExpression(namedAccessExpression, data)
+        val result = transformQualifiedAccessExpression(namedAccessExpression, data)
+        if (result is CfirNamedAccessExpression) {
+            result.resolvedGetterCall?.let { result.replaceResolvedGetterCall(it.transformSingle(this, data)) }
+        }
+        return result
+    }
+
+    /** 派生写回属于原赋值完成图，普通 child visitor 不会重复遍历这些语义产品。 */
+    override fun transformAssignment(
+        assignment: CfirAssignment,
+        data: ExpectedArgumentType?,
+    ): CfirExpression {
+        assignment.transformChildren(this, data)
+        assignment.resolvedSetterCall?.let { assignment.replaceResolvedSetterCall(it.transformSingle(this, data)) }
+        declarationsTransformer.publishAssignmentCanonicalForm(assignment)
+        return assignment
+    }
+
+    override fun transformIncrementDecrementExpression(
+        expression: CfirIncrementDecrementExpression,
+        data: ExpectedArgumentType?,
+    ): CfirStatement {
+        expression.transformChildren(this, data)
+        expression.resolvedAssignment?.let { expression.replaceResolvedAssignment(it.transformSingle(this, data)) }
+        return expression
+    }
+
+    override fun transformSubscriptExpression(
+        expression: CfirSubscriptExpression,
+        data: ExpectedArgumentType?,
+    ): CfirExpression {
+        expression.transformChildren(this, data)
+        expression.resolvedGetCall?.let { expression.replaceResolvedGetCall(it.transformSingle(this, data)) }
+        expression.resolvedSetCall?.let { expression.replaceResolvedSetCall(it.transformSingle(this, data)) }
+        return expression
+    }
+
+    /** ForIn 检查输入是独立完成类型槽，随本次 final substitutor 写回。 */
+    override fun transformForInExpression(
+        forInExpression: CfirForInExpression,
+        data: ExpectedArgumentType?,
+    ): CfirExpression {
+        forInExpression.transformChildren(this, data)
+        forInExpression.patternInputType?.let { forInExpression.replacePatternInputType(finallySubstituteOrSelf(it)) }
+        return forInExpression
     }
 
     /**
@@ -1320,15 +1366,32 @@ class CfirCallCompletionResultsWriterTransformer(
             )
             arrayLiteral.transformAnnotations(this, data)
             arrayLiteral.transformElements(this, elementData)
-            arrayLiteral.replaceConeTypeOrNull(expectedArrayType)
+            arrayLiteral.replaceConeTypeOrNull(finallySubstituteOrSelf(expectedArrayType))
             return arrayLiteral
         }
-        arrayLiteral.transformChildren(this, data)
+        val childData =
+            when (data) {
+                is ExpectedArgumentType.ExpectedType -> {
+                    ExpectedArgumentType.ArgumentsMap(
+                        map = emptyMap(),
+                        lambdasReturnTypes = emptyMap(),
+                        forErrorReference = false,
+                        argumentMappingFailed = data.argumentMappingFailed,
+                        argumentReplacements = data.argumentReplacements,
+                    )
+                }
+
+                else -> {
+                    data
+                }
+            }
+        arrayLiteral.transformChildren(this, childData)
+        val substitutedArrayType = arrayLiteral.coneTypeOrNull?.let(::finallySubstituteOrSelf)
         arrayLiteral.replaceConeTypeOrNull(
             integerOperatorApproximator.approximateType(
-                arrayLiteral.coneTypeOrNull,
+                substitutedArrayType,
                 data?.getExpectedType(arrayLiteral),
-            )
+            ) ?: substitutedArrayType,
         )
         return arrayLiteral
     }
@@ -2120,8 +2183,20 @@ class CfirCallCompletionResultsWriterTransformer(
     ): List<ConeCangJieType> {
         val declaration = candidate.symbol.cfir as? CfirCallableDeclaration ?: return emptyList()
 
-        // 写回的类型实参对应调用点语法 `f<...>`，只覆盖 callable 自有泛型。
-        return declaration.typeParameters.ownTypeParameters.map {
+        // 构造器的借用参数由原声明标识推断变量；作用域副本已替换所属类型，不能用其新参数符号写回。
+        // 沿实际 substitution override 链取得原参数，保留 SOURCE、CJO 和 LL stub 的共同声明身份。
+        val callSiteTypeParameters =
+            if (declaration is CfirConstructor) {
+                // 别名构造器拥有自己的参数序列，不能沿目标类型构造器的 override 链展开。
+                if (declaration.symbol.typeAliasConstructorInfo != null) {
+                    declaration.typeParameters
+                } else {
+                    declaration.unwrapSubstitutionOverrides().typeParameters
+                }
+            } else {
+                declaration.typeParameters.ownTypeParameters
+            }
+        return callSiteTypeParameters.map {
             val typeParameter = ConeTypeParameterTypeImpl(it.symbol.toLookupTag())
             val substitution = candidate.substitutor.substituteOrSelf(typeParameter)
             finallySubstituteOrSelf(substitution).let { substitutedType ->

@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.patterns.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
@@ -17,6 +16,9 @@ import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.impl.CfirCommandTypePatternImpl
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirCommandTypePatternBuilder {
@@ -28,8 +30,8 @@ class CfirCommandTypePatternBuilder {
     val typeRefs: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCommandTypePattern {
-        return CfirCommandTypePatternImpl(
+    fun build(): CfirCommandTypePattern =
+        CfirCommandTypePatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -37,8 +39,6 @@ class CfirCommandTypePatternBuilder {
             nestedPattern,
             typeRefs,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -50,7 +50,10 @@ inline fun buildCommandTypePattern(init: CfirCommandTypePatternBuilder.() -> Uni
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCommandTypePatternCopy(original: CfirCommandTypePattern, init: CfirCommandTypePatternBuilder.() -> Unit): CfirCommandTypePattern {
+inline fun buildCommandTypePatternCopy(
+    original: CfirCommandTypePattern,
+    init: CfirCommandTypePatternBuilder.() -> Unit,
+): CfirCommandTypePattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

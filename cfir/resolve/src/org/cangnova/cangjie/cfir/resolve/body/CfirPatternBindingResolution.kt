@@ -224,7 +224,7 @@ internal fun CfirPartialBodyResolveTransformer.resolvePatternBindingTypes(
                 }
                 org.cangnova.cangjie.cfir.patterns.CfirTypePatternMatchingKind.UNKNOWN -> Unit
             }
-            if (bindingType != null) pattern.replaceSemanticTypeRef(bindingType.toCfirResolvedTypeRef(pattern.source))
+            if (bindingType != null) pattern.replaceSemanticTypeRef(bindingType.patternSemanticType().toCfirResolvedTypeRef(pattern.source))
         }
 
         is CfirTuplePattern -> {
@@ -262,7 +262,7 @@ internal fun CfirPartialBodyResolveTransformer.resolvePatternBindingTypes(
     // 此处是正常检查的类型发布点；reader 仍只读取原 P.types[0]，不会从 selector/变量反推保存槽。
     if (pattern !is CfirTypePattern && pattern !is CfirCatchPattern &&
         pattern !is CfirCommandTypePattern && expectedType != null) {
-        pattern.replaceSemanticTypeRef((firstError ?: expectedType).toCfirResolvedTypeRef(pattern.source))
+        pattern.replaceSemanticTypeRef((firstError ?: expectedType).patternSemanticType().toCfirResolvedTypeRef(pattern.source))
     }
     // 完整投影后登记实际采用的 Option payload；tuple/binding 递归沿同一个正式入口执行。
     val adoptedElement = firstError ?: expectedType?.optionElementType?.fullyExpandedType(session)
@@ -272,6 +272,9 @@ internal fun CfirPartialBodyResolveTransformer.resolvePatternBindingTypes(
     }
     return firstError
 }
+
+/** semanticTypeRef 是 initializer/显式类型/子模式的类型投影，不重新取得其根错误报告权。 */
+private fun ConeCangJieType.patternSemanticType(): ConeCangJieType = if (this is ConeErrorType) asPropagatedErrorType() else this
 
 /** 保存真正模式宿主及其解析上下文，让 completion 在同一棵树中执行第一次或后续投影。 */
 private fun CfirPartialBodyResolveTransformer.registerPatternBindingCompletion(

@@ -64,7 +64,7 @@ internal class R38ExportPreparationGuard(
             else -> Unit
         }
         when (declaration) {
-            is CfirClassLikeDeclaration -> declaration.superTypeRefs.forEach(::type)
+            is CfirClassDeclaration -> declaration.superTypeRefs.forEach(::type)
             is CfirExtend -> declaration.superTypeRefs.forEach(::type)
             else -> Unit
         }
@@ -119,24 +119,50 @@ internal class R38ExportPreparationGuard(
             }
         }
     }
-    private val resolver = object : CfirLazyDeclarationResolver() {
-        override fun startResolvingPhase(phase: CfirResolvePhase) { assertLazyResolveAllowed() }
-        override fun finishResolvingPhase(phase: CfirResolvePhase) { assertLazyResolveAllowed() }
-        override fun lazyResolveToPhase(element: CfirElementWithResolveState, toPhase: CfirResolvePhase) {
-            assertLazyResolveAllowed()
-        }
-        override fun lazyResolveToPhaseWithCallableMembers(clazz: CfirClassLikeDeclaration, toPhase: CfirResolvePhase) {
-            assertLazyResolveAllowed()
-        }
-        override fun lazyResolveToPhaseWithCallableMembersInSupertypes(
-            clazz: CfirClassLikeDeclaration, useSiteSession: CfirSession, toPhase: CfirResolvePhase,
-        ) { assertLazyResolveAllowed() }
-        override fun lazyResolveToPhaseRecursively(element: CfirElementWithResolveState, toPhase: CfirResolvePhase) {
-            assertLazyResolveAllowed()
-        }
-    }
 
-    private fun query() { check(!reading) { "Capture/validation must consume prepared identities" } }
+    private val resolver =
+        object : CfirLazyDeclarationResolver() {
+            override fun startResolvingPhase(phase: CfirResolvePhase) {
+                assertLazyResolveAllowed()
+            }
+
+            override fun finishResolvingPhase(phase: CfirResolvePhase) {
+                assertLazyResolveAllowed()
+            }
+
+            override fun lazyResolveToPhase(
+                element: CfirElementWithResolveState,
+                toPhase: CfirResolvePhase,
+            ) {
+                assertLazyResolveAllowed()
+            }
+
+            override fun lazyResolveToPhaseWithCallableMembers(
+                clazz: CfirClassDeclaration,
+                toPhase: CfirResolvePhase,
+            ) {
+                assertLazyResolveAllowed()
+            }
+
+            override fun lazyResolveToPhaseWithCallableMembersInSupertypes(
+                clazz: CfirClassDeclaration,
+                useSiteSession: CfirSession,
+                toPhase: CfirResolvePhase,
+            ) {
+                assertLazyResolveAllowed()
+            }
+
+            override fun lazyResolveToPhaseRecursively(
+                element: CfirElementWithResolveState,
+                toPhase: CfirResolvePhase,
+            ) {
+                assertLazyResolveAllowed()
+            }
+        }
+
+    private fun query() {
+        check(!reading) { "Capture/validation must consume prepared identities" }
+    }
 
     init {
         // 与正式库 session 相同的 provider 角色；只提供原符号元数据，不制造源码文件或声明。
@@ -226,7 +252,7 @@ internal class R38ExportPreparationGuard(
 
 /** 采用生产声明的物理成员列表；不按输出计划裁掉 borrowed 成员。 */
 internal fun r38PhysicalMembers(declaration: CfirDeclaration): List<CfirDeclaration> = when (declaration) {
-    is CfirClassLikeDeclaration -> declaration.declarations
+    is CfirClassDeclaration -> declaration.declarations
     is CfirExtend -> declaration.declarations
     else -> error("Only nominal/extend declarations have member inventories")
 }

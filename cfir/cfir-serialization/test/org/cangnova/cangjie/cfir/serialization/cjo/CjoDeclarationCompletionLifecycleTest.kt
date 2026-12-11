@@ -2,14 +2,10 @@
 
 package org.cangnova.cangjie.cfir.serialization.cjo
 
-import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
-import org.cangnova.cangjie.test.bindCjoFixture
-import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization
-import org.cangnova.cangjie.cfir.serialization.provider.CjoPackageContextProvider
-import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import PackageFormat.AnnoKind
 import PackageFormat.DeclKind
 import PackageFormat.ExprKind
+import PackageFormat.FuncInfo
 import PackageFormat.LitConstKind
 import PackageFormat.Package
 import PackageFormat.ParamInfo
@@ -26,32 +22,39 @@ import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.declarations.annotationInfo
-import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
-import org.cangnova.cangjie.cfir.declarations.exportFacts
-import org.cangnova.cangjie.cfir.declarations.initializationDependencies
-import org.cangnova.cangjie.cfir.declarations.ownedGraphAnnotationsUnselected
 import org.cangnova.cangjie.cfir.declarations.builder.buildClassCopy
 import org.cangnova.cangjie.cfir.declarations.builder.buildConstructorCopy
 import org.cangnova.cangjie.cfir.declarations.builder.buildInterfaceCopy
 import org.cangnova.cangjie.cfir.declarations.builder.buildTypeParameterCopy
 import org.cangnova.cangjie.cfir.declarations.builder.buildValueParameterCopy
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.exportFacts
+import org.cangnova.cangjie.cfir.declarations.initializationDependencies
+import org.cangnova.cangjie.cfir.declarations.ownedGraphAnnotationsUnselected
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationArgumentStatus
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildAnnotationCallCopy
 import org.cangnova.cangjie.cfir.expressions.builder.buildLiteralExpressionCopy
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
-import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirDeclarationExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputPreparation
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLibrarySessionProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoMetadataBinding
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentRoot
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceOwnershipPlan
 import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
+import org.cangnova.cangjie.cfir.serialization.provider.CjoPackageContextProvider
 import org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.source.CfirImportedDeclarationHeaderSource
@@ -74,6 +77,8 @@ import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
+import org.cangnova.cangjie.test.bindCjoFixture
+import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -83,6 +88,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -103,6 +109,859 @@ import kotlin.test.assertTrue
  * 所有函数保存完整 FuncTy 和真实 Block，公开声明查询按自身合同不读取 named F 正文。
  */
 class CjoDeclarationCompletionLifecycleTest {
+    /** 空批量没有语义根，不建立新的工作图、公开容器或完成凭据。 */
+    @Test
+    fun emptyDeclarationBatchPreservesTheOriginalPublishedPackage(
+        @TempDir root: Path,
+    ) {
+        val context = fixture(root, Message.DEFAULT_STRING).context
+        val original = RootSnapshot(context)
+        val originalMetadata = context.sourceMetadataSnapshots
+        val originalContent = context.publishedContentSource.snapshot()
+        val declarationKeys = context.declCache.keys.toSet()
+        val typeKeys = context.typeCache.keys.toSet()
+        assertTrue(context.createDeclDeserializer().deserializeDecls(emptyList()).isEmpty())
+        original.assertUnchanged()
+        assertSame(originalMetadata, context.sourceMetadataSnapshots)
+        assertSame(originalContent, context.publishedContentSource.snapshot())
+        assertEquals(declarationKeys, context.declCache.keys)
+        assertEquals(typeKeys, context.typeCache.keys)
+    }
+
+    /** 多个真实 d 根共用工作表；公开 getter 在 WORK 中始终观察原快照，完成收据可复用。 */
+    @Test
+    fun ordinaryBatchReusesOneWorkspaceAndPublishesItsCompleteRootsTogether(
+        @TempDir root: Path,
+    ) {
+        val fixture = fixture(root, Message.DEFAULT_STRING)
+        val context = fixture.context
+        val original = RootSnapshot(context)
+        val oldContent = context.publishedContentSource.snapshot()
+        val indices = listOf(TAG, STRING, MARKED, TAG_INIT, STAMP, RELATION, TAG)
+        lateinit var declarations: List<CfirDeclaration>
+        lateinit var constructor: CfirConstructor
+        lateinit var initializer: CfirExpression
+        lateinit var header: org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader
+        lateinit var selected: org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializedSourceGraph
+        val selectedRoots = listOf(CjoSourceContentRoot.DeclarationHeader((TAG + 1).toUInt()))
+
+        context.materialization.read {
+            declarations = context.createDeclDeserializer().deserializeDecls(indices)
+            val workspace = context.declarations
+            val workspaceBodies = context.bodyState
+            original.assertUnchanged()
+            assertSame(oldContent, context.publishedContentSource.snapshot())
+            declarations.forEach { assertTrue(context.isCompletedDeclaration(it), "只有完成根可取得声明收据。") }
+            assertSame(declarations.first(), declarations.last(), "重复 d 索引返回相同声明对象。")
+            constructor = assertIs<CfirConstructor>(declarations[3])
+            val field = assertIs<CfirFieldVariable>(declarations[4])
+            initializer = assertNotNull(context.completedInitializer(field))
+            assertNull(oldContent.initializer(field), "完成收据不允许 WORK 提前公开 initializer。")
+
+            val functionBody =
+                assertNotNull(
+                    assertIs<FuncInfo>(assertNotNull(context.pkg.allDecls(TAG_INIT)).info(FuncInfo())).funcBody,
+                )
+            val sourceLoader = CfirSourceGraphLoader(context)
+            header = sourceLoader.header(constructor, functionBody)
+            assertSame(header, context.completedSourceHeader(constructor))
+            selected = sourceLoader.content(selectedRoots)
+            assertSame(selected, context.selectedSourceGraph(selectedRoots))
+            assertSame(workspace, context.declarations, "不同根和 SOURCE 请求不能再次 fork 本包声明表。")
+            assertSame(workspaceBodies, context.bodyState, "不同根和 SOURCE 请求共用本包工作内容图。")
+
+            for ((index, declaration) in indices.zip(declarations)) {
+                assertSame(declaration, context.createDeclDeserializer().deserializeDecl(index))
+                assertSame(workspace, context.declarations)
+                assertSame(workspaceBodies, context.bodyState)
+            }
+            assertSame(initializer, context.completedInitializer(field))
+            assertSame(header, context.completedSourceHeader(constructor))
+            assertSame(selected, context.selectedSourceGraph(selectedRoots))
+            original.assertUnchanged()
+            assertSame(oldContent, context.publishedContentSource.snapshot())
+        }
+
+        for ((index, declaration) in indices.zip(declarations)) {
+            assertSame(declaration, context.declCache[index])
+            assertDeclarationIdentity(context, index, declaration)
+            assertTrue(context.isCompletedDeclaration(declaration))
+        }
+        val field = assertIs<CfirFieldVariable>(declarations[4])
+        assertSame(initializer, field.initializer)
+        assertSame(initializer, context.publishedContentSource.snapshot().initializer(field))
+        assertSame(header, context.completedSourceHeader(constructor))
+        val completedSelection = assertNotNull(context.selectedSourceGraph(selectedRoots))
+        val owner = assertIs<CjoSourceGraphPublicationOwner>(context.publishedContentSource)
+        assertSame(
+            completedSelection.graph,
+            owner.completedSnapshotOf(selected.graph).finalPublishedGraph(selected.graph),
+            "原根收据必须映射到最终规范化后的同一个已发布图。",
+        )
+        assertAnnotation(context, assertIs<CfirClass>(declarations[2]), Message.DEFAULT_STRING)
+        assertStringHeaders(fixture)
+    }
+
+    /** 批量入口保留原 d 次序和重复项，并与独立普通入口完成相同的根和外部引用身份。 */
+    @Test
+    fun batchAndIndividualDeclarationReadsPreserveTheSameWireOrderAndCompletedContent(
+        @TempDir root: Path,
+    ) {
+        val indices = listOf(MARKED, TAG, STRING, RELATION, TAG_INIT, MESSAGE, RANK, STAMP, MARKED)
+        val batchFixture = fixture(root.resolve("batch"), Message.DEFAULT_STRING)
+        val individualFixture = fixture(root.resolve("individual"), Message.DEFAULT_STRING)
+        val batch = batchFixture.context.createDeclDeserializer().deserializeDecls(indices)
+        val individual = indices.map { assertNotNull(individualFixture.context.createDeclDeserializer().deserializeDecl(it)) }
+        assertEquals(indices.size, batch.size)
+        assertSame(batch.first(), batch.last())
+        assertSame(individual.first(), individual.last())
+        for ((index, pair) in indices.zip(batch.zip(individual))) {
+            val (batched, separatelyRead) = pair
+            assertEquals(batched::class, separatelyRead::class)
+            assertEquals(batched.symbol::class, separatelyRead.symbol::class)
+            assertDeclarationIdentity(batchFixture.context, index, batched)
+            assertDeclarationIdentity(individualFixture.context, index, separatelyRead)
+            assertSame(batched, batchFixture.context.declCache[index])
+            assertSame(separatelyRead, individualFixture.context.declCache[index])
+        }
+        assertAnnotation(batchFixture.context, assertIs<CfirClass>(batch.first()), Message.DEFAULT_STRING)
+        assertAnnotation(individualFixture.context, assertIs<CfirClass>(individual.first()), Message.DEFAULT_STRING)
+        assertStringHeaders(batchFixture)
+        assertStringHeaders(individualFixture)
+        val batchField = assertIs<CfirFieldVariable>(batchFixture.context.declCache[STAMP])
+        val individualField = assertIs<CfirFieldVariable>(individualFixture.context.declCache[STAMP])
+        assertEquals(
+            assertIs<CfirLiteralExpression>(assertNotNull(batchField.initializer)).value,
+            assertIs<CfirLiteralExpression>(assertNotNull(individualField.initializer)).value,
+        )
+        assertCollectedEmpty(batchField)
+        assertCollectedEmpty(individualField)
+    }
+
+    /** provider 发布失败发生在所有包图公开之后，回滚必须恢复真实跨包完成图并允许重新读取。 */
+    @Test
+    fun sharedProviderPublicationFailureRestoresBothActualPackageContextsAndRetries(
+        @TempDir root: Path,
+    ) {
+        val fixture = fixture(root, Message.DEFAULT_STRING)
+        val context = fixture.context
+        val markerContext = assertNotNull(fixture.markerProvider.getOwnPackageContext("lifecycle.marker", CjoDeserializationMode.FULL))
+        val original = RootSnapshot(context)
+        val originalMarker = RootSnapshot(markerContext)
+        lateinit var failedTag: CfirClass
+        lateinit var failedMarker: CfirDeclaration
+        var reachedPublication = false
+        var reachedRollback = false
+
+        val failure =
+            assertFailsWith<IllegalStateException> {
+                context.materialization.read {
+                    failedTag = assertIs<CfirClass>(context.createDeclDeserializer().deserializeDecl(TAG))
+                    failedMarker = assertNotNull(markerContext.declarations[0])
+                    assertTrue(context.isCompletedDeclaration(failedTag))
+                    assertTrue(markerContext.isCompletedDeclaration(failedMarker))
+                    original.assertUnchanged()
+                    originalMarker.assertUnchanged()
+                    context.materialization.publishWhenComplete(
+                        action = {
+                            reachedPublication = true
+                            assertSame(failedTag, context.declCache[TAG])
+                            assertSame(failedMarker, markerContext.declCache[0])
+                            throw IllegalStateException("shared provider publication failure")
+                        },
+                        rollback = {
+                            reachedRollback = true
+                            original.assertUnchanged()
+                            originalMarker.assertUnchanged()
+                        },
+                    )
+                }
+            }
+        assertEquals("shared provider publication failure", failure.message)
+        assertTrue(reachedPublication)
+        assertTrue(reachedRollback)
+        original.assertUnchanged()
+        originalMarker.assertUnchanged()
+        assertFalse(context.isCompletedDeclaration(failedTag))
+        assertFalse(markerContext.isCompletedDeclaration(failedMarker))
+
+        val recovered = assertIs<CfirClass>(context.createDeclDeserializer().deserializeDecl(TAG))
+        val recoveredMarker = assertNotNull(markerContext.declCache[0])
+        assertNotSame(failedTag, recovered)
+        assertNotSame(failedMarker, recoveredMarker)
+        assertSame(recovered, context.declCache[TAG])
+        assertTrue(context.isCompletedDeclaration(recovered))
+        assertTrue(markerContext.isCompletedDeclaration(recoveredMarker))
+        assertStringHeaders(fixture)
+    }
+
+    /** 两个真实 context 的成功图不能串用；冻结阶段拒绝错 owner 后共同恢复旧图，保留合法重试。 */
+    @Test
+    fun aForeignCompletedGraphFailsDuringSharedFreezeWithoutReplacingEitherPublishedPackage(
+        @TempDir root: Path,
+    ) {
+        val fixture = fixture(root, Message.DEFAULT_STRING)
+        val context = fixture.context
+        val markerContext = assertNotNull(fixture.markerProvider.getOwnPackageContext("lifecycle.marker", CjoDeserializationMode.FULL))
+        val loader = CfirSourceGraphLoader(context)
+        val markerLoader = CfirSourceGraphLoader(markerContext)
+        val originalGraph = loader.load()
+        val markerGraph = markerLoader.load()
+        val original = RootSnapshot(context)
+        val originalMarker = RootSnapshot(markerContext)
+        val originalTag = assertIs<CfirClass>(context.declCache[TAG])
+        val originalMarkerDeclaration = assertNotNull(markerContext.declCache[0])
+
+        val failure =
+            assertFailsWith<IllegalStateException> {
+                context.materialization.read {
+                    loader.load()
+                    val otherPackageGraph = markerLoader.load()
+                    original.assertUnchanged()
+                    originalMarker.assertUnchanged()
+                    // 故障注入只交换已完成的实际 SOURCE graph；不改 wire、声明身份或语言源码。
+                    context.sourceGraph = otherPackageGraph
+                    context.materialization.publishWhenComplete(
+                        action = { error("A foreign graph must fail before provider caches are published") },
+                        rollback = {},
+                    )
+                }
+            }
+        assertEquals("SOURCE publication requires the graph's actual decoding owner", failure.message)
+        assertTrue(
+            failure.stackTrace.any {
+                it.className == CfirDeserializationContext::class.java.name &&
+                    it.methodName.startsWith("freezeWorkingPackage")
+            },
+            "失败必须来自最终冻结 owner 校验，不能由提前 materialization 或 provider observer 冒充。",
+        )
+        original.assertUnchanged()
+        originalMarker.assertUnchanged()
+        assertSame(originalGraph, context.completedSourceGraph)
+        assertSame(markerGraph, markerContext.completedSourceGraph)
+        assertSame(originalTag, context.declCache[TAG])
+        assertSame(originalMarkerDeclaration, markerContext.declCache[0])
+
+        val recovered = loader.load()
+        val recoveredMarker = markerLoader.load()
+        assertSame(context.sourceGraphPublicationOwner, assertIs<CfirSourceGraphProvenance.Published>(recovered.graph.provenance).owner)
+        assertSame(
+            markerContext.sourceGraphPublicationOwner,
+            assertIs<CfirSourceGraphProvenance.Published>(recoveredMarker.graph.provenance).owner,
+        )
+        assertSame(originalTag, context.declCache[TAG])
+        assertSame(originalMarkerDeclaration, markerContext.declCache[0])
+        assertTrue(context.isCompletedDeclaration(originalTag))
+        assertTrue(markerContext.isCompletedDeclaration(originalMarkerDeclaration))
+    }
+
+    /** 空 wire annotation 与非零 default 槽首次共同完成；不另调用 default/initializer 补全入口。 */
+    @Test
+    fun emptyWireAnnotationHeaderCompletesActualDefaultsOnItsFirstNormalRequest(
+        @TempDir root: Path,
+    ) {
+        for (typeFirst in listOf(false, true)) {
+            val fixture = fixture(root.resolve(typeFirst.toString()), Message.DEFAULT_STRING)
+            val context = fixture.context
+            val metadataType = if (typeFirst) CfirTypeDeserializer(context).deserializeType(4) else null
+            if (typeFirst) {
+                for (index in listOf(MESSAGE, RANK)) {
+                    val parameter = assertIs<org.cangnova.cangjie.cfir.declarations.CfirValueParameter>(context.declCache[index])
+                    assertNull(parameter.defaultValue)
+                    assertSame(
+                        org.cangnova.cangjie.cfir.CfirPublishedAnnotations.Unselected,
+                        context.publishedContentSource.snapshot().annotations(parameter),
+                    )
+                }
+            }
+
+            // 唯一 normal 请求是 Tag；共同完成必须由产品路径自行排空其 ctor/参数工作。
+            val tag = assertIs<CfirClass>(context.createDeclDeserializer().deserializeDecl(TAG))
+            val constructor = tag.declarations.filterIsInstance<CfirConstructor>().single()
+            assertSame(constructor, context.declCache[TAG_INIT])
+            val parameters = constructor.valueParameters
+            assertEquals(2, parameters.size)
+            for ((position, index) in listOf(MESSAGE, RANK).withIndex()) {
+                val parameter = parameters[position]
+                val wire = assertNotNull(context.pkg.allDecls(index))
+                assertEquals(0, wire.annotationsLength)
+                assertTrue(assertIs<ParamInfo>(wire.info(ParamInfo())).defaultVal != 0u)
+                assertSame(parameter, context.declCache[index])
+                assertSame(constructor.symbol, parameter.containingDeclarationSymbol)
+                val literal = assertIs<CfirLiteralExpression>(parameter.defaultValue)
+                assertSame(literal, context.publishedContentSource.snapshot().defaultValue(parameter))
+                if (index == MESSAGE) {
+                    assertEquals("ready中😀", literal.value)
+                    assertEquals(StdlibClassIds.String, assertIs<ConeStructType>(literal.coneTypeOrNull).classId)
+                    assertSame(context.typeCache[6], literal.coneTypeOrNull)
+                } else {
+                    assertEquals("19", literal.value)
+                    assertEquals(ConePrimitiveType.INT64, literal.coneTypeOrNull)
+                }
+                assertDeclarationIdentity(context, index, parameter)
+            }
+            val owned = listOf(tag, constructor) + parameters + assertIs<CfirFieldVariable>(context.declCache[STAMP])
+            val completedAnnotations =
+                owned.map { declaration ->
+                    assertIs<org.cangnova.cangjie.cfir.CfirPublishedAnnotations.Complete>(
+                        context.publishedContentSource.snapshot().annotations(declaration),
+                    )
+                }
+            for (index in listOf(TAG, TAG_INIT, MESSAGE, RANK, STAMP)) {
+                assertEquals(0, assertNotNull(context.pkg.allDecls(index)).annotationsLength)
+            }
+            assertTrue(assertNotNull(tag.annotationInfo).isAnnotation)
+            assertDeclarationIdentity(context, TAG, tag)
+            assertDeclarationIdentity(context, TAG_INIT, constructor)
+            assertStringHeaders(fixture)
+            if (typeFirst) assertSame(metadataType, context.typeCache[4])
+
+            val defaults = parameters.map { it.defaultValue }
+            val tagType = context.typeCache[4]
+            repeat(2) {
+                assertSame(tag, context.createDeclDeserializer().deserializeDecl(TAG))
+                assertSame(constructor, context.createDeclDeserializer().deserializeDecl(TAG_INIT))
+                // normal 根可以发表新容器；只有纯 metadata 热读取不得更换完成代。
+                val completed = RootSnapshot(context)
+                assertSame(tag, CfirSourceGraphLoader(context).headerDeclaration(TAG))
+                assertSame(tagType, CfirTypeDeserializer(context).deserializeType(4))
+                completed.assertUnchanged()
+                parameters.forEachIndexed { index, parameter ->
+                    assertSame(parameter, constructor.valueParameters[index])
+                    assertSame(defaults[index], parameter.defaultValue)
+                    assertSame(defaults[index], context.publishedContentSource.snapshot().defaultValue(parameter))
+                }
+                owned.forEachIndexed { index, declaration ->
+                    assertSame(completedAnnotations[index], context.publishedContentSource.snapshot().annotations(declaration))
+                }
+            }
+        }
+    }
+
+    /** ordinary metadata 的同 root 热 proof 只能复用绑定身份，不能扩大另一个活动 SOURCE scope。 */
+    @Test
+    fun ordinaryMetadataBindingProofDoesNotAuthorizeADifferentSourceScope(
+        @TempDir root: Path,
+    ) {
+        val context = fixture(root, Message.DEFAULT_STRING).context
+        val tagType = CfirTypeDeserializer(context).deserializeType(4)
+        val tag = CfirSourceGraphLoader(context).headerDeclaration(TAG)
+        val tagReference = (TAG + 1).toUInt()
+        assertSame(tagType, context.completedMetadataType(5u))
+        assertSame(tag, context.completedMetadataDeclaration(tagReference))
+        val completed = RootSnapshot(context)
+        repeat(2) {
+            assertSame(tagType, CfirTypeDeserializer(context).deserializeType(4))
+            assertSame(tag, CfirSourceGraphLoader(context).headerDeclaration(TAG))
+            completed.assertUnchanged()
+        }
+
+        // 同一正确 fixture 的 Any 声明自成 header 域；Tag 的缓存不能给它反向授予权限。
+        val selection = context.metadataDemand(CjoSourceContentRoot.DeclarationHeader(8u))
+        assertFalse(tagReference in selection.borrowedContexts.declarations)
+        assertFalse(5u in selection.types)
+        repeat(2) {
+            assertFailsWith<IllegalStateException> {
+                context.materialize {
+                    context.withSourceSelection(selection) {
+                        CfirTypeDeserializer(context).deserializeType(4)
+                    }
+                }
+            }
+            completed.assertUnchanged()
+            assertFailsWith<IllegalStateException> {
+                context.materialize {
+                    context.withSourceSelection(selection) {
+                        CfirSourceGraphLoader(context).headerDeclaration(TAG)
+                    }
+                }
+            }
+            completed.assertUnchanged()
+            assertSame(tagType, context.completedMetadataType(5u))
+            assertSame(tag, context.completedMetadataDeclaration(tagReference))
+        }
+    }
+
+    /** 冷 root 在同一共同 WORK 首次完成后才能复用；重复查询不能再建包完成代或提交记录。 */
+    @Test
+    fun repeatedMetadataRootsReusePreparedBindingsWithinTheFirstSharedRead(
+        @TempDir root: Path,
+    ) {
+        for (typeFirst in listOf(false, true)) {
+            val context = fixture(root.resolve(typeFirst.toString()), Message.DEFAULT_STRING).context
+            val tagReference = (TAG + 1).toUInt()
+            val typeRoot = CjoSourceContentRoot.TypeMetadata(5u)
+            val declarationRoot = CjoSourceContentRoot.DeclarationHeader(tagReference)
+            lateinit var type: ConeClassLikeType
+            lateinit var tag: CfirClass
+            assertFalse(context.declCache.containsKey(TAG))
+            assertFalse(context.typeCache.containsKey(4))
+
+            context.materialization.read {
+                assertNull(context.materialization.completedMetadataWork(context, typeRoot))
+                assertNull(context.materialization.completedMetadataWork(context, declarationRoot))
+                if (typeFirst) {
+                    type = assertIs<ConeClassLikeType>(CfirTypeDeserializer(context).deserializeType(4))
+                    tag = assertIs<CfirClass>(CfirSourceGraphLoader(context).headerDeclaration(TAG))
+                } else {
+                    tag = assertIs<CfirClass>(CfirSourceGraphLoader(context).headerDeclaration(TAG))
+                    type = assertIs<ConeClassLikeType>(CfirTypeDeserializer(context).deserializeType(4))
+                }
+                assertFalse(context.inMaterialization)
+                assertNull(context.currentSourceSelection)
+                assertSame(type, context.preparedMetadataType(5u))
+                assertSame(tag, context.preparedMetadataDeclaration(tagReference))
+                assertSame(
+                    type,
+                    assertIs<CjoMetadataBinding.Type>(
+                        context.materialization.completedMetadataWork(context, typeRoot),
+                    ).value,
+                )
+                assertSame(
+                    tag,
+                    assertIs<CjoMetadataBinding.Declaration>(
+                        context.materialization.completedMetadataWork(context, declarationRoot),
+                    ).value,
+                )
+                assertNull(context.completedMetadataType(5u))
+                assertNull(context.completedMetadataDeclaration(tagReference))
+                assertFalse(context.declCache.containsKey(TAG))
+                assertFalse(context.typeCache.containsKey(4))
+                val work = MetadataWorkSnapshot(context)
+                work.assertDeclaration(TAG, tag)
+                work.assertType(4, type)
+                repeat(2) {
+                    assertSame(type, CfirTypeDeserializer(context).deserializeType(4))
+                    assertSame(tag, CfirSourceGraphLoader(context).headerDeclaration(TAG))
+                    assertSame(type, context.preparedMetadataType(5u))
+                    assertSame(tag, context.preparedMetadataDeclaration(tagReference))
+                    assertNull(context.completedMetadataType(5u))
+                    assertNull(context.completedMetadataDeclaration(tagReference))
+                    work.assertUnchanged()
+                }
+            }
+
+            assertSame(type, context.completedMetadataType(5u))
+            assertSame(tag, context.completedMetadataDeclaration(tagReference))
+            assertSame(tag.symbol, assertIs<ConeClassLikeLookupTagWithFixedSymbol>(type.lookupTag).symbol)
+            assertDeclarationIdentity(context, TAG, tag)
+            assertMetadataContentUnselected(context, tag)
+            assertMetadataWorkCleared(context.materialization)
+        }
+    }
+
+    /** 首次父类型读取早于 String 绑定；实际 root 完成后才在原冻结域验证绑定身份与权限。 */
+    @Test
+    fun activeSelectionChecksBoundShellAuthorityBeforeAnyCompletionProof(
+        @TempDir root: Path,
+    ) {
+        val fixture = fixture(root, Message.DEFAULT_STRING)
+        val context = fixture.context
+        val stringReference = (STRING + 1).toUInt()
+        val typeRoot = CjoSourceContentRoot.TypeMetadata(7u)
+        val declarationRoot = CjoSourceContentRoot.DeclarationHeader(stringReference)
+        var observed = false
+        var observedString: CfirStruct? = null
+        lateinit var originalSelection: org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentSelection
+        lateinit var stringType: ConeStructType
+        assertFalse(context.declCache.containsKey(STRING))
+        fixture.beforeMarkerHeader = {
+            // 只观察冷 root 的首次 FullId 请求；后续读取不能重新解释成首次绑定阶段。
+            fixture.beforeMarkerHeader = null
+            observed = true
+            assertTrue(context.inMaterialization)
+            val selection = assertNotNull(context.currentSourceSelection)
+            originalSelection = selection
+            assertTrue(stringReference in selection.borrowedContexts.declarations)
+            assertNull(context.declarations[STRING], "父类型解析尚未构造或绑定 String 声明")
+            assertFalse(context.declCache.containsKey(STRING))
+            assertNull(context.preparedMetadataDeclaration(stringReference))
+            assertNull(context.preparedMetadataType(7u))
+            assertNull(context.completedMetadataDeclaration(stringReference))
+            assertNull(context.completedMetadataType(7u))
+            assertNull(context.materialization.completedMetadataWork(context, declarationRoot))
+            assertNull(context.materialization.completedMetadataWork(context, typeRoot))
+        }
+
+        try {
+            context.materialization.read {
+                stringType = assertIs<ConeStructType>(CfirTypeDeserializer(context).deserializeType(6))
+                assertTrue(observed, "必须观察冷 String 首次绑定之前的真实跨包 FullId 读取")
+                assertSame(stringType, context.preparedMetadataType(7u))
+                assertNull(context.completedMetadataType(7u))
+                assertNull(context.preparedMetadataDeclaration(stringReference), "type 根不能替未请求的 declaration 根登记资格")
+                assertFalse(context.declCache.containsKey(STRING), "共同 read 提交前公开 cache 不得暴露 String")
+                assertFalse(context.typeCache.containsKey(6))
+                val shell = assertIs<CfirStruct>(context.declarations[STRING])
+                observedString = shell
+                assertTrue(shell.symbol.isBound)
+                assertSame(shell, shell.symbol.cfir)
+                assertSame(shell.symbol, assertIs<ConeClassLikeLookupTagWithFixedSymbol>(stringType.lookupTag).symbol)
+                MetadataWorkSnapshot(context).apply {
+                    assertDeclaration(STRING, shell)
+                    assertType(6, stringType)
+                }
+
+                // 首次真实 root 已完成；重入只核对已绑定身份，不再发起冷 header 请求。
+                context.materialize {
+                    context.withSourceSelection(originalSelection) {
+                        assertSame(shell, context.declarations[STRING])
+                        val snapshots = context.sourceMetadataSnapshots
+                        assertSame(shell, CfirSourceGraphLoader(context).headerDeclaration(STRING))
+                        assertSame(shell, context.createDeclDeserializer().deserializeCanonicalDeclaration(STRING))
+                        assertSame(snapshots, context.sourceMetadataSnapshots)
+                        assertNull(context.preparedMetadataDeclaration(stringReference))
+                        assertNull(context.preparedMetadataType(7u))
+                        assertNull(context.completedMetadataDeclaration(stringReference))
+                        assertNull(context.completedMetadataType(7u))
+
+                        val narrow =
+                            CjoSourceOwnershipPlan.request(
+                                originalSelection.registeredHeaders,
+                                listOf(CjoSourceContentRoot.DeclarationHeader(8u)),
+                            )
+                        assertFalse(stringReference in narrow.borrowedContexts.declarations)
+                        assertFalse(7u in narrow.types)
+                        context.withSourceSelection(narrow) {
+                            assertFailsWith<IllegalStateException> { CfirSourceGraphLoader(context).headerDeclaration(STRING) }
+                            assertFailsWith<IllegalStateException> { CfirTypeDeserializer(context).deserializeType(6) }
+                            assertNull(context.preparedMetadataDeclaration(stringReference))
+                            assertNull(context.preparedMetadataType(7u))
+                        }
+                        assertSame(originalSelection, context.currentSourceSelection)
+                        assertSame(shell, context.declarations[STRING])
+                        assertSame(snapshots, context.sourceMetadataSnapshots)
+                    }
+                }
+                assertNull(context.currentSourceSelection)
+                assertSame(stringType, context.preparedMetadataType(7u))
+                assertNull(context.preparedMetadataDeclaration(stringReference))
+                assertNull(context.completedMetadataType(7u))
+                assertNull(context.completedMetadataDeclaration(stringReference))
+                assertFalse(context.declCache.containsKey(STRING))
+                MetadataWorkSnapshot(context).apply {
+                    assertDeclaration(STRING, shell)
+                    assertType(6, stringType)
+                }
+            }
+        } finally {
+            fixture.beforeMarkerHeader = null
+        }
+        assertSame(stringType, context.completedMetadataType(7u))
+        assertNull(context.completedMetadataDeclaration(stringReference))
+        assertSame(observedString, context.declCache[STRING])
+        assertMetadataWorkCleared(context.materialization)
+    }
+
+    /** 末 publication 失败撤销真实 WORK 与 proof；新 read 重试不能复用失败对象或旧事务记录。 */
+    @Test
+    fun failedSharedMetadataWorkIsClearedBeforeARealRetry(
+        @TempDir root: Path,
+    ) {
+        val context = fixture(root, Message.DEFAULT_STRING).context
+        val originalType = CfirTypeDeserializer(context).deserializeType(0)
+        val previous = RootSnapshot(context)
+        val tagReference = (TAG + 1).toUInt()
+        val typeRoot = CjoSourceContentRoot.TypeMetadata(5u)
+        val declarationRoot = CjoSourceContentRoot.DeclarationHeader(tagReference)
+        lateinit var failedType: ConeClassLikeType
+        lateinit var failedTag: CfirClass
+        var latePublicationReached = false
+        val failure =
+            assertFailsWith<IllegalStateException> {
+                context.materialization.read {
+                    failedType = assertIs<ConeClassLikeType>(CfirTypeDeserializer(context).deserializeType(4))
+                    failedTag = assertIs<CfirClass>(CfirSourceGraphLoader(context).headerDeclaration(TAG))
+                    assertSame(failedType, context.preparedMetadataType(5u))
+                    assertSame(failedTag, context.preparedMetadataDeclaration(tagReference))
+                    val work = MetadataWorkSnapshot(context)
+                    assertSame(failedType, CfirTypeDeserializer(context).deserializeType(4))
+                    assertSame(failedTag, CfirSourceGraphLoader(context).headerDeclaration(TAG))
+                    work.assertUnchanged()
+                    context.materialization.onMetadataPublication(
+                        publish = {
+                            latePublicationReached = true
+                            assertSame(failedType, context.completedMetadataType(5u))
+                            assertSame(failedTag, context.completedMetadataDeclaration(tagReference))
+                            throw IllegalStateException("shared metadata WORK late publication failure")
+                        },
+                        rollback = {},
+                    )
+                }
+            }
+        assertTrue(latePublicationReached)
+        assertEquals("shared metadata WORK late publication failure", failure.message)
+        previous.assertUnchanged()
+        assertSame(originalType, context.completedMetadataType(1u))
+        assertFalse(context.typeCache.containsKey(4))
+        assertFalse(context.declCache.containsKey(TAG))
+        assertNull(context.completedMetadataType(5u))
+        assertNull(context.completedMetadataDeclaration(tagReference))
+        assertMetadataWorkCleared(context.materialization)
+
+        lateinit var recoveredType: ConeClassLikeType
+        lateinit var recoveredTag: CfirClass
+        context.materialization.read {
+            assertNull(context.materialization.completedMetadataWork(context, typeRoot))
+            assertNull(context.materialization.completedMetadataWork(context, declarationRoot))
+            assertNull(context.preparedMetadataType(5u))
+            assertNull(context.preparedMetadataDeclaration(tagReference))
+            recoveredType = assertIs<ConeClassLikeType>(CfirTypeDeserializer(context).deserializeType(4))
+            recoveredTag = assertIs<CfirClass>(CfirSourceGraphLoader(context).headerDeclaration(TAG))
+            assertNotSame(failedType, recoveredType)
+            assertNotSame(failedTag, recoveredTag)
+            assertSame(recoveredType, context.preparedMetadataType(5u))
+            assertSame(recoveredTag, context.preparedMetadataDeclaration(tagReference))
+            assertNull(context.completedMetadataType(5u))
+            assertNull(context.completedMetadataDeclaration(tagReference))
+            val recoveredWork = MetadataWorkSnapshot(context)
+            assertSame(recoveredType, CfirTypeDeserializer(context).deserializeType(4))
+            assertSame(recoveredTag, CfirSourceGraphLoader(context).headerDeclaration(TAG))
+            recoveredWork.assertUnchanged()
+        }
+        assertSame(recoveredType, context.completedMetadataType(5u))
+        assertSame(recoveredTag, context.completedMetadataDeclaration(tagReference))
+        assertSame(originalType, context.completedMetadataType(1u))
+        assertMetadataWorkCleared(context.materialization)
+    }
+
+    /** 下一共同 read 只保留上一轮公开 proof；新的 WORK 根不继承旧记录，也不能扩大冻结 selection。 */
+    @Test
+    fun aNewSharedReadUsesPublishedProofWithoutInheritingCompletedWork(
+        @TempDir root: Path,
+    ) {
+        val context = fixture(root, Message.DEFAULT_STRING).context
+        val tagReference = (TAG + 1).toUInt()
+        lateinit var tagType: ConeClassLikeType
+        lateinit var tag: CfirClass
+        context.materialization.read {
+            tagType = assertIs<ConeClassLikeType>(CfirTypeDeserializer(context).deserializeType(4))
+            tag = assertIs<CfirClass>(CfirSourceGraphLoader(context).headerDeclaration(TAG))
+            assertSame(tagType, context.preparedMetadataType(5u))
+            assertSame(tag, context.preparedMetadataDeclaration(tagReference))
+        }
+        assertMetadataWorkCleared(context.materialization)
+        lateinit var stringType: ConeStructType
+        context.materialization.read {
+            assertNull(context.preparedMetadataType(5u))
+            assertNull(context.preparedMetadataDeclaration(tagReference))
+            assertSame(tagType, context.completedMetadataType(5u))
+            assertSame(tag, context.completedMetadataDeclaration(tagReference))
+            val publishedWork = MetadataWorkSnapshot(context, requireWorkspace = false)
+            assertSame(tagType, CfirTypeDeserializer(context).deserializeType(4))
+            assertSame(tag, CfirSourceGraphLoader(context).headerDeclaration(TAG))
+            publishedWork.assertUnchanged()
+
+            stringType = assertIs<ConeStructType>(CfirTypeDeserializer(context).deserializeType(6))
+            assertSame(stringType, context.preparedMetadataType(7u))
+            assertNull(context.completedMetadataType(7u))
+            assertNull(context.preparedMetadataType(5u))
+            assertNull(context.preparedMetadataDeclaration(tagReference))
+            val narrow = context.metadataDemand(CjoSourceContentRoot.DeclarationHeader(8u))
+            assertFalse(tagReference in narrow.borrowedContexts.declarations)
+            assertFalse(5u in narrow.types)
+            context.materialize {
+                context.withSourceSelection(narrow) {
+                    val any = assertNotNull(context.declarations[7])
+                    assertSame(any, CfirSourceGraphLoader(context).headerDeclaration(7))
+                    assertSame(any, context.createDeclDeserializer().deserializeCanonicalDeclaration(7))
+                    assertFailsWith<IllegalStateException> { CfirSourceGraphLoader(context).headerDeclaration(TAG) }
+                    assertFailsWith<IllegalStateException> { CfirTypeDeserializer(context).deserializeType(4) }
+                    assertNull(context.preparedMetadataDeclaration(tagReference))
+                    assertNull(context.preparedMetadataType(5u))
+                    assertNull(context.completedMetadataDeclaration(tagReference))
+                    assertNull(context.completedMetadataType(5u))
+                }
+            }
+        }
+        assertSame(tagType, context.completedMetadataType(5u))
+        assertSame(tag, context.completedMetadataDeclaration(tagReference))
+        assertSame(stringType, context.completedMetadataType(7u))
+        assertMetadataContentUnselected(context, tag)
+        assertMetadataWorkCleared(context.materialization)
+    }
+
+    /** WORK 内真实 metadata 已完成后失败，rollback 观察只能看到清空的记录，不能重新取得资格。 */
+    @Test
+    fun workFailureRejectsPreparedReadsDuringRollbackAndAllowsANewRetry(
+        @TempDir root: Path,
+    ) {
+        val context = fixture(root, Message.DEFAULT_STRING).context
+        val previous = RootSnapshot(context)
+        val tagReference = (TAG + 1).toUInt()
+        val typeRoot = CjoSourceContentRoot.TypeMetadata(5u)
+        val declarationRoot = CjoSourceContentRoot.DeclarationHeader(tagReference)
+        val originalFailure = IllegalStateException("real completed metadata WORK failure")
+        var rollbackObserved = false
+        var newMaterializationRan = false
+        lateinit var failedType: ConeClassLikeType
+        lateinit var failedTag: CfirClass
+        val thrown =
+            assertFailsWith<IllegalStateException> {
+                context.materialization.read {
+                    failedType = assertIs<ConeClassLikeType>(CfirTypeDeserializer(context).deserializeType(4))
+                    failedTag = assertIs<CfirClass>(CfirSourceGraphLoader(context).headerDeclaration(TAG))
+                    assertSame(failedType, context.preparedMetadataType(5u))
+                    assertSame(failedTag, context.preparedMetadataDeclaration(tagReference))
+                    assertFalse(context.declCache.containsKey(TAG))
+                    assertFalse(context.typeCache.containsKey(4))
+                    MetadataWorkSnapshot(context).apply {
+                        assertDeclaration(TAG, failedTag)
+                        assertType(4, failedType)
+                    }
+                    context.materialization.onCompletion(
+                        publish = {},
+                        fail = { failure ->
+                            rollbackObserved = true
+                            assertSame(originalFailure, failure)
+                            assertTrue(
+                                reflectedMap(context.materialization, "completedMetadataRoots").isEmpty(),
+                                "catch 必须在任何 rollback observer 前清空 WORK",
+                            )
+                            assertFailsWith<IllegalStateException> { context.preparedMetadataType(5u) }
+                            assertFailsWith<IllegalStateException> { context.preparedMetadataDeclaration(tagReference) }
+                            assertFailsWith<IllegalStateException> {
+                                context.materialization.completedMetadataWork(context, typeRoot)
+                            }
+                            assertFailsWith<IllegalStateException> {
+                                context.materialization.completedMetadataWork(context, declarationRoot)
+                            }
+                            assertFailsWith<IllegalStateException> {
+                                context.materialize { newMaterializationRan = true }
+                            }
+                            assertTrue(reflectedMap(context.materialization, "completedMetadataRoots").isEmpty())
+                        },
+                    )
+                    throw originalFailure
+                }
+            }
+        assertSame(originalFailure, thrown)
+        assertTrue(rollbackObserved)
+        assertFalse(newMaterializationRan)
+        assertTrue(thrown.suppressed.isEmpty(), "rollback observer 的断言必须全部成功")
+        previous.assertUnchanged()
+        assertMetadataWorkCleared(context.materialization)
+        assertNull(context.completedMetadataType(5u))
+        assertNull(context.completedMetadataDeclaration(tagReference))
+
+        lateinit var recoveredType: ConeClassLikeType
+        lateinit var recoveredTag: CfirClass
+        context.materialization.read {
+            assertNull(context.materialization.completedMetadataWork(context, typeRoot))
+            assertNull(context.materialization.completedMetadataWork(context, declarationRoot))
+            recoveredType = assertIs<ConeClassLikeType>(CfirTypeDeserializer(context).deserializeType(4))
+            recoveredTag = assertIs<CfirClass>(CfirSourceGraphLoader(context).headerDeclaration(TAG))
+            assertNotSame(failedType, recoveredType)
+            assertNotSame(failedTag, recoveredTag)
+            assertSame(recoveredType, context.preparedMetadataType(5u))
+            assertSame(recoveredTag, context.preparedMetadataDeclaration(tagReference))
+            assertNull(context.completedMetadataType(5u))
+            assertNull(context.completedMetadataDeclaration(tagReference))
+        }
+        assertSame(recoveredType, context.completedMetadataType(5u))
+        assertSame(recoveredTag, context.completedMetadataDeclaration(tagReference))
+        assertDeclarationIdentity(context, TAG, recoveredTag)
+        assertMetadataWorkCleared(context.materialization)
+    }
+
+    /** 回滚重抛原失败不能触发 self-suppression，更不能阻断其余缓存和包的恢复。 */
+    @Test
+    fun rollbackRethrowingTheOriginalFailureStillRestoresAllParticipants() {
+        val materialization = CjoDeclarationMaterialization()
+        val failure = IllegalStateException("original publication failure")
+        val restored = mutableListOf<String>()
+        val thrown =
+            assertFailsWith<IllegalStateException> {
+                materialization.read {
+                    materialization.onMetadataPublication(
+                        publish = {},
+                        rollback = {
+                            restored += "metadata"
+                            throw failure
+                        },
+                    )
+                    materialization.onCompletion(
+                        publish = {},
+                        fail = { original ->
+                            restored += "first package"
+                            throw original
+                        },
+                    )
+                    materialization.onCompletion(publish = {}, fail = { restored += "second package" })
+                    throw failure
+                }
+            }
+        assertSame(failure, thrown)
+        assertEquals(listOf("metadata", "first package", "second package"), restored)
+        assertTrue(failure.suppressed.isEmpty())
+    }
+
+    /** d/t 已普通发表之后的 metadata 发布失败必须撤销本轮 proof，并保留此前成功的完成代。 */
+    @Test
+    fun lateMetadataPublicationFailureRollsBackOnlyTheNewBindingProofs(
+        @TempDir root: Path,
+    ) {
+        val context = fixture(root, Message.DEFAULT_STRING).context
+        val originalType = CfirTypeDeserializer(context).deserializeType(0)
+        assertSame(originalType, context.completedMetadataType(1u))
+        val previous = RootSnapshot(context)
+        val tagReference = (TAG + 1).toUInt()
+        assertFalse(context.typeCache.containsKey(4))
+        assertFalse(context.declCache.containsKey(TAG))
+        assertNull(context.completedMetadataType(5u))
+        assertNull(context.completedMetadataDeclaration(tagReference))
+        lateinit var provisionalType: ConeClassLikeType
+        lateinit var provisionalTag: CfirClass
+        var reachedLatePublication = false
+
+        val failure =
+            assertFailsWith<IllegalStateException> {
+                context.materialization.read {
+                    provisionalType = assertIs<ConeClassLikeType>(CfirTypeDeserializer(context).deserializeType(4))
+                    provisionalTag = assertIs<CfirClass>(CfirSourceGraphLoader(context).headerDeclaration(TAG))
+                    // 共享 read 尚未提交；真实绑定已返回，也不能提前成为普通热查询证明。
+                    assertNull(context.completedMetadataType(5u))
+                    assertNull(context.completedMetadataDeclaration(tagReference))
+                    context.materialization.onMetadataPublication(
+                        publish = {
+                            reachedLatePublication = true
+                            // 此钩子排在两个 metadata 请求之后，且必须位于所有普通 d/t publication 之后。
+                            assertSame(provisionalType, context.typeCache[4])
+                            assertSame(provisionalTag, context.declCache[TAG])
+                            assertSame(provisionalType, context.completedMetadataType(5u))
+                            assertSame(provisionalTag, context.completedMetadataDeclaration(tagReference))
+                            throw IllegalStateException("late metadata publication failure")
+                        },
+                        rollback = {},
+                    )
+                }
+            }
+        assertTrue(reachedLatePublication)
+        assertEquals("late metadata publication failure", failure.message)
+        previous.assertUnchanged()
+        assertSame(originalType, context.typeCache[0])
+        assertSame(originalType, context.completedMetadataType(1u))
+        assertFalse(context.typeCache.containsKey(4))
+        assertFalse(context.declCache.containsKey(TAG))
+        assertNull(context.completedMetadataType(5u))
+        assertNull(context.completedMetadataDeclaration(tagReference))
+
+        // 失败不污染同 root 的下一次合法请求；新证明只能绑定恢复后实际发表的对象。
+        val recoveredType = assertIs<ConeClassLikeType>(CfirTypeDeserializer(context).deserializeType(4))
+        val recoveredTag = assertIs<CfirClass>(CfirSourceGraphLoader(context).headerDeclaration(TAG))
+        assertSame(recoveredType, context.typeCache[4])
+        assertSame(recoveredTag, context.declCache[TAG])
+        assertSame(recoveredType, context.completedMetadataType(5u))
+        assertSame(recoveredTag, context.completedMetadataDeclaration(tagReference))
+        assertSame(recoveredTag.symbol, assertIs<ConeClassLikeLookupTagWithFixedSymbol>(recoveredType.lookupTag).symbol)
+        assertDeclarationIdentity(context, TAG, recoveredTag)
+        assertSame(originalType, context.completedMetadataType(1u))
+        val recovered = RootSnapshot(context)
+        assertSame(recoveredType, CfirTypeDeserializer(context).deserializeType(4))
+        assertSame(recoveredTag, CfirSourceGraphLoader(context).headerDeclaration(TAG))
+        recovered.assertUnchanged()
+    }
+
     /** 首次 normal annotation 请求完成 Tag 的普通内容；空 dependencies 不能等下次 Public 查询补写。 */
     @Test
     fun annotationDiscoveredOwnerPublishesCollectedEmptyDependenciesOnItsFirstCompletion(@TempDir root: Path) {
@@ -1187,8 +2046,105 @@ class CjoDeclarationCompletionLifecycleTest {
         assertTrue(dependencies.declarations.isEmpty(), "present-empty dependencies 不能保留 NotCollected")
     }
 
-    /** 每个活动 Root 分别保存上一公开完成代；observer 与失败回滚均比较四个容器的身份。 */
-    private class RootSnapshot(private val context: CfirDeserializationContext) {
+    /** metadata 请求不选择普通 annotation/default/initializer/body 槽，wire 中非零 default 仍不读取。 */
+    private fun assertMetadataContentUnselected(
+        context: CfirDeserializationContext,
+        tag: CfirClass,
+    ) {
+        val constructor = tag.declarations.filterIsInstance<CfirConstructor>().single()
+        assertNull(constructor.body)
+        for (declaration in listOf(tag, constructor) + constructor.valueParameters) {
+            assertSame(
+                org.cangnova.cangjie.cfir.CfirPublishedAnnotations.Unselected,
+                context.publishedContentSource.snapshot().annotations(declaration),
+            )
+        }
+        constructor.valueParameters.forEach { parameter ->
+            assertNull(parameter.defaultValue)
+            assertNull(context.publishedContentSource.snapshot().defaultValue(parameter))
+        }
+        val stamp = assertIs<CfirFieldVariable>(context.declCache[STAMP])
+        assertNull(stamp.initializer)
+        assertNull(context.publishedContentSource.snapshot().initializer(stamp))
+    }
+
+    /** 读取实际 WORK 表和已注册 header 目录，不为 repeated roots 建立冻结图或补写计数器。 */
+    private class MetadataWorkSnapshot(
+        private val context: CfirDeserializationContext,
+        private val requireWorkspace: Boolean = true,
+    ) {
+        private val declarations = context.declarations
+        private val types = context.types
+        private val bodies = context.bodyState
+        private val snapshots = context.sourceMetadataSnapshots
+        private val registry = if (requireWorkspace) context.sourceHeaderRegistry else null
+        private val coordinator = context.materialization
+        private val publications = reflectedList(coordinator, "publications").toList()
+        private val metadataPublications = reflectedList(coordinator, "metadataPublications").toList()
+        private val work =
+            reflectedMap(coordinator, "completedMetadataRoots").entries.map { (owner, bindings) ->
+                owner to assertIs<Map<*, *>>(bindings).entries.map { it.key to it.value }
+            }
+
+        init {
+            if (requireWorkspace) {
+                assertNotSame(context.declCache, declarations, "WORK 使用独立声明表，公开缓存仍属于旧图。")
+                assertNotSame(context.typeCache, types, "WORK 使用独立类型表，公开缓存仍属于旧图。")
+                assertNotNull(registry)
+            }
+        }
+
+        fun assertUnchanged() {
+            assertSame(declarations, context.declarations)
+            assertSame(types, context.types)
+            assertSame(bodies, context.bodyState)
+            assertSame(snapshots, context.sourceMetadataSnapshots)
+            if (requireWorkspace) assertSame(registry, context.sourceHeaderRegistry)
+            assertIdentityList(publications, reflectedList(coordinator, "publications"))
+            assertIdentityList(metadataPublications, reflectedList(coordinator, "metadataPublications"))
+            val currentWork = reflectedMap(coordinator, "completedMetadataRoots")
+            assertEquals(work.size, currentWork.size)
+            for ((owner, bindings) in work) {
+                val current = assertIs<Map<*, *>>(currentWork[owner])
+                assertEquals(bindings.size, current.size)
+                for ((root, binding) in bindings) assertSame(binding, current[root])
+            }
+        }
+
+        private fun assertIdentityList(
+            expected: List<*>,
+            actual: List<*>,
+        ) {
+            assertEquals(expected.size, actual.size, "重复 metadata 请求不能追加提交工作")
+            expected.forEachIndexed { index, value -> assertSame(value, actual[index]) }
+        }
+
+        /** 共同 read 中的身份来自实际完成根的 WORK 表，公开 cache 尚未替换。 */
+        fun assertDeclaration(
+            index: Int,
+            declaration: CfirDeclaration,
+        ) {
+            assertSame(declaration, declarations[index])
+        }
+
+        fun assertType(
+            index: Int,
+            type: org.cangnova.cangjie.cfir.types.ConeCangJieType,
+        ) {
+            assertSame(type, types[index])
+        }
+    }
+
+    private fun assertMetadataWorkCleared(materialization: CjoDeclarationMaterialization) {
+        assertTrue(reflectedMap(materialization, "completedMetadataRoots").isEmpty())
+        assertTrue(reflectedMap(materialization, "metadataPublicationKeys").isEmpty())
+        assertTrue(reflectedList(materialization, "metadataPublications").isEmpty())
+        assertTrue(reflectedList(materialization, "publications").isEmpty())
+    }
+
+    private class RootSnapshot(
+        private val context: CfirDeserializationContext,
+    ) {
         val declarations = context.declCache
         val types = context.typeCache
         private val constraints = context.genericConstraints
@@ -1393,14 +2349,38 @@ class CjoDeclarationCompletionLifecycleTest {
         override val platform = CfirPlatform.DEFAULT
         override val isCommon = false
         override val stableModuleName = "declaration-completion-lifecycle"
-        override val session = object : CfirSession(Kind.Library) {}.also {
-            it.register(CfirLanguageSettingsComponent::class, CfirLanguageSettingsComponent(LanguageVersionSettingsImpl.DEFAULT))
-            it.register(CfirCangJieScopeProvider::class, CfirCangJieScopeProvider())
+        override val session =
+            object : CfirSession(Kind.Library) {}.also {
+                it.register(CfirLanguageSettingsComponent::class, CfirLanguageSettingsComponent(LanguageVersionSettingsImpl.DEFAULT))
+                it.register(CfirCangJieScopeProvider::class, CfirCangJieScopeProvider())
+            }
+
+        init {
+            bindSession(session)
         }
-        init { bindSession(session) }
     }
 
     private companion object {
+        /** 严格读取已核对的真实字段；字段变化应令观察测试失败，不采用猜测或替代值。 */
+        fun reflectedField(
+            owner: Any,
+            name: String,
+        ): Any? =
+            owner.javaClass
+                .getDeclaredField(name)
+                .apply { isAccessible = true }
+                .get(owner)
+
+        fun reflectedList(
+            owner: Any,
+            name: String,
+        ): List<*> = assertIs<List<*>>(reflectedField(owner, name))
+
+        fun reflectedMap(
+            owner: Any,
+            name: String,
+        ): Map<*, *> = assertIs<Map<*, *>>(reflectedField(owner, name))
+
         const val MARKED = 0
         const val TAG = 2
         const val TAG_INIT = 3

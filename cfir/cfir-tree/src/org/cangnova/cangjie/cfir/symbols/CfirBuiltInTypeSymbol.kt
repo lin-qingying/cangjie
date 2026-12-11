@@ -27,7 +27,7 @@ class CfirBuiltInTypeSymbol(
      * 内建类型的语义种类。
      */
     val kind: CfirBuiltInTypeKind,
-) : CfirClassLikeSymbol<CfirBuiltInDeclaration>(classId) {
+) : CfirClassDeclarationSymbol<CfirBuiltInDeclaration>(classId) {
     /**
      * 内建类型名称；绑定后以声明名为准，未绑定时从 class id 推导。
      */

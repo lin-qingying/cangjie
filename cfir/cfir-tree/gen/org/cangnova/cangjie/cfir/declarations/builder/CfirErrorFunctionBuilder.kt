@@ -7,19 +7,29 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirErrorFunction
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
 import org.cangnova.cangjie.cfir.declarations.impl.CfirErrorFunctionImpl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.symbols.CfirErrorFunctionSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeDiagnostic
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirErrorFunctionBuilder {
@@ -40,8 +50,8 @@ class CfirErrorFunctionBuilder {
     lateinit var diagnostic: ConeDiagnostic
     lateinit var symbol: CfirErrorFunctionSymbol
 
-    fun build(): CfirErrorFunction {
-        return CfirErrorFunctionImpl(
+    fun build(): CfirErrorFunction =
+        CfirErrorFunctionImpl(
             source,
             moduleData,
             resolvePhase,
@@ -59,8 +69,6 @@ class CfirErrorFunctionBuilder {
             diagnostic,
             symbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

@@ -161,9 +161,9 @@ internal fun checkUpperBoundViolated(
     useTypeArgumentStartSource: Boolean = false,
     reportDiagnostics: Boolean = true,
 ): Boolean {
-    val expandedType = (type as? ConeClassifierType)
-        ?.fullyExpandedType(context.session) as? ConeClassifierType
-        ?: return false
+    val expandedType =
+        type.fullyExpandedType(context.session) as? ConeClassifierType
+            ?: return false
     if (expandedType.typeArguments.isEmpty()) return false
 
     val symbol = expandedType.toSymbol(context.session) as? CfirClassLikeSymbol<*> ?: return false

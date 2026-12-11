@@ -7,18 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirIfAvailableExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirIfAvailableExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirIfAvailableExpressionBuilder {
@@ -35,8 +37,8 @@ class CfirIfAvailableExpressionBuilder {
     lateinit var elseBranch: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirIfAvailableExpression {
-        return CfirIfAvailableExpressionImpl(
+    fun build(): CfirIfAvailableExpression =
+        CfirIfAvailableExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -49,8 +51,6 @@ class CfirIfAvailableExpressionBuilder {
             thenBranch,
             elseBranch,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -62,7 +62,10 @@ inline fun buildIfAvailableExpression(init: CfirIfAvailableExpressionBuilder.() 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildIfAvailableExpressionCopy(original: CfirIfAvailableExpression, init: CfirIfAvailableExpressionBuilder.() -> Unit): CfirIfAvailableExpression {
+inline fun buildIfAvailableExpressionCopy(
+    original: CfirIfAvailableExpression,
+    init: CfirIfAvailableExpressionBuilder.() -> Unit,
+): CfirIfAvailableExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -393,11 +393,10 @@ class CfirTowerElementsForClass(
  * 收集 class-like 声明进入 body resolve 时需要加入 tower 的元素。
  */
 fun SessionAndScopeSessionHolder.collectTowerDataElementsForClass(
-    owner: CfirClassLikeDeclaration,
+    owner: CfirClassDeclaration,
     defaultType: ConeCangJieType,
 ): CfirTowerElementsForClass {
-    val ownerSymbol = owner.symbol as? CfirClassLikeSymbol<*>
-        ?: error("Class-like declaration ${owner::class.simpleName} must have CfirClassLikeSymbol")
+    val ownerSymbol = owner.symbol
 
     val superClassesStatics = linkedSetOf<CfirTowerDataElement>()
     collectSuperClassesStaticScopes(owner, session, scopeSession, superClassesStatics, linkedSetOf())
@@ -422,13 +421,13 @@ fun SessionAndScopeSessionHolder.collectTowerDataElementsForClass(
 /**
  * 使用 holder 中的会话和作用域会话获取 class-like 静态作用域。
  */
-fun CfirClassLikeDeclaration.staticScope(sessionHolder: SessionAndScopeSessionHolder): CfirContainingNamesAwareScope? =
+fun CfirClassDeclaration.staticScope(sessionHolder: SessionAndScopeSessionHolder): CfirContainingNamesAwareScope? =
     staticScope(sessionHolder.session, sessionHolder.scopeSession)
 
 /**
  * 获取 class-like 声明的静态作用域。
  */
-fun CfirClassLikeDeclaration.staticScope(
+fun CfirClassDeclaration.staticScope(
     session: CfirSession,
     scopeSession: ScopeSession,
     qualifierType: ConeCangJieType? = null,
@@ -436,7 +435,7 @@ fun CfirClassLikeDeclaration.staticScope(
     memberScopeView: CfirCjmpMemberScopeView = CfirCjmpMemberScopeView.RAW,
     memberRequiredPhase: CfirResolvePhase? = if (memberScopeView == CfirCjmpMemberScopeView.RAW) CfirResolvePhase.STATUS else CfirResolvePhase.CJMP_MATCHING,
 ): CfirContainingNamesAwareScope? {
-    val symbol = symbol as? CfirClassLikeSymbol<*> ?: return null
+    val symbol = symbol
     return symbol.staticScopeForQualifierType(
         session,
         scopeSession,
@@ -463,7 +462,7 @@ fun CfirClassLikeDeclaration.typeParametersForTower(): List<CfirTypeParameter> =
  * 递归收集父类链上的静态作用域。
  */
 private fun collectSuperClassesStaticScopes(
-    owner: CfirClassLikeDeclaration,
+    owner: CfirClassDeclaration,
     session: CfirSession,
     scopeSession: ScopeSession,
     result: MutableSet<CfirTowerDataElement>,
@@ -480,7 +479,7 @@ private fun collectSuperClassesStaticScopes(
         if (!visited.add(superSymbol)) continue
 
         val superDeclaration = superSymbol.cfir
-        if (superDeclaration !is CfirClassLikeDeclaration || superDeclaration is CfirInterface) continue
+        if (superDeclaration !is CfirClassDeclaration || superDeclaration is CfirInterface) continue
 
         // 父类静态 scope 也属于当前类型本体的词法查找链。实例 extend 成员只能由
         // dispatch receiver 的父成员图引入，不能经 static scope 回退重新进入候选集。

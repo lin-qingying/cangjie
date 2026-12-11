@@ -7,18 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirUnaryExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirUnaryExpressionImpl
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirUnaryExpressionBuilder {
@@ -31,8 +33,8 @@ class CfirUnaryExpressionBuilder {
     lateinit var operation: CfirSourceOperator
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirUnaryExpression {
-        return CfirUnaryExpressionImpl(
+    fun build(): CfirUnaryExpression =
+        CfirUnaryExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -41,8 +43,6 @@ class CfirUnaryExpressionBuilder {
             operand,
             operation,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -54,7 +54,10 @@ inline fun buildUnaryExpression(init: CfirUnaryExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildUnaryExpressionCopy(original: CfirUnaryExpression, init: CfirUnaryExpressionBuilder.() -> Unit): CfirUnaryExpression {
+inline fun buildUnaryExpressionCopy(
+    original: CfirUnaryExpression,
+    init: CfirUnaryExpressionBuilder.() -> Unit,
+): CfirUnaryExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

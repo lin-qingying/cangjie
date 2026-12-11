@@ -46,7 +46,7 @@ public struct InputOptions {
 
     public let ordering: std.core.Array<std.deriving.api.Identifier>
 
-    InputOptions(origin: std.core.Array<std.deriving.impl.DeriveInterfaceOption>, inputNames: std.core.Array<std.deriving.api.QualifiedName>, allInterfaceNames: std.core.Array<std.deriving.api.QualifiedName>, decl: std.ast.Decl, included: std.core.Array<std.deriving.api.Identifier>, excluded: std.core.Array<std.deriving.api.Identifier>, ordering: std.core.Array<std.deriving.api.Identifier>) { /* compiled code */ }
+    public InputOptions(origin: std.core.Array<std.deriving.impl.DeriveInterfaceOption>, inputNames: std.core.Array<std.deriving.api.QualifiedName>, allInterfaceNames: std.core.Array<std.deriving.api.QualifiedName>, decl: std.ast.Decl, included: std.core.Array<std.deriving.api.Identifier>, excluded: std.core.Array<std.deriving.api.Identifier>, ordering: std.core.Array<std.deriving.api.Identifier>) { /* compiled code */ }
 }
 
 public struct SettingsOutput {
@@ -54,7 +54,7 @@ public struct SettingsOutput {
 
     public let target: std.deriving.api.DerivingTarget
 
-    SettingsOutput(settings: std.deriving.api.DerivingSettings, target: std.deriving.api.DerivingTarget) { /* compiled code */ }
+    public SettingsOutput(settings: std.deriving.api.DerivingSettings, target: std.deriving.api.DerivingTarget) { /* compiled code */ }
 }
 
 internal func applyFieldsOrder(allFieldsMap: std.collection.HashMap<std.deriving.api.Identifier, std.deriving.api.TargetNamedAttribute>, userDefinedOrder: std.core.Array<std.deriving.api.Identifier>, includedSet: std.collection.HashSet<std.deriving.api.Identifier>, excludedSet: std.collection.HashSet<std.deriving.api.Identifier>): std.core.Array<std.deriving.api.TargetNamedAttribute> { /* compiled code */ }
@@ -78,9 +78,9 @@ extend std.ast.StructDecl <: ClassLikeDecl {
 internal func mapInterfaceSettings(genericDecls: std.core.Array<std.deriving.api.GenericDecl>, options: std.core.Array<std.deriving.impl.DeriveInterfaceOption>, logger: std.deriving.api.Logger): std.core.Array<std.deriving.api.DerivingInterfaceSettings> { /* compiled code */ }
 
 public struct DeriveInterfaceOption <: std.ast.ToTokens & std.core.ToString {
-    init(interfaceName: std.deriving.api.Identifier, resolvedInterface: std.deriving.api.QualifiedName) { /* compiled code */ }
+    internal init(interfaceName: std.deriving.api.Identifier, resolvedInterface: std.deriving.api.QualifiedName) { /* compiled code */ }
 
-    init(interfaceName: std.deriving.api.Identifier, resolvedInterface: std.deriving.api.QualifiedName, whereKeyword: std.ast.Token, excplicitConstraints: std.core.Array<std.deriving.impl.ParsedGenericConstraint>) { /* compiled code */ }
+    public init(interfaceName: std.deriving.api.Identifier, resolvedInterface: std.deriving.api.QualifiedName, whereKeyword: std.ast.Token, excplicitConstraints: std.core.Array<std.deriving.impl.ParsedGenericConstraint>) { /* compiled code */ }
 
     public prop constraints: std.core.Array<std.deriving.impl.ParsedGenericConstraint> {
         get() { /* compiled code */ }
@@ -96,7 +96,7 @@ public struct DeriveInterfaceOption <: std.ast.ToTokens & std.core.ToString {
 
     public let parsedConstraints: std.core.Option<std.deriving.impl.ParsedExplicitConstraints>
 
-    DeriveInterfaceOption(interfaceName: std.deriving.api.Identifier, resolvedInterface: std.deriving.api.QualifiedName, parsedConstraints: std.core.Option<std.deriving.impl.ParsedExplicitConstraints>) { /* compiled code */ }
+    public DeriveInterfaceOption(interfaceName: std.deriving.api.Identifier, resolvedInterface: std.deriving.api.QualifiedName, parsedConstraints: std.core.Option<std.deriving.impl.ParsedExplicitConstraints>) { /* compiled code */ }
 }
 
 public func settingsFor(inputOptions: std.deriving.impl.InputOptions, logger: std.deriving.api.Logger): std.core.Option<std.deriving.impl.SettingsOutput> { /* compiled code */ }
@@ -116,7 +116,7 @@ public struct ParsedGenericConstraint <: std.core.ToString & std.ast.ToTokens {
 
     public let upperBounds: std.core.Array<std.ast.TypeNode>
 
-    ParsedGenericConstraint(genericParameter: std.deriving.api.Identifier, upperBounds: std.core.Array<std.ast.TypeNode>) { /* compiled code */ }
+    public ParsedGenericConstraint(genericParameter: std.deriving.api.Identifier, upperBounds: std.core.Array<std.ast.TypeNode>) { /* compiled code */ }
 }
 
 public struct ParsedExplicitConstraints <: std.core.ToString & std.ast.ToTokens {
@@ -128,7 +128,7 @@ public struct ParsedExplicitConstraints <: std.core.ToString & std.ast.ToTokens 
 
     public let explicitConstraints: std.core.Array<std.deriving.impl.ParsedGenericConstraint>
 
-    ParsedExplicitConstraints(whereKeyword: std.ast.Token, explicitConstraints: std.core.Array<std.deriving.impl.ParsedGenericConstraint>) { /* compiled code */ }
+    public ParsedExplicitConstraints(whereKeyword: std.ast.Token, explicitConstraints: std.core.Array<std.deriving.impl.ParsedGenericConstraint>) { /* compiled code */ }
 }
 
 public func parseDeriveOptions(input: std.ast.Tokens, logger: std.deriving.api.Logger): std.core.Array<std.deriving.impl.DeriveInterfaceOption> { /* compiled code */ }
@@ -166,13 +166,13 @@ internal class PushbackTokensIterator {
 
     private let tokens: std.ast.Tokens
 
-    PushbackTokensIterator(tokens: std.ast.Tokens) { /* compiled code */ }
+    internal PushbackTokensIterator(tokens: std.ast.Tokens) { /* compiled code */ }
 }
 
 internal struct Mark {
     internal let markedAt: Int64
 
-    Mark(markedAt: Int64) { /* compiled code */ }
+    internal Mark(markedAt: Int64) { /* compiled code */ }
 }
 
 internal func collectHashMap<K, V>(it: std.core.Iterable<(K, V)>): std.collection.HashMap<std.deriving.api.Identifier, V> { /* compiled code */ }
@@ -188,7 +188,7 @@ internal struct MapNotNoneIterable<F, T> <: std.core.Iterable<T> {
 
     private let mapper: (F) -> std.core.Option<T>
 
-    MapNotNoneIterable(source: std.core.Iterable<F>, mapper: (F) -> std.core.Option<T>) { /* compiled code */ }
+    internal MapNotNoneIterable(source: std.core.Iterable<F>, mapper: (F) -> std.core.Option<T>) { /* compiled code */ }
 }
 
 internal class MapNotNoneIterator<F, T> <: std.core.Iterator<T> {
@@ -198,7 +198,7 @@ internal class MapNotNoneIterator<F, T> <: std.core.Iterator<T> {
 
     private let mapper: (F) -> std.core.Option<T>
 
-    MapNotNoneIterator(source: std.core.Iterator<F>, mapper: (F) -> std.core.Option<T>) { /* compiled code */ }
+    internal MapNotNoneIterator(source: std.core.Iterator<F>, mapper: (F) -> std.core.Option<T>) { /* compiled code */ }
 }
 
 internal func collectTokens(iterator: std.core.Iterable<std.ast.Token>): std.ast.Tokens { /* compiled code */ }

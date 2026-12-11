@@ -1,4 +1,0 @@
-tested_sha=42646c00f0e4859feb03f47f2bd61208063db497
-jdk_vendor=Eclipse Adoptium
-jdk_version=openjdk version "21.0.13" 2026-10-20 LTS
-gradle=Gradle 9.4.0

@@ -1,7 +1,6 @@
 FILE: operatorNotOverloadable.cj
     internal? class NotOverloadable {
-        init()
-        public operator func <no name provided>(i: R|Int64|): R|Int64| {
+        public operator func get(i: R|Int64|): R|Int64| {
             <element: CfirLazyBlock>
         }
         public operator func <no name provided>(): R|Int64| {
@@ -9,5 +8,7 @@ FILE: operatorNotOverloadable.cj
         }
         public operator func <no name provided>(): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

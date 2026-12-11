@@ -1,11 +1,16 @@
 Tower Data Context:
     Element 0
         Scope: CfirClassStaticScope
+        Static scope owner symbol: CfirClassSymbol public? open? class Object <: R|Any| {
+    init()
+}
     Element 1
-        Scope: CfirTypeParameterScopeImpl
+        Scope: CfirClassStaticScope
     Element 2
+        Scope: CfirTypeParameterScopeImpl
+    Element 3
         Implicit receiver:
-            CfirClassSymbol internal? class Box<T> {
+            CfirClassSymbol internal? class Box<T> <: R|Object| {
     public abstract? prop value: R|T|
     init(value: R|T|) {
         <element: CfirLazyBlock>
@@ -17,14 +22,14 @@ Tower Data Context:
     }
 }
             Type: sample/lowlevel/contextcollector/generated/Box<T>.This
-    Element 3
-        Scope: CfirLocalScope
     Element 4
+        Scope: CfirLocalScope
+    Element 5
         Scope: CfirLocalScope
 
 FILE: class.cj
     package sample.lowlevel.contextcollector.generated
-    internal? class Box<T> {
+    internal? class Box<T> <: R|Object| {
         public abstract? prop value: R|T|
         init(value: R|T|) {
             <element: CfirLazyBlock>

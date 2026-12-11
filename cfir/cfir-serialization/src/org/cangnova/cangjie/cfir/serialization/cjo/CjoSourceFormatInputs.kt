@@ -78,6 +78,7 @@ internal class CjoSourceFormatInputs(
     private val builtins = Collections.newSetFromMap(IdentityHashMap<CfirBuiltInDeclaration, Boolean>()).apply { addAll(builtinRoots) }
     private val fileFormats = IdentityHashMap<CfirFile, CjoFrozenSourceFileFormat>()
     private val fileTexts = IdentityHashMap<CfirFile, String>()
+    private val fileSnapshots = IdentityHashMap<CfirFile, Any>()
     private val byteOffsets = IdentityHashMap<CfirFile, IntArray>()
     private val sourcePositions = IdentityHashMap<CfirFile, MutableMap<CfirSourceSpan?, Pair<CjoPositionMetadata?, CjoPositionMetadata?>>>()
     private val sourceDeclarations = IdentityHashMap<CfirDeclaration, CjoFrozenSourceDeclarationFormat>()
@@ -93,8 +94,10 @@ internal class CjoSourceFormatInputs(
             val coordinates = analysis.sourceCoordinatesOf(file)
             if (coordinates != null) {
                 val source = checkNotNull(file.sourceFile) { "SOURCE byte coordinates require the actual source file" }
-                val text = if (source is CjPsiSourceFile) source.psiFile.text
-                    else source.getContentsAsStream().reader(Charsets.UTF_8).use { it.readText() }
+                if (source !is CjPsiSourceFile) {
+                    fileSnapshots[file] = checkNotNull(file.parsingSourceContext) { "SOURCE requires its captured parsing input" }.snapshot
+                }
+                val text = sourceText(file)
                 check(text.length == coordinates.lastOffset) { "SOURCE text and its captured line mapping belong to different generations" }
                 fileTexts[file] = text
                 byteOffsets[file] = utf8Offsets(text)
@@ -151,10 +154,24 @@ internal class CjoSourceFormatInputs(
             }
             if (input.info != null) check(input.info.feature == feature)
             fileTexts[input.file]?.let { frozen ->
-                val source = checkNotNull(input.file.sourceFile)
-                val text = if (source is CjPsiSourceFile) source.psiFile.text else source.getContentsAsStream().reader(Charsets.UTF_8).use { it.readText() }
+                fileSnapshots[input.file]?.let { snapshot ->
+                    check(input.file.parsingSourceContext?.snapshot === snapshot) {
+                        "SOURCE parsing input generation changed after format preparation"
+                    }
+                }
+                val text = sourceText(input.file)
                 check(text == frozen) { "SOURCE file text changed after format preparation" }
             }
+        }
+    }
+
+    /** PSI 与 LightTree 各自的实际输入域；不得用磁盘字节重建已捕获的解析文本。 */
+    private fun sourceText(file: CfirFile): String {
+        val source = checkNotNull(file.sourceFile)
+        return if (source is CjPsiSourceFile) {
+            source.psiFile.text
+        } else {
+            checkNotNull(file.parsingSourceContext) { "SOURCE requires its captured parsing input" }.snapshot.text
         }
     }
 

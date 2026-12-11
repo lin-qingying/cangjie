@@ -128,7 +128,7 @@ object CfirCjoPackageMetadataProducer {
                 lexicalOwners[declaration] = owner
                 definitionInputs += declaration
                 when (declaration) {
-                    is CfirClassLikeDeclaration, is CfirExtend -> exportMemberInput(declaration).forEach { definitions(it, declaration) }
+                    is CfirClassDeclaration, is CfirExtend -> exportMemberInput(declaration).forEach { definitions(it, declaration) }
                     is CfirProperty -> listOfNotNull(declaration.getter, declaration.setter).forEach { definitions(it, owner) }
                     else -> Unit
                 }
@@ -257,7 +257,7 @@ object CfirCjoPackageMetadataProducer {
             val members = if (isFamilyOwner) checkNotNull(family).let {
                 familyExportMembersByOwner[familyExportNodeIdentity(owner)] ?: family.membersFor(owner)
             } else when (owner) {
-                is CfirClassLikeDeclaration -> owner.declarations
+                is CfirClassDeclaration -> owner.declarations
                 is CfirExtend -> owner.declarations
                 else -> error("Only class-like and extend declarations have member input")
             }
@@ -279,7 +279,7 @@ object CfirCjoPackageMetadataProducer {
         ): CfirDeclaration {
             val declaration = canonicalDeclaration(candidates.first())
             val nodeIdentity = ExportNodeIdentity(exportDeclarationIdentity(declaration), owner)
-            if (declaration is CfirClassLikeDeclaration || declaration is CfirExtend) {
+            if (declaration is CfirClassDeclaration || declaration is CfirExtend) {
                 val addedSpecific = java.util.Collections.newSetFromMap(IdentityHashMap<CfirDeclaration, Boolean>())
                 val orderedMembers = buildList {
                     candidates.flatMap(family::mergedDeclarationsFor).forEach { member ->
@@ -312,10 +312,16 @@ object CfirCjoPackageMetadataProducer {
                     addAll(declaration.typeParameters.filterIsInstance<CfirTypeParameter>())
                     addAll(declaration.declarations.filterNot { it is CfirConstructor && it.isPrimary })
                 }
-                is CfirClassLikeDeclaration -> {
+
+                is CfirClassDeclaration -> {
                     addAll(declaration.typeParameters.filterIsInstance<CfirTypeParameter>())
                     addAll(declaration.declarations)
                 }
+
+                is CfirTypeAlias -> {
+                    addAll(declaration.typeParameters)
+                }
+
                 is CfirExtend -> {
                     addAll(declaration.typeParameters)
                     addAll(declaration.declarations)

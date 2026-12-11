@@ -7,17 +7,19 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTupleLiteral
 import org.cangnova.cangjie.cfir.expressions.impl.CfirTupleLiteralImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirTupleLiteralBuilder {
@@ -29,8 +31,8 @@ class CfirTupleLiteralBuilder {
     val elements: MutableList<CfirExpression> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTupleLiteral {
-        return CfirTupleLiteralImpl(
+    fun build(): CfirTupleLiteral =
+        CfirTupleLiteralImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -38,8 +40,6 @@ class CfirTupleLiteralBuilder {
             overflowStrategy,
             elements,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -51,7 +51,10 @@ inline fun buildTupleLiteral(init: CfirTupleLiteralBuilder.() -> Unit = {}): Cfi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTupleLiteralCopy(original: CfirTupleLiteral, init: CfirTupleLiteralBuilder.() -> Unit = {}): CfirTupleLiteral {
+inline fun buildTupleLiteralCopy(
+    original: CfirTupleLiteral,
+    init: CfirTupleLiteralBuilder.() -> Unit = {},
+): CfirTupleLiteral {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

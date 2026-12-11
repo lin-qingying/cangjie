@@ -416,7 +416,22 @@ private class SourceExpressionCjoHandler(
             val bytes = Files.readAllBytes(cjo)
             val graph = SourceExpressionGraph(Package.getRootAsPackage(ByteBuffer.wrap(bytes)))
             graph.assertFixture(fixture)
-            CjoSourceGraphConsumptionAssertions.assertConsumed(configuration, disposable, root, cjo, owner, fixture.methods)
+            val consumerPackage = "${fixture.packageName}_consumer"
+            CjoSourceGraphConsumptionAssertions.assertConsumed(
+                configuration,
+                disposable,
+                root,
+                cjo,
+                owner,
+                fixture.methods,
+                CjoSourceConsumerCase(
+                    "package $consumerPackage\n\nimport ${fixture.packageName}.*\n\nfunc consumeSourceGraphOwner(value: ${fixture.ownerName}): ${fixture.ownerName} { return value }\n",
+                    consumerPackage,
+                    emptyList(),
+                    refinesCommonPackage = false,
+                    unitBodyMethodNames = emptySet(),
+                ),
+            )
             assertArrayEquals(bytes, Files.readAllBytes(cjo), "结构检查不得改变产物")
             checkedModules++
         } finally {

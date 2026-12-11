@@ -302,11 +302,13 @@ object MacroMsgCodec {
     /**
      * 共享定义宏协议结果的成功语义，供 CFIR 和 IDE 预览统一使用。
      * 未知状态以及官方失败哨兵 token 都不是成功结果。
+     * 官方 `MacroEvaluationSrv.cpp` 串行模式在非失败时保留 `MacroEvalStatus::INIT (0)`，
+     * 并由客户端 `SetMacroCallEvalResult` 按 `FAIL` 或 `MacroExpandFailed` 判失败。
      */
     fun isMacroResultSuccessful(status: UByte, tokens: List<TokenInfo>): Boolean =
         status in SUCCESS_STATUSES && !macroExpandFailed(tokens)
 
-    private val SUCCESS_STATUSES = setOf(STATUS_SUCCESS, STATUS_FINISH, STATUS_EVAL)
+    private val SUCCESS_STATUSES = setOf(STATUS_INIT, STATUS_SUCCESS, STATUS_FINISH, STATUS_EVAL)
 
     /**
      * 将协议层位置对象转换为公共源码位置模型。

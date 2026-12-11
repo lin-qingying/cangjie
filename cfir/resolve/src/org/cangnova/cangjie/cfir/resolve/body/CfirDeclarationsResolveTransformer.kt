@@ -96,6 +96,15 @@ import org.cangnova.cangjie.type.AbstractTypeChecker
 open class CfirDeclarationsResolveTransformer(
     transformer: CfirAbstractBodyResolveTransformerDispatcher,
 ) : CfirPartialBodyResolveTransformer(transformer) {
+    /** 最终调用写回复用同一表达式 owner 发布属性 getter，不创建旁路解析会话。 */
+    internal fun completePropertyGetter(access: org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression) {
+        transformer.expressionsTransformer.completePropertyGetter(access)
+    }
+
+    internal fun publishAssignmentCanonicalForm(assignment: org.cangnova.cangjie.cfir.expressions.CfirAssignment) {
+        transformer.expressionsTransformer.publishAssignmentCanonicalForm(assignment)
+    }
+
     /** 显式类型引用解析器，用于 body resolve 中补解析局部声明和恢复错误类型引用。 */
     private val specificTypeResolverTransformer = CfirSpecificTypeResolverTransformer(session)
     private val statusResolver = CfirStatusResolver(session, components.scopeSession)
@@ -104,7 +113,7 @@ open class CfirDeclarationsResolveTransformer(
         (data as? ResolutionMode.WithStatus)?.status ?: declarationStatus
 
     private fun CfirDeclaration.resolveStatus(
-        containingClass: CfirClassLikeDeclaration? = null,
+        containingClass: CfirClassDeclaration? = null,
         containingProperty: CfirProperty? = null,
     ): CfirDeclarationStatus = statusResolver.resolveStatus(
         this, containingClass, containingProperty,
@@ -318,16 +327,17 @@ open class CfirDeclarationsResolveTransformer(
      * interface/struct/enum 共享该入口：建立 class scope，执行声明内容解析，
      * 恢复 tower data context，并把声明推进到 BODY_RESOLVE。
      */
-    private fun <T : CfirClassLikeDeclaration> transformOtherClassLikeDeclaration(classLike: T, data: ResolutionMode): T {
+    private fun <T : CfirClassDeclaration> transformOtherClassLikeDeclaration(
+        classLike: T,
+        data: ResolutionMode,
+    ): T {
         val savedContext = context.towerDataContext
 
-        val resolveContent = {
-            context.withContainer(classLike) {
-                transformDeclarationContent(classLike, data) as T
-            }
-        }
+        val resolveContent = { transformDeclarationContent(classLike, data) as T }
 
-        context.withScopesForClass(classLike, components, resolveContent)
+        context.withContainingClass(classLike) {
+            context.forRegularClassBody(classLike, components, resolveContent)
+        }
 
         context.replaceTowerDataContext(savedContext)
         recordCompletedClassBody(classLike, classLike)
@@ -433,9 +443,12 @@ protected open fun transformFunctionContent(
      * 只有 dedicated whole-class action 成功返回才登记完成事件。
      * designation 的外壳穿行不调用该入口；class CFG 是否保留不决定 BODY 是否完成。
      */
-    private val completedClassBodies = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirClassLikeDeclaration, Boolean>())
+    private val completedClassBodies = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirClassDeclaration, Boolean>())
 
-    private fun recordCompletedClassBody(original: CfirClassLikeDeclaration, result: CfirClassLikeDeclaration) {
+    private fun recordCompletedClassBody(
+        original: CfirClassDeclaration,
+        result: CfirClassDeclaration,
+    ) {
         if (transformer.transformerPhase != CfirResolvePhase.BODY_RESOLVE || transformer.implicitTypeOnly) return
         if (context.hasActiveOverloadByLambdaCandidateAnalysis() || context.inferenceSession !== CfirInferenceSession.DEFAULT) return
         check(original.symbol === result.symbol && result.symbol.cfir === result)
@@ -445,26 +458,44 @@ protected open fun transformFunctionContent(
         publishCompletedBodyRootPhases(result)
     }
 
-    private fun CfirClassLikeDeclaration.hasCompletedClassContent(): Boolean = declarations.all { member ->
-        when (member) {
-            is CfirFunctionBodyOwner -> member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                member.valueParameters.all { parameter ->
-                    parameter.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                        (parameter.defaultValue == null || parameter.hasCompletedDefaultForPhasePublication())
-                } &&
-                (member.body == null || member.hasCompletedBodyForPhasePublication())
-            is CfirVariable -> member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                (member.initializer == null || member.initializer?.coneTypeOrNull.isCompleteBodyPhaseType())
-            is CfirProperty -> member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                listOfNotNull(member.getter, member.setter).all { accessor ->
-                    accessor.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                        (accessor.body == null || accessor.hasCompletedBodyForPhasePublication())
+    private fun CfirClassDeclaration.hasCompletedClassContent(): Boolean =
+        declarations.all { member ->
+            when (member) {
+                is CfirFunctionBodyOwner -> {
+                    member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                        member.valueParameters.all { parameter ->
+                            parameter.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                                (parameter.defaultValue == null || parameter.hasCompletedDefaultForPhasePublication())
+                        } &&
+                        (member.body == null || member.hasCompletedBodyForPhasePublication())
                 }
-            is CfirTypeAlias -> member.expandedTypeRef.coneTypeOrNull.isCompleteBodyPhaseType()
-            is CfirClassLikeDeclaration -> member in completedClassBodies || member.resolvePhase >= CfirResolvePhase.BODY_RESOLVE
-            else -> true
+
+                is CfirVariable -> {
+                    member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                        (member.initializer == null || member.initializer?.coneTypeOrNull.isCompleteBodyPhaseType())
+                }
+
+                is CfirProperty -> {
+                    member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                        listOfNotNull(member.getter, member.setter).all { accessor ->
+                            accessor.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                                (accessor.body == null || accessor.hasCompletedBodyForPhasePublication())
+                        }
+                }
+
+                is CfirTypeAlias -> {
+                    member.expandedTypeRef.coneTypeOrNull.isCompleteBodyPhaseType()
+                }
+
+                is CfirClassDeclaration -> {
+                    member in completedClassBodies || member.resolvePhase >= CfirResolvePhase.BODY_RESOLVE
+                }
+
+                else -> {
+                    true
+                }
+            }
         }
-    }
 
     /** 字段/模式初值、constructor、code fragment 同样在实际根提交后封闭其嵌套函数阶段。 */
     private fun publishCompletedBodyRootPhases(root: CfirElement, completedRootGraph: ControlFlowGraph? = null) {
@@ -472,7 +503,7 @@ protected open fun transformFunctionContent(
         if (context.hasActiveOverloadByLambdaCandidateAnalysis() || context.inferenceSession !== CfirInferenceSession.DEFAULT) return
         if (context.hasActiveBodyOwnerOutside(root) || context.containers.any { it is CfirFunctionBodyOwner && it !== root }) return
         when (root) {
-            is CfirClassLikeDeclaration -> if (root !in completedClassBodies || !root.hasCompletedClassContent()) return
+            is CfirClassDeclaration -> if (root !in completedClassBodies || !root.hasCompletedClassContent()) return
             is CfirFunctionBodyOwner -> if (!root.hasCompletedBodyForPhasePublication()) return
             is CfirValueParameter -> if (!root.hasCompletedDefaultForPhasePublication()) return
             is CfirVariable -> if (!root.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() ||
@@ -485,13 +516,14 @@ protected open fun transformFunctionContent(
         }
         val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirElement, Boolean>())
         val completedFunctions = mutableListOf<CfirFunctionBodyOwner>()
-        val completedClasses = mutableListOf<CfirClassLikeDeclaration>()
+        val completedClasses = mutableListOf<CfirClassDeclaration>()
+        val completedVariables = mutableListOf<CfirVariable>()
         var completedClassDepth = 0
         root.accept(object : CfirVisitorVoid() {
             override fun visitElement(element: CfirElement) {
                 if (element is org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference || !seen.add(element)) return
                 when (element) {
-                    is CfirClassLikeDeclaration -> {
+                    is CfirClassDeclaration -> {
                         if (element !in completedClassBodies || !element.hasCompletedClassContent()) return
                         completedClasses += element
                         completedClassDepth++
@@ -523,10 +555,18 @@ protected open fun transformFunctionContent(
                         element.ownedDefaultParameterHelper?.accept(this)
                     }
                     is CfirVariable -> {
+                        // 非局部模式叶子拥有独立 LL 目标事务，owner 的共享投影不授予其 BODY 阶段。
+                        if (element is CfirPatternBindingVariable && !element.isLocal && element !== root) return
                         if (!element.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() ||
                             !element.initializer?.coneTypeOrNull.isCompleteBodyPhaseType()
                         ) return
+                        // 同一根已完成后，初始化器 owner 和真实 binding 一起发布阶段。
+                        // 局部声明可能仍是 RAW/STATUS，不能用旧阶段值否认已经发生的 BODY 完成事件。
+                        completedVariables += element
                         element.initializer?.accept(this)
+                        if (element is CfirPatternVariable) {
+                            element.pattern.bindingVariables().forEach { it.accept(this) }
+                        }
                     }
                     is CfirProperty -> {
                         // accessor 是 property 的真实拥有子域，沿各自完成协议消费。
@@ -564,10 +604,15 @@ protected open fun transformFunctionContent(
             klass.replaceResolvePhase(CfirResolvePhase.BODY_RESOLVE)
             completedClassBodies.remove(klass)
         }
+        completedVariables.forEach { variable -> variable.replaceResolvePhase(CfirResolvePhase.BODY_RESOLVE) }
     }
 
     private fun ConeCangJieType?.isCompleteBodyPhaseType(): Boolean =
-        this != null && !contains { it is ConeTypeVariableType || it is ConeStubType }
+        this != null &&
+            !contains {
+                it is ConeTypeVariableType || it is ConeStubType || it is ConeIdealLiteralType ||
+                    (it is ConePrimitiveType && it.kind.isIdeal)
+            }
 
     private fun CfirFunctionBodyOwner.hasCompletedBodyForPhasePublication(): Boolean =
         body?.coneTypeOrNull.isCompleteBodyPhaseType() &&
@@ -710,7 +755,8 @@ protected open fun transformFunctionContent(
         })
         if (hasSuperCall) return
         // Native AddDefaultSuperCall：没有 this/super 首委托的实例 init 在正常解析前插入父调用。
-        val generatedSource = owner.source?.fakeElement(CjFakeSourceElementKind.DelegatingConstructorCall)
+        // 显式构造器使用构造器自身 source（定位到 init/主构造器名）；隐式默认构造器 source 本身即 owner.source。
+        val generatedSource = (constructor.source ?: owner.source)?.fakeElement(CjFakeSourceElementKind.DelegatingConstructorCall)
         val call = buildFunctionCall {
             source = generatedSource
             origin = CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper
@@ -1049,7 +1095,7 @@ protected open fun transformFunctionContent(
     ): CfirFieldVariable {
         // `CfirFieldVariable` 同时承载真实成员字段和函数体内的 `var`。
         // 后者是局部声明，必须和普通变量共享函数 CFG 的 declaration 生命周期，不能
-        // 建立独立 FieldInitializer 子图，否则后续 CFG 分析看不到它写入的流事实。
+        // 建立独立 VariableInitializer 子图，否则后续 CFG 分析看不到它写入的流事实。
         if (fieldVariable.isLocal) {
             return transformLocalFieldVariableContent(fieldVariable, data)
         }
@@ -1070,17 +1116,20 @@ protected open fun transformFunctionContent(
         }
 
         val initializer = fieldVariable.initializer
-        if (initializer != null) {
+        if (initializer != null && !fieldVariable.hasCompletedInitializerGraph()) {
             context.withFieldInitializer(fieldVariable) {
-                dataFlowAnalyzer.enterFieldInitializer(fieldVariable)
+                dataFlowAnalyzer.enterVariableInitializer(fieldVariable)
+                val graph: ControlFlowGraph
                 try {
+                    dataFlowAnalyzer.enterVariableDeclaration(fieldVariable)
                     resolveFieldVariableInitializer(fieldVariable, explicitTypeRef, initializerMode, initializer)
+                    fieldVariable.resolveImplicitReturnTypeFromInitializer()
+                    dataFlowAnalyzer.exitVariableDeclaration(fieldVariable)
                 } finally {
-                    // 仓颉 CfirFieldVariable 不是 CfirControlFlowGraphOwner：
-                    // 字段初始化器的 CFG 归属包含它的 class initializer / primary constructor，
-                    // 这里只负责通知 DFA 出栈，graph 由 DFA 合并到上层。
-                    dataFlowAnalyzer.exitFieldInitializer()
+                    graph = dataFlowAnalyzer.exitVariableInitializer()
                 }
+                // 只有成功解析的 initializer 发布图；失败恢复由所属 BODY keeper 负责。
+                fieldVariable.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(graph))
             }
         }
 
@@ -1280,11 +1329,20 @@ protected open fun transformFunctionContent(
         }
 
         val bindingVariables = patternVariable.pattern.visibleBindingVariables()
+        if (!patternVariable.isLocal && patternVariable.hasCompletedInitializerGraph()) {
+            registerPatternBindings(patternVariable.pattern)
+            bumpPhase(patternVariable)
+            publishCompletedBodyRootPhases(patternVariable)
+            return patternVariable
+        }
+        val ownsInitializerGraph = !patternVariable.isLocal && patternVariable.initializer != null
+        if (ownsInitializerGraph) dataFlowAnalyzer.enterVariableInitializer(patternVariable)
+        val graph: ControlFlowGraph?
         // pattern variable 是语法容器，后续名称解析实际指向其中的 binding variable。
         // 因此 CFG 必须以这些 binding 为 declaration owner：initializer 在 enter/exit
-        // 之间求值，随后每个可见 binding 在同一函数 CFG 中获得自己的值事实。
-        bindingVariables.forEach(dataFlowAnalyzer::enterVariableDeclaration)
+        // 之间求值，随后每个可见 binding 在同一 initializer/函数 CFG 中取得值事实。
         try {
+            bindingVariables.forEach(dataFlowAnalyzer::enterVariableDeclaration)
             val initializer = patternVariable.initializer
             if (initializer != null) {
                 context.withPatternInitializer(patternVariable, bindingVariables) {
@@ -1311,14 +1369,32 @@ protected open fun transformFunctionContent(
             )
             registerPatternBindings(patternVariable.pattern)
         } finally {
-            bindingVariables.forEach(dataFlowAnalyzer::exitPatternBindingDeclaration)
+            try {
+                bindingVariables.forEach(dataFlowAnalyzer::exitPatternBindingDeclaration)
+            } finally {
+                graph = if (ownsInitializerGraph) dataFlowAnalyzer.exitVariableInitializer() else null
+            }
         }
+        if (graph != null) patternVariable.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(graph))
 
         if (patternVariable.pattern.bindingVariables().all { it.returnTypeRef is CfirResolvedTypeRef }) {
             bumpPhase(patternVariable)
             publishCompletedBodyRootPhases(patternVariable)
         }
         return patternVariable
+    }
+
+    /** 已完成 initializer 的同一事件可复用；类型已知或旧 owner 图均不能替代该证明。 */
+    private fun <V> V.hasCompletedInitializerGraph(): Boolean
+        where V : CfirVariable, V : CfirControlFlowGraphOwner {
+        val expression = initializer ?: return false
+        if (!expression.coneTypeOrNull.isCompleteBodyPhaseType()) return false
+        val graph = controlFlowGraphReference?.controlFlowGraph ?: return false
+        if (graph.declaration !== this || graph.kind != ControlFlowGraph.Kind.VariableInitializer) return false
+        return graph.nodes.any { node ->
+            node.fir === expression && node.flowInitialized &&
+                node.flow.getExpressionCompletionOrNull(expression)?.let { it.type == expression.coneTypeOrNull } == true
+        }
     }
 
     /**
@@ -1962,7 +2038,7 @@ protected open fun transformFunctionContent(
      *
      * class/interface/struct/enum 分别生成对应 Cone 类型，类型实参使用 owner 自身声明的类型参数。
      */
-    private fun buildConstructedTypeForClass(klass: CfirClassLikeDeclaration): ConeCangJieType {
+    private fun buildConstructedTypeForClass(klass: CfirClassDeclaration): ConeCangJieType {
         val classId = resolveClassId(klass)
             ?: return ConeErrorType(ConeSimpleDiagnostic("cannot resolve class id for constructor owner"))
         val typeArguments = klass.typeParameters.map { parameter ->

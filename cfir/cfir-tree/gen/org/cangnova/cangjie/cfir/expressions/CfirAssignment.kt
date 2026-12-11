@@ -30,21 +30,30 @@ abstract class CfirAssignment : CfirExpression() {
     abstract val operation: CfirSourceOperator
     abstract val isCompound: Boolean
     abstract val typeMismatchOutcome: CfirAssignmentTypeMismatchOutcome?
+    abstract val resolvedSetterCall: CfirFunctionCall?
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         lValue.accept(visitor, data)
         rValue.accept(visitor, data)
+        resolvedSetterCall?.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitAssignment(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitAssignment(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformAssignment(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformAssignment(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -63,9 +72,20 @@ abstract class CfirAssignment : CfirExpression() {
 
     abstract fun replaceTypeMismatchOutcome(newTypeMismatchOutcome: CfirAssignmentTypeMismatchOutcome?)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirAssignment
+    abstract fun replaceResolvedSetterCall(newResolvedSetterCall: CfirFunctionCall?)
 
-    abstract fun <D> transformLValue(transformer: CfirTransformer<D>, data: D): CfirAssignment
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAssignment
 
-    abstract fun <D> transformRValue(transformer: CfirTransformer<D>, data: D): CfirAssignment
+    abstract fun <D> transformLValue(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAssignment
+
+    abstract fun <D> transformRValue(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAssignment
 }

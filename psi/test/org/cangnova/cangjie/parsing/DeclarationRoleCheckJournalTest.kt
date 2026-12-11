@@ -244,4 +244,31 @@ class DeclarationRoleCheckJournalTest : CjParsingTestCase(
         assertEquals(listOf(20, 10), frozen.map { it.declarationOffset })
         assertEquals(listOf(common, specific), frozen.map { it.kind })
     }
+
+    /** 同偏移的多个检查不能被索引覆盖，区间右边界及原始检查顺序在 collapse/rollback 后仍正确。 */
+    @Test
+    fun indexedCollapseKeepsSameOffsetEventsAndExclusiveEnd() {
+        val common = CjmpRoleEventKind.Check(CjmpRoleModifiers(true, false, false))
+        val specific = CjmpRoleEventKind.Check(CjmpRoleModifiers(false, true, false))
+        for (rollback in listOf(false, true)) {
+            val journal = MacroParsingJournal()
+            val outside = journal.registerRoleEvent(20, common)
+            val first = journal.registerRoleEvent(5, common)
+            val second = journal.registerRoleEvent(5, specific)
+            val end = journal.registerRoleEvent(11, specific)
+            val checkpoint = journal.checkpoint
+            journal.discardCollapsedChildren(5, 11)
+            journal.discardCollapsedChildren(11, 11)
+            if (rollback) journal.rollback(checkpoint)
+            val events = journal.freeze(0).roleEvents
+            if (rollback) {
+                assertEquals(listOf(outside, first, second, end), events.map { it.id })
+                assertEquals(listOf(20, 5, 5, 11), events.map { it.declarationOffset })
+            } else {
+                assertEquals(listOf(outside, end), events.take(2).map { it.id })
+                assertEquals(listOf(20, 11, 5), events.map { it.declarationOffset })
+                assertEquals(CjmpRoleEventKind.Unknown, events.last().kind)
+            }
+        }
+    }
 }

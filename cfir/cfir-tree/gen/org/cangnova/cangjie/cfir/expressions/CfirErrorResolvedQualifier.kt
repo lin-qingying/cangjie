@@ -22,7 +22,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.errorResolvedQualifier]
  */
-abstract class CfirErrorResolvedQualifier : CfirResolvedQualifier(), CfirDiagnosticHolder {
+abstract class CfirErrorResolvedQualifier :
+    CfirResolvedQualifier(),
+    CfirDiagnosticHolder {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val coneTypeOrNull: ConeCangJieType?
@@ -40,18 +42,25 @@ abstract class CfirErrorResolvedQualifier : CfirResolvedQualifier(), CfirDiagnos
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         explicitParent?.accept(visitor, data)
         typeArguments.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitErrorResolvedQualifier(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitErrorResolvedQualifier(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformErrorResolvedQualifier(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformErrorResolvedQualifier(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -70,9 +79,18 @@ abstract class CfirErrorResolvedQualifier : CfirResolvedQualifier(), CfirDiagnos
 
     abstract override fun replaceTypeArguments(newTypeArguments: List<CfirTypeRef>)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirErrorResolvedQualifier
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorResolvedQualifier
 
-    abstract override fun <D> transformExplicitParent(transformer: CfirTransformer<D>, data: D): CfirErrorResolvedQualifier
+    abstract override fun <D> transformExplicitParent(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorResolvedQualifier
 
-    abstract override fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirErrorResolvedQualifier
+    abstract override fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorResolvedQualifier
 }

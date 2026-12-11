@@ -5,6 +5,7 @@
 
 package org.cangnova.cangjie.generators.tree
 
+import org.cangnova.cangjie.generators.tree.imports.ArbitraryImportable
 import org.cangnova.cangjie.generators.tree.printer.FunctionParameter
 import org.cangnova.cangjie.generators.tree.printer.ImportCollectingPrinter
 import org.cangnova.cangjie.generators.tree.printer.printFunctionWithBlockBody
@@ -35,6 +36,8 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
          */
         private val experimentalContractsAnnotation =
             type("kotlin.contracts", "ExperimentalContracts", TypeKind.Class)
+        private val invocationKindType = type("kotlin.contracts", "InvocationKind", TypeKind.Class)
+        private val contractImport = ArbitraryImportable("kotlin.contracts", "contract")
     }
 
     /**
@@ -106,8 +109,17 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
                 }
             }
             print(builder.render())
-            if (builder.parents.isNotEmpty()) {
-                print(builder.parents.joinToString(separator = ", ", prefix = " : ") { it.render() })
+            if (builder.parents.size == 1) {
+                print(" : ", builder.parents.single().render())
+            } else if (builder.parents.isNotEmpty()) {
+                print(" :")
+                withIndent {
+                    builder.parents.forEachIndexed { index, parent ->
+                        println()
+                        print(parent.render())
+                        if (index != builder.parents.lastIndex) print(",")
+                    }
+                }
             }
             var hasRequiredFields = false
             printBlock {
@@ -117,7 +129,6 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
                     needNewLine = newLine
                     hasRequiredFields = hasRequiredFields || requiredFields
                 }
-                val hasBackingFields = builder.allFields.any { it.nullable }
                 if (needNewLine) {
                     println()
                 }
@@ -133,8 +144,9 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
                 }
                 print("fun build(): ", buildType)
                 if (builder is LeafBuilder<*, *, *>) {
-                    printBlock {
-                        println("return ${builder.implementation.render()}(")
+                    println(" =")
+                    withIndent {
+                        println(builder.implementation.render(), "(")
                         withIndent {
                             for (field in builder.allFields) {
                                 if (field.invisibleField) continue
@@ -144,17 +156,15 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
                         }
                         println(")")
                     }
-                    if (hasBackingFields) {
-                        println()
-                    }
                 } else {
                     println()
                 }
 
                 if (builder is LeafBuilder<*, *, *>) {
-                    if (builder.uselessFields.isNotEmpty()) {
+                    val renderedUselessFields = builder.uselessFields.filterNot { it.invisibleField }
+                    if (renderedUselessFields.isNotEmpty()) {
                         println()
-                        builder.uselessFields.forEachIndexed { index, field ->
+                        renderedUselessFields.forEachIndexed { index, field ->
                             if (index > 0) {
                                 println()
                             }
@@ -190,7 +200,8 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
      * 打印 `callsInPlace(init, InvocationKind.EXACTLY_ONCE)` contracts 语句块。
      */
     private fun ImportCollectingPrinter.contractCallsInPlaceExactlyOnce() {
-        addStarImport("kotlin.contracts")
+        addImport(contractImport)
+        addImport(invocationKindType)
         print("contract")
         printBlock {
             println("callsInPlace(init, InvocationKind.EXACTLY_ONCE)")
@@ -225,7 +236,8 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
             isInline = !isEmpty,
         ) {
             if (!isEmpty) {
-                addStarImport("kotlin.contracts")
+                addImport(contractImport)
+                addImport(invocationKindType)
                 println("contract {")
                 withIndent {
                     println("callsInPlace(init, InvocationKind.EXACTLY_ONCE)")
@@ -397,6 +409,7 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
             returnType = builder.implementation.element,
             typeParameters = builder.implementation.element.params,
             isInline = true,
+            allParametersOnSeparateLines = true,
         ) {
             print("contract")
             printBlock {

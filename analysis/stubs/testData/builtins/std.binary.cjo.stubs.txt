@@ -1,5 +1,7 @@
 CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=binary]
@@ -9,13 +11,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-  CangJieStub$INTERFACE[classId=std/binary/BigEndianOrder, fqName=std.binary.BigEndianOrder, name=BigEndianOrder, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/binary/BigEndianOrder, fqName=std.binary.BigEndianOrder, name=BigEndianOrder, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -33,7 +35,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -52,13 +54,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$INTERFACE[classId=std/binary/LittleEndianOrder, fqName=std.binary.LittleEndianOrder, name=LittleEndianOrder, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/binary/LittleEndianOrder, fqName=std.binary.LittleEndianOrder, name=LittleEndianOrder, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -76,7 +78,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -95,20 +97,20 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$INTERFACE[classId=std/binary/SwapEndianOrder, fqName=std.binary.SwapEndianOrder, name=SwapEndianOrder, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/binary/SwapEndianOrder, fqName=std.binary.SwapEndianOrder, name=SwapEndianOrder, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$EXTEND[extendId=std.binary:UInt64<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.UInt64, name=UInt64, receiverTypeName=UInt64, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:UInt64<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.UInt64, name=UInt64, receiverTypeName=UInt64, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -127,7 +129,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SwapEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -145,7 +147,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -163,7 +165,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -181,7 +183,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -199,13 +201,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt64]
-  CangJieStub$EXTEND[extendId=std.binary:Int64<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.Int64, name=Int64, receiverTypeName=Int64, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:Int64<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.Int64, name=Int64, receiverTypeName=Int64, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -224,7 +226,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SwapEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -242,7 +244,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -260,7 +262,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -278,7 +280,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -296,13 +298,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$EXTEND[extendId=std.binary:UInt32<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.UInt32, name=UInt32, receiverTypeName=UInt32, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:UInt32<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.UInt32, name=UInt32, receiverTypeName=UInt32, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -321,7 +323,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SwapEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -339,7 +341,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -357,7 +359,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -375,7 +377,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -393,13 +395,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt32]
-  CangJieStub$EXTEND[extendId=std.binary:Int32<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.Int32, name=Int32, receiverTypeName=Int32, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:Int32<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.Int32, name=Int32, receiverTypeName=Int32, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -418,7 +420,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SwapEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -436,7 +438,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -454,7 +456,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -472,7 +474,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -490,13 +492,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int32]
-  CangJieStub$EXTEND[extendId=std.binary:UInt16<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.UInt16, name=UInt16, receiverTypeName=UInt16, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:UInt16<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.UInt16, name=UInt16, receiverTypeName=UInt16, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -515,7 +517,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SwapEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -533,7 +535,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -551,7 +553,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -569,7 +571,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -587,13 +589,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt16]
-  CangJieStub$EXTEND[extendId=std.binary:Int16<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.Int16, name=Int16, receiverTypeName=Int16, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:Int16<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.Int16, name=Int16, receiverTypeName=Int16, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -612,7 +614,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SwapEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -630,7 +632,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -648,7 +650,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -666,7 +668,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -684,13 +686,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int16]
-  CangJieStub$EXTEND[extendId=std.binary:UInt8<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.UInt8, name=UInt8, receiverTypeName=UInt8, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:UInt8<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.UInt8, name=UInt8, receiverTypeName=UInt8, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -709,7 +711,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SwapEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -727,7 +729,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -745,7 +747,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -763,7 +765,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -781,13 +783,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$EXTEND[extendId=std.binary:Int8<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.Int8, name=Int8, receiverTypeName=Int8, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:Int8<:BigEndianOrder&LittleEndianOrder&SwapEndianOrder, fqName=std.binary.Int8, name=Int8, receiverTypeName=Int8, superNames=[BigEndianOrder, LittleEndianOrder, SwapEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -806,7 +808,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SwapEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -824,7 +826,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -842,7 +844,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -860,7 +862,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -878,13 +880,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int8]
-  CangJieStub$EXTEND[extendId=std.binary:Float64<:BigEndianOrder&LittleEndianOrder, fqName=std.binary.Float64, name=Float64, receiverTypeName=Float64, superNames=[BigEndianOrder, LittleEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:Float64<:BigEndianOrder&LittleEndianOrder, fqName=std.binary.Float64, name=Float64, receiverTypeName=Float64, superNames=[BigEndianOrder, LittleEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -899,7 +901,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=LittleEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -917,7 +919,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -935,7 +937,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -953,7 +955,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -971,7 +973,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float64]
-  CangJieStub$EXTEND[extendId=std.binary:Float32<:BigEndianOrder&LittleEndianOrder, fqName=std.binary.Float32, name=Float32, receiverTypeName=Float32, superNames=[BigEndianOrder, LittleEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:Float32<:BigEndianOrder&LittleEndianOrder, fqName=std.binary.Float32, name=Float32, receiverTypeName=Float32, superNames=[BigEndianOrder, LittleEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -986,7 +988,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=LittleEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1004,7 +1006,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1022,7 +1024,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1040,7 +1042,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1058,7 +1060,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float32]
-  CangJieStub$EXTEND[extendId=std.binary:Float16<:BigEndianOrder&LittleEndianOrder, fqName=std.binary.Float16, name=Float16, receiverTypeName=Float16, superNames=[BigEndianOrder, LittleEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:Float16<:BigEndianOrder&LittleEndianOrder, fqName=std.binary.Float16, name=Float16, receiverTypeName=Float16, superNames=[BigEndianOrder, LittleEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1073,7 +1075,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=LittleEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1091,7 +1093,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1109,7 +1111,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1127,7 +1129,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1145,7 +1147,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float16]
-  CangJieStub$EXTEND[extendId=std.binary:Bool<:BigEndianOrder&LittleEndianOrder, fqName=std.binary.Bool, name=Bool, receiverTypeName=Bool, superNames=[BigEndianOrder, LittleEndianOrder]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.binary:Bool<:BigEndianOrder&LittleEndianOrder, fqName=std.binary.Bool, name=Bool, receiverTypeName=Bool, superNames=[BigEndianOrder, LittleEndianOrder]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1160,7 +1162,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=LittleEndianOrder]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1178,7 +1180,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1196,7 +1198,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1214,7 +1216,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1232,27 +1234,27 @@ CangJieFileStubImpl[Facade[packageFqName=std.binary, facadeFqName=std.binary]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=UInt64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt32]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=UInt32]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
         CangJieStub$TYPE_REFERENCE

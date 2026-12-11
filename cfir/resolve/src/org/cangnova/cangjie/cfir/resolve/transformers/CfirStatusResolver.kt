@@ -51,7 +51,7 @@ class CfirStatusResolver(
     /** 对位 FirStatusResolver 的声明级分发；body resolver 与全局 STATUS 共用状态推导 owner。 */
     fun resolveStatus(
         declaration: CfirDeclaration,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         containingProperty: CfirProperty?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus = when (declaration) {
@@ -76,7 +76,7 @@ class CfirStatusResolver(
     /** 查询属性在当前 class-like 容器中的直接覆盖属性。 */
     fun getOverriddenProperties(
         property: CfirProperty,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
     ): List<CfirProperty> {
         val scope = containingClass?.unsubstitutedScope(
             useSiteSession = session,
@@ -95,7 +95,7 @@ class CfirStatusResolver(
     /** 查询具名函数在当前 class-like 容器中的直接覆盖函数。 */
     fun getOverriddenFunctions(
         function: CfirNamedFunction,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
     ): List<CfirNamedFunction> {
         val scope = containingClass?.unsubstitutedScope(
             useSiteSession = session,
@@ -114,7 +114,7 @@ class CfirStatusResolver(
     /** 计算 class 声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirClass,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -129,7 +129,7 @@ class CfirStatusResolver(
     /** 计算 interface 声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirInterface,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -144,7 +144,7 @@ class CfirStatusResolver(
     /** 计算 struct 声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirStruct,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -159,7 +159,7 @@ class CfirStatusResolver(
     /** 计算 enum 声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirEnum,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -174,7 +174,7 @@ class CfirStatusResolver(
     /** 计算 typealias 声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirTypeAlias,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -189,7 +189,7 @@ class CfirStatusResolver(
     /** 计算非具名函数类声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirFunction,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -204,7 +204,7 @@ class CfirStatusResolver(
     /** 计算普通构造器声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirConstructor,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -219,7 +219,7 @@ class CfirStatusResolver(
     /** 计算 enum constructor 声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirEnumConstructor,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -234,7 +234,7 @@ class CfirStatusResolver(
     /** 根据覆盖属性状态计算属性声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirProperty,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
         overriddenStatuses: List<CfirResolvedDeclarationStatus>,
     ): CfirResolvedDeclarationStatus {
@@ -251,7 +251,7 @@ class CfirStatusResolver(
     /** 根据覆盖函数状态计算具名函数的 resolved status。 */
     fun resolveStatus(
         declaration: CfirNamedFunction,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
         overriddenStatuses: List<CfirResolvedDeclarationStatus>,
     ): CfirResolvedDeclarationStatus {
@@ -268,7 +268,7 @@ class CfirStatusResolver(
     /** 根据所属属性和覆盖访问器状态计算属性访问器的 resolved status。 */
     fun resolveStatus(
         declaration: CfirPropertyAccessor,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         containingProperty: CfirProperty?,
         isLocal: Boolean,
         overriddenStatuses: List<CfirResolvedDeclarationStatus> = emptyList(),
@@ -286,7 +286,7 @@ class CfirStatusResolver(
     /** 计算变量类声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirVariable,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -301,7 +301,7 @@ class CfirStatusResolver(
     /** 计算 extend 容器声明的 resolved status。 */
     fun resolveStatus(
         declaration: CfirExtend,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isLocal: Boolean,
     ): CfirResolvedDeclarationStatus {
         return resolveStatus(
@@ -321,7 +321,7 @@ class CfirStatusResolver(
     private fun resolveStatus(
         declaration: CfirDeclaration,
         status: CfirDeclarationStatus,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         containingProperty: CfirProperty?,
         isLocal: Boolean,
         overriddenStatuses: List<CfirResolvedDeclarationStatus> = emptyList(),
@@ -449,7 +449,7 @@ class CfirStatusResolver(
     private fun resolveModality(
         declaration: CfirDeclaration,
         containingProperty: CfirProperty?,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
         isOverride: Boolean,
     ): Modality {
         return when (declaration) {
@@ -491,7 +491,7 @@ class CfirStatusResolver(
      */
     private fun effectiveStatusFlags(
         status: CfirDeclarationStatus,
-        containingClass: CfirClassLikeDeclaration?,
+        containingClass: CfirClassDeclaration?,
     ): EffectiveStatusFlags {
         val incompatibleStaticOverride = status.isStatic && status.isOverride
         val incompatibleStaticOpen = status.isStatic && status.isOpen

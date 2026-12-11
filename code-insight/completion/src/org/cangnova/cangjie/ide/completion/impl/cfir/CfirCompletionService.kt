@@ -1,10 +1,10 @@
 package org.cangnova.cangjie.ide.completion.impl.cfir
 
 import com.intellij.openapi.progress.ProgressManager
+import org.cangnova.cangjie.ide.completion.api.CangJieCompletionService
 import org.cangnova.cangjie.ide.completion.api.CompletionFilter
 import org.cangnova.cangjie.ide.completion.api.CompletionRequest
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
-import org.cangnova.cangjie.ide.completion.api.CangJieCompletionService
 import org.cangnova.cangjie.ide.completion.api.statistics.CompletionStage
 import org.cangnova.cangjie.ide.completion.api.statistics.completionStatistics
 import org.cangnova.cangjie.ide.completion.impl.cfir.filter.CfirExpectedTypeCompletionFilter
@@ -19,8 +19,9 @@ import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirNamedArgumentC
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirTopLevelCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.distinctByIdentity
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionResultSink
-import org.cangnova.cangjie.ide.completion.impl.shared.CompletionSection
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionRunner
+import org.cangnova.cangjie.ide.completion.impl.shared.CompletionSection
+import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
 import org.cangnova.cangjie.ide.completion.impl.shared.createCompletionRunner
 import org.cangnova.cangjie.ide.completion.impl.shared.lookup.sortedByAnalysisWeight
 
@@ -45,17 +46,23 @@ class CfirCompletionService(
      * 内部贡献者采用显式列表，不注册公共扩展点：
      * 补全区段的拆分是实现细节，不应成为宿主可替换的契约面。
      */
-    private val sections: List<CompletionSection> = listOf(
-        CfirKeywordCompletionSection(),
-        CfirCDocCompletionSection(),
-        CfirLocalScopeCompletionSection(),
-        CfirMemberCompletionSection(),
-        CfirEnumEntryCompletionSection(),
-        CfirTopLevelCompletionSection(),
-        CfirNamedArgumentCompletionSection(),
-        CfirDeclarationSuggestionCompletionSection(),
-        CfirIndexCompletionSection(),
-    )
+    private val sections: List<CompletionSection> = createSections()
+
+    companion object {
+        /** 生产服务与区段集成测试共用的完整装配入口，防止测试遗漏新增区段。 */
+        internal fun createSections(): List<CompletionSection> =
+            listOf(
+                CfirKeywordCompletionSection(),
+                CfirCDocCompletionSection(),
+                CfirLocalScopeCompletionSection(),
+                CfirMemberCompletionSection(),
+                CfirEnumEntryCompletionSection(),
+                CfirTopLevelCompletionSection(),
+                CfirNamedArgumentCompletionSection(),
+                CfirDeclarationSuggestionCompletionSection(),
+                CfirIndexCompletionSection(),
+            )
+    }
 
     /**
      * 执行器：默认串行；并行执行器只有通过 13.4 的准入后由宿主显式开启
@@ -91,7 +98,9 @@ class CfirCompletionService(
         // 无进度上下文（无头宿主、测试）时退化为不可取消的空指示器：
         // 取消能力由宿主提供，没有它不该把一次补全变成 NPE。
         val indicator = ProgressManager.getInstance().progressIndicator ?: HeadlessIndicator
-        runner.runSerial(request, sections, sink, indicator)
+        indicator.checkCanceled()
+        val context = request.positionContext
+        runner.runSerial(request, sections.filter { it.isAppropriatePosition(context) }, sink, indicator)
         val delivered = collected
             .distinctByIdentity()
             .let { filter.apply(request, it) }

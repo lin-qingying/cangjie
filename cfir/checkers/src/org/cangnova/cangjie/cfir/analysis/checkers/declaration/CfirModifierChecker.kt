@@ -212,7 +212,7 @@ object CfirModifierChecker : CfirBasicDeclarationChecker(MppCheckerKind.Common) 
      */
     context(context: CheckerContext)
     private fun CfirCallableDeclaration.hasInheritedNonStaticSignatureIgnoringStatic(): Boolean {
-        val owner = context.findClosestDeclaration<CfirClassLikeDeclaration>() ?: return false
+        val owner = context.findClosestDeclaration<CfirClassDeclaration>() ?: return false
         val classScope = context.createUseSiteMemberScope(owner)
         return when (val symbol = symbol) {
             is CfirNamedFunctionSymbol -> classScope

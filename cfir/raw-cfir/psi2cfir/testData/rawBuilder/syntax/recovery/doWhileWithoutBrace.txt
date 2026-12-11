@@ -8,6 +8,14 @@ FILE: doWhileWithoutBrace.cj
                 ERROR_EXPR(Missing do-while condition)
             body:
         }
+        WHILE {
+            condition:
+                COMPARISON(LT) {
+                    NAMED_ACCESS(i)
+                    INT(3)
+                }
+            body:
+        }
         RETURN {
             NAMED_ACCESS(i)
         }

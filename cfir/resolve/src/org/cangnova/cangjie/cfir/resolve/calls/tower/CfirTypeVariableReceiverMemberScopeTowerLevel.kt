@@ -18,6 +18,7 @@ import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.session.extendProvider
 import org.cangnova.cangjie.cfir.session.importBindingStore
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
 import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
@@ -156,7 +157,7 @@ private class CfirTypeVariableReceiverMemberScopeProvider(
             }
         }
         for (classSymbol in classSymbols) {
-            val scope = createUseSiteMemberScope(classSymbol) ?: continue
+            val scope = createUseSiteMemberScope(classSymbol as? CfirClassDeclarationSymbol<*> ?: continue) ?: continue
             if (name in scope.getCallableNames()) {
                 result += scope
             }
@@ -168,7 +169,7 @@ private class CfirTypeVariableReceiverMemberScopeProvider(
     /**
      * 为类样符号创建带 use-site 替换的成员作用域。
      */
-    private fun createUseSiteMemberScope(classSymbol: CfirClassLikeSymbol<*>): CfirTypeScope? {
+    private fun createUseSiteMemberScope(classSymbol: CfirClassDeclarationSymbol<*>): CfirTypeScope? {
         if (!classSymbol.isBound) return null
         classSymbol.lazyResolveToPhase(CfirResolvePhase.TYPES)
         val ownerType = classSymbol.declarationSelfType()

@@ -10,12 +10,12 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirCatch
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -72,17 +72,26 @@ class CfirCatchImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirCatchImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCatchImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformPattern(transformer: CfirTransformer<D>, data: D): CfirCatchImpl {
+    override fun <D> transformPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCatchImpl {
         pattern = pattern.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirCatchImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCatchImpl {
         body = body.transform(transformer, data)
         return this
     }

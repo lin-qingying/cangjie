@@ -41,7 +41,7 @@ internal class CallHandlerImpl <: std.core.Object & std.unittest.mock.internal.C
 
     private let objectCreatedAtSessionName: std.core.Option<std.core.String>
 
-    CallHandlerImpl(objId: UInt64, objectCreatedAtSessionName: std.core.Option<std.core.String>) { /* compiled code */ }
+    internal CallHandlerImpl(objId: UInt64, objectCreatedAtSessionName: std.core.Option<std.core.String>) { /* compiled code */ }
 }
 
 internal func create<T>(kind: std.unittest.mock.MockKind, modes: std.core.Array<std.unittest.mock.StubMode>, constructor: (std.unittest.mock.CallHandlerImpl) -> T): T { /* compiled code */ }
@@ -69,7 +69,7 @@ internal class ValueListenerImpl<T> <: std.core.Object & std.unittest.mock.Value
 
     private let values: std.collection.ArrayList<T> = COMPILED_CODE /* compiled code */
 
-    init(callBack: (T) -> Unit) { /* compiled code */ }
+    internal init(callBack: (T) -> Unit) { /* compiled code */ }
 
     public func lastValue(): std.core.Option<T> { /* compiled code */ }
 
@@ -79,7 +79,7 @@ internal class ValueListenerImpl<T> <: std.core.Object & std.unittest.mock.Value
 
     public override func supplyValue(value: std.core.Any): Unit { /* compiled code */ }
 
-    ValueListenerImpl() { /* compiled code */ }
+    internal ValueListenerImpl() { /* compiled code */ }
 }
 
 public abstract open class ActionSelector {
@@ -99,7 +99,7 @@ public abstract open class ActionSelector {
 
     internal let sc: std.unittest.mock.Scenario
 
-    ActionSelector(sc: std.unittest.mock.Scenario) { /* compiled code */ }
+    internal ActionSelector(sc: std.unittest.mock.Scenario) { /* compiled code */ }
 }
 
 internal class Scenario {
@@ -127,7 +127,7 @@ internal class Scenario {
 
     internal let parentChain: std.unittest.mock.StubChain
 
-    Scenario(parentChain: std.unittest.mock.StubChain) { /* compiled code */ }
+    internal Scenario(parentChain: std.unittest.mock.StubChain) { /* compiled code */ }
 }
 
 public class MethodActionSelector<TRet> <: std.unittest.mock.ActionSelector {
@@ -149,7 +149,7 @@ public class MethodActionSelector<TRet> <: std.unittest.mock.ActionSelector {
 
     public func callsOriginal(): std.unittest.mock.CardinalitySelector<std.unittest.mock.MethodActionSelector<TRet>> { /* compiled code */ }
 
-    MethodActionSelector(sc: std.unittest.mock.Scenario) { /* compiled code */ }
+    internal MethodActionSelector(sc: std.unittest.mock.Scenario) { /* compiled code */ }
 }
 
 public class CardinalitySelector<A> {
@@ -169,7 +169,7 @@ public class CardinalitySelector<A> {
 
     internal let factory: (std.unittest.mock.Scenario) -> A
 
-    CardinalitySelector(sc: std.unittest.mock.Scenario, factory: (std.unittest.mock.Scenario) -> A) { /* compiled code */ }
+    internal CardinalitySelector(sc: std.unittest.mock.Scenario, factory: (std.unittest.mock.Scenario) -> A) { /* compiled code */ }
 }
 
 public class Continuation<A> {
@@ -179,7 +179,7 @@ public class Continuation<A> {
 
     internal let factory: (std.unittest.mock.Scenario) -> A
 
-    Continuation(previousSc: std.unittest.mock.Scenario, factory: (std.unittest.mock.Scenario) -> A) { /* compiled code */ }
+    internal Continuation(previousSc: std.unittest.mock.Scenario, factory: (std.unittest.mock.Scenario) -> A) { /* compiled code */ }
 }
 
 public class GetterActionSelector<TRet> <: std.unittest.mock.ActionSelector {
@@ -203,7 +203,7 @@ public class GetterActionSelector<TRet> <: std.unittest.mock.ActionSelector {
 
     public func getsField(field: std.unittest.mock.SyntheticField<TRet>): std.unittest.mock.CardinalitySelector<std.unittest.mock.GetterActionSelector<TRet>> { /* compiled code */ }
 
-    GetterActionSelector(sc: std.unittest.mock.Scenario) { /* compiled code */ }
+    internal GetterActionSelector(sc: std.unittest.mock.Scenario) { /* compiled code */ }
 }
 
 public class SyntheticField<T> {
@@ -211,7 +211,7 @@ public class SyntheticField<T> {
 
     internal let description: std.unittest.mock.SyntheticFieldDescription
 
-    SyntheticField(description: std.unittest.mock.SyntheticFieldDescription) { /* compiled code */ }
+    internal SyntheticField(description: std.unittest.mock.SyntheticFieldDescription) { /* compiled code */ }
 }
 
 public class SetterActionSelector<TArg> <: std.unittest.mock.ActionSelector {
@@ -227,7 +227,7 @@ public class SetterActionSelector<TArg> <: std.unittest.mock.ActionSelector {
 
     public func setsField(field: std.unittest.mock.SyntheticField<TArg>): std.unittest.mock.CardinalitySelector<std.unittest.mock.SetterActionSelector<TArg>> { /* compiled code */ }
 
-    SetterActionSelector(sc: std.unittest.mock.Scenario) { /* compiled code */ }
+    internal SetterActionSelector(sc: std.unittest.mock.Scenario) { /* compiled code */ }
 }
 
 extend std.unittest.mock.MethodActionSelector<Unit> {
@@ -251,7 +251,7 @@ internal class StubMisconfiguration <: std.unittest.mock.FailureReport {
 
     internal func stubConfigurationHint(reason: std.unittest.mock.StubMisconfigurationReason): Unit { /* compiled code */ }
 
-    StubMisconfiguration() { /* compiled code */ }
+    internal StubMisconfiguration() { /* compiled code */ }
 }
 
 internal class StubChain {
@@ -271,7 +271,7 @@ internal class StubChain {
 
     internal let parentSession: std.unittest.mock.MockSession
 
-    StubChain(invocationMatcher: std.unittest.mock.InvocationMatcher, objectKind: std.unittest.mock.MockKind, parentSession: std.unittest.mock.MockSession) { /* compiled code */ }
+    internal StubChain(invocationMatcher: std.unittest.mock.InvocationMatcher, objectKind: std.unittest.mock.MockKind, parentSession: std.unittest.mock.MockSession) { /* compiled code */ }
 }
 
 internal open class FailureReport {
@@ -279,7 +279,7 @@ internal open class FailureReport {
 
     private var lastSymbol: Rune
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     internal func build(body: () -> Unit): std.unittest.common.PrettyText { /* compiled code */ }
 
@@ -345,7 +345,7 @@ internal open class FailureReport {
 
     private let nameRegistry: std.unittest.mock.MockNameRegistry
 
-    FailureReport(invocationLog: std.unittest.mock.LogSnapshot, nameRegistry: std.unittest.mock.MockNameRegistry) { /* compiled code */ }
+    internal FailureReport(invocationLog: std.unittest.mock.LogSnapshot, nameRegistry: std.unittest.mock.MockNameRegistry) { /* compiled code */ }
 }
 
 internal class StubModeViolation <: std.unittest.mock.FailureReport {
@@ -355,7 +355,7 @@ internal class StubModeViolation <: std.unittest.mock.FailureReport {
 
     internal func cardinalitySpecifierNotAllowed(stubChain: std.unittest.mock.StubChain): Nothing { /* compiled code */ }
 
-    StubModeViolation() { /* compiled code */ }
+    internal StubModeViolation() { /* compiled code */ }
 }
 
 internal struct StubDescription {
@@ -365,7 +365,7 @@ internal struct StubDescription {
 
     internal let location: std.unittest.mock.Location
 
-    StubDescription(fullCall: std.core.String, prefixRefName: std.core.Option<std.core.String>, location: std.unittest.mock.Location) { /* compiled code */ }
+    internal StubDescription(fullCall: std.core.String, prefixRefName: std.core.Option<std.core.String>, location: std.unittest.mock.Location) { /* compiled code */ }
 }
 
 internal enum VerifyMisconfigurationReason {
@@ -409,7 +409,7 @@ public class VerifyStatement {
 
     internal let invocationMatcher: std.unittest.mock.InvocationMatcher
 
-    VerifyStatement(invocationMatcher: std.unittest.mock.InvocationMatcher) { /* compiled code */ }
+    internal VerifyStatement(invocationMatcher: std.unittest.mock.InvocationMatcher) { /* compiled code */ }
 }
 
 public abstract class ArgumentMatcher {
@@ -427,13 +427,13 @@ public abstract class ArgumentMatcher {
 
     public func matchesAny(arg: std.core.Any): Bool
 
-    ArgumentMatcher() { /* compiled code */ }
+    internal ArgumentMatcher() { /* compiled code */ }
 }
 
 internal class VerifyMisconfiguration <: std.unittest.mock.FailureReport {
     internal func fail(reason: std.unittest.mock.VerifyMisconfigurationReason): Nothing { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal interface ListeningMatcher {
@@ -451,7 +451,7 @@ public abstract class TypedMatcher<T> <: std.unittest.mock.ArgumentMatcher {
 
     private let expectedBooleanValue: Bool
 
-    TypedMatcher(expectedBooleanValue: Bool) { /* compiled code */ }
+    internal TypedMatcher(expectedBooleanValue: Bool) { /* compiled code */ }
 }
 
 internal class PredicateMatcher<T> <: std.unittest.mock.TypedMatcher<T> & std.unittest.mock.ListeningMatcher {
@@ -467,13 +467,13 @@ internal class PredicateMatcher<T> <: std.unittest.mock.TypedMatcher<T> & std.un
 
     private let listener: std.core.Option<std.unittest.mock.ListenerInternal>
 
-    PredicateMatcher(predicate: (T) -> Bool, expectedBooleanValue!: Bool = COMPILED_CODE /* compiled code */, listener!: std.core.Option<std.unittest.mock.ListenerInternal> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    internal PredicateMatcher(predicate: (T) -> Bool, expectedBooleanValue!: Bool = COMPILED_CODE /* compiled code */, listener!: std.core.Option<std.unittest.mock.ListenerInternal>) { /* compiled code */ }
 }
 
 public class AnyMatcher <: std.unittest.mock.ArgumentMatcher {
     public func matchesAny(_: std.core.Any): Bool { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public class Matchers {
@@ -523,7 +523,7 @@ internal class Cardinality {
 
     internal let max: std.core.Option<Int64>
 
-    Cardinality(min!: Int64, max!: std.core.Option<Int64> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    internal Cardinality(min!: Int64, max!: std.core.Option<Int64>) { /* compiled code */ }
 }
 
 internal enum CardinalityCheck {
@@ -553,35 +553,35 @@ public abstract class PrettyException <: std.core.Exception & std.unittest.commo
 
     private let text: std.unittest.common.PrettyText
 
-    PrettyException(text: std.unittest.common.PrettyText) { /* compiled code */ }
+    internal PrettyException(text: std.unittest.common.PrettyText) { /* compiled code */ }
 }
 
 public class MockFrameworkInternalError <: std.unittest.mock.PrettyException {
-    MockFrameworkInternalError(text: std.unittest.common.PrettyText) { /* compiled code */ }
+    internal MockFrameworkInternalError(text: std.unittest.common.PrettyText) { /* compiled code */ }
 }
 
 public class MockFrameworkException <: std.unittest.mock.PrettyException {
-    MockFrameworkException(text: std.unittest.common.PrettyText) { /* compiled code */ }
+    internal MockFrameworkException(text: std.unittest.common.PrettyText) { /* compiled code */ }
 }
 
 public open class ExpectationFailedException <: std.unittest.mock.PrettyException {
-    ExpectationFailedException(text: std.unittest.common.PrettyText) { /* compiled code */ }
+    internal ExpectationFailedException(text: std.unittest.common.PrettyText) { /* compiled code */ }
 }
 
 public class UnnecessaryStubbingException <: std.unittest.mock.PrettyException {
-    UnnecessaryStubbingException(text: std.unittest.common.PrettyText) { /* compiled code */ }
+    internal UnnecessaryStubbingException(text: std.unittest.common.PrettyText) { /* compiled code */ }
 }
 
 public class UnstubbedInvocationException <: std.unittest.mock.PrettyException {
-    UnstubbedInvocationException(text: std.unittest.common.PrettyText) { /* compiled code */ }
+    internal UnstubbedInvocationException(text: std.unittest.common.PrettyText) { /* compiled code */ }
 }
 
 public class UnhandledCallException <: std.unittest.mock.PrettyException {
-    UnhandledCallException(text: std.unittest.common.PrettyText) { /* compiled code */ }
+    internal UnhandledCallException(text: std.unittest.common.PrettyText) { /* compiled code */ }
 }
 
 public class VerificationFailedException <: std.unittest.mock.PrettyException {
-    VerificationFailedException(text: std.unittest.common.PrettyText) { /* compiled code */ }
+    internal VerificationFailedException(text: std.unittest.common.PrettyText) { /* compiled code */ }
 }
 
 extend std.unittest.mock.MockSession {
@@ -605,7 +605,7 @@ internal class MockSession {
 
     internal let sessionKind: std.unittest.mock.MockSessionKind
 
-    MockSession(name: std.core.String, sessionKind: std.unittest.mock.MockSessionKind) { /* compiled code */ }
+    internal MockSession(name: std.core.String, sessionKind: std.unittest.mock.MockSessionKind) { /* compiled code */ }
 }
 
 extend std.unittest.mock.StubChain {
@@ -631,7 +631,7 @@ internal class ExpectationFailedReport <: std.unittest.mock.FailureReport {
 
     internal func findEntriesByStubId(stubId: std.unittest.mock.StubId): std.collection.ArrayList<std.unittest.mock.LogEntry> { /* compiled code */ }
 
-    ExpectationFailedReport(log: std.unittest.mock.LogSnapshot, nameRegistry: std.unittest.mock.MockNameRegistry) { /* compiled code */ }
+    internal ExpectationFailedReport(log: std.unittest.mock.LogSnapshot, nameRegistry: std.unittest.mock.MockNameRegistry) { /* compiled code */ }
 }
 
 internal class LogSnapshot {
@@ -641,7 +641,7 @@ internal class LogSnapshot {
 
     internal let entries: std.core.Array<std.unittest.mock.LogEntry>
 
-    LogSnapshot(entries: std.core.Array<std.unittest.mock.LogEntry>) { /* compiled code */ }
+    internal LogSnapshot(entries: std.core.Array<std.unittest.mock.LogEntry>) { /* compiled code */ }
 }
 
 internal struct LogEntry {
@@ -651,7 +651,7 @@ internal struct LogEntry {
 
     internal let origin: std.unittest.mock.BehaviourSource
 
-    LogEntry(invocation: std.unittest.mock.Invocation, origin: std.unittest.mock.BehaviourSource) { /* compiled code */ }
+    internal LogEntry(invocation: std.unittest.mock.Invocation, origin: std.unittest.mock.BehaviourSource) { /* compiled code */ }
 }
 
 internal class StubId <: std.core.Object & std.core.Hashable & std.core.Equatable<std.unittest.mock.StubId> {
@@ -665,7 +665,7 @@ internal class StubId <: std.core.Object & std.core.Hashable & std.core.Equatabl
 
     internal let receiverId: UInt64
 
-    StubId(funcInfo: std.unittest.mock.internal.FuncInfo, receiverId: UInt64) { /* compiled code */ }
+    internal StubId(funcInfo: std.unittest.mock.internal.FuncInfo, receiverId: UInt64) { /* compiled code */ }
 }
 
 internal class MockNameRegistry {
@@ -677,7 +677,7 @@ internal class MockNameRegistry {
 
     internal static let EMPTY: std.unittest.mock.MockNameRegistry
 
-    MockNameRegistry(matchers: std.core.Array<std.unittest.mock.InvocationMatcher>) { /* compiled code */ }
+    internal MockNameRegistry(matchers: std.core.Array<std.unittest.mock.InvocationMatcher>) { /* compiled code */ }
 }
 
 internal class InvocationMatcher {
@@ -693,7 +693,7 @@ internal class InvocationMatcher {
 
     internal let description: std.unittest.mock.StubDescription
 
-    InvocationMatcher(argumentMatchers: std.core.Array<std.unittest.mock.ArgumentMatcher>, typeParameters: std.core.Array<std.core.String>, stubId: std.unittest.mock.StubId, description: std.unittest.mock.StubDescription) { /* compiled code */ }
+    internal InvocationMatcher(argumentMatchers: std.core.Array<std.unittest.mock.ArgumentMatcher>, typeParameters: std.core.Array<std.core.String>, stubId: std.unittest.mock.StubId, description: std.unittest.mock.StubDescription) { /* compiled code */ }
 }
 
 internal class Invocation {
@@ -705,13 +705,13 @@ internal class Invocation {
 
     internal let location: std.unittest.mock.Location
 
-    Invocation(mockObject: std.core.Option<std.unittest.mock.MockObject>, call: std.unittest.mock.internal.Call, location: std.unittest.mock.Location) { /* compiled code */ }
+    internal Invocation(mockObject: std.core.Option<std.unittest.mock.MockObject>, call: std.unittest.mock.internal.Call, location: std.unittest.mock.Location) { /* compiled code */ }
 }
 
 internal abstract class Location {
     public func getEntries(): std.core.Array<std.unittest.mock.TraceEntry>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class SyntheticFieldDescription {
@@ -719,7 +719,7 @@ internal class SyntheticFieldDescription {
 
     internal let initialValue: std.core.Any
 
-    SyntheticFieldDescription(initialValue: std.core.Any) { /* compiled code */ }
+    internal SyntheticFieldDescription(initialValue: std.core.Any) { /* compiled code */ }
 }
 
 internal class FieldStorage {
@@ -735,11 +735,11 @@ internal class FieldStorage {
 
     internal func setAutoFieldValue(id: std.unittest.mock.AutoFieldId, value: std.core.Any): Unit { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal struct AutoFieldId <: std.core.Hashable & std.core.Equatable<std.unittest.mock.AutoFieldId> {
-    init(mockObject: std.unittest.mock.MockObject, memberName: std.core.String) { /* compiled code */ }
+    internal init(mockObject: std.unittest.mock.MockObject, memberName: std.core.String) { /* compiled code */ }
 
     public func hashCode(): Int64 { /* compiled code */ }
 
@@ -751,7 +751,7 @@ internal struct AutoFieldId <: std.core.Hashable & std.core.Equatable<std.unitte
 
     private let memberName: std.core.String
 
-    AutoFieldId(mockObjectId: UInt64, memberName: std.core.String) { /* compiled code */ }
+    internal AutoFieldId(mockObjectId: UInt64, memberName: std.core.String) { /* compiled code */ }
 }
 
 internal class MockObject {
@@ -765,7 +765,7 @@ internal class MockObject {
 
     internal let sessionName: std.core.Option<std.core.String>
 
-    MockObject(id: UInt64, ref: std.core.Object, kind: std.unittest.mock.MockKind, modes: std.core.Array<std.unittest.mock.StubMode>, sessionName: std.core.Option<std.core.String>) { /* compiled code */ }
+    internal MockObject(id: UInt64, ref: std.core.Object, kind: std.unittest.mock.MockKind, modes: std.core.Array<std.unittest.mock.StubMode>, sessionName: std.core.Option<std.core.String>) { /* compiled code */ }
 }
 
 internal class FieldsErrorReport <: std.unittest.mock.FailureReport {
@@ -775,10 +775,10 @@ internal class FieldsErrorReport <: std.unittest.mock.FailureReport {
 
     internal func mustUseStubs(invocation: std.unittest.mock.Invocation): std.unittest.mock.PrettyException { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
-let _FRAMEWORK: std.unittest.mock.MockFramework
+internal let _FRAMEWORK: std.unittest.mock.MockFramework
 
 public class MockFramework {
     private let sessions: std.collection.ArrayList<std.unittest.mock.MockSession>
@@ -789,7 +789,7 @@ public class MockFramework {
 
     private let objCounter: std.sync.AtomicUInt64
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     public static func openSession(name: std.core.String, sessionKind: std.unittest.mock.MockSessionKind): Unit { /* compiled code */ }
 
@@ -833,7 +833,7 @@ internal class RecordingHandler {
 
     internal let info: std.unittest.mock.RecordingInfo
 
-    RecordingHandler(info: std.unittest.mock.RecordingInfo) { /* compiled code */ }
+    internal RecordingHandler(info: std.unittest.mock.RecordingInfo) { /* compiled code */ }
 }
 
 public enum MockSessionKind {
@@ -851,7 +851,7 @@ internal struct RecordingInfo {
 
     internal let declarationName: std.core.String
 
-    RecordingInfo(target: std.unittest.mock.RecordingTarget, prefixRefName: std.core.Option<std.core.String>, declarationName: std.core.String) { /* compiled code */ }
+    internal RecordingInfo(target: std.unittest.mock.RecordingTarget, prefixRefName: std.core.Option<std.core.String>, declarationName: std.core.String) { /* compiled code */ }
 }
 
 internal struct RecordedCall {
@@ -863,7 +863,7 @@ internal struct RecordedCall {
 
     internal let typeArgs: std.core.Array<std.core.String>
 
-    RecordedCall(object: std.core.Option<std.unittest.mock.MockObject>, stubId: std.unittest.mock.StubId, location: std.unittest.mock.Location, typeArgs: std.core.Array<std.core.String>) { /* compiled code */ }
+    internal RecordedCall(object: std.core.Option<std.unittest.mock.MockObject>, stubId: std.unittest.mock.StubId, location: std.unittest.mock.Location, typeArgs: std.core.Array<std.core.String>) { /* compiled code */ }
 }
 
 extend std.unittest.mock.MockObject {
@@ -885,7 +885,7 @@ internal class MockScopeViolation <: std.unittest.mock.FailureReport {
 
     internal func reportInaccessible(createdAtSessionName: std.core.Option<std.core.String>, whereSessionName: std.core.Option<std.core.String>): Nothing { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal enum SessionHandleResult {
@@ -941,13 +941,13 @@ internal class MutableLog {
 
     internal func validateLog(): Unit { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class LogCorruptedReport <: std.unittest.mock.FailureReport {
     internal func fail(originalMessage: std.unittest.common.PrettyPrintable): Nothing { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal struct TraceEntry {
@@ -955,20 +955,20 @@ internal struct TraceEntry {
 
     internal let lineNumber: Int64
 
-    TraceEntry(filePath: std.core.String, lineNumber: Int64) { /* compiled code */ }
+    internal TraceEntry(filePath: std.core.String, lineNumber: Int64) { /* compiled code */ }
 }
 
-let UNKNOWN_LOCATION: std.unittest.mock.LocationImpl
+internal let UNKNOWN_LOCATION: std.unittest.mock.LocationImpl
 
 internal class LocationImpl <: std.unittest.mock.Location {
     public func getEntries(): std.core.Array<std.unittest.mock.TraceEntry> { /* compiled code */ }
 
     private let entries: std.core.Array<std.unittest.mock.TraceEntry>
 
-    LocationImpl(entries: std.core.Array<std.unittest.mock.TraceEntry>) { /* compiled code */ }
+    internal LocationImpl(entries: std.core.Array<std.unittest.mock.TraceEntry>) { /* compiled code */ }
 }
 
-let UNKNOWN_LOCATION_STRING: std.core.String
+internal let UNKNOWN_LOCATION_STRING: std.core.String
 
 internal class SimpleLocation <: std.unittest.mock.Location {
     public func getEntries(): std.core.Array<std.unittest.mock.TraceEntry> { /* compiled code */ }
@@ -977,10 +977,10 @@ internal class SimpleLocation <: std.unittest.mock.Location {
 
     internal let lineNumber: Int64
 
-    SimpleLocation(filePath: std.core.String, lineNumber: Int64) { /* compiled code */ }
+    internal SimpleLocation(filePath: std.core.String, lineNumber: Int64) { /* compiled code */ }
 }
 
-let MOCKED_CLASS_NAME_FRAGMENT: std.core.String
+internal let MOCKED_CLASS_NAME_FRAGMENT: std.core.String
 
 internal func locationFromTrace(): std.unittest.mock.Location { /* compiled code */ }
 
@@ -993,7 +993,7 @@ extend std.unittest.mock.Location {
 public class NoneMatcher <: std.unittest.mock.ArgumentMatcher {
     public override func matchesAny(arg: std.core.Any): Bool { /* compiled code */ }
 
-    NoneMatcher() { /* compiled code */ }
+    internal NoneMatcher() { /* compiled code */ }
 }
 
 extend std.unittest.mock.Matchers {
@@ -1019,7 +1019,7 @@ internal enum RecordingFailureReason {
 internal class RecordingFailureReport <: std.unittest.mock.FailureReport {
     internal func fail(info: std.unittest.mock.RecordingInfo, possibleReasons: std.core.Array<std.unittest.mock.RecordingFailureReason>): Nothing { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal enum RuntimeFailureReason {
@@ -1043,7 +1043,7 @@ internal class RuntimeFailureReport <: std.unittest.mock.FailureReport {
 
     internal func findInvocationsHandledByChain(stubChain: std.unittest.mock.StubChain): std.core.Array<std.unittest.mock.Invocation> { /* compiled code */ }
 
-    RuntimeFailureReport(invocationLog: std.unittest.mock.LogSnapshot, nameRegistry: std.unittest.mock.MockNameRegistry) { /* compiled code */ }
+    internal RuntimeFailureReport(invocationLog: std.unittest.mock.LogSnapshot, nameRegistry: std.unittest.mock.MockNameRegistry) { /* compiled code */ }
 }
 
 internal enum Action {
@@ -1065,7 +1065,7 @@ internal struct ScenarioConfiguration {
 
     internal let cardinality: std.unittest.mock.Cardinality
 
-    ScenarioConfiguration(action: std.unittest.mock.Action, cardinality: std.unittest.mock.Cardinality) { /* compiled code */ }
+    internal ScenarioConfiguration(action: std.unittest.mock.Action, cardinality: std.unittest.mock.Cardinality) { /* compiled code */ }
 }
 
 internal enum ScenarioStatus {
@@ -1131,7 +1131,7 @@ internal func checkMatchersConsistency(statement: std.unittest.mock.VerifyStatem
 internal class VerificationFailureReport <: std.unittest.mock.FailureReport {
     internal func fail(reason: std.unittest.mock.VerificationFailedReason): Nothing { /* compiled code */ }
 
-    VerificationFailureReport(logSnapshot: std.unittest.mock.LogSnapshot, nameRegistry: std.unittest.mock.MockNameRegistry) { /* compiled code */ }
+    internal VerificationFailureReport(logSnapshot: std.unittest.mock.LogSnapshot, nameRegistry: std.unittest.mock.MockNameRegistry) { /* compiled code */ }
 }
 
 public class Verify {
@@ -1153,7 +1153,7 @@ public class Verify {
 
     public static func noInteractions(mockObjects: std.core.Array<std.core.Object>): Unit { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public class UnorderedVerifier {
@@ -1161,7 +1161,7 @@ public class UnorderedVerifier {
 
     public func checkThat(statement: std.unittest.mock.VerifyStatement): std.unittest.mock.UnorderedVerifier { /* compiled code */ }
 
-    UnorderedVerifier() { /* compiled code */ }
+    internal UnorderedVerifier() { /* compiled code */ }
 }
 
 public class OrderedVerifier {
@@ -1169,7 +1169,7 @@ public class OrderedVerifier {
 
     public func checkThat(statement: std.unittest.mock.VerifyStatement): std.unittest.mock.OrderedVerifier { /* compiled code */ }
 
-    OrderedVerifier() { /* compiled code */ }
+    internal OrderedVerifier() { /* compiled code */ }
 }
 
 internal class VerifyIterator {
@@ -1199,7 +1199,7 @@ internal class VerifyIterator {
 
     internal let invocations: std.core.Array<std.unittest.mock.Invocation>
 
-    VerifyIterator(statements: std.core.Iterable<std.unittest.mock.VerifyStatement>, invocations: std.core.Array<std.unittest.mock.Invocation>) { /* compiled code */ }
+    internal VerifyIterator(statements: std.core.Iterable<std.unittest.mock.VerifyStatement>, invocations: std.core.Array<std.unittest.mock.Invocation>) { /* compiled code */ }
 }
 
 internal func verifyExhaustiveOrderedIteration(iterator: std.unittest.mock.VerifyIterator): std.core.Option<std.unittest.mock.VerificationResult> { /* compiled code */ }

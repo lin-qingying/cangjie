@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.runtime, facadePartSimpleNames=[runtime_gc, runtime_memoryInfo, runtime_processorInfo, runtime_threadInfo]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=runtime]
@@ -14,7 +16,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -37,7 +39,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$TYPE_REFERENCE
       CangJieStub$USER_TYPE
         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -51,7 +53,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Bool]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -62,7 +64,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -73,7 +75,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -84,7 +86,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -98,7 +100,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=UInt64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -119,7 +121,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -139,7 +141,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=UInt64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -149,7 +151,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -158,25 +160,25 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=UInt64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -187,7 +189,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -198,7 +200,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -209,7 +211,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -223,7 +225,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Int32]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$CLASS[classId=std/runtime/MemoryInfoException, fqName=std.runtime.MemoryInfoException, name=MemoryInfoException, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/runtime/MemoryInfoException, fqName=std.runtime.MemoryInfoException, name=MemoryInfoException, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$SUPER_TYPE_LIST
@@ -238,7 +240,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=MemoryInfoException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -248,7 +250,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -259,7 +261,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$STRUCT[classId=std/runtime/MemoryInfo, fqName=std.runtime.MemoryInfo, name=MemoryInfo, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/runtime/MemoryInfo, fqName=std.runtime.MemoryInfo, name=MemoryInfo, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -281,6 +283,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=allocatedHeapSize]
         CangJieStub$ANNOTATIONS
@@ -289,6 +293,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=heapPhysicalMemory]
         CangJieStub$ANNOTATIONS
@@ -297,30 +303,32 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=MemoryInfo]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -334,7 +342,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -345,7 +353,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -359,13 +367,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Int32]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$CLASS[classId=std/runtime/ProfilingInfoException, fqName=std.runtime.ProfilingInfoException, name=ProfilingInfoException, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/runtime/ProfilingInfoException, fqName=std.runtime.ProfilingInfoException, name=ProfilingInfoException, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$SUPER_TYPE_LIST
@@ -380,7 +388,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ProfilingInfoException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -390,7 +398,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -401,7 +409,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$STRUCT[classId=std/runtime/ProcessorInfo, fqName=std.runtime.ProcessorInfo, name=ProcessorInfo, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/runtime/ProcessorInfo, fqName=std.runtime.ProcessorInfo, name=ProcessorInfo, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -423,24 +431,26 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ProcessorInfo]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -454,7 +464,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -465,7 +475,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -476,7 +486,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=INTRINSIC, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Intrinsic]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -487,7 +497,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$STRUCT[classId=std/runtime/ThreadInfo, fqName=std.runtime.ThreadInfo, name=ThreadInfo, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/runtime/ThreadInfo, fqName=std.runtime.ThreadInfo, name=ThreadInfo, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -509,6 +519,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=blockingThreadCount]
         CangJieStub$ANNOTATIONS
@@ -517,6 +529,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=nativeThreadCount]
         CangJieStub$ANNOTATIONS
@@ -525,24 +539,26 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.runtime, facadeFqName=std.r
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ThreadInfo]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST

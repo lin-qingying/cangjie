@@ -7,19 +7,23 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.expressions.CfirAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirNamedAccessExpressionImpl
 import org.cangnova.cangjie.cfir.references.CfirReference
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirNamedAccessExpressionBuilder {
@@ -32,10 +36,12 @@ class CfirNamedAccessExpressionBuilder {
     var dispatchReceiver: CfirExpression? = null
     val typeArguments: MutableList<CfirTypeRef> = mutableListOf()
     var explicitReceiver: CfirExpression? = null
+    var resolvedGetterCall: CfirFunctionCall? = null
+    var resolvedMultipleWrite: CfirAssignment? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNamedAccessExpression {
-        return CfirNamedAccessExpressionImpl(
+    fun build(): CfirNamedAccessExpression =
+        CfirNamedAccessExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -45,9 +51,9 @@ class CfirNamedAccessExpressionBuilder {
             dispatchReceiver,
             typeArguments.toMutableOrEmpty(),
             explicitReceiver,
+            resolvedGetterCall,
+            resolvedMultipleWrite,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -59,7 +65,10 @@ inline fun buildNamedAccessExpression(init: CfirNamedAccessExpressionBuilder.() 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNamedAccessExpressionCopy(original: CfirNamedAccessExpression, init: CfirNamedAccessExpressionBuilder.() -> Unit): CfirNamedAccessExpression {
+inline fun buildNamedAccessExpressionCopy(
+    original: CfirNamedAccessExpression,
+    init: CfirNamedAccessExpressionBuilder.() -> Unit,
+): CfirNamedAccessExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }
@@ -73,5 +82,7 @@ inline fun buildNamedAccessExpressionCopy(original: CfirNamedAccessExpression, i
     copyBuilder.dispatchReceiver = original.dispatchReceiver
     copyBuilder.typeArguments.addAll(original.typeArguments)
     copyBuilder.explicitReceiver = original.explicitReceiver
+    copyBuilder.resolvedGetterCall = original.resolvedGetterCall
+    copyBuilder.resolvedMultipleWrite = original.resolvedMultipleWrite
     return copyBuilder.apply(init).build()
 }

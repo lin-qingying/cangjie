@@ -34,6 +34,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.isInReferenceCycle
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
@@ -485,7 +486,7 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
     /**
      * 解析类型对应的 class-like 声明。
      */
-    private fun resolveClassLikeDeclaration(type: ConeCangJieType): CfirClassLikeDeclaration? {
+    private fun resolveClassLikeDeclaration(type: ConeCangJieType): CfirClassDeclaration? {
         val symbol = if (type is ConeClassifierType) when (val tag = type.lookupTag) {
             is ConeClassLikeLookupTagWithFixedSymbol -> tag.symbol
             is ConeClassifierLookupTagWithFixedSymbol -> tag.symbol
@@ -498,7 +499,7 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
         if (!symbol.isBound) return null
 
         symbol.lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
-        return symbol.cfir as? CfirClassLikeDeclaration
+        return symbol.cfir as? CfirClassDeclaration
     }
 
     /** 父边过滤观察其目标的同代发布结论；目标图也是本次 typed 产品的独立依赖。 */

@@ -12,6 +12,9 @@ enum class CfirFunctionCallOrigin {
      */
     Regular,
 
+    /** 已完成 super 属性/成员选择后的调用，保存原生 CALL_SUPER_FUNCTION 身份。 */
+    SuperMember,
+
     /**
      * 运算符重写调用。
      */
@@ -72,5 +75,5 @@ enum class CfirFunctionCallOrigin {
      * 当前调用由常规 callable 调用约定降低；运算符重写和 pipeline 解糖仍需按普通调用分派。
      */
     val isRegularCallableInvocation: Boolean
-        get() = this == Regular || this == Operator || this == Pipeline
+        get() = this == Regular || this == SuperMember || this == Operator || this == Pipeline
 }

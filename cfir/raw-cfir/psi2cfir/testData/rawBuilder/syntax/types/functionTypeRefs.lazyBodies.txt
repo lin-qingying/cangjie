@@ -15,9 +15,12 @@ FILE: functionTypeRefs.cj
         <element: CfirLazyBlock>
     }
     internal? class WithFuncProp {
-        init()
-        private var handler: R|(R|Int64|) -> R|Int64||
+        private var handler: R|(R|Int64|) -> R|Int64|| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? mut prop handlerProp: R|(R|Int64|) -> R|Int64||
+        init() {
+        }
     }
     internal? typealias Callback = R|(R|Int64|) -> R|Unit||
     internal? typealias HigherOrder = R|(R|(R|Int64|) -> R|Int64||) -> R|Int64||

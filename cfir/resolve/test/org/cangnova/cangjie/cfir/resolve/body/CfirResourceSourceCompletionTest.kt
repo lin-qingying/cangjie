@@ -1088,11 +1088,16 @@ class CfirResourceSourceCompletionTest {
         val resourceType = ConeClassLikeType(ConeClassLikeLookupTagImpl(StdlibClassIds.Resource))
         private val implementationId = ClassId(FqName.ROOT, Name.identifier("R"))
         val implementationType = ConeClassLikeType(ConeClassLikeLookupTagImpl(implementationId))
-        val typeDeclarations = listOf<CfirClassLikeDeclaration>(
-            ExtendTestFixtures.newInterface(session.moduleData, "Resource", StdlibClassIds.Resource),
-            ExtendTestFixtures.newClass(session.moduleData, "R", implementationId,
-                superTypeRefs = listOf(resourceType.toCfirResolvedTypeRef())),
-        )
+        val typeDeclarations =
+            listOf<CfirClassDeclaration>(
+                ExtendTestFixtures.newInterface(session.moduleData, "Resource", StdlibClassIds.Resource),
+                ExtendTestFixtures.newClass(
+                    session.moduleData,
+                    "R",
+                    implementationId,
+                    superTypeRefs = listOf(resourceType.toCfirResolvedTypeRef()),
+                ),
+            )
         private val source = checkNotNull(CallResolutionTestFixtures.buildTypedExpression(ConePrimitiveType.INT32).source)
         val functionSymbol = CallResolutionTestFixtures.buildFunctionSymbol(session, "make", implementationType)
         val sourceCall = unresolvedInitializer()

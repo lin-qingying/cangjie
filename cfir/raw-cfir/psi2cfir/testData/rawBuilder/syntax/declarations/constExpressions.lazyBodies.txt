@@ -1,11 +1,25 @@
 FILE: constExpressions.cj
-    internal? let A: R|Int64|
-    internal? let B: R|Int64|
-    internal? let C: R|String|
-    internal? let D: R|Bool|
-    internal? let E: R|Float64|
-    internal? let F: R|Int64|
-    internal? let G: R|Int64|
+    internal? let A: R|Int64| = ...
+        initializer:
+            <element: CfirLazyExpression>
+    internal? let B: R|Int64| = ...
+        initializer:
+            <element: CfirLazyExpression>
+    internal? let C: R|String| = ...
+        initializer:
+            <element: CfirLazyExpression>
+    internal? let D: R|Bool| = ...
+        initializer:
+            <element: CfirLazyExpression>
+    internal? let E: R|Float64| = ...
+        initializer:
+            <element: CfirLazyExpression>
+    internal? let F: R|Int64| = ...
+        initializer:
+            <element: CfirLazyExpression>
+    internal? let G: R|Int64| = ...
+        initializer:
+            <element: CfirLazyExpression>
     internal? func constExpressions(): R|Int64| {
         <element: CfirLazyBlock>
     }

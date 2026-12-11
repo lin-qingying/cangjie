@@ -371,7 +371,9 @@ class CfirExtendMemberScope internal constructor(
                         val visible = createExtendDeclarationSubstitution(session, peer, pattern, destination, sources.symbols, aliasExpansion) != null
                         val memberMappings = peerInput.members.associate { member ->
                             val logical = peerInput.snapshot?.logicalOwnerFor(member) as? CfirExtend ?: peer
+                            // 成员映射与 peer 映射共用规范 owner 类型，不能把临时 alias 属性带入完成输入。
                             val logicalPattern = checkNotNull(completed.getValue(logical).targetRef.coneTypeOrNull)
+                                .fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
                             val values = LinkedHashMap(prepareExtendMemberTypeMapping(session, logicalPattern, destination, sources.symbols, aliasExpansion))
                             val logicalSubstitutor = createTypeSubstitutorByTypeConstructor(values, session.typeContext, false)
                             peerInput.snapshot?.ownerTypeParameterMappingFor(member).orEmpty().forEach { (physical, target) ->
@@ -566,7 +568,9 @@ class CfirExtendMemberScope internal constructor(
             invisible.removeAbstractMembers()
             visible.addAll(scopeInput.nominalInheritanceMembers)
             val initialVisible = visible.snapshot()
-            val requirements = mappedInterfaceMembers(scopeInput.inheritedInterfaces.getValue(owner), owner)
+            // 自身 peer 是按原声明结构准备的检查域；published 接口表只授予 use-site 成员可用性。
+            val ownInterfaces = scopeInput.peerInheritedInterfaces.getValue(owner to owner)
+            val requirements = mappedInterfaceMembers(ownInterfaces, owner)
             val own = scopeInput.peerOwners.getValue(owner to owner)
             val steps = ArrayList<CfirDeclarationInheritanceStep>()
             for (member in ownerInput.members) {
@@ -579,9 +583,10 @@ class CfirExtendMemberScope internal constructor(
                     invisible.snapshot().filter { it.name == child.name })
                 visible.update(child)
             }
-            val sources = scopeInput.inheritedInterfaces.getValue(owner).flatMap { input ->
-                input.inheritanceMembers.map { it to input.sourceTypeRef }
-            }
+            val sources =
+                ownInterfaces.flatMap { input ->
+                    input.inheritanceMembers.map { it to input.sourceTypeRef }
+                }
             val final = CfirDeclarationInheritanceTableBuilder(session, owner, relatedExtends)
             final.addAll(requirements)
             final.addAll(visible.snapshot())

@@ -8,13 +8,16 @@ import org.cangnova.cangjie.analysis.test.framework.projectStructure.cjTestModul
 import org.cangnova.cangjie.analysis.test.framework.services.expressionMarkerProvider
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
-import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.renderer.CfirRenderer
 import org.cangnova.cangjie.cfir.renderer.CfirResolvePhaseRenderer
+import org.cangnova.cangjie.cfir.resolve.defaultType
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
+import org.cangnova.cangjie.cfir.scopes.impl.CfirCjmpMemberScopeView
+import org.cangnova.cangjie.cfir.scopes.impl.CfirClassUseSiteMemberScope
 import org.cangnova.cangjie.cfir.scopes.unsubstitutedScope
 import org.cangnova.cangjie.cfir.session.ProcessorAction
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
@@ -120,14 +123,32 @@ abstract class AbstractCfirLazyDeclarationResolveTestCase : AbstractAnalysisApiB
         memberName: String?,
         memberSymbolClass: String?,
     ): CfirBasedSymbol<*> {
-        val classLikeDeclaration = classLikeSymbol.cfir as? CfirClassLikeDeclaration
-            ?: return classLikeSymbol
-        val scope = classLikeDeclaration.unsubstitutedScope(
-            useSiteSession = resolutionFacade.useSiteCfirSession,
-            scopeSession = resolutionFacade.getScopeSessionFor(resolutionFacade.useSiteCfirSession),
-            withForcedTypeCalculator = false,
-            memberRequiredPhase = CfirResolvePhase.STATUS,
-        )
+        val classLikeDeclaration = classLikeSymbol.cfir
+        val session = resolutionFacade.useSiteCfirSession
+        val scopeSession = resolutionFacade.getScopeSessionFor(session)
+        val scope =
+            when (classLikeDeclaration) {
+                is CfirClassDeclaration -> {
+                    classLikeDeclaration.unsubstitutedScope(
+                        useSiteSession = session,
+                        scopeSession = scopeSession,
+                        withForcedTypeCalculator = false,
+                        memberRequiredPhase = CfirResolvePhase.STATUS,
+                    )
+                }
+
+                is CfirTypeAlias -> {
+                    checkNotNull(
+                        CfirClassUseSiteMemberScope.createForUseSiteType(
+                            session = session,
+                            ownerType = classLikeDeclaration.defaultType(),
+                            scopeSession = scopeSession,
+                            memberScopeView = CfirCjmpMemberScopeView.RAW,
+                            memberRequiredPhase = CfirResolvePhase.STATUS,
+                        ),
+                    ) { "无法取得 typealias `${classLikeSymbol.classId.asString()}` 的实际类型成员作用域。" }
+                }
+            }
 
         val candidates = linkedSetOf<CfirCallableSymbol<*>>()
         scope.getCallableNames().sortedBy(Name::asString).forEach { name ->
@@ -224,11 +245,18 @@ abstract class AbstractCfirLazyDeclarationResolveTestCase : AbstractAnalysisApiB
         testServices: TestServices,
     ) {
         when (testServices.allDirectivesForAnalysisTest().singleOrZeroValue(Directives.LAZY_MODE)) {
-            null, LazyResolveMode.Regular -> lazyResolveToPhase(targetPhase)
-            LazyResolveMode.Recursive -> lazyResolveToPhaseRecursively(targetPhase)
+            null, LazyResolveMode.Regular -> {
+                lazyResolveToPhase(targetPhase)
+            }
+
+            LazyResolveMode.Recursive -> {
+                lazyResolveToPhaseRecursively(targetPhase)
+            }
+
             LazyResolveMode.WithCallableMembers -> {
-                val cfirClass = this as? CfirClass
-                    ?: error("`WITH_CALLABLE_MEMBERS` 只能作用在 class-like declaration 上，当前是 `${this::class.simpleName}`。")
+                val cfirClass =
+                    this as? CfirClassDeclaration
+                        ?: error("`WITH_CALLABLE_MEMBERS` 只能作用在名义声明上，当前是 `${this::class.simpleName}`。")
                 cfirClass.lazyResolveToPhaseWithCallableMembers(targetPhase)
             }
         }

@@ -49,6 +49,7 @@ import org.cangnova.cangjie.cfir.references.CfirNamedReference
 import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
 import org.cangnova.cangjie.cfir.references.CfirReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.references.builder.buildErrorNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
@@ -390,18 +391,43 @@ class CfirCallResolver(
             !result.hasExcludedCallableLookup &&
             !isCollectionLiteralCall
         ) {
-            // 阶段2a：普通函数搜索为空时，先尝试枚举构造器搜索（对齐官方两阶段语义：普通函数完全遮蔽枚举构造器）
-            val enumResult = collectCandidates(
-                functionCall,
-                callee.name,
-                CallKind.EnumConstructorCall,
-                origin = functionCall.origin,
-                resolutionMode = resolutionMode,
-            )
-            if (enumResult.candidates.isNotEmpty() || enumResult.hasExcludedCallableLookup) {
-                effectiveResult = enumResult
+            // 对齐官方 NameReferenceExpr.cpp:579-595：
+            // 1. 若位于 enum/extend-enum 词法体内，当前 enum 自身构造器属于内层成员作用域，先于外层类型/变量；
+            // 2. 其余场景先走常规值与类型（class/struct/typealias 构造器、函数值 invoke）查找；
+            // 3. 仅当常规查找无任何命中时，再回退到无限定枚举构造器糖（EnumSugarChecker）或限定枚举构造器。
+            val lexicalEnumOwnerClassId =
+                org.cangnova.cangjie.cfir.resolve.calls.tower.lexicalEnumOwnerClassId(
+                    session = session,
+                    explicitReceiver = functionCall.explicitReceiver,
+                    containingDeclarations = components.containingDeclarations,
+                )
+            val lexicalEnumResult =
+                if (lexicalEnumOwnerClassId != null) {
+                    val enumResult =
+                        collectCandidates(
+                            functionCall,
+                            callee.name,
+                            CallKind.EnumConstructorCall,
+                            origin = functionCall.origin,
+                            resolutionMode = resolutionMode,
+                        )
+                    val lexicalCandidates =
+                        enumResult.candidates.filter { candidate ->
+                            (candidate.symbol as? CfirEnumConstructorSymbol)?.callableId?.classId == lexicalEnumOwnerClassId
+                        }
+                    if (lexicalCandidates.isNotEmpty()) {
+                        enumResult.withCandidates(lexicalCandidates)
+                    } else if (enumResult.hasExcludedCallableLookup) {
+                        enumResult
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
+            if (lexicalEnumResult != null) {
+                effectiveResult = lexicalEnumResult
             } else {
-                // 阶段2b：枚举构造器也未找到，先按无参值访问解析 callee，再决定是否作为函数值调用。
                 val valueAccess = buildCalleeValueAccess(functionCall, callee)
                 val variableAccessResult = collectCandidates(
                     valueAccess,
@@ -442,6 +468,18 @@ class CfirCallResolver(
                         } else if (variableAccessResult.candidates.isNotEmpty()) {
                             expectedCallKind = CallKind.NamedValueAccess
                             expectedCandidates = variableAccessResult.candidates
+                        } else if (matchedClassifier == null) {
+                            val enumResult =
+                                collectCandidates(
+                                    functionCall,
+                                    callee.name,
+                                    CallKind.EnumConstructorCall,
+                                    origin = functionCall.origin,
+                                    resolutionMode = resolutionMode,
+                                )
+                            if (enumResult.candidates.isNotEmpty() || enumResult.hasExcludedCallableLookup) {
+                                effectiveResult = enumResult
+                            }
                         }
                     }
                 }
@@ -530,7 +568,9 @@ class CfirCallResolver(
         val annotationType = annotation.typeRef.coneTypeOrNull ?: return annotation
         val expandedType = annotationType.fullyExpandedType(session)
         val classId = expandedType.classId ?: return annotation
-        val annotationClass = session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return annotation
+        val annotationClass =
+            session.symbolProvider.getClassLikeSymbolByClassId(classId) as? CfirClassDeclarationSymbol<*>
+                ?: return annotation
         annotationClass.lazyResolveToPhase(CfirResolvePhase.STATUS)
         annotation.replaceAnnotationClassId(classId)
         annotation.replaceConeTypeOrNull(annotationType)
@@ -672,7 +712,7 @@ class CfirCallResolver(
      */
     fun resolveDelegatingConstructorCallAndSelectCandidate(
         functionCall: CfirFunctionCall,
-        targetDeclaration: CfirClassLikeDeclaration,
+        targetDeclaration: CfirClassDeclaration,
         constructedTargetType: ConeCangJieType,
         resolutionMode: ResolutionMode,
     ): CfirFunctionCall {
@@ -681,7 +721,7 @@ class CfirCallResolver(
         val actualTarget = targetDeclaration.symbol.cfir
         val callInfo = createDelegatingConstructorCallInfo(functionCall, actualTarget, resolutionMode)
         val declaredMemberScope = session.cangjieScopeProvider.getUseSiteMemberScope(
-            classSymbol = actualTarget.symbol as CfirClassLikeSymbol<*>,
+            classSymbol = actualTarget.symbol,
             useSiteSession = session,
             scopeSession = components.scopeSession,
             ownerType = constructedTargetType,
@@ -794,6 +834,76 @@ class CfirCallResolver(
                 .thenBy { candidate -> candidate.maximumAcceptedArity() },
         ) ?: return null
         return setOf(selected)
+    }
+
+    /**
+     * 属性命名访问已经选定唯一声明；访问器复用该声明和接收者进入正式候选完成流水线。
+     * 不再次按 get/set 名字走 tower，也不把属性访问器当作用户可命名的独立成员。
+     */
+    fun resolvePropertyAccessorCallAndSelectCandidate(
+        functionCall: CfirFunctionCall,
+        propertyAccess: CfirQualifiedAccessExpression,
+        accessor: CfirPropertyAccessor,
+        resolutionMode: ResolutionMode,
+    ): CfirFunctionCall {
+        val candidate = (propertyAccess.calleeReference as? CfirNamedReferenceWithCandidate)?.candidate
+        val propertyReference = propertyAccess.calleeReference as? CfirResolvedAppliedCallableReference
+        val propertySymbol = (candidate?.symbol ?: checkNotNull(propertyReference).resolvedSymbol) as CfirPropertySymbol
+        check(accessor.propertySymbol === propertySymbol)
+        val reference = functionCall.calleeReference as CfirNamedReference
+        val callInfo = buildCallInfo(functionCall, reference.name, resolutionMode = resolutionMode)
+        val sourceDiscovery =
+            candidate?.let {
+                CfirCallableCandidateDiscovery(
+                    propertySymbol,
+                    it.dispatchReceiver?.expression,
+                    it.givenExtensionReceiver?.expression,
+                    it.explicitReceiverKind,
+                    it.originScope,
+                    it.discoveryAccessibilityResult,
+                    it.lookupProvenance,
+                    it.isFromCompanionObjectTypeScope,
+                    it.isFromOriginalTypeInPresenceOfSmartCast,
+                    null,
+                )
+            } ?: checkNotNull(checkNotNull(propertyReference).callableDiscovery)
+        val discovery =
+            sourceDiscovery.copy(
+                symbol = accessor.symbol,
+                dispatchReceiverExpression =
+                    if (candidate != null) {
+                        sourceDiscovery.dispatchReceiverExpression
+                    } else {
+                        propertyAccess.dispatchReceiver.takeIf { sourceDiscovery.dispatchReceiverExpression != null }
+                    },
+                givenExtensionReceiverExpression =
+                    if (candidate != null) {
+                        sourceDiscovery.givenExtensionReceiverExpression
+                    } else {
+                        propertyAccess.dispatchReceiver.takeIf { sourceDiscovery.givenExtensionReceiverExpression != null }
+                    },
+                deterministicReturnType = null,
+            )
+        val factory =
+            if (candidate != null) {
+                CandidateFactory.createForPropertyAccessor(transformer.resolutionContext, candidate, callInfo)
+            } else {
+                CandidateFactory(transformer.resolutionContext, callInfo)
+            }
+        val accessorCandidate = factory.createCandidateFromDiscovery(callInfo, discovery)
+        val applicability = components.resolutionStageRunner.processCandidate(accessorCandidate, transformer.resolutionContext)
+        functionCall.replaceCalleeReference(
+            createResolvedNamedReference(
+                reference,
+                reference.name,
+                callInfo,
+                listOf(accessorCandidate),
+                applicability,
+                explicitReceiver = functionCall.explicitReceiver,
+                createResolvedReferenceWithoutCandidateForLocalVariables = false,
+            ),
+        )
+        return functionCall
     }
 
     /** 判断候选失败是否完全由缺失或多余实参构成。 */
@@ -1907,6 +2017,8 @@ class CfirCallResolver(
             }
             explicitReceiver = functionCall.explicitReceiver
             typeArguments.addAll(functionCall.typeArguments)
+        }.also { access ->
+            transformer.context.implicitTypeComputationScope?.registerDerivedElement(functionCall, access)
         }
 
     /**
@@ -1942,6 +2054,8 @@ class CfirCallResolver(
                 as? CfirCallableDeclaration
             val valueReceiver = buildNamedAccessExpressionCopy(valueAccess) {
                 coneTypeOrNull = valueDeclaration?.returnTypeRef?.coneTypeOrNull
+            }.also { receiver ->
+                transformer.context.implicitTypeComputationScope?.registerDerivedElement(functionCall, receiver)
             }
             // common invoke 的内层值访问是独立选定产品，必须先完成自己的 receiver 来源。
             // 外层 D 是携带该 candidate 的非 leaf atom，外层更新不会代做内层更新。
@@ -3216,7 +3330,7 @@ class CfirCallResolver(
         // 优化：对于没有类型参数的局部变量或属性，直接创建已解析引用而不保留候选
         val symbol = candidate.symbol
         val canDropCandidateForNamedValueAccess = when (symbol) {
-            is CfirPropertySymbol -> symbol.cfir.typeParameters.isEmpty()
+            is CfirPropertySymbol -> false
             is CfirVariableSymbol -> true
             else -> false
         }
@@ -3745,33 +3859,37 @@ class CfirCallResolver(
             )
         }
 
-        val classifierSubstitutor = classifierSubstitutorForCall(functionCall, classifier)
-        val explicitTypeArguments = functionCall.typeArguments.mapNotNull { typeArgument ->
-            typeArgument.coneTypeOrNull
-        }
-        val constructedTypeArguments = when {
-            functionCall.typeArguments.isNotEmpty() && explicitTypeArguments.size == functionCall.typeArguments.size ->
-                explicitTypeArguments
-
-            else -> actualDeclaration.typeParameters.map { it.symbol.constructType() }
-        }
-        val rawConstructedType = actualClassifier.constructType(constructedTypeArguments)
-        val constructedType = classifierSubstitutor.substituteOrSelf(rawConstructedType)
-        val constructorScope: CfirScope = if (classifier is CfirTypeAliasSymbol) {
-            classifier.cfir.scopeProvider
-                .getTypealiasConstructorScope(classifier.cfir, session, components.scopeSession)
-        } else {
-            val declaredMemberScope = session.cangjieScopeProvider.getUseSiteMemberScope(
-                classSymbol = actualClassifier,
-                useSiteSession = session,
-                scopeSession = components.scopeSession,
-                ownerType = constructedType,
-                dispatchReceiverType = constructedType,
-                scopeKind = CfirClassMemberScopeKind.DECLARATION_SITE,
-                memberRequiredPhase = CfirResolvePhase.CJMP_MATCHING,
-            )
-            CfirClassSubstitutionScope(session, declaredMemberScope, constructedType)
-        }
+        val constructorScope: CfirScope =
+            if (classifier is CfirTypeAliasSymbol) {
+                classifier.cfir.scopeProvider
+                    .getTypealiasConstructorScope(classifier.cfir, session, components.scopeSession)
+            } else {
+                val typeParameters = actualDeclaration.typeParameters
+                val sourceTypeArguments = functionCall.typeArguments
+                val explicitTypeArguments = sourceTypeArguments.mapNotNull { it.coneTypeOrNull }
+                // 继承作用域要求 owner 的实参与声明槽位一一对应。调用现场的实参仍由候选阶段检查，
+                // 错误元数和未解析类型引用只参与候选诊断，构造器查找使用声明的参数形态。
+                val ownerTypeArguments =
+                    if (sourceTypeArguments.size == typeParameters.size && explicitTypeArguments.size == sourceTypeArguments.size) {
+                        explicitTypeArguments
+                    } else {
+                        typeParameters.map { it.symbol.constructType() }
+                    }
+                val constructedType =
+                    classifierSubstitutorForCall(functionCall, classifier)
+                        .substituteOrSelf(actualClassifier.constructType(ownerTypeArguments))
+                val declaredMemberScope =
+                    session.cangjieScopeProvider.getUseSiteMemberScope(
+                        classSymbol = actualClassifier as CfirClassDeclarationSymbol<*>,
+                        useSiteSession = session,
+                        scopeSession = components.scopeSession,
+                        ownerType = constructedType,
+                        dispatchReceiverType = constructedType,
+                        scopeKind = CfirClassMemberScopeKind.DECLARATION_SITE,
+                        memberRequiredPhase = CfirResolvePhase.CJMP_MATCHING,
+                    )
+                CfirClassSubstitutionScope(session, declaredMemberScope, constructedType)
+            }
         val constructorSymbols = buildList {
             constructorScope.processDeclaredConstructors(::add)
         }
@@ -3954,7 +4072,7 @@ class CfirCallResolver(
     /** 为委托构造调用创建只面向目标声明构造器集合的 [CallInfo]。 */
     private fun createDelegatingConstructorCallInfo(
         functionCall: CfirFunctionCall,
-        targetDeclaration: CfirClassLikeDeclaration,
+        targetDeclaration: CfirClassDeclaration,
         resolutionMode: ResolutionMode,
     ): CallInfo = CallInfo(
         callSite = functionCall,
@@ -4037,12 +4155,13 @@ class CfirCallResolver(
             unwrappedReceiver.importedPackageQualifierScopeOrNull(components.file, session),
             unwrappedReceiver.qualifierScopeOrNull(session, components.scopeSession),
         ).filterNotNull().toList()
+        if (scopes.isEmpty()) return emptyList()
         return CfirTypeCandidateCollector(
             session = session,
             context = CfirAccessContext(
                 useSiteFile = components.file,
                 containingDeclarations = components.containingDeclarations,
-                receiverType = unwrappedReceiver.resolvedType,
+                receiverType = unwrappedReceiver.coneTypeOrNull,
                 qualifierSymbol = unwrappedReceiver.resolvedQualifierClassifier(session),
                 kind = CfirAccessKind.TYPE,
             ),

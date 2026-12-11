@@ -1,18 +1,17 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.resolve
 
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.resolveToCfirSymbolOfType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.collectCallableSymbols
 import org.cangnova.cangjie.analysis.low.level.api.cfir.collectDirectOverriddenCallables
 import org.cangnova.cangjie.analysis.low.level.api.cfir.renderCfirWithResolvePhases
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.configurators.analysisApiCfirSourceTestConfigurator
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacadeForTest
-import org.cangnova.cangjie.analysis.low.level.api.cfir.api.resolveToCfirSymbolOfType
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiBasedTest
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.CjTestModule
 import org.cangnova.cangjie.analysis.test.framework.services.expressionMarkerProvider
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.scopes.unsubstitutedScope
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertyAccessorSymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.psi.CjFile
@@ -31,9 +30,8 @@ abstract class AbstractLazyDeclarationResolveScopeBasedTest : AbstractAnalysisAp
     override fun doTestByMainFile(mainFile: CjFile, mainModule: CjTestModule, testServices: TestServices) {
         val classLike = testServices.expressionMarkerProvider.getBottommostElementOfTypeAtCaret<CjTypeStatement>(mainFile)
         val resolutionFacade = mainFile.getResolutionFacadeForTest()
-        val classLikeSymbol = classLike.resolveToCfirSymbolOfType<CfirClassLikeSymbol<*>>(resolutionFacade)
-        val classLikeDeclaration = classLikeSymbol.cfir as? CfirClassLikeDeclaration
-            ?: error("Caret 目标 `${classLike.name}` 不是 class-like declaration。")
+        val classLikeSymbol = classLike.resolveToCfirSymbolOfType<CfirClassDeclarationSymbol<*>>(resolutionFacade)
+        val classLikeDeclaration = classLikeSymbol.cfir
         val scope = classLikeDeclaration.unsubstitutedScope(
             useSiteSession = resolutionFacade.useSiteCfirSession,
             scopeSession = resolutionFacade.getScopeSessionFor(resolutionFacade.useSiteCfirSession),

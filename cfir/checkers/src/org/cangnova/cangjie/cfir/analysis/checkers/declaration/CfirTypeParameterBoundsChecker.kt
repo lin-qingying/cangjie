@@ -8,6 +8,7 @@ import org.cangnova.cangjie.cfir.analysis.checkers.declaredUpperBoundTypesInCurr
 import org.cangnova.cangjie.cfir.analysis.checkers.firstCharacterDiagnosticSource
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
@@ -418,7 +419,7 @@ context(context: CheckerContext)
 private fun ConeCangJieType.upperBoundMemberScope(): CfirTypeScope? {
     val expandedType = fullyExpandTypeAlias()
     val classId = expandedType.classIdOrPrimitiveClassId ?: return null
-    val symbol = context.session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return null
+    val symbol = context.session.symbolProvider.getClassLikeSymbolByClassId(classId) as? CfirClassDeclarationSymbol<*> ?: return null
     val rawScope = context.session.cangjieScopeProvider.getUseSiteMemberScope(
         scopeSession = context.scopeSession,
         useSiteSession = context.session,

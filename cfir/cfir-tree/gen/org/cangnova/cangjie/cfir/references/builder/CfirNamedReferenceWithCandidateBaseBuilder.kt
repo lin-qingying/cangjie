@@ -7,13 +7,15 @@
 
 package org.cangnova.cangjie.cfir.references.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
 import org.cangnova.cangjie.cfir.references.impl.CfirNamedReferenceWithCandidateBaseImpl
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirNamedReferenceWithCandidateBaseBuilder {
@@ -21,14 +23,12 @@ class CfirNamedReferenceWithCandidateBaseBuilder {
     lateinit var name: Name
     lateinit var candidateSymbol: CfirBasedSymbol<*>
 
-    fun build(): CfirNamedReferenceWithCandidateBase {
-        return CfirNamedReferenceWithCandidateBaseImpl(
+    fun build(): CfirNamedReferenceWithCandidateBase =
+        CfirNamedReferenceWithCandidateBaseImpl(
             source,
             name,
             candidateSymbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

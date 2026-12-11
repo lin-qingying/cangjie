@@ -3,7 +3,8 @@ FILE: stepFunctionCall.cj
         local? var t: <implicit> = ...
             initializer:
                 INT(0)
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 FUNCTION_CALL(step) {
                     RANGE(..) {
@@ -15,7 +16,8 @@ FILE: stepFunctionCall.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 TUPLE_LITERAL {
                     RANGE(..) {

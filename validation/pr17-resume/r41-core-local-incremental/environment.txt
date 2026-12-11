@@ -1,3 +1,0 @@
-tested_base_sha=1e8dc6f1b6b049be5fee509b9e622de8fd5318c9
-jdk=openjdk version "21.0.13" 2026-10-20 LTS
-sdk_fixture=e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad

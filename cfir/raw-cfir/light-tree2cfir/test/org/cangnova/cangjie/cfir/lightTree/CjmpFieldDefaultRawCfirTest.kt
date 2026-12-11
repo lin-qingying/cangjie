@@ -3,7 +3,7 @@ package org.cangnova.cangjie.cfir.lightTree
 import org.cangnova.cangjie.cfir.builder.BodyBuildingMode
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.builder.toParsingContext
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
@@ -62,7 +62,10 @@ class CjmpFieldDefaultRawCfirTest : AbstractLightTree2CfirConverterTestCase() {
     }
 
     private fun memberField(file: CfirFile, name: String): CfirFieldVariable =
-        file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single().declarations
+        file.declarations
+            .filterIsInstance<CfirClassDeclaration>()
+            .single()
+            .declarations
             .filterIsInstance<CfirFieldVariable>().single { it.name.asString() == name }
 
     private fun commonSession(): CfirSession = createTestSession().apply {
@@ -77,7 +80,7 @@ class CjmpFieldDefaultRawCfirTest : AbstractLightTree2CfirConverterTestCase() {
     }
 
     private fun checkFields(file: CfirFile, mode: BodyBuildingMode) {
-        val owner = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
         val fields = owner.declarations.filterIsInstance<CfirFieldVariable>()
             .associateBy { it.name.asString() }
         assertEquals(MEMBER_DEFAULTS.keys, fields.keys)

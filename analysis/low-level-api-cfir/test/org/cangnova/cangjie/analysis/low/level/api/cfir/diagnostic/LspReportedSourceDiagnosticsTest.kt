@@ -8,7 +8,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCo
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.configurators.analysisApiCfirSourceTestConfigurator
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacadeForTest
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -57,7 +57,7 @@ class LspReportedSourceDiagnosticsTest : AbstractAnalysisApiExecutionTest(
         add(root)
         val children = when (root) {
             is CfirFile -> root.declarations
-            is CfirClassLikeDeclaration -> root.declarations
+            is CfirClassDeclaration -> root.declarations
             is CfirExtend -> root.declarations
             else -> emptyList()
         }

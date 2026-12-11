@@ -98,7 +98,7 @@ sealed class CfirBasedSymbol<out D : CfirDeclaration> : CjmpDeclarationSymbolMar
  * 分类器是"可以作为类型模板的具名声明"，
  * 每种分类器都能生成对应的 [ConeClassifierLookupTag] 供类型系统使用。
  */
-sealed class CfirClassifierSymbol<D : CfirDeclaration> : CfirThisOwnerSymbol<D>() {
+sealed class CfirClassifierSymbol<out D : CfirDeclaration> : CfirThisOwnerSymbol<D>() {
     /**
      * 生成该分类器对应的 lookup tag，用于在类型系统中定位此声明。
      */
@@ -112,7 +112,7 @@ sealed class CfirClassifierSymbol<D : CfirDeclaration> : CfirThisOwnerSymbol<D>(
  * 因此这里不再区分 Kotlin 式的嵌套或局部 class-like 变体，
  * 普通源码 lookup tag 由 [ClassId] 派生；CJO 已选声明在创建时固定真实 symbol 身份。
  */
-sealed class CfirClassLikeSymbol<D : CfirClassLikeDeclaration>(
+sealed class CfirClassLikeSymbol<out D : CfirClassLikeDeclaration>(
     classId: ClassId,
     useFixedSymbolLookupTag: Boolean = false,
 ) : CfirClassifierSymbol<D>(), CjmpClassLikeSymbolMarker {
@@ -121,18 +121,6 @@ sealed class CfirClassLikeSymbol<D : CfirClassLikeDeclaration>(
      * class-like 声明的稳定 class id。
      */
     open val classId: ClassId = classId
-
-    /**
-     * 已解析父类型列表。
-     *
-     * 访问时会把声明推进到 [CfirResolvePhase.SUPER_TYPES]。
-     */
-    val resolvedSuperTypeRefs: List<CfirResolvedTypeRef>
-        get() {
-            lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
-            @Suppress("UNCHECKED_CAST")
-            return cfir.superTypeRefs as List<CfirResolvedTypeRef>
-        }
 
     /**
      * class-like 声明名称。
@@ -182,9 +170,31 @@ sealed class CfirClassLikeSymbol<D : CfirClassLikeDeclaration>(
     }
 }
 
-//sealed class CfirClassLikeSymbol<D : CfirClassLikeDeclaration>(
-//    override val classId: ClassId ,
-//) : CfirClassLikeSymbol<D>(classId)
+/**
+ * 真实名义类体的符号层，对位 Kotlin FirClassSymbol。
+ *
+ * 四种仓颉名义声明共享父类型解析合同；typealias 只保留 classifier 符号身份。
+ */
+sealed class CfirClassDeclarationSymbol<out D : CfirClassDeclaration>(
+    classId: ClassId,
+    useFixedSymbolLookupTag: Boolean = false,
+) : CfirClassLikeSymbol<D>(classId, useFixedSymbolLookupTag) {
+    /** 推进 SUPER_TYPES 后读取真实名义声明的父类型引用。 */
+    val resolvedSuperTypeRefs: List<CfirResolvedTypeRef>
+        get() {
+            lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
+            @Suppress("UNCHECKED_CAST")
+            return cfir.superTypeRefs as List<CfirResolvedTypeRef>
+        }
+
+    /** 对位 Kotlin FirClassSymbol，父类型值来自同一 SUPER_TYPES 完成产物。 */
+    val resolvedSuperTypes: List<ConeCangJieType>
+        get() = resolvedSuperTypeRefs.map { it.coneType }
+
+    /** 当前真实类体的直接声明符号，不把 typealias 展开目标借用为自己的成员。 */
+    val declarationSymbols: List<CfirBasedSymbol<*>>
+        get() = cfir.declarations.map { it.symbol }
+}
 
 /**
  * class 符号，对应仓颉中的顶层引用语义类型声明。
@@ -199,7 +209,7 @@ class CfirClassSymbol(
     override val classId: ClassId ,
     /** CJO 在 symbol 创建时确定身份，SOURCE 默认保持其正常 ClassId 标签。 */
     useFixedSymbolLookupTag: Boolean = false,
-) : CfirClassLikeSymbol<CfirClass>(classId, useFixedSymbolLookupTag) {
+) : CfirClassDeclarationSymbol<CfirClass>(classId, useFixedSymbolLookupTag) {
 
     /**
      * class 名称；绑定后以声明名为准。
@@ -228,7 +238,7 @@ class CfirInterfaceSymbol(
      */
     override val classId: ClassId ,
     useFixedSymbolLookupTag: Boolean = false,
-) : CfirClassLikeSymbol<CfirInterface>(classId, useFixedSymbolLookupTag) {
+) : CfirClassDeclarationSymbol<CfirInterface>(classId, useFixedSymbolLookupTag) {
 
     /**
      * interface 名称；绑定后以声明名为准。
@@ -255,7 +265,7 @@ class CfirStructSymbol(
      */
     override val classId: ClassId ,
     useFixedSymbolLookupTag: Boolean = false,
-) : CfirClassLikeSymbol<CfirStruct>(classId, useFixedSymbolLookupTag) {
+) : CfirClassDeclarationSymbol<CfirStruct>(classId, useFixedSymbolLookupTag) {
 
     /**
      * struct 名称；绑定后以声明名为准。
@@ -287,7 +297,7 @@ class CfirEnumSymbol(
      */
     val isRefEnum: Boolean = false,
     useFixedSymbolLookupTag: Boolean = false,
-) : CfirClassLikeSymbol<CfirEnum>(classId, useFixedSymbolLookupTag) {
+) : CfirClassDeclarationSymbol<CfirEnum>(classId, useFixedSymbolLookupTag) {
 
     /**
      * enum 名称；绑定后以声明名为准。

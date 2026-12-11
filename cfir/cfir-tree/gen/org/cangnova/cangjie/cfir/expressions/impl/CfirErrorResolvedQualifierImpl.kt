@@ -10,12 +10,12 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirErrorResolvedQualifier
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeDiagnostic
@@ -56,17 +56,26 @@ class CfirErrorResolvedQualifierImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirErrorResolvedQualifierImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorResolvedQualifierImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformExplicitParent(transformer: CfirTransformer<D>, data: D): CfirErrorResolvedQualifierImpl {
+    override fun <D> transformExplicitParent(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorResolvedQualifierImpl {
         explicitParent = explicitParent?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirErrorResolvedQualifierImpl {
+    override fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorResolvedQualifierImpl {
         typeArguments.transformInplace(transformer, data)
         return this
     }

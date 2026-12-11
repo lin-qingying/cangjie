@@ -7,10 +7,8 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirCallExpression
@@ -18,8 +16,12 @@ import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionArgument
 import org.cangnova.cangjie.cfir.expressions.impl.CfirCallExpressionImpl
 import org.cangnova.cangjie.cfir.source.CfirSourceCallKind
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirCallExpressionBuilder {
@@ -34,8 +36,8 @@ class CfirCallExpressionBuilder {
     var hasSideEffect: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCallExpression {
-        return CfirCallExpressionImpl(
+    fun build(): CfirCallExpression =
+        CfirCallExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -46,8 +48,6 @@ class CfirCallExpressionBuilder {
             callKind,
             hasSideEffect,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -59,7 +59,10 @@ inline fun buildCallExpression(init: CfirCallExpressionBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCallExpressionCopy(original: CfirCallExpression, init: CfirCallExpressionBuilder.() -> Unit): CfirCallExpression {
+inline fun buildCallExpressionCopy(
+    original: CfirCallExpression,
+    init: CfirCallExpressionBuilder.() -> Unit,
+): CfirCallExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

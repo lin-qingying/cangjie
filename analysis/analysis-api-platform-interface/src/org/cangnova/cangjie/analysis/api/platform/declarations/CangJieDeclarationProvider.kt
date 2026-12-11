@@ -13,6 +13,7 @@ import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjClassLikeDeclaration
+import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjMacroDeclaration
@@ -67,6 +68,16 @@ interface CangJieDeclarationProvider : CangJieComposableProvider {
      * 宏在仓颉中参与顶层 callable 导入解析，不能只通过函数/属性集合间接建模。
      */
     fun getTopLevelMacros(callableId: CallableId): Collection<CjMacroDeclaration>
+
+    /**
+     * 返回顶层 enum 中匹配包级 [callableId] 的枚举项，保留各 owner 的同名声明。
+     *
+     * 这里只投影原始 PSI；CFIR 符号仍从所属 enum 加载，不能创建独立的包级符号副本。
+     */
+    fun getTopLevelEnumConstructors(callableId: CallableId): Collection<CjEnumConstructor>
+
+    /** 返回指定包内顶层 enum 的枚举项名称，不提升嵌套 enum 的成员。 */
+    fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name>
 
     /**
      * 返回指定 callable id 关联的顶层 callable 所在文件。

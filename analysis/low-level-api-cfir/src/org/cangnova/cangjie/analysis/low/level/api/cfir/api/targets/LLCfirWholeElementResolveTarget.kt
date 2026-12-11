@@ -10,7 +10,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.util.errorWithCfirSpecif
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.forEachDeclaration
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.isDeclarationContainer
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -20,7 +20,9 @@ import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
  * [LLCfirResolveTarget] representing all declarations in [target] recursively.
  * All of them are going to be resolved.
  */
-internal class LLCfirWholeElementResolveTarget(designation: CfirDesignation) : LLCfirResolveTarget(designation) {
+internal class LLCfirWholeElementResolveTarget(
+    designation: CfirDesignation,
+) : LLCfirResolveTarget(designation) {
     /**
      * 递归访问目标声明及其所有声明子节点。
      */
@@ -35,30 +37,40 @@ internal class LLCfirWholeElementResolveTarget(designation: CfirDesignation) : L
         when {
             element !is CfirDeclaration || !element.isDeclarationContainer -> {}
 
-            element is CfirClassLikeDeclaration -> visitor.withClassLike(element) {
-                element.forEachDeclaration {
-                    visitTargetElement(it, visitor)
+            element is CfirClassDeclaration -> {
+                visitor.withClassLike(element) {
+                    element.forEachDeclaration {
+                        visitTargetElement(it, visitor)
+                    }
                 }
             }
 
-            element is CfirExtend -> visitor.withExtend(element) {
-                element.forEachDeclaration {
-                    visitTargetElement(it, visitor)
+            element is CfirExtend -> {
+                visitor.withExtend(element) {
+                    element.forEachDeclaration {
+                        visitTargetElement(it, visitor)
+                    }
                 }
             }
 
-            element is CfirFile -> visitor.withFile(element) {
-                element.forEachDeclaration {
-                    visitTargetElement(it, visitor)
+            element is CfirFile -> {
+                visitor.withFile(element) {
+                    element.forEachDeclaration {
+                        visitTargetElement(it, visitor)
+                    }
                 }
             }
 
             // 模式容器拥有声明条目，但不会为全局叶子额外创建词法作用域。
-            element is CfirPatternVariable -> element.forEachDeclaration {
-                visitTargetElement(it, visitor)
+            element is CfirPatternVariable -> {
+                element.forEachDeclaration {
+                    visitTargetElement(it, visitor)
+                }
             }
 
-            else -> errorWithCfirSpecificEntries("Unexpected declaration: ${element::class.simpleName}", cfir = element)
+            else -> {
+                errorWithCfirSpecificEntries("Unexpected declaration: ${element::class.simpleName}", cfir = element)
+            }
         }
     }
 

@@ -240,7 +240,7 @@ class NestedNominalParsingTest : CjParsingTestCase(
             val ownerBody = kotlin.test.assertNotNull(outer.body)
             val members = ownerBody.declarations
             if (declaration.startsWith("@")) {
-                // 宏是直接 expression carrier，declarations 只收集真实 CjDeclaration 子节点。
+                // 声明宏的真实 input 已归属宿主；集合只暴露其声明，不重复加入 carrier。
                 val macro = ownerBody.children.filterIsInstance<CjMacroExpression>().single()
                 kotlin.test.assertEquals(declaration, macro.text)
                 kotlin.test.assertSame(ownerBody, macro.parent)
@@ -249,7 +249,8 @@ class NestedNominalParsingTest : CjParsingTestCase(
                 kotlin.test.assertEquals("before", inputDeclaration.name)
                 kotlin.test.assertEquals(declaration.removePrefix("@Unknown "), inputDeclaration.text)
                 kotlin.test.assertEquals("{}", kotlin.test.assertNotNull(inputDeclaration.bodyExpression).text)
-                assertEquals(1, members.size)
+                assertEquals(2, members.size)
+                kotlin.test.assertSame(inputDeclaration, members.first())
             } else {
                 assertEquals(2, members.size)
                 kotlin.test.assertEquals(declaration, members.first().text)
@@ -309,8 +310,8 @@ class NestedNominalParsingTest : CjParsingTestCase(
                 val macro = PsiTreeUtil.findChildrenOfType(ownerBody, CjMacroExpression::class.java).single()
                 kotlin.test.assertSame(constructor, macro.unwrappedDeclaration, text)
                 kotlin.test.assertSame(macro.input, constructor.parent, text)
-                assertNull(outer.primaryConstructor, text)
-                assertTrue(outer.primaryConstructors.isEmpty(), text)
+                kotlin.test.assertSame(constructor, outer.primaryConstructor, text)
+                assertEquals(listOf(constructor), outer.primaryConstructors, text)
             } else {
                 kotlin.test.assertSame(ownerBody, constructor.parent, text)
                 kotlin.test.assertSame(constructor, outer.primaryConstructor, text)
@@ -659,9 +660,18 @@ class NestedNominalParsingTest : CjParsingTestCase(
             kotlin.test.assertSame(ownerBody, macro.parent, text)
             val inputFunction = macro.unwrappedDeclaration as CjFunction
             kotlin.test.assertSame(macro.input, inputFunction.parent, text)
-            assertTrue(owner.primaryConstructors.isEmpty(), text)
-            assertTrue(owner.secondaryConstructors.isEmpty(), text)
-            assertEquals(1, ownerBody.declarations.size, text)
+            assertEquals(
+                if (inputFunction is CjPrimaryConstructor) listOf(inputFunction) else emptyList(),
+                owner.primaryConstructors,
+                text,
+            )
+            assertEquals(
+                if (inputFunction is CjSecondaryConstructor) listOf(inputFunction) else emptyList(),
+                owner.secondaryConstructors,
+                text,
+            )
+            assertEquals(2, ownerBody.declarations.size, text)
+            kotlin.test.assertSame(inputFunction, ownerBody.declarations.first(), text)
             inputFunction
         } else {
             assertEquals(2, ownerBody.declarations.size, text)

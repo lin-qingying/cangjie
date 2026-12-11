@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportUnexportedSignatureTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-30T22:13:58.446Z" hostname="fe66f76f080c" time="3.671">
-  <properties/>
-  <testcase name="libraryCallsAndFunctionValueReferencesExcludeUnexportedSignatures()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportUnexportedSignatureTest" time="3.67"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

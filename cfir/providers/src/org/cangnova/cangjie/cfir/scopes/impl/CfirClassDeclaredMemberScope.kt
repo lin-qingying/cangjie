@@ -11,6 +11,7 @@ import org.cangnova.cangjie.cfir.declarations.callableNameOrNull
 import org.cangnova.cangjie.cfir.scopes.CfirClassScope
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
@@ -25,7 +26,7 @@ open class CfirClassDeclaredMemberScope(
     /**
      * 当前 scope 所属 class-like symbol。
      */
-    private val classSymbol: CfirClassLikeSymbol<*>,
+    private val classSymbol: CfirClassDeclarationSymbol<*>,
     /**
      * 构建成员索引的声明输入。普通视图使用原始 declarations；CJMP 视图传入合并快照的成员图，
      * 使实际化在父类型/覆盖归并前完成，同时不修改原始 CFIR 树。

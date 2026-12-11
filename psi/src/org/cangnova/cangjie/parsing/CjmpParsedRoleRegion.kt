@@ -54,6 +54,7 @@ internal class CjmpParsedRoleRegion(
 }
 
 internal val PARSED_ROLE_REGION_KEY: Key<CjmpParsedRoleRegion> = Key.create("CANGJIE_PARSED_ROLE_REGION")
+internal val CARRIER_ROLE_REGION_KEY: Key<CjmpParsedRoleRegion> = Key.create("CANGJIE_CARRIER_ROLE_REGION")
 private val FILE_ROLE_REGION_KEY: Key<CjmpParsedRoleRegion> = Key.create("CANGJIE_FILE_ROLE_REGION")
 
 /** 文件和它的 AST 副本各自发布快照，冻结的 parser 根本身不被子解析修改。 */

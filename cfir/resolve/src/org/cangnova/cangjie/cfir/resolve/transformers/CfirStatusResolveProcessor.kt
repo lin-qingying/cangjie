@@ -171,7 +171,7 @@ open class CfirStatusComputationSession(
      * 否则 override / accessor / enum constructor 都会在半初始化状态下读取上层信息。
      */
     open fun forceResolveStatusesOfSupertypes(declaration: CfirDeclaration) {
-        val classLikeDeclaration = declaration as? CfirClassLikeDeclaration ?: return
+        val classLikeDeclaration = declaration as? CfirClassDeclaration ?: return
         for (superTypeRef in classLikeDeclaration.superTypeRefs + additionalSuperTypes(classLikeDeclaration)) {
             for (classifierSymbol in superTypeToSymbols(superTypeRef)) {
                 forceResolveStatusOfCorrespondingClass(classifierSymbol)
@@ -249,7 +249,7 @@ open class CfirStatusComputationSession(
      *
      * 仓颉主干默认没有额外 platform-mapped super type。
      */
-    open fun additionalSuperTypes(classLikeDeclaration: CfirClassLikeDeclaration): List<CfirTypeRef> = emptyList()
+    open fun additionalSuperTypes(classLikeDeclaration: CfirClassDeclaration): List<CfirTypeRef> = emptyList()
 }
 
 /**
@@ -264,7 +264,7 @@ open class AbstractCfirStatusResolveTransformer(
 ) : CfirAbstractTreeTransformer<Nothing?>(CfirResolvePhase.STATUS) {
     /** 当前转换路径上的 class-like 容器栈。 */
     @PrivateForInline
-    val classes: MutableList<CfirClassLikeDeclaration> = mutableListOf()
+    val classes: MutableList<CfirClassDeclaration> = mutableListOf()
     /** 根据声明形态、容器和覆盖关系计算 resolved status 的服务对象。 */
     val statusResolver: CfirStatusResolver = CfirStatusResolver(session, statusComputationSession.useSiteScopeSession)
     /** 当前 STATUS 转换使用的 use-site session。 */
@@ -272,7 +272,7 @@ open class AbstractCfirStatusResolveTransformer(
         get() = statusComputationSession.useSiteSession
     /** 当前声明所在的最内层 class-like 容器。 */
     @OptIn(PrivateForInline::class)
-    val containingClass: CfirClassLikeDeclaration?
+    val containingClass: CfirClassDeclaration?
         get() = classes.lastOrNull()
 
     /**
@@ -297,7 +297,7 @@ open class AbstractCfirStatusResolveTransformer(
      */
     @OptIn(PrivateForInline::class)
     inline fun storeClass(
-        klass: CfirClassLikeDeclaration,
+        klass: CfirClassDeclaration,
         computeResult: () -> Unit,
     ) {
         classes += klass
@@ -371,7 +371,7 @@ open class AbstractCfirStatusResolveTransformer(
      *
      * 非 class-like 成员先处理，嵌套 class-like 后处理，避免成员解析读取未稳定的外层状态。
      */
-    protected fun transformClassLikeMembers(classLike: CfirClassLikeDeclaration) {
+    protected fun transformClassLikeMembers(classLike: CfirClassDeclaration) {
         val declarations = classLike.declarations
         declarations.forEach { declaration ->
             if (declaration !is CfirClassLikeDeclaration) {
@@ -464,7 +464,7 @@ open class AbstractCfirStatusResolveTransformer(
      */
     fun transformClassStatus(
         klass: CfirClass,
-        containingClass: CfirClassLikeDeclaration? = this.containingClass,
+        containingClass: CfirClassDeclaration? = this.containingClass,
     ) {
         klass.replaceStatus(statusResolver.resolveStatus(klass, containingClass, isLocal = false))
     }
@@ -477,7 +477,7 @@ open class AbstractCfirStatusResolveTransformer(
      */
     fun transformInterfaceStatus(
         interfaceDeclaration: CfirInterface,
-        containingClass: CfirClassLikeDeclaration? = this.containingClass,
+        containingClass: CfirClassDeclaration? = this.containingClass,
     ) {
         interfaceDeclaration.replaceStatus(statusResolver.resolveStatus(interfaceDeclaration, containingClass, isLocal = false))
     }
@@ -490,7 +490,7 @@ open class AbstractCfirStatusResolveTransformer(
      */
     fun transformStructStatus(
         struct: CfirStruct,
-        containingClass: CfirClassLikeDeclaration? = this.containingClass,
+        containingClass: CfirClassDeclaration? = this.containingClass,
     ) {
         struct.replaceStatus(statusResolver.resolveStatus(struct, containingClass, isLocal = false))
     }
@@ -503,7 +503,7 @@ open class AbstractCfirStatusResolveTransformer(
      */
     fun transformEnumStatus(
         enum: CfirEnum,
-        containingClass: CfirClassLikeDeclaration? = this.containingClass,
+        containingClass: CfirClassDeclaration? = this.containingClass,
     ) {
         enum.replaceStatus(statusResolver.resolveStatus(enum, containingClass, isLocal = false))
     }

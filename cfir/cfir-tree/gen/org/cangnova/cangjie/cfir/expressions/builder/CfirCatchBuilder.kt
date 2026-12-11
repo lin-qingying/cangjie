@@ -7,10 +7,8 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
@@ -18,8 +16,12 @@ import org.cangnova.cangjie.cfir.expressions.CfirCatch
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirCatchImpl
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirCatchBuilder {
@@ -32,8 +34,8 @@ class CfirCatchBuilder {
     lateinit var body: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCatch {
-        return CfirCatchImpl(
+    fun build(): CfirCatch =
+        CfirCatchImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -42,8 +44,6 @@ class CfirCatchBuilder {
             pattern,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -55,7 +55,10 @@ inline fun buildCatch(init: CfirCatchBuilder.() -> Unit): CfirCatch {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCatchCopy(original: CfirCatch, init: CfirCatchBuilder.() -> Unit): CfirCatch {
+inline fun buildCatchCopy(
+    original: CfirCatch,
+    init: CfirCatchBuilder.() -> Unit,
+): CfirCatch {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

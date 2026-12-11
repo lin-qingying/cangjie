@@ -24,6 +24,7 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
@@ -40,14 +41,14 @@ import org.cangnova.cangjie.lexer.CjTokens
  * 对 final class 中的显式 `open` 成员报告忽略警告；CFIR 使用项目已有的
  * `IGNORE_OPEN` 诊断名承载该官方语义。
  */
-object CfirOpenMemberChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirOpenMemberChecker : CfirClassChecker(MppCheckerKind.Common) {
     override val requiresImplementation: Boolean get() = true
 
     /**
      * 检查 final class 直接成员上显式写出的 `open` 修饰符。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         val klass = declaration as? CfirClass ?: return
         if (klass.status.isOpen || klass.status.isAbstract) return
 

@@ -98,22 +98,38 @@ object ErrorListDiagnosticListRenderer : DiagnosticListRenderer() {
      */
     private fun SmartPrinter.printDiagnostic(diagnostic: DiagnosticData) {
         val type = diagnostic.getFactoryTypeName()
-        val arguments = buildList {
-            add("\"CFIR_${diagnostic.name}\"")
-            when (diagnostic) {
-                is RegularDiagnosticData -> add("Severity.${diagnostic.severity.name}")
-                is DeprecationDiagnosticData -> add("LanguageFeature.${diagnostic.featureForError.name}")
+        val arguments =
+            buildList {
+                add("\"CFIR_${diagnostic.name}\"")
+                when (diagnostic) {
+                    is RegularDiagnosticData -> add("Severity.${diagnostic.severity.name}")
+                    is DeprecationDiagnosticData -> add("LanguageFeature.${diagnostic.featureForError.name}")
+                }
+                add(diagnostic.positioningStrategy.expressionToCreate)
+                add("${diagnostic.psiType.kClass.simpleName}::class")
+                add("getRendererFactory()")
             }
-            add(diagnostic.positioningStrategy.expressionToCreate)
-            add("${diagnostic.psiType.kClass.simpleName}::class")
-            add("getRendererFactory()")
-        }
 
-        print("val ${diagnostic.name}: $type")
-        diagnostic.parameters.map { it.type }.ifNotEmpty { printTypeArguments(this) }
-        print(" = $type(")
-        print(arguments.joinToString(", "))
-        println(")")
+        val renderedType =
+            buildString {
+                val typePrinter = SmartPrinter(this)
+                typePrinter.print(type)
+                diagnostic.parameters.map { it.type }.ifNotEmpty { typePrinter.printTypeArguments(this) }
+            }
+        val declaration = "val ${diagnostic.name}: $renderedType ="
+        if (declaration.length + 4 <= 140) {
+            println(declaration)
+        } else {
+            println("val ${diagnostic.name}:")
+            withIndent { println("$renderedType =") }
+        }
+        withIndent {
+            println("$type(")
+            withIndent {
+                arguments.forEach { argument -> println("$argument,") }
+            }
+            println(")")
+        }
     }
 
     /**

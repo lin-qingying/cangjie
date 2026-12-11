@@ -55,5 +55,6 @@ private fun ImportCollectingPrinter.transformFunctionDeclaration(
             implementationKind == ImplementationKind.AbstractClass || implementationKind == ImplementationKind.SealedClass
         },
         override = override,
+        allParametersOnSeparateLines = true,
     )
 }

@@ -7,19 +7,21 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirFunctionBodyOwner
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.CfirTarget
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirReturnExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirReturnExpressionBuilder {
@@ -32,8 +34,8 @@ class CfirReturnExpressionBuilder {
     lateinit var result: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirReturnExpression {
-        return CfirReturnExpressionImpl(
+    fun build(): CfirReturnExpression =
+        CfirReturnExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -42,8 +44,6 @@ class CfirReturnExpressionBuilder {
             target,
             result,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -55,7 +55,10 @@ inline fun buildReturnExpression(init: CfirReturnExpressionBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildReturnExpressionCopy(original: CfirReturnExpression, init: CfirReturnExpressionBuilder.() -> Unit): CfirReturnExpression {
+inline fun buildReturnExpressionCopy(
+    original: CfirReturnExpression,
+    init: CfirReturnExpressionBuilder.() -> Unit,
+): CfirReturnExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

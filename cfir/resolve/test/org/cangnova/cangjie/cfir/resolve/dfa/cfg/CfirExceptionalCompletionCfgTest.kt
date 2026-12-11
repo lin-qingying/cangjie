@@ -598,7 +598,7 @@ class CfirExceptionalCompletionCfgTest {
             when (kind) {
                 "function" -> f.builder.enterFunction(f.owner)
                 "lambda" -> f.builder.enterAnonymousFunction(lambda)
-                "field" -> f.builder.enterFieldInitializer(f.field())
+                "field" -> f.builder.enterVariableInitializer(f.field())
                 "default" -> f.builder.enterDefaultArguments(f.parameter())
                 "fragment" -> f.builder.enterCodeFragment(f.fragment())
             }
@@ -607,7 +607,7 @@ class CfirExceptionalCompletionCfgTest {
             val graph = when (kind) {
                 "function" -> f.builder.exitFunction(f.owner).second
                 "lambda" -> f.builder.exitFunction(lambda).second
-                "field" -> f.builder.exitFieldInitializer().second
+                "field" -> f.builder.exitVariableInitializer().second
                 "default" -> f.builder.exitDefaultArguments().second
                 else -> f.builder.exitCodeFragment().second
             }
@@ -827,7 +827,7 @@ class CfirExceptionalCompletionCfgTest {
             when (kind) {
                 "function" -> f.builder.enterFunction(f.owner)
                 "lambda" -> f.builder.enterAnonymousFunction(enclosingLambda)
-                "field" -> f.builder.enterFieldInitializer(f.field())
+                "field" -> f.builder.enterVariableInitializer(f.field())
                 "default" -> f.builder.enterDefaultArguments(f.parameter())
                 "fragment" -> f.builder.enterCodeFragment(f.fragment())
             }
@@ -841,7 +841,7 @@ class CfirExceptionalCompletionCfgTest {
             val boundary = when (kind) {
                 "function" -> f.builder.exitFunction(f.owner).second
                 "lambda" -> f.builder.exitFunction(enclosingLambda).second
-                "field" -> f.builder.exitFieldInitializer().second
+                "field" -> f.builder.exitVariableInitializer().second
                 "default" -> f.builder.exitDefaultArguments().second
                 else -> f.builder.exitCodeFragment().second
             }

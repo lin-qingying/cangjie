@@ -7,20 +7,30 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
 import org.cangnova.cangjie.cfir.declarations.impl.CfirTypeAliasImpl
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.scopes.CfirScopeProvider
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirTypeAliasBuilder {
@@ -32,8 +42,6 @@ class CfirTypeAliasBuilder {
     lateinit var origin: CfirDeclarationOrigin
     lateinit var attributes: CfirDeclarationAttributes
     var deprecationsProvider: DeprecationsProvider = UnresolvedDeprecationProvider
-    val declarations: MutableList<CfirDeclaration> = mutableListOf()
-    val superTypeRefs: MutableList<CfirTypeRef> = mutableListOf()
     lateinit var scopeProvider: CfirScopeProvider
     val typeParameters: MutableList<CfirTypeParameter> = mutableListOf()
     lateinit var symbol: CfirTypeAliasSymbol
@@ -42,8 +50,8 @@ class CfirTypeAliasBuilder {
     lateinit var expandedTypeRef: CfirTypeRef
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTypeAlias {
-        return CfirTypeAliasImpl(
+    fun build(): CfirTypeAlias =
+        CfirTypeAliasImpl(
             source,
             moduleData,
             resolvePhase,
@@ -52,8 +60,6 @@ class CfirTypeAliasBuilder {
             origin,
             attributes,
             deprecationsProvider,
-            declarations,
-            superTypeRefs,
             scopeProvider,
             typeParameters,
             symbol,
@@ -61,8 +67,6 @@ class CfirTypeAliasBuilder {
             name,
             expandedTypeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -74,7 +78,10 @@ inline fun buildTypeAlias(init: CfirTypeAliasBuilder.() -> Unit): CfirTypeAlias 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTypeAliasCopy(original: CfirTypeAlias, init: CfirTypeAliasBuilder.() -> Unit): CfirTypeAlias {
+inline fun buildTypeAliasCopy(
+    original: CfirTypeAlias,
+    init: CfirTypeAliasBuilder.() -> Unit,
+): CfirTypeAlias {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }
@@ -86,8 +93,6 @@ inline fun buildTypeAliasCopy(original: CfirTypeAlias, init: CfirTypeAliasBuilde
     copyBuilder.origin = original.origin
     copyBuilder.attributes = original.attributes.copy()
     copyBuilder.deprecationsProvider = original.deprecationsProvider
-    copyBuilder.declarations.addAll(original.declarations)
-    copyBuilder.superTypeRefs.addAll(original.superTypeRefs)
     copyBuilder.scopeProvider = original.scopeProvider
     copyBuilder.typeParameters.addAll(original.typeParameters)
     copyBuilder.status = original.status

@@ -5,7 +5,7 @@ package std.overflow
 
 import std.core.*
 
-let isNative64: Bool
+internal let isNative64: Bool
 
 public interface CarryingOp<T> {
     public open func carryingAdd(y: T): (Bool, T)
@@ -1121,17 +1121,17 @@ extend UIntNative <: ThrowingOp {
 }
 
 public class OvershiftException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class UndershiftException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }

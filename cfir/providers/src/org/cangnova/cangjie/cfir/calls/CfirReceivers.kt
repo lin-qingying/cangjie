@@ -443,8 +443,10 @@ private fun collectTypeScopes(
     // typealias 不是独立的成员来源：成员集合与类型替换都按**展开后的真实类型**计算。
     // 不展开时会退到别名自身的 classId，别名类型的接收者要么找不到成员、要么拿到未替换的签名
     // （Analysis 侧 `typealias IntBoxAlias = Box<Int64>` 的类型作用域就取不到成员）。
-    val expandedAliasType = (type as? ConeTypeAliasType)?.expandedType
-    if (expandedAliasType != null) {
+    val expandedAliasType =
+        (type as? ConeTypeAliasType)?.expandedType
+            ?: type.fullyExpandedType(session).takeIf { it != type }
+    if (expandedAliasType != null && visitedTypes.add(type)) {
         collectTypeScopes(
             session = session,
             scopeSession = scopeSession,
@@ -537,7 +539,7 @@ private fun collectTypeScopes(
             // 同一个泛型声明的不同实例拥有不同的成员签名，不能只按 ClassId 去重。
             // 以完整 Cone 类型作为访问键，同时仍可阻断真正相同类型形成的递归父类型环。
             if (!visitedTypes.add(type)) return
-            val symbol = session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return
+            val symbol = session.symbolProvider.getClassLikeSymbolByClassId(classId) as? CfirClassDeclarationSymbol<*> ?: return
             val declaration = symbol.cfir
             /*
              * 内建声明（CPointer / CString / VArray / CFunc）在符号层是合成 class-like，

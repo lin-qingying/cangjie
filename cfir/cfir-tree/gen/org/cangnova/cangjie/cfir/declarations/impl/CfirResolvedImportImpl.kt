@@ -56,7 +56,10 @@ class CfirResolvedImportImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformCondition(transformer: CfirTransformer<D>, data: D): CfirResolvedImportImpl {
+    override fun <D> transformCondition(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedImportImpl {
         condition = condition?.transform(transformer, data)
         return this
     }

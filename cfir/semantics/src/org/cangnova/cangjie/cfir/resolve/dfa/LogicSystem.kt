@@ -88,6 +88,11 @@ abstract class LogicSystem(private val context: ConeInferenceContext) {
                 }
                 require(storage.dispatchReceiver != null)
             }
+
+            is ExternalReadInitialization.GlobalInitializer -> {
+                require(initialization.declaration === declaration && storage.dispatchReceiver == null)
+                initialization.requireCurrent()
+            }
         }
         val addresses = equivalentMemberAddresses(flow, storage) + storage
         val observed = addresses.mapNotNull { flow.valueBindings[it]?.value }.distinct()
@@ -678,7 +683,7 @@ abstract class LogicSystem(private val context: ConeInferenceContext) {
         require(statementFlows.all { statement -> flows.any { it === statement } })
         expressionResult?.let { require(it.values.size == flows.size) }
         when (flows.size) {
-            0 -> return MutableFlow()
+            0 -> return PersistentFlow.EMPTY.fork()
             1 -> return flows.single().fork().also { result ->
                 expressionResult?.let { result.joinExpressionResult(flows.toList(), statementFlows, union, valueOwner, it, mutableMapOf()) }
             }

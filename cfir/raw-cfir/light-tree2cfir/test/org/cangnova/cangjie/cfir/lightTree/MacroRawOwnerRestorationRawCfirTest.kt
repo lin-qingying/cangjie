@@ -7,7 +7,7 @@ import org.cangnova.cangjie.cfir.containingExtend
 import org.cangnova.cangjie.cfir.isMemberParameter
 import org.cangnova.cangjie.cfir.memberParameterFieldInfo
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -81,7 +81,11 @@ class MacroRawOwnerRestorationRawCfirTest : AbstractLightTree2CfirConverterTestC
     fun testLightTreeRestoresStructPrimaryParameter() = assertPrimaryRestoration(buildHost(RawKind.LIGHT_TREE, STRUCT_PRIMARY_SOURCE), CjParameterGrammar.STRUCT_PRIMARY)
 
     private fun assertMemberRestoration(host: Host, isStruct: Boolean) {
-        val owner = assertIs<CfirClassLikeDeclaration>(host.raw.cfirFile.declarations.single())
+        val owner =
+            assertIs<CfirClassDeclaration>(
+                host.raw.cfirFile.declarations
+                    .single(),
+            )
         if (isStruct) assertIs<CfirStruct>(owner) else assertIs<CfirClass>(owner)
         val original = owner.declarations.filterIsInstance<CfirNamedFunction>().single()
         val snapshot = annotationSnapshot(host.raw, original)
@@ -168,7 +172,11 @@ class MacroRawOwnerRestorationRawCfirTest : AbstractLightTree2CfirConverterTestC
     }
 
     private fun assertPrimaryRestoration(host: Host, grammar: CjParameterGrammar) {
-        val owner = assertIs<CfirClassLikeDeclaration>(host.raw.cfirFile.declarations.single())
+        val owner =
+            assertIs<CfirClassDeclaration>(
+                host.raw.cfirFile.declarations
+                    .single(),
+            )
         val constructor = owner.declarations.filterIsInstance<CfirConstructor>().single()
         val original = constructor.valueParameters.single()
         val snapshot = annotationSnapshot(host.raw, original)

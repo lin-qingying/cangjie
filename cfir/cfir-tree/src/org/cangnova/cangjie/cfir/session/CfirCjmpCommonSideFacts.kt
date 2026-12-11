@@ -20,7 +20,7 @@
 
 package org.cangnova.cangjie.cfir.session
 
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -74,7 +74,7 @@ private object DefaultCfirCjmpCommonSideFacts : CfirCjmpCommonSideFacts {
             if (!common.isCjmpMatchingCandidate(CfirCjmpDeclarationRole.COMMON)) continue
             add(common to null)
             val members = when (common) {
-                is CfirClassLikeDeclaration -> common.declarations
+                is CfirClassDeclaration -> common.declarations
                 is CfirExtend -> common.declarations
                 else -> emptyList()
             }

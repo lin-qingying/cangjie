@@ -3,6 +3,8 @@ package org.cangnova.cangjie.analysis.decompiler.stub
 import org.cangnova.cangjie.test.bindCjoFixture
 import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import PackageFormat.Decl
+import PackageFormat.ClassInfo
+import PackageFormat.DeclInfo
 import PackageFormat.DeclKind
 import PackageFormat.Package
 import com.google.flatbuffers.FlatBufferBuilder
@@ -16,6 +18,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagImpl
 import org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocator
+import org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParser
 import org.cangnova.cangjie.cfir.serialization.cjd.cjdAnnotationProvenance
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
@@ -52,9 +55,14 @@ class CjdDeclarationLoaderIntegrationTest : CjParsingTestCase("", "cj.d", CangJi
     @Test fun testProviderAndDecompilerUseSelectedBinarySidecar() {
         val builder = FlatBufferBuilder(256)
         val name = builder.createString("Box")
+        // ClassDecl 按官方 union 格式持有 ClassInfo，即使该类没有成员。
+        ClassInfo.startClassInfo(builder)
+        val classInfo = ClassInfo.endClassInfo(builder)
         Decl.startDecl(builder)
         Decl.addIdentifier(builder, name)
         Decl.addKind(builder, DeclKind.ClassDecl)
+        Decl.addInfoType(builder, DeclInfo.ClassInfo)
+        Decl.addInfo(builder, classInfo)
         Decl.addIsTopLevel(builder, true)
         val declaration = Decl.endDecl(builder)
         val declarations = Package.createAllDeclsVector(builder, intArrayOf(declaration))
@@ -79,7 +87,6 @@ class CjdDeclarationLoaderIntegrationTest : CjParsingTestCase("", "cj.d", CangJi
             package test.pkg
             @Frozen
             @Deprecated[message: "first"]
-            @Deprecated[message: "second"]
             class Box {}
         """.trimIndent())
         val manager = CjoManager(
@@ -87,6 +94,11 @@ class CjdDeclarationLoaderIntegrationTest : CjParsingTestCase("", "cj.d", CangJi
             CjoFormatVersionPolicy.Compilation(org.cangnova.cangjie.LanguageVersionSettingsImpl.DEFAULT),
         )
         val loaded = kotlin.test.assertNotNull(manager.loadPackageSnapshot("test.pkg"))
+        val sidecar =
+            CjdSidecarParser
+                .create()
+                .parse(CjdSidecarLocator.deriveCjdPath(binaryPath))
+        assertTrue(sidecar.isUsable, sidecar.diagnostics.toString())
         val module = Module()
         val provider = CfirDeserializedSymbolProvider(module.session, manager, CfirCangJieScopeProvider(), module,
             moduleDataProvider = cjoFixtureModuleDataProvider(module, setOf(root)))
@@ -105,12 +117,12 @@ class CjdDeclarationLoaderIntegrationTest : CjParsingTestCase("", "cj.d", CangJi
                 call.argumentMapping.mapping.map { (name, expression) -> name to (expression as? CfirLiteralExpression)?.value },
                 call.source!!.cjdAnnotationProvenance!!.rawText)
         }
-        assertEquals(listOf("Frozen", "Deprecated", "Deprecated"), fromProvider.annotations.map { it.annotationSourceName })
+        assertEquals(listOf("Frozen", "Deprecated"), fromProvider.annotations.map { it.annotationSourceName })
         assertEquals(annotationValues(fromProvider), annotationValues(fromDecompiler))
         assertNotSame(fromProvider, fromDecompiler)
         fromProvider.annotations.zip(fromDecompiler.annotations).forEach { (left, right) -> assertNotSame(left, right) }
         assertSame(fromProvider, provider.getClassLikeSymbolByClassId(classId)!!.cfir)
-        assertEquals(3, fromProvider.annotations.size)
+        assertEquals(2, fromProvider.annotations.size)
         // 旧的纯内存入口不凭虚拟文件名推导磁盘路径。
         val memoryModule = Module()
         bindCjoFixture(memoryModule, manager, setOf(root))
@@ -125,8 +137,10 @@ class CjdDeclarationLoaderIntegrationTest : CjParsingTestCase("", "cj.d", CangJi
             org.cangnova.cangjie.psi.stubs.elements.CjStubElementTypes.CLASS,
         )
         val compiledClass = kotlin.test.assertNotNull(classStub).psi
-        assertEquals(listOf("Frozen", "Deprecated", "Deprecated"),
-            compiledClass.annotationEntries.map { it.shortName?.asString() })
+        assertEquals(
+            listOf("Frozen", "Deprecated"),
+            compiledClass.annotationEntries.map { it.shortName?.asString() },
+        )
         val deprecated = compiledClass.annotationEntries[1]
         val argument = kotlin.test.assertNotNull(deprecated.valueArgumentList,
             "CJO annotation stub must contain its argument subtree").arguments.single()

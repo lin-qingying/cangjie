@@ -10,10 +10,10 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirInoutArgumentExpression
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -40,12 +40,18 @@ class CfirInoutArgumentExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirInoutArgumentExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirInoutArgumentExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformExpression(transformer: CfirTransformer<D>, data: D): CfirInoutArgumentExpressionImpl {
+    override fun <D> transformExpression(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirInoutArgumentExpressionImpl {
         expression = expression.transform(transformer, data)
         return this
     }

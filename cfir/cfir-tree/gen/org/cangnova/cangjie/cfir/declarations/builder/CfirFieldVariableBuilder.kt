@@ -7,21 +7,31 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
 import org.cangnova.cangjie.cfir.declarations.impl.CfirFieldVariableImpl
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirFieldVariableBuilder {
@@ -45,8 +55,8 @@ class CfirFieldVariableBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirFieldVariable {
-        return CfirFieldVariableImpl(
+    fun build(): CfirFieldVariable =
+        CfirFieldVariableImpl(
             source,
             moduleData,
             resolvePhase,
@@ -66,8 +76,6 @@ class CfirFieldVariableBuilder {
             returnTypeRef,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -79,7 +87,10 @@ inline fun buildFieldVariable(init: CfirFieldVariableBuilder.() -> Unit): CfirFi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFieldVariableCopy(original: CfirFieldVariable, init: CfirFieldVariableBuilder.() -> Unit): CfirFieldVariable {
+inline fun buildFieldVariableCopy(
+    original: CfirFieldVariable,
+    init: CfirFieldVariableBuilder.() -> Unit,
+): CfirFieldVariable {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

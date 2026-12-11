@@ -1,7 +1,10 @@
 FILE: stringInterpolation.cj
     internal? class Holder {
-        init()
-        internal? var field: R|Int64|
+        internal? var field: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        init() {
+        }
     }
     internal? func compute(x: R|Int64|): R|Int64| {
         <element: CfirLazyBlock>

@@ -11,6 +11,7 @@ import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
 import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
@@ -22,7 +23,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.fieldVariable]
  */
-abstract class CfirFieldVariable : CfirVariable(), CfirTypeParametersOwner {
+abstract class CfirFieldVariable :
+    CfirVariable(),
+    CfirTypeParametersOwner,
+    CfirControlFlowGraphOwner {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val annotations: List<CfirAnnotation>
@@ -36,6 +40,7 @@ abstract class CfirFieldVariable : CfirVariable(), CfirTypeParametersOwner {
     abstract override val initializer: CfirExpression?
     abstract override val isVar: Boolean
     abstract override val isTypeImplicit: Boolean
+    abstract override val controlFlowGraphReference: CfirControlFlowGraphReference?
     abstract override val typeParameters: List<CfirTypeParameter>
     abstract override val symbol: CfirFieldVariableSymbol
     abstract override val returnTypeRef: CfirTypeRef
@@ -43,20 +48,28 @@ abstract class CfirFieldVariable : CfirVariable(), CfirTypeParametersOwner {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         status.accept(visitor, data)
         initializer?.accept(visitor, data)
+        controlFlowGraphReference?.accept(visitor, data)
         typeParameters.forEach { it.accept(visitor, data) }
         returnTypeRef.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitFieldVariable(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitFieldVariable(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformFieldVariable(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformFieldVariable(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -71,15 +84,32 @@ abstract class CfirFieldVariable : CfirVariable(), CfirTypeParametersOwner {
 
     abstract override fun replaceInitializer(newInitializer: CfirExpression?)
 
+    abstract override fun replaceControlFlowGraphReference(newControlFlowGraphReference: CfirControlFlowGraphReference?)
+
     abstract override fun replaceReturnTypeRef(newReturnTypeRef: CfirTypeRef)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirFieldVariable
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFieldVariable
 
-    abstract override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirFieldVariable
+    abstract override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFieldVariable
 
-    abstract override fun <D> transformInitializer(transformer: CfirTransformer<D>, data: D): CfirFieldVariable
+    abstract override fun <D> transformInitializer(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFieldVariable
 
-    abstract override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirFieldVariable
+    abstract override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFieldVariable
 
-    abstract override fun <D> transformReturnTypeRef(transformer: CfirTransformer<D>, data: D): CfirFieldVariable
+    abstract override fun <D> transformReturnTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFieldVariable
 }

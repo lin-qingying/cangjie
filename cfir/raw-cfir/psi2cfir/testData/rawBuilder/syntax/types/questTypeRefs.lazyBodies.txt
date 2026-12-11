@@ -8,7 +8,7 @@ FILE: questTypeRefs.cj
     internal? func optTuple(a: R|Option<R|(R|Int64|, R|String|)|>|): R|Option<R|(R|Int64|, R|String|)|>| {
         <element: CfirLazyBlock>
     }
-    internal? func optFuncParen(a: R|Option<R|(R|Int64|) -> R|Unit||>|): R|Option<R|(R|Int64|) -> R|Unit||>| {
+    internal? func optFuncParen(a: R|Option<R|(R|(R|Int64|) -> R|Unit||)|>|): R|Option<R|(R|(R|Int64|) -> R|Unit||)|>| {
         <element: CfirLazyBlock>
     }
     internal? func optFuncBare(a: R|Option<R|(R|Int64|) -> R|Unit||>|): R|Option<R|(R|Int64|) -> R|Unit||>| {

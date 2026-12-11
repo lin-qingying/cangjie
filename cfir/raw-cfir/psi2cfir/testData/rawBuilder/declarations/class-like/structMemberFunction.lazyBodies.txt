@@ -1,8 +1,11 @@
 FILE: structMemberFunction.cj
     internal? struct S {
-        init()
-        internal? var v: R|Int64|
+        internal? var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         public func get(): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

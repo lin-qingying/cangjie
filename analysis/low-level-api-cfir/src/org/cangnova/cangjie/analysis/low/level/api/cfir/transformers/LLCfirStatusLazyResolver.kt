@@ -15,6 +15,7 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -211,30 +212,35 @@ private class LLCfirStatusTargetResolver(
      * 进入 class-like 容器时确保其 STATUS 已解析，并在 transformer 中登记当前 class。
      */
     @Deprecated("Should never be called directly, only for override purposes, please use withClassLike", level = DeprecationLevel.ERROR)
-    override fun withContainingClassLike(cfirClassLike: CfirClassLikeDeclaration, action: () -> Unit) {
-        if (cfirClassLike is CfirClass || cfirClassLike is CfirInterface || cfirClassLike is CfirStruct || cfirClassLike is CfirEnum) {
-            doResolveWithoutLock(cfirClassLike)
-            transformer.storeClass(cfirClassLike) {
-                action()
-            }
-
-            transformer.statusComputationSession.endComputing(cfirClassLike)
+    override fun withContainingClassLike(
+        cfirClassLike: CfirClassDeclaration,
+        action: () -> Unit,
+    ) {
+        val isForeignSession = cfirClassLike.moduleData.session !== resolveTargetSession
+        if (isForeignSession) {
+            cfirClassLike.lazyResolveToPhase(resolverPhase)
         } else {
+            doResolveWithoutLock(cfirClassLike)
+        }
+        transformer.storeClass(cfirClassLike) {
             action()
+        }
+        if (!isForeignSession) {
+            transformer.statusComputationSession.endComputing(cfirClassLike)
         }
     }
 
     /**
      * 解析 class-like 类型参数的状态。
      */
-    private fun resolveClassLikeTypeParameters(classLike: CfirClassLikeDeclaration) {
+    private fun resolveClassLikeTypeParameters(classLike: CfirClassDeclaration) {
         classLike.transformTypeParameters(transformer, data = null)
     }
 
     /**
      * 按 [resolveMode] 解析 class-like 中需要随容器推进的 callable 成员状态。
      */
-    private fun resolveCallableMembers(classLike: CfirClassLikeDeclaration) {
+    private fun resolveCallableMembers(classLike: CfirClassDeclaration) {
         for (member in classLike.declarations) {
             if (member !is CfirCallableDeclaration || !resolveMode.shouldBeResolved(member)) continue
 
@@ -374,7 +380,7 @@ private class LLCfirStatusTargetResolver(
     /**
      * 解析 class-like 声明本身的状态、类型参数和必要的 callable 成员状态。
      */
-    private fun resolveClassLike(classLike: CfirClassLikeDeclaration) {
+    private fun resolveClassLike(classLike: CfirClassDeclaration) {
         transformer.statusComputationSession.startComputing(classLike)
 
         if (resolveMode.resolveSupertypes) {

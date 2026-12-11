@@ -86,7 +86,7 @@ internal sealed class FileStructureElementDiagnosticRetriever(
         declaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
 
         val declarationContainer = when (declaration) {
-            is CfirFile, is CfirClassLikeDeclaration, is CfirExtend -> declaration
+            is CfirFile, is CfirClassDeclaration, is CfirExtend -> declaration
             else -> return
         }
 
@@ -121,7 +121,7 @@ private abstract class LLCfirContainerDiagnosticVisitor(
  * class-like declaration 对应的 structure element diagnostics retriever。
  */
 internal class ClassDiagnosticRetriever(
-    declaration: CfirClassLikeDeclaration,
+    declaration: CfirClassDeclaration,
     file: CfirFile,
     moduleComponents: LLCfirModuleResolveComponents,
 ) : FileStructureElementDiagnosticRetriever(declaration, file, moduleComponents) {
@@ -129,7 +129,7 @@ internal class ClassDiagnosticRetriever(
      * 创建忽略子结构元素声明的 class diagnostics visitor。
      */
     override fun createVisitor(context: CheckerContextForProvider, components: DiagnosticCollectorComponents): LLCfirDiagnosticVisitor {
-        val regularClass = declaration as CfirClassLikeDeclaration
+        val regularClass = declaration as CfirClassDeclaration
         return Visitor(
             regularClass.declarationsToIgnore(moduleComponents.macroSemanticSnapshotStore.snapshot),
             context,

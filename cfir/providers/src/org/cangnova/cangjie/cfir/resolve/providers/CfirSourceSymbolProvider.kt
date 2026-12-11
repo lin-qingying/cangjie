@@ -29,6 +29,7 @@ import org.cangnova.cangjie.cfir.declarations.requireOwnedGraphAnalysisReady
 import org.cangnova.cangjie.cfir.declarations.callableNameOrNull
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.resolve.providers.macro.RecordableRawCfirFiles
+import org.cangnova.cangjie.cfir.resolve.services.collectDirectImportedPackageFqNames
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
@@ -419,6 +420,11 @@ class CfirProviderImpl(
          */
         override fun hasPackage(fqName: FqName): Boolean =
             fqName in state.declaredPackages
+
+        override fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> =
+            state.fileMap[packageFqName].orEmpty().flatMapTo(linkedSetOf()) { file ->
+                file.collectDirectImportedPackageFqNames(session, includeDefaultImports = false)
+            }
     }
 
     /**

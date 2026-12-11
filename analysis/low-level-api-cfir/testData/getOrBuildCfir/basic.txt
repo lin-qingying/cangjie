@@ -14,7 +14,7 @@ NAMED_ACCESS(value -> CfirFieldVariableSymbol(value)) {
 CFIR FILE:
 FILE: basic.cj
     package lowlevel.getorbuild
-    internal? class Box<T> {
+    internal? class Box<T> <: R|Object| {
         internal? let value: R|T|
         internal? let count: R|Int64| = ...
             initializer:
@@ -54,7 +54,7 @@ FUNCTION_CALL(wrap -> CfirNamedFunctionSymbol(wrap)) {
 CFIR FILE:
 FILE: basic.cj
     package lowlevel.getorbuild
-    internal? class Box<T> {
+    internal? class Box<T> <: R|Object| {
         internal? let value: R|T|
         internal? let count: R|Int64| = ...
             initializer:
@@ -94,7 +94,7 @@ FUNCTION_CALL(unwrap -> CfirNamedFunctionSymbol(unwrap)) {
 CFIR FILE:
 FILE: basic.cj
     package lowlevel.getorbuild
-    internal? class Box<T> {
+    internal? class Box<T> <: R|Object| {
         internal? let value: R|T|
         internal? let count: R|Int64| = ...
             initializer:
@@ -132,7 +132,7 @@ R|Int64|
 CFIR FILE:
 FILE: basic.cj
     package lowlevel.getorbuild
-    internal? class Box<T> {
+    internal? class Box<T> <: R|Object| {
         internal? let value: R|T|
         internal? let count: R|Int64| = ...
             initializer:

@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.patterns.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
@@ -17,6 +16,9 @@ import org.cangnova.cangjie.cfir.patterns.impl.CfirVarOrEnumPatternImpl
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirVarOrEnumPatternBuilder {
@@ -27,8 +29,8 @@ class CfirVarOrEnumPatternBuilder {
     lateinit var name: Name
     var bindingVariable: CfirPatternBindingVariable? = null
 
-    fun build(): CfirVarOrEnumPattern {
-        return CfirVarOrEnumPatternImpl(
+    fun build(): CfirVarOrEnumPattern =
+        CfirVarOrEnumPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -36,8 +38,6 @@ class CfirVarOrEnumPatternBuilder {
             name,
             bindingVariable,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -49,7 +49,10 @@ inline fun buildVarOrEnumPattern(init: CfirVarOrEnumPatternBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildVarOrEnumPatternCopy(original: CfirVarOrEnumPattern, init: CfirVarOrEnumPatternBuilder.() -> Unit): CfirVarOrEnumPattern {
+inline fun buildVarOrEnumPatternCopy(
+    original: CfirVarOrEnumPattern,
+    init: CfirVarOrEnumPatternBuilder.() -> Unit,
+): CfirVarOrEnumPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

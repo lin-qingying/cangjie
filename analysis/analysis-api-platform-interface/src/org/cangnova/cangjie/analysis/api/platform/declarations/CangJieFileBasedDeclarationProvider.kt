@@ -1,7 +1,8 @@
 package org.cangnova.cangjie.analysis.api.platform.declarations
 
-import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
+import com.intellij.psi.util.CachedValueProvider
+import com.intellij.psi.util.CachedValuesManager
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.fileClasses.cangjieFileFacadeFqName
 import org.cangnova.cangjie.name.CallableId
@@ -11,20 +12,22 @@ import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjCallableDeclaration
 import org.cangnova.cangjie.psi.CjClassLikeDeclaration
 import org.cangnova.cangjie.psi.CjDeclaration
-import org.cangnova.cangjie.psi.CjDeclarationContainer
+import org.cangnova.cangjie.psi.CjEnum
+import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjMacroDeclaration
+import org.cangnova.cangjie.psi.CjNamed
 import org.cangnova.cangjie.psi.CjNamedDeclaration
 import org.cangnova.cangjie.psi.CjNamedFunction
-import org.cangnova.cangjie.psi.CjPatternVariable
 import org.cangnova.cangjie.psi.CjNamedPattern
+import org.cangnova.cangjie.psi.CjPatternVariable
 import org.cangnova.cangjie.psi.CjProperty
-import org.cangnova.cangjie.psi.stubs.elements.getAllPatternDeclarations
 import org.cangnova.cangjie.psi.CjTypeAlias
 import org.cangnova.cangjie.psi.CjTypeStatement
+import org.cangnova.cangjie.psi.stubs.elements.getAllPatternDeclarations
 import org.cangnova.cangjie.utils.addIfNotNull
-import org.cangnova.cangjie.utils.yieldIfNotNull
+import java.util.Collections
 
 /**
  * 基于单个 [CjFile] 的声明 provider。
@@ -76,191 +79,170 @@ class CangJieFileBasedDeclarationProvider private constructor(
         }
 
     /**
-     * compiled `.cjo` 的 package 判断必须绑定到当前 live PSI。
-     *
-     * `CjFile.packageFqName` 本身已经优先走 green stub，
-     * 这里只需要避免继续读取陈旧 PSI，不能再强制 `calcStubTree()`。
+     * 索引只包含当前文件代次的 PSI 声明与语法名称，不保存解析结果或其他文件的符号。
+     * 缓存挂在每次恢复出的实际 PSI 文件上；文件修改时由平台失效，provider reload 后不会复用旧 PSI。
      */
-    private val filePackageFqName: FqName
-        get() {
-            val file = currentCangJieFile
-            return packageFqNameProvider(file)
+    private fun declarationIndex(file: CjFile): FileDeclarationIndex =
+        CachedValuesManager.getCachedValue(file) {
+            CachedValueProvider.Result.create(FileDeclarationIndex(file.declarations), file)
         }
 
-    /**
-     * 当前文件的顶层声明序列。
-     */
-    private val topLevelDeclarations: Sequence<CjDeclaration>
-        get() {
-            return sequence {
-                for (child in currentCangJieFile.declarations) {
+    /** 一次查询只恢复一次实际 PSI；包名与索引必须来自同一文件代次。 */
+    private fun declarationIndexInPackage(packageFqName: FqName): FileDeclarationIndex? {
+        val file = currentCangJieFile
+        if (packageFqNameProvider(file) != packageFqName) return null
+        return declarationIndex(file)
+    }
 
-                    yield(child)
+    /** 同名声明按源码顺序保留完整集合，不能以单个声明覆盖重载或重定义。 */
+    private class FileDeclarationIndex(
+        val declarations: List<CjDeclaration>,
+    ) {
+        val classLikeDeclarationsByName = namedDeclarations<CjClassLikeDeclaration> { it !is CjExtend }
+        val classesByName = namedDeclarations<CjTypeStatement> { !it.isExtend() }
+        val typeAliasesByName = namedDeclarations<CjTypeAlias>()
+        val functionsByName = namedDeclarations<CjNamedFunction>()
+        val propertiesByName = namedDeclarations<CjProperty>()
+        val macrosByName = namedDeclarations<CjMacroDeclaration>()
+        val extends: List<CjExtend> = Collections.unmodifiableList(declarations.filterIsInstance<CjExtend>())
 
+        val patternBindingsByName: Map<Name, List<CjNamedPattern>> =
+            indexByName(
+                declarations
+                    .filterIsInstance<CjPatternVariable>()
+                    .flatMap { it.pattern.getAllPatternDeclarations() },
+            )
+
+        val callableNames: Set<Name> =
+            buildSet {
+                for (declaration in declarations) {
+                    when (declaration) {
+                        is CjPatternVariable -> {
+                            declaration.pattern.getAllPatternDeclarations().mapNotNullTo(this) { it.nameAsName }
+                        }
+
+                        is CjCallableDeclaration -> {
+                            addIfNotNull(declaration.nameAsName)
+                        }
+                    }
                 }
             }
-        }
+
+        /** 顶层枚举项只扫描本文件一次，避免每个 callable 查询都反向枚举整包分类器。 */
+        val enumConstructorsByName: Map<Name, List<CjEnumConstructor>> =
+            indexByName(declarations.filterIsInstance<CjEnum>().flatMap(CjEnum::constructor))
+
+        private inline fun <reified D : CjNamedDeclaration> namedDeclarations(predicate: (D) -> Boolean = { true }): Map<Name, List<D>> =
+            indexByName(declarations.filterIsInstance<D>().filter(predicate))
+
+        /** 返回共享的只读查询结果，调用方不能通过集合修改缓存中的名称集合。 */
+        private fun <D : CjNamed> indexByName(declarations: List<D>): Map<Name, List<D>> =
+            Collections.unmodifiableMap(
+                declarations
+                    .mapNotNull { declaration -> declaration.nameAsName?.let { it to declaration } }
+                    .groupBy({ it.first }, { it.second })
+                    .mapValues { (_, values) -> Collections.unmodifiableList(values) },
+            )
+    }
 
     /**
      * 查找指定 class id 对应的首个类状声明。
      */
     override fun getClassLikeDeclarationByClassId(classId: ClassId): CjClassLikeDeclaration? {
-        return getClassLikeDeclarationsByClassId(classId).firstOrNull()
+        return getTopLevelDeclarations(classId.packageFqName, classId.shortClassName) { classLikeDeclarationsByName }.firstOrNull()
     }
 
     /**
      * 查找指定 class id 对应的所有普通类声明，排除 extend。
      */
     override fun getAllClassesByClassId(classId: ClassId): Collection<CjTypeStatement> {
-        return getClassLikeDeclarationsByClassId(classId)
-            .filterIsInstance<CjTypeStatement>()
-            .filterNot(CjTypeStatement::isExtend)
-            .toList()
-    }
-
-    /**
-     * 递归查找指定 class id 对应的类状声明序列。
-     */
-    private fun getClassLikeDeclarationsByClassId(classId: ClassId): Sequence<CjClassLikeDeclaration> {
-        if (filePackageFqName != classId.packageFqName) {
-            return emptySequence()
-        }
-
-        data class Task(val chunks: List<Name>, val element: PsiElement)
-
-        return sequence {
-            /**
-             * 待处理的相对类名片段与 PSI 元素队列。
-             */
-            val tasks = ArrayDeque<Task>()
-
-            /**
-             * 从 class id 中拆出的相对类名片段。
-             */
-            val startingChunks = classId.relativeClassName.pathSegments()
-            for (declaration in topLevelDeclarations) {
-                tasks.addLast(Task(startingChunks, declaration))
-            }
-
-            tasks += Task(startingChunks, currentCangJieFile)
-
-            while (!tasks.isEmpty()) {
-                val (chunks, element) = tasks.removeFirst()
-                assert(chunks.isNotEmpty())
-
-                if (element !is CjNamedDeclaration || element.nameAsName != chunks[0]) {
-                    continue
-                }
-
-                if (chunks.size == 1) {
-                    yieldIfNotNull((element as? CjClassLikeDeclaration)?.takeUnless { it is CjExtend })
-                    continue
-                }
-
-                if (element is CjDeclarationContainer) {
-                    val newChunks = chunks.subList(1, chunks.size)
-                    for (child in element.declarations) {
-                        tasks.addLast(Task(newChunks, child))
-                    }
-                }
-            }
-        }
+        // 仓颉 ClassId 只表示包名和顶层类型名，不承载嵌套声明路径。
+        return getTopLevelDeclarations(classId.packageFqName, classId.shortClassName) { classesByName }
     }
 
     /**
      * 查找指定 class id 对应的所有类型别名。
      */
     override fun getAllTypeAliasesByClassId(classId: ClassId): Collection<CjTypeAlias> {
-        return getClassLikeDeclarationsByClassId(classId).filterIsInstance<CjTypeAlias>().toList()
+        return getTopLevelDeclarations(classId.packageFqName, classId.shortClassName) { typeAliasesByName }
     }
 
     /**
      * 获取当前文件所属包中所有顶层类状声明名称。
      */
     override fun getTopLevelCangJieClassLikeDeclarationNamesInPackage(packageFqName: FqName): Set<Name> {
-        return getTopLevelDeclarationNames<CjClassLikeDeclaration>(packageFqName) { declaration ->
-            declaration !is CjExtend
-        }
+        return declarationIndexInPackage(packageFqName)?.classLikeDeclarationsByName?.keys.orEmpty()
     }
 
     /**
      * 获取指定 callable id 对应的顶层属性。
      */
     override fun getTopLevelProperties(callableId: CallableId): Collection<CjProperty> {
-        return getTopLevelCallables(callableId)
+        return getTopLevelCallables(callableId) { propertiesByName }
     }
 
     override fun getTopLevelPatternBindings(callableId: CallableId): Collection<CjNamedPattern> {
-        if (filePackageFqName != callableId.packageName || callableId.classId != null) return emptyList()
-        return topLevelDeclarations.filterIsInstance<CjPatternVariable>()
-            .flatMap { it.pattern.getAllPatternDeclarations() }
-            .filterIsInstance<CjNamedPattern>()
-            .filter { it.nameAsName == callableId.callableName }
-            .toList()
+        val file = currentCangJieFile
+        if (packageFqNameProvider(file) != callableId.packageName || callableId.classId != null) return emptyList()
+        return declarationIndex(file).patternBindingsByName[callableId.callableName].orEmpty()
     }
 
     /**
      * 获取指定 callable id 对应的顶层函数。
      */
     override fun getTopLevelFunctions(callableId: CallableId): Collection<CjNamedFunction> {
-        return getTopLevelCallables(callableId)
+        return getTopLevelCallables(callableId) { functionsByName }
     }
 
     /**
      * 获取指定 callable id 对应的顶层宏。
      */
     override fun getTopLevelMacros(callableId: CallableId): Collection<CjMacroDeclaration> {
-        return getTopLevelCallables(callableId)
+        return getTopLevelCallables(callableId) { macrosByName }
     }
+
+    override fun getTopLevelEnumConstructors(callableId: CallableId): Collection<CjEnumConstructor> {
+        val file = currentCangJieFile
+        if (packageFqNameProvider(file) != callableId.packageName || callableId.classId != null) return emptyList()
+        return declarationIndex(file).enumConstructorsByName[callableId.callableName].orEmpty()
+    }
+
+    override fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name> =
+        declarationIndexInPackage(packageFqName)?.enumConstructorsByName?.keys.orEmpty()
 
     /**
      * 获取指定 callable id 对应顶层 callable 所在文件。
      */
     override fun getTopLevelCallableFiles(callableId: CallableId): Collection<CjFile> {
-        if (filePackageFqName != callableId.packageName) return emptyList()
-        return buildSet {
-            getTopLevelProperties(callableId).mapTo(this) { it.containingCjFile }
-            getTopLevelFunctions(callableId).mapTo(this) { it.containingCjFile }
-            getTopLevelMacros(callableId).mapTo(this) { it.containingCjFile }
-            /*
-             * 仓颉顶层 `const` / `let` 在 PSI 中是 CjPatternVariable，不是 property/function。
-             * 它们同样进入包级 callable 索引，因此文件级查找也必须返回其 carrier 文件，
-             * 否则跨文件引用包级常量/变量时会在文件索引阶段就被误判为不存在。
-             */
-            addAll(getTopLevelPatternVariableFiles(callableId))
+        val file = currentCangJieFile
+        if (packageFqNameProvider(file) != callableId.packageName) return emptyList()
+        require(callableId.classId == null)
+        val index = declarationIndex(file)
+        val name = callableId.callableName
+        // 模式容器没有单一名称，carrier 查找消费同一份具名叶子索引。
+        return if (
+            name in index.propertiesByName || name in index.functionsByName ||
+            name in index.macrosByName || name in index.patternBindingsByName
+        ) {
+            listOf(file)
+        } else {
+            emptyList()
         }
-    }
-
-    /**
-     * 获取指定 callable id 对应的顶层模式变量声明所在的文件。
-     *
-     * [CjPatternVariable] 自身没有单一名称，名称位于 pattern 的绑定声明中；因此不能复用
-     * 按 `nameAsName` 过滤的通用 callable 查找。
-     */
-    private fun getTopLevelPatternVariableFiles(callableId: CallableId): Collection<CjFile> {
-        if (filePackageFqName != callableId.packageName) return emptyList()
-        return topLevelDeclarations
-            .filterIsInstance<CjPatternVariable>()
-            .filter { variable ->
-                variable.pattern.getAllPatternDeclarations().any { pattern -> pattern.nameAsName == callableId.callableName }
-            }
-            .map { it.containingCjFile }
-            .distinct()
-            .toList()
     }
 
     /**
      * 获取当前文件中的顶层 extend 声明。
      */
     override fun getTopLevelExtends(): Collection<CjExtend> {
-        return topLevelDeclarations.filterIsInstance<CjExtend>().toList()
+        return declarationIndex(currentCangJieFile).extends
     }
 
     /**
      * 当前文件存在顶层 extend 时返回该文件。
      */
     override fun getTopLevelExtendFiles(): Collection<CjFile> {
-        return if (getTopLevelExtends().isNotEmpty()) listOf(currentCangJieFile) else emptyList()
+        val file = currentCangJieFile
+        return if (declarationIndex(file).extends.isNotEmpty()) listOf(file) else emptyList()
     }
 
     /**
@@ -271,38 +253,31 @@ class CangJieFileBasedDeclarationProvider private constructor(
      * 符号查找前把包级常量/变量过滤掉。
      */
     override fun getTopLevelCallableNamesInPackage(packageFqName: FqName): Set<Name> {
-        if (filePackageFqName != packageFqName) {
-            return emptySet()
-        }
-
-        return buildSet {
-            for (declaration in topLevelDeclarations) {
-                when (declaration) {
-                    is CjPatternVariable ->
-                        declaration.pattern.getAllPatternDeclarations().mapNotNullTo(this) { it.nameAsName }
-
-                    is CjCallableDeclaration -> addIfNotNull(declaration.nameAsName)
-                }
-            }
-        }
+        return declarationIndexInPackage(packageFqName)?.callableNames.orEmpty()
     }
 
     /**
      * 按包名查找当前文件是否参与 facade。
      */
-    override fun getPackageFiles(packageFqName: FqName, organizationName: Name?, includeSubpackages: Boolean): Collection<CjFile> {
-        if (filePackageFqName != packageFqName && !(includeSubpackages && filePackageFqName.startsWith(packageFqName))) return emptyList()
+    override fun getPackageFiles(
+        packageFqName: FqName,
+        organizationName: Name?,
+        includeSubpackages: Boolean,
+    ): Collection<CjFile> {
         val file = currentCangJieFile
+        val filePackage = packageFqNameProvider(file)
+        if (filePackage != packageFqName && !(includeSubpackages && filePackage.startsWith(packageFqName))) return emptyList()
         if (organizationName != null && file.packageDirective?.organizationName != organizationName) return emptyList()
         return listOf(file)
     }
 
     override fun findFilesForFacadeByPackage(packageFqName: FqName): Collection<CjFile> {
-        if (filePackageFqName != packageFqName) {
+        val file = currentCangJieFile
+        if (packageFqNameProvider(file) != packageFqName) {
             return emptyList()
         }
 
-        return listOf(currentCangJieFile)
+        return listOf(file)
     }
 
     /**
@@ -312,7 +287,7 @@ class CangJieFileBasedDeclarationProvider private constructor(
         val file = currentCangJieFile
         if (file.cangjieFileFacadeFqName != facadeFqName) return emptyList()
 
-        for (declaration in topLevelDeclarations) {
+        for (declaration in declarationIndex(file).declarations) {
             if (declaration !is CjClassLikeDeclaration) {
                 return listOf(file)
             }
@@ -329,7 +304,7 @@ class CangJieFileBasedDeclarationProvider private constructor(
     /**
      * 返回当前文件所属包名。
      */
-    override fun computePackageNames(): Set<String> = setOf(filePackageFqName.asString())
+    override fun computePackageNames(): Set<String> = setOf(packageFqNameProvider(currentCangJieFile).asString())
 
     /**
      * 单文件 provider 不区分 classifier 包名计算。
@@ -344,48 +319,23 @@ class CangJieFileBasedDeclarationProvider private constructor(
     /**
      * 获取指定 callable id 对应的顶层 callable 声明。
      */
-    private inline fun <reified T : CjCallableDeclaration> getTopLevelCallables(callableId: CallableId): Collection<T> {
+    private inline fun <D : CjCallableDeclaration> getTopLevelCallables(
+        callableId: CallableId,
+        select: FileDeclarationIndex.() -> Map<Name, List<D>>,
+    ): Collection<D> {
         require(callableId.classId == null)
-        return getTopLevelDeclarations(callableId.packageName, callableId.callableName)
+        return getTopLevelDeclarations(callableId.packageName, callableId.callableName, select)
     }
 
     /**
      * 获取指定包名和名称对应的顶层命名声明。
      */
-    private inline fun <reified T : CjNamedDeclaration> getTopLevelDeclarations(
+    private inline fun <D : CjNamed> getTopLevelDeclarations(
         packageFqName: FqName,
-        name: Name
-    ): Collection<T> {
-        if (filePackageFqName != packageFqName) {
-            return emptyList()
-        }
-
-        return buildList {
-            for (declaration in topLevelDeclarations) {
-                if (declaration is T && declaration.nameAsName == name) {
-                    add(declaration)
-                }
-            }
-        }
-    }
-
-    /**
-     * 获取指定包中满足 [predicate] 的顶层命名声明名称。
-     */
-    private inline fun <reified T : CjNamedDeclaration> getTopLevelDeclarationNames(
-        packageFqName: FqName,
-        predicate: (T) -> Boolean = { true },
-    ): Set<Name> {
-        if (filePackageFqName != packageFqName) {
-            return emptySet()
-        }
-
-        return buildSet {
-            for (declaration in topLevelDeclarations) {
-                if (declaration is T && predicate(declaration)) {
-                    addIfNotNull(declaration.nameAsName)
-                }
-            }
-        }
+        name: Name,
+        select: FileDeclarationIndex.() -> Map<Name, List<D>>,
+    ): Collection<D> {
+        val index = declarationIndexInPackage(packageFqName) ?: return emptyList()
+        return index.select()[name].orEmpty()
     }
 }

@@ -127,7 +127,10 @@ internal sealed class BuiltinArrayConstructorTarget {
     /**
      * 根据元素类型构造返回类型。
      */
-    abstract fun returnType(elementType: ConeCangJieType): ConeCangJieType
+    abstract fun returnType(
+        elementType: ConeCangJieType,
+        session: org.cangnova.cangjie.cfir.session.CfirSession,
+    ): ConeCangJieType
 
     /**
      * 标准库 `Array<T>` 构造目标。
@@ -142,8 +145,10 @@ internal sealed class BuiltinArrayConstructorTarget {
         /**
          * 构造 `Array<elementType>` 返回类型。
          */
-        override fun returnType(elementType: ConeCangJieType): ConeCangJieType =
-            ConeStructType(StdlibClassIds.Array.toLookupTag(), typeArguments = listOf(elementType))
+        override fun returnType(
+            elementType: ConeCangJieType,
+            session: org.cangnova.cangjie.cfir.session.CfirSession,
+        ): ConeCangJieType = session.constructStandardArrayType(elementType)
     }
 
     /**
@@ -167,7 +172,10 @@ internal sealed class BuiltinArrayConstructorTarget {
         /**
          * 构造 VArray 返回类型。
          */
-        override fun returnType(elementType: ConeCangJieType): ConeCangJieType {
+        override fun returnType(
+            elementType: ConeCangJieType,
+            session: org.cangnova.cangjie.cfir.session.CfirSession,
+        ): ConeCangJieType {
             val size = CfirIntConstantEvalUtils.parseVArraySizeLiteral(sizeLiteral)
                 ?: return ConeErrorType(ConeSimpleDiagnostic("Invalid VArray size: $sizeLiteral"))
             return ConeVArrayType(elementType, size)
@@ -270,6 +278,13 @@ class CandidateFactory(
             containingCall: Candidate,
         ): CandidateFactory =
             CandidateFactory(context, buildBaseSystemForContainingCallAwareCases(context, containingCall, callInfo = null))
+
+        /** 属性派生访问器与原属性候选共用已建立的外层约束，不复制旧候选状态。 */
+        fun createForPropertyAccessor(
+            context: ResolutionContext,
+            containingProperty: Candidate,
+            callInfo: CallInfo,
+        ): CandidateFactory = CandidateFactory(context, buildBaseSystemForContainingCallAwareCases(context, containingProperty, callInfo))
     }
 
     /**
@@ -688,11 +703,7 @@ class CandidateFactory(
                 buildSyntheticValueParameter(
                     ownerSymbol = symbol,
                     parameterName = ARRAY_COLLECTION_PARAMETER_NAME,
-                    parameterType = ConeClassLikeType(
-                        StdlibClassIds.Collection.toLookupTag(),
-                        typeArguments = listOf(elementType),
-                        isInterface = true,
-                    ),
+                    parameterType = context.session.constructStandardCollectionType(elementType),
                     isNamed = false,
                     source = callInfo.arguments.getOrNull(0)?.source ?: callInfo.callSite.source,
                     origin = CfirDeclarationOrigin.Synthetic.BuiltinArrayConstructor,
@@ -776,7 +787,7 @@ class CandidateFactory(
             this.typeParameters.addAll(typeParameters)
             returnTypeRef = buildResolvedTypeRef {
                 source = callInfo.callSite.source
-                coneType = target.returnType(elementType)
+                coneType = target.returnType(elementType, context.session)
             }
             this.valueParameters.addAll(valueParameters)
             body = null

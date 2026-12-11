@@ -34,7 +34,7 @@ import org.cangnova.cangjie.cfir.isMemberParameter
 import org.cangnova.cangjie.cfir.unwrapFakeOverridesOrDelegated
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
@@ -73,7 +73,7 @@ object CfirFieldVariableThisOrSuperInitializerChecker : CfirFieldVariableChecker
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: CfirFieldVariable) {
         val initializer = declaration.initializer ?: return
-        val owner = context.findClosestDeclaration<CfirClassLikeDeclaration>()
+        val owner = context.findClosestDeclaration<CfirClassDeclaration>()
         initializer.accept(FieldInitializerReferenceVisitor(declaration, owner, context, reporter))
     }
 }
@@ -92,7 +92,7 @@ object CfirConstructorParameterThisOrSuperDefaultValueChecker : CfirValueParamet
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: CfirValueParameter) {
         val constructor = context.closestFunctionLikeDeclaration() as? CfirConstructor ?: return
-        val owner = context.findClosestDeclaration<CfirClassLikeDeclaration>()
+        val owner = context.findClosestDeclaration<CfirClassDeclaration>()
         val defaultValue = declaration.defaultValue ?: return
         defaultValue.checkConstructorMemberAccessBeforeInitialization(
             owner = owner,
@@ -153,7 +153,7 @@ internal enum class ConstructorMemberAccessPlace(
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
 internal fun CfirExpression.checkConstructorMemberAccessBeforeInitialization(
-    owner: CfirClassLikeDeclaration?,
+    owner: CfirClassDeclaration?,
     place: ConstructorMemberAccessPlace,
     constructor: CfirConstructor? = null,
     currentParameter: CfirValueParameter? = null,
@@ -184,7 +184,7 @@ private class FieldInitializerReferenceVisitor(
     /**
      * 当前字段所在的 class-like 声明，用于区分 struct 字段初始化器中的 `this.member`。
      */
-    private val owner: CfirClassLikeDeclaration?,
+    private val owner: CfirClassDeclaration?,
 
     /**
      * 当前 checker 上下文。
@@ -335,7 +335,7 @@ private class ConstructorMemberAccessBeforeInitializationVisitor(
     /**
      * 当前构造器所属的 class-like 声明。
      */
-    private val owner: CfirClassLikeDeclaration?,
+    private val owner: CfirClassDeclaration?,
 
     /**
      * 当前检查场景。

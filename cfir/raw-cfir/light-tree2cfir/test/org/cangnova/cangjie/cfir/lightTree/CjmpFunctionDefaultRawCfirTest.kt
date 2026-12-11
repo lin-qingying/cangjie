@@ -4,7 +4,7 @@ import org.cangnova.cangjie.cfir.builder.BodyBuildingMode
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.builder.toParsingContext
 import org.cangnova.cangjie.cfir.declarations.CfirFile
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirFinalizer
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
@@ -64,7 +64,11 @@ class CjmpFunctionDefaultRawCfirTest : AbstractLightTree2CfirConverterTestCase()
                     OtherKind.MACRO -> file.declarations.filterIsInstance<CfirMacroDeclaration>().single()
                     OtherKind.MAIN -> file.declarations.filterIsInstance<CfirMainFunction>().single()
                     else -> {
-                        val members = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single().declarations
+                        val members =
+                            file.declarations
+                                .filterIsInstance<CfirClassDeclaration>()
+                                .single()
+                                .declarations
                         when (kind) {
                             OtherKind.CONSTRUCTOR -> members.filterIsInstance<CfirConstructor>().single { !it.isPrimary }
                             OtherKind.FINALIZER -> members.filterIsInstance<CfirFinalizer>().single()

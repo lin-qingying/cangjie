@@ -30,7 +30,7 @@
 
 `CfirExportSourcePayload` 保存当前 CFIR 的节点角色、声明／表达式槽、有序实参绑定、控制目标及引用事实。位置和 literal 拼写在捕获时取值；常量、注解视图及穷尽性列表独立冻结，常量对象使用身份 memo 保留共享和循环。节点与符号只作本代身份，消费者按冻结产品查询，不能在格式层重新解析、读取活动 mapping 或生成默认 helper。CFIR payload 不等同于原生 CJO canonical 节点，完整正文 codec 的状态由滚动审计维护。
 
-CJO 写出消费冻结分析产品。普通导入目标使用外部 FullId；显式 common part 继续走定义和具体化索引。完整正文 codec、默认 helper 生产及最终全域验收的状态见 [CJMP 滚动审计](../../docs/cjmp-progress-audit-20261008.md)。
+CJO 写出消费冻结分析产品。普通导入目标使用外部 FullId；显式 common part 继续走定义和具体化索引。当前 CJMP 范围与收口清单见 [CJMP 精简实施方案](../../docs/cjmp-active-plan.md)。
 
 ## 验证
 

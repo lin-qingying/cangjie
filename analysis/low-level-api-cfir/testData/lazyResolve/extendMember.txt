@@ -1,7 +1,7 @@
-IMPORTS:
+RAW_CFIR:
 [ResolvedTo(RAW_CFIR)] FILE: common.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(RAW_CFIR)] public open class Host<T> {
+    [ResolvedTo(RAW_CFIR)] internal? class Host<T> {
         [ResolvedTo(RAW_CFIR)] public var value: R|T|
         [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
@@ -12,10 +12,32 @@ IMPORTS:
     }
 [ResolvedTo(IMPORTS)] FILE: main.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(IMPORTS)] internal? interface Marker {
+    [ResolvedTo(RAW_CFIR)] internal? interface Marker {
     }
-    [ResolvedTo(IMPORTS)] extend<T> R|Host<R|T|>| <: R|Marker| {
-        [ResolvedTo(IMPORTS)] internal? func describe(): R|String| {
+    [ResolvedTo(RAW_CFIR)] extend<T> R|Host<R|T|>| <: R|Marker| {
+        [ResolvedTo(RAW_CFIR)] internal? func describe(): R|String| {
+            <element: CfirLazyBlock>
+        }
+    }
+
+IMPORTS:
+[ResolvedTo(RAW_CFIR)] FILE: common.cj
+    package sample.lowlevel.lazy
+    [ResolvedTo(RAW_CFIR)] internal? class Host<T> {
+        [ResolvedTo(RAW_CFIR)] public var value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
+            <element: CfirLazyBlock>
+        }
+        [ResolvedTo(RAW_CFIR)] public func size(): R|Int64| {
+            <element: CfirLazyBlock>
+        }
+    }
+[ResolvedTo(IMPORTS)] FILE: main.cj
+    package sample.lowlevel.lazy
+    [ResolvedTo(RAW_CFIR)] internal? interface Marker {
+    }
+    [ResolvedTo(RAW_CFIR)] extend<T> R|Host<R|T|>| <: R|Marker| {
+        [ResolvedTo(RAW_CFIR)] internal? func describe(): R|String| {
             <element: CfirLazyBlock>
         }
     }
@@ -23,7 +45,7 @@ IMPORTS:
 SUPER_TYPES:
 [ResolvedTo(RAW_CFIR)] FILE: common.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(RAW_CFIR)] public open class Host<T> {
+    [ResolvedTo(RAW_CFIR)] internal? class Host<T> {
         [ResolvedTo(RAW_CFIR)] public var value: R|T|
         [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
@@ -34,7 +56,7 @@ SUPER_TYPES:
     }
 [ResolvedTo(IMPORTS)] FILE: main.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(IMPORTS)] internal? interface Marker {
+    [ResolvedTo(RAW_CFIR)] internal? interface Marker {
     }
     [ResolvedTo(SUPER_TYPES)] extend<T> R|Host<R|T|>| <: R|Marker| {
         [ResolvedTo(SUPER_TYPES)] internal? func describe(): R|String| {
@@ -45,7 +67,7 @@ SUPER_TYPES:
 TYPES:
 [ResolvedTo(RAW_CFIR)] FILE: common.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(RAW_CFIR)] public open class Host<T> {
+    [ResolvedTo(RAW_CFIR)] internal? class Host<T> {
         [ResolvedTo(RAW_CFIR)] public var value: R|T|
         [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
@@ -56,7 +78,7 @@ TYPES:
     }
 [ResolvedTo(IMPORTS)] FILE: main.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(IMPORTS)] internal? interface Marker {
+    [ResolvedTo(RAW_CFIR)] internal? interface Marker {
     }
     [ResolvedTo(TYPES)] extend<T> R|Host<T>| <: R|Marker| {
         [ResolvedTo(TYPES)] internal? func describe(): R|struct String| {
@@ -67,7 +89,7 @@ TYPES:
 STATUS:
 [ResolvedTo(RAW_CFIR)] FILE: common.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(RAW_CFIR)] public open class Host<T> {
+    [ResolvedTo(RAW_CFIR)] internal? class Host<T> {
         [ResolvedTo(RAW_CFIR)] public var value: R|T|
         [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
@@ -78,7 +100,7 @@ STATUS:
     }
 [ResolvedTo(IMPORTS)] FILE: main.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(IMPORTS)] internal? interface Marker {
+    [ResolvedTo(RAW_CFIR)] internal? interface Marker {
     }
     [ResolvedTo(TYPES)] extend<T> R|Host<T>| <: R|Marker| {
         [ResolvedTo(STATUS)] internal? func describe(): R|struct String| {
@@ -89,7 +111,7 @@ STATUS:
 EXTENSIONS:
 [ResolvedTo(RAW_CFIR)] FILE: common.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(RAW_CFIR)] public open class Host<T> {
+    [ResolvedTo(RAW_CFIR)] internal? class Host<T> {
         [ResolvedTo(RAW_CFIR)] public var value: R|T|
         [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
@@ -100,7 +122,7 @@ EXTENSIONS:
     }
 [ResolvedTo(IMPORTS)] FILE: main.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(IMPORTS)] internal? interface Marker {
+    [ResolvedTo(RAW_CFIR)] internal? interface Marker {
     }
     [ResolvedTo(TYPES)] extend<T> R|Host<T>| <: R|Marker| {
         [ResolvedTo(EXTENSIONS)] internal? func describe(): R|struct String| {
@@ -108,10 +130,10 @@ EXTENSIONS:
         }
     }
 
-IMPLICIT_TYPES:
+CJMP_MATCHING:
 [ResolvedTo(RAW_CFIR)] FILE: common.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(RAW_CFIR)] public open class Host<T> {
+    [ResolvedTo(RAW_CFIR)] internal? class Host<T> {
         [ResolvedTo(RAW_CFIR)] public var value: R|T|
         [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
@@ -122,18 +144,40 @@ IMPLICIT_TYPES:
     }
 [ResolvedTo(IMPORTS)] FILE: main.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(IMPORTS)] internal? interface Marker {
+    [ResolvedTo(RAW_CFIR)] internal? interface Marker {
     }
-    [ResolvedTo(TYPES)] extend<T> R|Host<T>| <: R|Marker| {
+    [ResolvedTo(CJMP_MATCHING)] extend<T> R|Host<T>| <: R|Marker| {
+        [ResolvedTo(CJMP_MATCHING)] internal? func describe(): R|struct String| {
+            <element: CfirLazyBlock>
+        }
+    }
+
+IMPLICIT_TYPES:
+[ResolvedTo(RAW_CFIR)] FILE: common.cj
+    package sample.lowlevel.lazy
+    [ResolvedTo(RAW_CFIR)] internal? class Host<T> {
+        [ResolvedTo(RAW_CFIR)] public var value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
+            <element: CfirLazyBlock>
+        }
+        [ResolvedTo(RAW_CFIR)] public func size(): R|Int64| {
+            <element: CfirLazyBlock>
+        }
+    }
+[ResolvedTo(IMPORTS)] FILE: main.cj
+    package sample.lowlevel.lazy
+    [ResolvedTo(RAW_CFIR)] internal? interface Marker {
+    }
+    [ResolvedTo(CJMP_MATCHING)] extend<T> R|Host<T>| <: R|Marker| {
         [ResolvedTo(IMPLICIT_TYPES)] internal? func describe(): R|struct String| {
             <element: CfirLazyBlock>
         }
     }
 
-CJMP_MATCHING:
+CJMP_FINAL_MATCHING:
 [ResolvedTo(RAW_CFIR)] FILE: common.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(RAW_CFIR)] public open class Host<T> {
+    [ResolvedTo(RAW_CFIR)] internal? class Host<T> {
         [ResolvedTo(RAW_CFIR)] public var value: R|T|
         [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
@@ -144,10 +188,10 @@ CJMP_MATCHING:
     }
 [ResolvedTo(IMPORTS)] FILE: main.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(IMPORTS)] internal? interface Marker {
+    [ResolvedTo(RAW_CFIR)] internal? interface Marker {
     }
-    [ResolvedTo(TYPES)] extend<T> R|Host<T>| <: R|Marker| {
-        [ResolvedTo(IMPLICIT_TYPES)] internal? func describe(): R|struct String| {
+    [ResolvedTo(CJMP_MATCHING)] extend<T> R|Host<T>| <: R|Marker| {
+        [ResolvedTo(CJMP_FINAL_MATCHING)] internal? func describe(): R|struct String| {
             <element: CfirLazyBlock>
         }
     }
@@ -155,20 +199,20 @@ CJMP_MATCHING:
 BODY_RESOLVE:
 [ResolvedTo(IMPORTS)] FILE: common.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(TYPES)] public open class Host<T> {
-        [ResolvedTo(TYPES)] public var value: R|T|
-        [ResolvedTo(IMPORTS)] init([ResolvedTo(IMPORTS)] value: R|T|) {
+    [ResolvedTo(STATUS)] internal? class Host<T> <: R|Object| {
+        [ResolvedTo(STATUS)] public var value: R|T|
+        [ResolvedTo(STATUS)] init([ResolvedTo(STATUS)] value: R|T|) {
             <element: CfirLazyBlock>
         }
-        [ResolvedTo(TYPES)] public func size(): R|Int64| {
+        [ResolvedTo(STATUS)] public func size(): R|Int64| {
             <element: CfirLazyBlock>
         }
     }
 [ResolvedTo(IMPORTS)] FILE: main.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(SUPER_TYPES)] internal? interface Marker {
+    [ResolvedTo(STATUS)] internal? interface Marker {
     }
-    [ResolvedTo(TYPES)] extend<T> R|Host<T>| <: R|Marker| {
+    [ResolvedTo(CJMP_MATCHING)] extend<T> R|Host<T>| <: R|Marker| {
         [ResolvedTo(BODY_RESOLVE)] internal? func describe(): R|struct String| {
             [ResolvedTo(BODY_RESOLVE)] local? let current: R|T| = ...
                 initializer:

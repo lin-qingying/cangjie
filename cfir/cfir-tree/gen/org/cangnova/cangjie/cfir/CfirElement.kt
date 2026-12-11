@@ -18,7 +18,10 @@ interface CfirElement {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
     }
 
     @CfirImplementationDetail
@@ -31,8 +34,10 @@ interface CfirElement {
      * @param data An arbitrary context to pass to each invocation of [visitor]'s methods.
      * @return The value returned by the topmost `visit*` invocation.
      */
-    fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitElement(this, data)
+    fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitElement(this, data)
 
     /**
      * Runs the provided [transformer] on the CFIR subtree with the root at this node.
@@ -42,8 +47,10 @@ interface CfirElement {
      * @return The transformed node.
      */
     @Suppress("UNCHECKED_CAST")
-    fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformElement(this, data) as E
+    fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformElement(this, data) as E
 
     @CfirImplementationDetail
     fun replaceSource(newSource: CjSourceElement?)

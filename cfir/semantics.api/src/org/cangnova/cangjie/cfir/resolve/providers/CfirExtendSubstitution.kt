@@ -286,6 +286,8 @@ private fun createExtendDeclarationSubstitution(
      * 再做同样展开，使嵌套类型实参中的 alias 也遵守这一规则。
      */
     val semanticTargetPattern = targetPattern.semanticExtendMatchType(session, symbolProvider, expandedConeType)
+    // 接口可以作为 extend 声明实现的父类型，但不能作为扩展目标。非法声明不进入语义成员图。
+    if (semanticTargetPattern is ConeClassLikeType && semanticTargetPattern.isInterface) return null
     val semanticReceiverType = concreteReceiverType.semanticExtendMatchType(session, symbolProvider, expandedConeType)
     val substitutions = linkedMapOf<TypeConstructorMarker, ConeCangJieType>()
     val extendTypeParameterConstructors = extend.typeParameters.mapTo(linkedSetOf<TypeConstructorMarker>()) {

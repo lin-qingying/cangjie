@@ -10,10 +10,10 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirIfAvailableExpression
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -50,22 +50,34 @@ class CfirIfAvailableExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirIfAvailableExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfAvailableExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCondition(transformer: CfirTransformer<D>, data: D): CfirIfAvailableExpressionImpl {
+    override fun <D> transformCondition(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfAvailableExpressionImpl {
         condition = condition?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformThenBranch(transformer: CfirTransformer<D>, data: D): CfirIfAvailableExpressionImpl {
+    override fun <D> transformThenBranch(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfAvailableExpressionImpl {
         thenBranch = thenBranch.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformElseBranch(transformer: CfirTransformer<D>, data: D): CfirIfAvailableExpressionImpl {
+    override fun <D> transformElseBranch(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfAvailableExpressionImpl {
         elseBranch = elseBranch.transform(transformer, data)
         return this
     }

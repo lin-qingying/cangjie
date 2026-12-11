@@ -12,6 +12,7 @@ import org.cangnova.cangjie.messages.CjParsingDiagnosticReport
 import org.cangnova.cangjie.messages.ParsingDiagnostic
 import java.util.UUID
 import java.util.Collections
+import java.util.TreeMap
 
 /** 文件输入与解析状态属于同一根事务；包前缀、角色、首个错误和 quote 深度一起撤销。 */
 internal data class CjParserFileState(
@@ -56,19 +57,78 @@ class MacroParsingJournal internal constructor() {
     private data class SeedRecord(val marker: PsiBuilder.Marker, val openingBrace: Int, val seed: CjParserSeed)
     private data class CapturedSourceToken(val type: IElementType, val endOffset: Int)
 
-    private val occurrences = linkedMapOf<Int, MacroParsingFacts>()
-    private val nominals = linkedMapOf<Int, CjmpNominalSyntaxFacts>()
-    private val roleChecks = linkedMapOf<Int, CjmpDeclarationRoleCheck>()
+    /**
+     * 以检查顺序或槽位身份为主键的事实仍保留原始主表顺序，区间查询由独立偏移索引完成。
+     * 注册、删除与 rollback 全部经过同一写入口，索引不能持有已撤销的事实。
+     */
+    private class OffsetIndexedJournalMap<K : Any, V : Any>(
+        private val storage: MutableMap<K, V>,
+        private val offsetOf: (V) -> Int,
+    ) : Map<K, V> by storage {
+        private val keysByOffset = sortedMapOf<Int, MutableSet<K>>()
+
+        operator fun set(
+            key: K,
+            value: V,
+        ) {
+            storage[key]?.let { removeOffset(key, it) }
+            storage[key] = value
+            keysByOffset.getOrPut(offsetOf(value)) { linkedSetOf() }.add(key)
+        }
+
+        fun put(
+            key: K,
+            value: V,
+        ): V? {
+            val previous = storage[key]
+            this[key] = value
+            return previous
+        }
+
+        fun remove(key: K): V? {
+            val previous = storage.remove(key) ?: return null
+            removeOffset(key, previous)
+            return previous
+        }
+
+        fun clear() {
+            storage.clear()
+            keysByOffset.clear()
+        }
+
+        fun entriesInRange(
+            start: Int,
+            end: Int,
+        ): List<Pair<K, V>> =
+            keysByOffset.subMap(start, end).values.flatMap { keys ->
+                keys.map { key -> key to storage.getValue(key) }
+            }
+
+        private fun removeOffset(
+            key: K,
+            value: V,
+        ) {
+            val offset = offsetOf(value)
+            val keys = keysByOffset.getValue(offset)
+            check(keys.remove(key))
+            if (keys.isEmpty()) keysByOffset.remove(offset)
+        }
+    }
+
+    // 偏移索引按源码区间删除；每次标记 collapse 只访问本区间事实，不重扫已解析的整份文件。
+    private val occurrences = sortedMapOf<Int, MacroParsingFacts>()
+    private val nominals = sortedMapOf<Int, CjmpNominalSyntaxFacts>()
+    private val roleChecks = sortedMapOf<Int, CjmpDeclarationRoleCheck>()
     // sequence 由实际检查产生，rollback 重新插入多个旧值也必须恢复原检查顺序。
-    private val roleEvents = sortedMapOf<Long, CjmpParsedRoleEvent>()
-    private val modifierSources = linkedMapOf<Int, CjModifierSourceFact>()
-    private val annotationSources = linkedMapOf<Int, CjAnnotationSourceFact>()
-    private val declarationPrefixes = linkedMapOf<Int, CjMacroDeclarationPrefix>()
-    private val declarationModifiers = linkedMapOf<Int, CjParsedDeclarationModifiers>()
-    private val capturedSourceTokens = linkedMapOf<Int, CapturedSourceToken>()
-    private val seeds = sortedMapOf<Int, SeedRecord>()
+    private val roleEvents = OffsetIndexedJournalMap(sortedMapOf<Long, CjmpParsedRoleEvent>()) { it.declarationOffset }
+    private val modifierSources = sortedMapOf<Int, CjModifierSourceFact>()
+    private val annotationSources = sortedMapOf<Int, CjAnnotationSourceFact>()
+    private val declarationPrefixes = sortedMapOf<Int, CjMacroDeclarationPrefix>()
+    private val declarationModifiers = sortedMapOf<Int, CjParsedDeclarationModifiers>()
+    private val capturedSourceTokens = TreeMap<Int, CapturedSourceToken>()
+    private val seeds = OffsetIndexedJournalMap(sortedMapOf<Int, SeedRecord>()) { it.openingBrace }
     private val changes = arrayListOf<Change>()
-    private val parsingReports = linkedMapOf<CjParsingDiagnosticOrder, CjStoredParsingReport>()
+    private val parsingReports = OffsetIndexedJournalMap(linkedMapOf<CjParsingDiagnosticOrder, CjStoredParsingReport>()) { it.anchorOffset }
     private var nextSeedId = 0
     private var nextRoleEventSequence = 0L
     internal val rootIdentity: UUID = UUID.randomUUID()
@@ -119,9 +179,10 @@ class MacroParsingJournal internal constructor() {
         )
         val hintAnchors = diagnostic.hints.map { hint ->
             if (hint.source != null) null else {
-                val offset = checkNotNull(capturedSourceTokens.keys.filter { it <= hint.startOffset }.maxOrNull()) {
-                    "A parser hint requires an actual captured token"
-                }
+                val offset =
+                    checkNotNull(capturedSourceTokens.floorKey(hint.startOffset)) {
+                        "A parser hint requires an actual captured token"
+                    }
                 CjStoredParsingHintAnchor(offset, sourceTokenAt(offset))
             }
         }
@@ -359,39 +420,35 @@ class MacroParsingJournal internal constructor() {
     fun discardCollapsedChildren(start: Int, end: Int) {
         checkOpen()
         require(start <= end)
-        val discarded = occurrences.keys.filter { it >= start && it < end }
+        val discarded = occurrences.subMap(start, end).keys.toList()
         for (offset in discarded) write(offset, null)
-        for (offset in nominals.keys.filter { it >= start && it < end }) writeNominal(offset, null)
-        for (offset in roleChecks.keys.filter { it >= start && it < end }) writeRoleCheck(offset, null)
-        for (offset in modifierSources.keys.filter { it >= start && it < end }) {
+        for (offset in nominals.subMap(start, end).keys.toList()) writeNominal(offset, null)
+        for (offset in roleChecks.subMap(start, end).keys.toList()) writeRoleCheck(offset, null)
+        for (offset in modifierSources.subMap(start, end).keys.toList()) {
             changes.add(Change.ModifierSource(offset, modifierSources.remove(offset)))
         }
-        for (offset in annotationSources.keys.filter { it >= start && it < end }) {
+        for (offset in annotationSources.subMap(start, end).keys.toList()) {
             changes.add(Change.AnnotationSource(offset, annotationSources.remove(offset)))
         }
-        for (offset in declarationPrefixes.keys.filter { it >= start && it < end }) {
+        for (offset in declarationPrefixes.subMap(start, end).keys.toList()) {
             changes.add(Change.DeclarationPrefix(offset, declarationPrefixes.remove(offset)))
         }
-        for (offset in declarationModifiers.keys.filter { it >= start && it < end }) {
+        for (offset in declarationModifiers.subMap(start, end).keys.toList()) {
             changes.add(Change.DeclarationModifiers(offset, declarationModifiers.remove(offset)))
         }
-        for ((order, report) in parsingReports.toMap()) {
-            if (report.anchorOffset in start until end) {
-                changes.add(Change.ParsingReport(order, parsingReports.remove(order)))
-            }
+        for ((order, _) in parsingReports.entriesInRange(start, end)) {
+            changes.add(Change.ParsingReport(order, parsingReports.remove(order)))
         }
-        val regionEvents = roleEvents.values.filter { it.declarationOffset in start until end }
+        val regionEvents = roleEvents.entriesInRange(start, end).map { it.second }.sortedBy { it.id.sequence }
         val slot = regionEvents.lastOrNull { it.declarationOffset == start && it.kind == CjmpRoleEventKind.Unknown }
         for (event in regionEvents) {
             if (event !== slot) writeRoleEvent(event.id.sequence, null)
         }
         // 没有声明 parser seed 的通用 collapse 仍保留一次实际未知观察，不复用已删除声明的身份。
         if (slot == null && regionEvents.isNotEmpty()) registerRoleEvent(start, CjmpRoleEventKind.Unknown)
-        for ((id, record) in seeds.toMap()) {
-            if (record.openingBrace in start until end) {
-                changes.add(Change.Seed(id, record))
-                seeds.remove(id)
-            }
+        for ((id, record) in seeds.entriesInRange(start, end).sortedBy { it.first }) {
+            changes.add(Change.Seed(id, record))
+            seeds.remove(id)
         }
     }
 

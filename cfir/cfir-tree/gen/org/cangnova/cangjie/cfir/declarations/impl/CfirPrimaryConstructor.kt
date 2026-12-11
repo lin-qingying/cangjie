@@ -10,13 +10,23 @@ package org.cangnova.cangjie.cfir.declarations.impl
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.ResolveStateAccess
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
+import org.cangnova.cangjie.cfir.declarations.asResolveState
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
 import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
@@ -123,37 +133,55 @@ class CfirPrimaryConstructor @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirPrimaryConstructor {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPrimaryConstructor {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirPrimaryConstructor {
+    override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPrimaryConstructor {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         typeParameters.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformReturnTypeRef(transformer: CfirTransformer<D>, data: D): CfirPrimaryConstructor {
+    override fun <D> transformReturnTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPrimaryConstructor {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         returnTypeRef = returnTypeRef.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirPrimaryConstructor {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPrimaryConstructor {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         body = body?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirPrimaryConstructor {
+    override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPrimaryConstructor {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         status = status.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformValueParameters(transformer: CfirTransformer<D>, data: D): CfirPrimaryConstructor {
+    override fun <D> transformValueParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPrimaryConstructor {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         valueParameters.transformInplace(transformer, data)
         return this

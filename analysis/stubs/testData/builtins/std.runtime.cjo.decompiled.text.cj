@@ -54,7 +54,7 @@ internal func getRealHeapSize(): Int64
 internal func dumpCjHeapData(fd: Int32): Bool
 
 internal class MemoryInfoException <: std.core.Exception {
-    init(message: std.core.String) { /* compiled code */ }
+    internal init(message: std.core.String) { /* compiled code */ }
 
     protected func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -73,7 +73,7 @@ public struct MemoryInfo {
         get() { /* compiled code */ }
     }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public func getMaxHeapSize(): Int64 { /* compiled code */ }
@@ -90,10 +90,10 @@ internal func startCjCPUProfiling(): Bool
 @Intrinsic
 internal func stopCjCPUProfiling(fd: Int32): Bool
 
-internal foreign func CJ_OS_ProcessorCount(): Int64
+foreign func CJ_OS_ProcessorCount(): Int64
 
 internal class ProfilingInfoException <: std.core.Exception {
-    init(message: std.core.String) { /* compiled code */ }
+    internal init(message: std.core.String) { /* compiled code */ }
 
     protected func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -104,7 +104,7 @@ public struct ProcessorInfo {
         get() { /* compiled code */ }
     }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public func getProcessorCount(): Int64 { /* compiled code */ }
@@ -136,7 +136,7 @@ public struct ThreadInfo {
         get() { /* compiled code */ }
     }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public func getThreadCount(): Int64 { /* compiled code */ }

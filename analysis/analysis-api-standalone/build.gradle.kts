@@ -65,7 +65,10 @@ projectTests {
         mustRunAfter(":analysis:analysis-api-cfir:test")
     }
 
-    testGenerator("org.cangnova.cangjie.analysis.api.standalone.cfir.test.TestGeneratorKt")
+    testGenerator("org.cangnova.cangjie.analysis.api.standalone.cfir.test.TestGeneratorKt") {
+        // 与 IDE 模式共用同一 API 夹具输入，不能只跟踪 standalone 自己的 testData。
+        trackedInputs.from(project(":analysis:analysis-api").layout.projectDirectory.dir("testData"))
+    }
 }
 
 /**

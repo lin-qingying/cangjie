@@ -1,5 +1,7 @@
 CangJieFileStubImpl[File[packageFqName=std]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
   CangJieStub$IMPORT_LIST
     CangJieStub$IMPORT_DIRECTIVE[importItems=[ImportItemInfo(importedFqName=std.core, isAllUnder=true, aliasName=null, organizationName=null)], isValidSyntax=true, packageFqName=std]

@@ -9,8 +9,8 @@ package org.cangnova.cangjie.cfir.types.impl
 
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirOptionTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
@@ -38,12 +38,18 @@ internal class CfirOptionTypeRefImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirOptionTypeRefImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirOptionTypeRefImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformComponentTypeRef(transformer: CfirTransformer<D>, data: D): CfirOptionTypeRefImpl {
+    override fun <D> transformComponentTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirOptionTypeRefImpl {
         componentTypeRef = componentTypeRef.transform(transformer, data)
         return this
     }

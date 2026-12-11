@@ -7,13 +7,15 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.declarations.CfirConstructedClassTypeParameterRef
 import org.cangnova.cangjie.cfir.declarations.impl.CfirConstructedClassTypeParameterRefImpl
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirConstructedClassTypeParameterRefBuilder {
@@ -21,13 +23,11 @@ class CfirConstructedClassTypeParameterRefBuilder {
     lateinit var symbol: CfirTypeParameterSymbol
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirConstructedClassTypeParameterRef {
-        return CfirConstructedClassTypeParameterRefImpl(
+    fun build(): CfirConstructedClassTypeParameterRef =
+        CfirConstructedClassTypeParameterRefImpl(
             source,
             symbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -39,7 +39,10 @@ inline fun buildConstructedClassTypeParameterRef(init: CfirConstructedClassTypeP
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildConstructedClassTypeParameterRefCopy(original: CfirConstructedClassTypeParameterRef, init: CfirConstructedClassTypeParameterRefBuilder.() -> Unit): CfirConstructedClassTypeParameterRef {
+inline fun buildConstructedClassTypeParameterRefCopy(
+    original: CfirConstructedClassTypeParameterRef,
+    init: CfirConstructedClassTypeParameterRefBuilder.() -> Unit,
+): CfirConstructedClassTypeParameterRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

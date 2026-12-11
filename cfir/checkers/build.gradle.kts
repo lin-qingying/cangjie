@@ -21,6 +21,8 @@ dependencies {
     api(project(":cfir:providers"))
     compileOnly(intellijCore())
     testImplementation(libs.junit.jupiter)
+    // 完整 checker 注册表会加载 PSI token；测试运行时与生产前端使用同一平台依赖。
+    testRuntimeOnly(intellijCore())
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

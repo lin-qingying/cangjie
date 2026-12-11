@@ -8,7 +8,9 @@ import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
 import org.cangnova.cangjie.cfir.resolve.toClassLikeSymbol
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.source.CjOffsetsOnlySourceElement
+import org.cangnova.cangjie.source.CjRealSourceElementKind
 
 /**
  * 对已正常解析的类型目标执行 `@!Hide[isChecked: true]` 后置可用性检查。
@@ -20,7 +22,10 @@ object CfirHideResolvedTypeRefChecker : CfirResolvedTypeRefChecker(MppCheckerKin
     /** 检查最终 class-like symbol 在当前文件包中是否因 Hide 不可引用。 */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(typeRef: CfirResolvedTypeRef) {
+        if (typeRef.typeUseOrigin == CfirTypeRefOrigin.COMPILER_ADDED) return
+        if (typeRef.delegatedTypeRef == null) return
         val source = typeRef.source ?: return
+        if (source.kind !is CjRealSourceElementKind) return
         val file = context.containingFileSymbol?.takeIf { it.isBound }?.cfir ?: return
         val symbol = typeRef.coneType.toClassLikeSymbol(context.session)?.takeIf { it.isBound } ?: return
         val availability = context.session.declarationAvailabilityProvider

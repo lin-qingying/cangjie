@@ -10,13 +10,23 @@ package org.cangnova.cangjie.cfir.declarations.impl
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirEnum
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.ResolveStateAccess
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
+import org.cangnova.cangjie.cfir.declarations.asResolveState
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
 import org.cangnova.cangjie.cfir.scopes.CfirScopeProvider
 import org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -107,31 +117,46 @@ class CfirEnumImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         typeParameters.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         status = status.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformSuperTypeRefs(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformSuperTypeRefs(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         superTypeRefs.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformDeclarations(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformDeclarations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         declarations.transformInplace(transformer, data)
         return this

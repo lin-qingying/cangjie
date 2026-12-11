@@ -8,4 +8,7 @@ overridden:
   CfirNamedFunctionSymbol: sample/lowlevel/lazy/scopes/Printable.render
 
 CfirConstructorSymbol: sample/lowlevel/lazy/scopes/PrettyDocument.<init>
-[ResolvedTo(BODY_RESOLVE)] init()
+[ResolvedTo(BODY_RESOLVE)] init() {
+    FUNCTION_CALL(Document -> CfirConstructorSymbol) {
+    }
+}

@@ -195,6 +195,7 @@ private class GrammarCapture(
         register(checkNotNull(file.getCopyableUserData(PUBLISHED_FILE_RESULT_KEY)?.roleRegion))
         fun visit(node: ASTNode) {
             node.getCopyableUserData(PARSED_ROLE_REGION_KEY)?.let(::register)
+            node.getCopyableUserData(CARRIER_ROLE_REGION_KEY)?.let(::register)
             var child = node.firstChildNode
             while (child != null) {
                 visit(child)

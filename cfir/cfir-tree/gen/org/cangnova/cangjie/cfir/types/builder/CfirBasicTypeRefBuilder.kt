@@ -7,16 +7,18 @@
 
 package org.cangnova.cangjie.cfir.types.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirBasicTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.impl.CfirBasicTypeRefImpl
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirBasicTypeRefBuilder {
@@ -27,16 +29,14 @@ class CfirBasicTypeRefBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirBasicTypeRef {
-        return CfirBasicTypeRefImpl(
+    fun build(): CfirBasicTypeRef =
+        CfirBasicTypeRefImpl(
             source,
             annotations.toMutableOrEmpty(),
             customRenderer,
             typeUseOrigin,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -48,7 +48,10 @@ inline fun buildBasicTypeRef(init: CfirBasicTypeRefBuilder.() -> Unit): CfirBasi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildBasicTypeRefCopy(original: CfirBasicTypeRef, init: CfirBasicTypeRefBuilder.() -> Unit): CfirBasicTypeRef {
+inline fun buildBasicTypeRefCopy(
+    original: CfirBasicTypeRef,
+    init: CfirBasicTypeRefBuilder.() -> Unit,
+): CfirBasicTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

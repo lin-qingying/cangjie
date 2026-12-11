@@ -81,7 +81,7 @@ internal fun CjDeclaration.findSourceNonLocalCfirDeclaration(cfirFile: CfirFile,
                             val containerClassLikeCfir =
                                 (CfirElementFinder.findDeclaration(cfirFile, containingTypeStatement) as? CfirClassLikeDeclaration)
                                     ?: containingTypeStatement.findCfir(provider)
-                            containerClassLikeCfir?.declarations
+                            containerClassLikeCfir?.let { (it as CfirClassDeclaration).declarations }
                         }
                         null -> cfirFile.declarations
                         else -> null
@@ -257,7 +257,7 @@ val CfirDeclaration.isGeneratedDeclaration
 /**
  * 遍历 class-like 声明的直接子声明。
  */
-internal inline fun CfirClassLikeDeclaration.forEachDeclaration(action: (CfirDeclaration) -> Unit) {
+internal inline fun CfirClassDeclaration.forEachDeclaration(action: (CfirDeclaration) -> Unit) {
     declarations.forEach(action)
 }
 
@@ -276,17 +276,22 @@ internal inline fun CfirFile.forEachDeclaration(action: (CfirDeclaration) -> Uni
 }
 
 /**
- * 判断声明是否能作为直接声明容器。
+ * 判断声明是否拥有可递归解析的成员声明。
+ *
+ * typealias 是 classifier，却不是类体容器；其自身相位与注解由叶节点解析器推进，
+ * 不得为 RHS 的函数、元组或名义类型建立 alias 自身的 this/static tower。
  */
 internal val CfirDeclaration.isDeclarationContainer: Boolean
-    get() = this is CfirClassLikeDeclaration || this is CfirExtend || this is CfirFile || this is CfirPatternVariable
+    get() =
+        this is CfirClassDeclaration ||
+            this is CfirExtend || this is CfirFile || this is CfirPatternVariable
 
 /**
  * 根据声明容器类型遍历其直接子声明。
  */
 internal inline fun CfirDeclaration.forEachDeclaration(action: (CfirDeclaration) -> Unit) {
     when (this) {
-        is CfirClassLikeDeclaration -> forEachDeclaration(action)
+        is CfirClassDeclaration -> forEachDeclaration(action)
         is CfirExtend -> forEachDeclaration(action)
         is CfirFile -> forEachDeclaration(action)
         is CfirPatternVariable -> pattern.bindingVariables().forEach(action)
@@ -367,12 +372,23 @@ internal fun <T : PsiElement> T.unwrapCopy(containingFile: PsiFile = this.contai
     }
 }
 
+/** 当前 dangling 文件的上下文文件；对应 Kotlin 同名属性，不查找元素位置对应。 */
+@OptIn(CaExperimentalApi::class)
+internal val PsiFile.danglingFileContextFile: PsiFile?
+    get() = copyOrigin ?: (this as? CjFile)?.elementContext?.containingFile
+
+/** 沿真实上下文文件链取得最外层文件，对应 Kotlin 的 dangling 文件归一入口。 */
+internal val PsiFile.baseDanglingFileContextFile: PsiFile?
+    get() = generateSequence(danglingFileContextFile) { it.danglingFileContextFile }.lastOrNull()
+
 /**
  * 在 [session] 中查找 `String.plus` 函数符号。
  */
 fun findStringPlusSymbol(session: CfirSession): CfirNamedFunctionSymbol? {
     val stringClassId = ClassId.topLevel(StandardNames.FqNames.stringFqName)
-    return session.symbolProvider.getClassLikeSymbolByClassId(stringClassId)?.cfir?.declarations?.singleOrNull {
-        it is CfirNamedFunction && it.name == OperatorNameConventions.PLUS
-    }?.symbol as? CfirNamedFunctionSymbol
+    return (session.symbolProvider.getClassLikeSymbolByClassId(stringClassId)?.cfir as? CfirClassDeclaration)
+        ?.declarations
+        ?.singleOrNull {
+            it is CfirNamedFunction && it.name == OperatorNameConventions.PLUS
+        }?.symbol as? CfirNamedFunctionSymbol
 }

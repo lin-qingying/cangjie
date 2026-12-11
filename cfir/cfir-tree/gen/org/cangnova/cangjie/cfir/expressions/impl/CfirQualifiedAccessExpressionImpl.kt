@@ -10,11 +10,11 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.references.CfirReference
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
@@ -59,22 +59,34 @@ class CfirQualifiedAccessExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirQualifiedAccessExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQualifiedAccessExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirQualifiedAccessExpressionImpl {
+    override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQualifiedAccessExpressionImpl {
         calleeReference = calleeReference.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformExplicitReceiver(transformer: CfirTransformer<D>, data: D): CfirQualifiedAccessExpressionImpl {
+    override fun <D> transformExplicitReceiver(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQualifiedAccessExpressionImpl {
         explicitReceiver = explicitReceiver?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirQualifiedAccessExpressionImpl {
+    override fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQualifiedAccessExpressionImpl {
         typeArguments.transformInplace(transformer, data)
         return this
     }

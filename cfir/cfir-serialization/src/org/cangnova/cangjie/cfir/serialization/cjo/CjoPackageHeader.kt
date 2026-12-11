@@ -352,7 +352,7 @@ data class CjoModuleVersion(
     /** 修订版本。 */
     val patch: UByte,
 ) {
-    override fun toString(): String = "${'$'}major.${'$'}minor.${'$'}patch"
+    override fun toString(): String = "$major.$minor.$patch"
 }
 
 /** `.cjo` 包内记录的编译选项（官方 `Package.options`）。 */

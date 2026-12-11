@@ -90,31 +90,20 @@ internal class LLCheckersFactory(val session: LLCfirSession) : CfirSessionCompon
         val expressionCheckers = expressionCheckersProvider.getOrCreateCheckers(filter, mppCheckerKind)
         val typeCheckers = typeCheckersProvider.getOrCreateCheckers(filter, mppCheckerKind)
 
-        val regularComponents = buildList {
-            if (mppCheckerKind != MppCheckerKind.Platform && !filter.runExtraCheckers && !filter.runExperimentalCheckers) {
-                add(ErrorNodeDiagnosticCollectorComponent(session, reporter))
+        val regularComponentEntries =
+            buildList<Pair<AbstractDiagnosticCollectorComponent, CfirCheckerComponentKind>> {
+                if (mppCheckerKind != MppCheckerKind.Platform && !filter.runExtraCheckers && !filter.runExperimentalCheckers) {
+                    add(ErrorNodeDiagnosticCollectorComponent(session, reporter) to CfirCheckerComponentKind.ERROR_NODE)
+                }
+                add(DeclarationCheckersDiagnosticComponent(session, reporter, declarationCheckers) to CfirCheckerComponentKind.DECLARATION)
+                add(ExpressionCheckersDiagnosticComponent(session, reporter, expressionCheckers) to CfirCheckerComponentKind.EXPRESSION)
+                add(TypeCheckersDiagnosticComponent(session, reporter, typeCheckers) to CfirCheckerComponentKind.TYPE)
+                if (filter.runDefaultCheckers) {
+                    add(MacroConstructionDiagnosticCollectorComponent(session, reporter) to CfirCheckerComponentKind.MACRO_CONSTRUCTION)
+                }
             }
-            add(DeclarationCheckersDiagnosticComponent(session, reporter, declarationCheckers))
-            add(ExpressionCheckersDiagnosticComponent(session, reporter, expressionCheckers))
-            add(TypeCheckersDiagnosticComponent(session, reporter, typeCheckers))
-            if (filter.runDefaultCheckers) {
-                add(MacroConstructionDiagnosticCollectorComponent(session, reporter))
-            }
-        }.toTypedArray()
-
-        // 与 regularComponents 严格同序，且必须跟着上面那条条件分支同步增减：
-        // 错位不会立刻失败，只会让耗时归到错误的组件上。
-        val checkerComponentKinds = buildList {
-            if (!filter.runExtraCheckers && !filter.runExperimentalCheckers) {
-                add(CfirCheckerComponentKind.ERROR_NODE)
-            }
-            add(CfirCheckerComponentKind.DECLARATION)
-            add(CfirCheckerComponentKind.EXPRESSION)
-            add(CfirCheckerComponentKind.TYPE)
-            if (filter.runDefaultCheckers) {
-                add(CfirCheckerComponentKind.MACRO_CONSTRUCTION)
-            }
-        }.toTypedArray()
+        val regularComponents = regularComponentEntries.map { it.first }.toTypedArray()
+        val checkerComponentKinds = regularComponentEntries.map { it.second }.toTypedArray()
 
         val postSemaComponents = if (filter.runDefaultCheckers && mppCheckerKind != MppCheckerKind.Platform) {
             arrayOf<AbstractDiagnosticCollectorComponent>(

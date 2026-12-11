@@ -9,8 +9,8 @@ package org.cangnova.cangjie.cfir.types.impl
 
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirParenthesizedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
@@ -38,12 +38,18 @@ class CfirParenthesizedTypeRefImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirParenthesizedTypeRefImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirParenthesizedTypeRefImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformInnerTypeRef(transformer: CfirTransformer<D>, data: D): CfirParenthesizedTypeRefImpl {
+    override fun <D> transformInnerTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirParenthesizedTypeRefImpl {
         innerTypeRef = innerTypeRef.transform(transformer, data)
         return this
     }

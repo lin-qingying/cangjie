@@ -1,7 +1,0 @@
-Actual source SHA: 587004dfa6b2d24f94850919ad152d139f4bdc11
-Branch: codex/cjmp-main-integration
-Task: :compiler:frontend:test, with EmitJvmExecutionTest excluded and all backend Gradle task paths discovered by dry-run excluded.
-Gradle terminal: BUILD FAILED in 19m 53s. Gradle Test Executor 1 terminated unexpectedly with Java heap space. This is an incomplete module run, not a complete pass.
-JUnit reports present at termination: 297 test cases, 295 reported successes, 2 skipped, 0 reported failures/errors. Two of the reported successes are from ChirJvmCodegenPipelinePhaseTest, whose tests enabled JVM codegen and asserted .class output. That actual JVM backend work violated the request to skip all backend work; neither result counts as frontend-only validation. Future frontend suite commands must exclude both ChirJvmCodegenPipelinePhaseTest and EmitJvmExecutionTest.
-Actual Gradle task stream: 291 task records, 0 backend project tasks (:chir:, :compiler:jvm-codegen:, :compiler:codegen:, :compiler:wasm:, :llvm-interop:, :native:). Zero Gradle backend tasks does not mean zero backend work in test code.
-Toolchain: Debian Linux, Temurin JDK 21.0.13+9, Gradle 9.4.0, Cangjie SDK 1.1.0 cjnative.

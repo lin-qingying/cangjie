@@ -8,6 +8,7 @@ package org.cangnova.cangjie.cfir.resolve.providers
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.common.CfirModuleData
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
@@ -1209,7 +1210,11 @@ private fun publishTestProducts(
     declarations: List<CfirClassLikeDeclaration>,
 ) {
     for (declaration in declarations) {
-        val refs = if (declaration is CfirTypeAlias) listOf(declaration.expandedTypeRef) else declaration.superTypeRefs
+        val refs =
+            when (declaration) {
+                is CfirTypeAlias -> listOf(declaration.expandedTypeRef)
+                is CfirClassDeclaration -> declaration.superTypeRefs
+            }
         val edges = if (declaration is CfirTypeAlias) emptyList() else refs.mapNotNull { ref ->
             check(ref is CfirResolvedTypeRef) { "Test products require completed type references" }
             if (ref.coneType is ConeErrorType) return@mapNotNull null

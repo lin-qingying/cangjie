@@ -7,20 +7,26 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.declarations.impl.CfirTypeParameterImpl
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirTypeParameterBuilder {
@@ -37,8 +43,8 @@ class CfirTypeParameterBuilder {
     val bounds: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTypeParameter {
-        return CfirTypeParameterImpl(
+    fun build(): CfirTypeParameter =
+        CfirTypeParameterImpl(
             source,
             moduleData,
             resolvePhase,
@@ -51,8 +57,6 @@ class CfirTypeParameterBuilder {
             name,
             bounds,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -64,7 +68,10 @@ inline fun buildTypeParameter(init: CfirTypeParameterBuilder.() -> Unit): CfirTy
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTypeParameterCopy(original: CfirTypeParameter, init: CfirTypeParameterBuilder.() -> Unit): CfirTypeParameter {
+inline fun buildTypeParameterCopy(
+    original: CfirTypeParameter,
+    init: CfirTypeParameterBuilder.() -> Unit,
+): CfirTypeParameter {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -113,44 +113,58 @@ class CjmpDeclarationRoleScopeBoundaryTest : CjParsingTestCase(
 
     @Test
     fun annotatedCommonPackageChecksCommonBeforeRejectingTheFollowingSpecificFunction() {
-        val source = """
+        val source =
+            """
             @C
             common package scope_boundary
             specific func following(): Unit {}
-        """.trimIndent()
+            """.trimIndent()
         val parsed = parseBuffered(source, BOTH_MODES)
 
-        assertEvents(parsed,
+        assertEvents(
+            parsed,
             source.indexOf("package") to CjmpRoleEventKind.Check(COMMON_MODIFIERS),
             source.indexOf("func following") to CjmpRoleEventKind.Check(SPECIFIC_MODIFIERS),
         )
-        assertChecks(parsed,
+        assertChecks(
+            parsed,
             source.indexOf("package") to CjmpDeclarationRoleCheck.ACCEPTED,
             source.indexOf("func following") to CjmpDeclarationRoleCheck.REJECTED,
         )
         assertValueEquals(CjmpFileRole.COMMON, parsed.file.fileFacts.cjmpRole)
-        assertDiagnostics(parsed,
+        assertDiagnostics(
+            parsed,
             fileError("parsing.error.cjmp.common.and.specific.in.same.file"),
-            range(source, "common", message("parsing.error.cjmp.illegal.modifier", "common")),
+            packageModifierError(source),
             packageAnnotationError(source),
         )
         assertPackageAnnotationHint(parsed, source)
+        // ParserDiag.cpp:518–550：package 主错误锚 modifier，唯一目标 hint 锚真实 package keyword。
+        val expectedModifier = packageModifierError(source)
+        assertLegacyParsingDiagnostics(
+            listOf(expectedModifier),
+            parsed.diagnostics.filter { it.message == expectedModifier.message },
+            parsed.file.sourceContext,
+        )
     }
 
     @Test
     fun annotatedPublicPackageStillChecksItsNonRoleModifierAndAllowsSpecificAfterIt() {
-        val source = """
+        val source =
+            """
             @C
             public package scope_boundary
             specific func following(): Unit {}
-        """.trimIndent()
+            """.trimIndent()
         val parsed = parseBuffered(source, BOTH_MODES)
 
-        assertEvents(parsed,
+        assertEvents(
+            parsed,
             source.indexOf("package") to CjmpRoleEventKind.Check(NO_ROLE_MODIFIERS),
             source.indexOf("func following") to CjmpRoleEventKind.Check(SPECIFIC_MODIFIERS),
         )
-        assertChecks(parsed,
+        assertChecks(
+            parsed,
             source.indexOf("package") to CjmpDeclarationRoleCheck.ACCEPTED,
             source.indexOf("func following") to CjmpDeclarationRoleCheck.ACCEPTED,
         )
@@ -304,8 +318,26 @@ class CjmpDeclarationRoleScopeBoundaryTest : CjParsingTestCase(
     private fun packageAnnotationError(source: String): ParsingDiagnostic =
         range(source, "@C", message("parsing.error.unexpected.annotation.on", "@C", "package"))
 
+    private fun packageModifierError(source: String): ParsingDiagnostic {
+        val keyword = source.indexOf("package")
+        require(keyword >= 0)
+        return range(source, "common", message("parsing.error.modifier.in.scope", "common", "package declaration", "")).copy(
+            hints =
+                listOf(
+                    ParsingDiagnosticHint(
+                        keyword,
+                        keyword + "package".length,
+                        message("parsing.error.hint.on", "package declaration"),
+                    ),
+                ),
+        )
+    }
+
     /** ParserDiag.cpp:629 的辅助范围指向真实 package keyword，显示文本使用既有公共 hint 资源。 */
-    private fun assertPackageAnnotationHint(parsed: CangJieLightParseResult, source: String) {
+    private fun assertPackageAnnotationHint(
+        parsed: CangJieLightParseResult,
+        source: String,
+    ) {
         val diagnostic = parsed.diagnostics.single { it.message == message("parsing.error.unexpected.annotation.on", "@C", "package") }
         val keyword = source.indexOf("package")
         assertValueEquals(

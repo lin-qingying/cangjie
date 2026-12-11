@@ -8,6 +8,7 @@ import org.cangnova.cangjie.cfir.common.CfirModuleCapabilities
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
 import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
@@ -2904,7 +2905,7 @@ class Cfir2ChirCoverageTest {
          * 禁止在测试 fixture 中查询 use-site 成员作用域。
          */
         override fun getUseSiteMemberScope(
-            klass: CfirClass,
+            klass: CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
             memberRequiredPhase: CfirResolvePhase?,
@@ -2923,7 +2924,7 @@ class Cfir2ChirCoverageTest {
          * 禁止在测试 fixture 中查询 declaration-site 成员作用域。
          */
         override fun getDeclarationSiteMemberScope(
-            klass: CfirClass,
+            klass: CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
         ): CfirTypeScope = error("scope provider must not be used by cfir2chir coverage tests")

@@ -159,7 +159,8 @@ object CfirTree : AbstractCfirTreeBuilder() {
     /**
      * class-like 符号基类类型引用。
      */
-    val classLikeSymbolType = type("symbols", "CfirClassLikeSymbol").withArgs(TreeTypeRef.Star)
+    val classLikeSymbolType = type("symbols", "CfirClassLikeSymbol")
+    val classDeclarationSymbolType = type("symbols", "CfirClassDeclarationSymbol")
 //    val cfirClassifierSymbolWithClassId = type("symbols", "CfirClassifierSymbolWithClassId").withArgs(TreeTypeRef.Star)
 /**
  * CFIR 作用域 provider 类型引用。
@@ -626,19 +627,33 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      */
     val classLikeDeclaration: Element by sealedElement(Declaration, name = "ClassLikeDeclaration") {
         parent(memberDeclaration)
-        +declaredSymbol(classLikeSymbolType)
+        +declaredSymbol(classLikeSymbolType.withArgs(classLikeDeclaration))
         +field("deprecationsProvider", deprecationsProviderType, withReplace = true) {
             isMutable = true
             publishedContentKind = Field.PublishedContentKind.DEPRECATIONS
             defaultValueInBuilder = "UnresolvedDeprecationProvider"
             arbitraryImportables += unresolvedDeprecationsProviderType
         }
-        +FieldSets.declarations
         +field("name", nameType)
 
-        +listField("superTypeRefs", typeRef, withTransform = true)
         +field("scopeProvider", cfirScopeProviderType)
 
+    }
+
+    /**
+     * 名义类型的类体抽象层，对位 Kotlin FirClass。
+     *
+     * 仓颉 class、interface、struct、enum 是四种独立语法节点，共同承担
+     * Kotlin FirRegularClass 的声明角色；只有这一层拥有成员、父类型和 CFG。
+     * typealias 保留 classifier 身份，不拥有展开目标的类体。
+     */
+    val classDeclarationBase: Element by sealedElement(Declaration, name = "ClassDeclaration") {
+        parent(classLikeDeclaration)
+        parent(controlFlowGraphOwner)
+        customParentInVisitor = classLikeDeclaration
+        +declaredSymbol(classDeclarationSymbolType.withArgs(classDeclarationBase))
+        +listField("superTypeRefs", typeRef, withTransform = true)
+        +FieldSets.declarations
     }
 
     /**
@@ -680,10 +695,9 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      * 这里的成员列表只描述当前 class 的直接成员，不承载额外的类型声明层级。
      */
     val classDeclaration: Element by element(Declaration, name = "Class") {
-        parent(classLikeDeclaration)
-        parent(controlFlowGraphOwner)
+        parent(classDeclarationBase)
         parent(typeParametersOwner)
-        // 多父节点且不指定 visitor 父：默认 visitor 不把 class 转发到 class-like，沿用既有分派。
+        customParentInVisitor = classDeclarationBase
         +FieldSets.typeParameters
         +field("status", declarationStatus, withReplace = true, withTransform = true)
         +declaredSymbol(classSymbolType)
@@ -706,9 +720,9 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      * 否则 visitor/transformer/renderer 会把同一成员遍历多次，破坏整棵 CFIR 树的单一子节点语义。
      */
     val interfaceDeclaration: Element by element(Declaration, name = "Interface") {
-        parent(classLikeDeclaration)
-        parent(controlFlowGraphOwner)
+        parent(classDeclarationBase)
         parent(typeParametersOwner)
+        customParentInVisitor = classDeclarationBase
         +FieldSets.typeParameters
         +field("status", declarationStatus, withReplace = true, withTransform = true)
         +declaredSymbol(interfaceSymbolType)
@@ -724,9 +738,9 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      * 与 class 的区别体现在类型系统的值语义处理上。
      */
     val structDeclaration: Element by element(Declaration, name = "Struct") {
-        parent(classLikeDeclaration)
-        parent(controlFlowGraphOwner)
+        parent(classDeclarationBase)
         parent(typeParametersOwner)
+        customParentInVisitor = classDeclarationBase
         +FieldSets.typeParameters
         +field("status", declarationStatus, withReplace = true, withTransform = true)
         +declaredSymbol(structSymbolType)
@@ -743,9 +757,9 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      * isNonExhaustive 保存 enum body 中的 `...`，作为 match 穷尽性判断的声明级语义。
      */
     val enumDeclaration: Element by element(Declaration, name = "Enum") {
-        parent(classLikeDeclaration)
-        parent(controlFlowGraphOwner)
+        parent(classDeclarationBase)
         parent(typeParametersOwner)
+        customParentInVisitor = classDeclarationBase
         +FieldSets.typeParameters
         +field("status", declarationStatus, withReplace = true, withTransform = true)
         +declaredSymbol(enumSymbolType)
@@ -943,11 +957,12 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
     }
 
     /**
-     * 字段变量声明节点。
+     * 字段变量声明节点。非局部字段拥有实际 VariableInitializer CFG，与 Kotlin FirProperty 的图归属一致。
      */
     val fieldVariable: Element by element(Declaration, name = "FieldVariable") {
         parent(variable)
         parent(typeParametersOwner)
+        parent(controlFlowGraphOwner)
         customParentInVisitor = variable
         +FieldSets.typeParameters
         +declaredSymbol(fieldVariableSymbolType)
@@ -964,10 +979,11 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
         +field("name", nameType)
     }
 
-    /** 模式变量声明容器节点。 */
+    /** 模式变量声明容器；非局部 initializer 拥有独立图，局部 initializer 使用宿主函数图。 */
     val patternVariable: Element by element(Declaration, name = "PatternVariable") {
         parent(variable)
         parent(typeParametersOwner)
+        parent(controlFlowGraphOwner)
         customParentInVisitor = variable
         parent(patternTreeOwnerType)
         patternTreeRootFieldName = "pattern"
@@ -1240,10 +1256,10 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
         +field("argument", functionArgument, nullable = true, withTransform = true)
     }
 
-    /** 解糖后的 SpawnExpr：原 task 已被消除，拥有真实 future d，不能补空 body。 */
+    /** 解糖后的 SpawnExpr：scheduler 是原生 Expr，原 task 位于真实 future d，不补空 body 或 FuncArg。 */
     val resolvedSpawnExpression: Element by element(Expression, name = "ResolvedSpawnExpression") {
         parent(expression)
-        +field("argument", functionArgument, nullable = true, withTransform = true)
+        +field("argument", expression, nullable = true, withTransform = true)
         +field("future", fieldVariable, withTransform = true)
     }
 
@@ -1340,6 +1356,10 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
         +field("operationName", nameType)
         +field("expression", expression, withTransform = true)
         +field("operationSource", sourceElementType, nullable = true, withReplace = true)
+        // 原语法节点保留增减诊断；共享赋值解析发布完成写回，不向普通 visitor 重复暴露执行边。
+        +field("resolvedAssignment", expression, nullable = true, withReplace = true, isChild = false) {
+            sourceTraversalKind = Field.SourceTraversalKind.ELEMENT
+        }
     }
     /**
      * 解析失败的具名引用节点。
@@ -1444,7 +1464,7 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
         customParentInVisitor = expression
         +field("packageFqName", fqNameType)
         +field("relativeClassFqName", fqNameType, nullable = true)
-        +referencedSymbol("qualifierSymbol", classLikeSymbolType, nullable = true)
+        +referencedSymbol("qualifierSymbol", classLikeSymbolType.withArgs(TreeTypeRef.Star), nullable = true)
         +field("explicitParent", resolvedQualifier, nullable = true, withTransform = true, withReplace = true)
         +listField("nonFatalDiagnostics", coneDiagnosticType, useMutableOrEmpty = true, withReplace = true, isChild = false)
         +FieldSets.typeArguments { withReplace = true; withTransform = true }
@@ -1463,6 +1483,14 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
         parent(qualifiedAccessExpression)
 
         +field("explicitReceiver", expression, nullable = true, withTransform = true, withReplace = true)
+        // 已选定属性符号的完成 getter 调用，SOURCE 不再按名字查找访问器。
+        +field("resolvedGetterCall", functionCall, nullable = true, withReplace = true, isChild = false) {
+            sourceTraversalKind = Field.SourceTraversalKind.ELEMENT
+        }
+        // 多重赋值的属性叶子保留对应 RHS 分量的实际 setter，getter 不能充当写目标。
+        +field("resolvedMultipleWrite", assignment, nullable = true, withReplace = true, isChild = false) {
+            sourceTraversalKind = Field.SourceTraversalKind.ELEMENT
+        }
     }
 
     /**
@@ -1520,6 +1548,10 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
         +field("operation", sourceOperatorType, withReplace = true) { defaultValueInBuilder = "CfirSourceOperator.ASSIGN" }
         +field("isCompound", booleanType, withReplace = true) { defaultValueInBuilder = "false" }
         +field("typeMismatchOutcome", assignmentTypeMismatchOutcomeType, nullable = true, withReplace = true)
+        // 属性写入的完成调用；普通树仍由原赋值拥有 operands，SOURCE 消费这条正式写回边。
+        +field("resolvedSetterCall", functionCall, nullable = true, withReplace = true, isChild = false) {
+            sourceTraversalKind = Field.SourceTraversalKind.ELEMENT
+        }
     }
 
     /**
@@ -1730,6 +1762,8 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
 
     /** 原生 For 的完整拥有结构；迭代检查属于实际 kind 的语义阶段，不生成 condition 或包装变量。 */
     val forInExpression: Element by element(Expression, name = "ForInExpression") {
+        // 元素检查输入与 pattern 自身完成类型分开；错误模式不能覆盖有效 iterable 元素类型。
+        +field("patternInputType", coneTypeType, nullable = true, withReplace = true, isChild = false)
         parent(expression)
         parent(iterationOwner)
         parent(patternTreeOwnerType)

@@ -9,7 +9,23 @@ import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.builder.buildExtend
 import org.cangnova.cangjie.cfir.symbols.CfirExtendSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
+import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
+import org.cangnova.cangjie.cfir.symbols.toLookupTag
+import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeClassLikeType
+import org.cangnova.cangjie.cfir.types.ConeEnumType
+import org.cangnova.cangjie.cfir.types.ConeFunctionType
+import org.cangnova.cangjie.cfir.types.ConePointerType
+import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
+import org.cangnova.cangjie.cfir.types.ConeStructType
+import org.cangnova.cangjie.cfir.types.ConeTupleType
+import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
+import org.cangnova.cangjie.cfir.types.ConeTypeProjection
+import org.cangnova.cangjie.cfir.types.ConeVArrayType
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFieldVariable
 import org.cangnova.cangjie.psi.CjNamedFunction
@@ -63,8 +79,8 @@ internal class StubBasedCfirExtendBuilder(
             status = extendPsi.buildResolvedStatus()
             symbol = extendSymbol
             typeParameters += binaryExtend.typeParameters
-            extendedTypeRef = binaryExtend.extendedTypeRef
-            superTypeRefs += binaryExtend.superTypeRefs
+            extendedTypeRef = binaryExtend.extendedTypeRef.normalizeForStubSession()
+            superTypeRefs += binaryExtend.superTypeRefs.map { it.normalizeForStubSession() }
             declarations += buildMembers(extendPsi, local)
         }
         // 状态已从各自的 CJO stub header 恢复；后续成员配对不覆盖语义状态。
@@ -88,10 +104,135 @@ internal class StubBasedCfirExtendBuilder(
             if (index < 0) return@forEach
             val binary = binaryMembers.removeAt(index)
             callable.replaceAnnotations(binary.annotations)
-            callable.replaceDispatchReceiverType(binary.dispatchReceiverType)
+            callable.replaceDispatchReceiverType(
+                binary.dispatchReceiverType?.normalizeForStubSession() as? ConeSimpleCangJieType
+                    ?: binary.dispatchReceiverType,
+            )
             callable.replaceDeprecationsProvider(binary.deprecationsProvider)
         }
         return extend
+    }
+
+    /**
+     * 将临时 `.cjo` extend provider 反序列化产生的外部固定符号 tag 归一化为 stub 会话的 `ClassId` lookup tag，
+     * 保留隐式类型参数绑定，避免与 `StubBasedCfirTypeDeserializer` 产生的类型构造器失配。
+     */
+    private fun CfirTypeRef.normalizeForStubSession(): CfirTypeRef {
+        val resolved = this as? CfirResolvedTypeRef ?: return this
+        val normalized = resolved.coneType.normalizeForStubSession()
+        return if (normalized === resolved.coneType) this else normalized.toCfirResolvedTypeRef(source = resolved.source)
+    }
+
+    private fun ConeCangJieType.normalizeForStubSession(): ConeCangJieType =
+        when (this) {
+            is ConeStructType -> {
+                val normalizedArgs = typeArguments.normalizeProjections()
+                val normalizedTag =
+                    (lookupTag as? ConeClassLikeLookupTagWithFixedSymbol)?.classId?.toLookupTag() ?: lookupTag
+                if (normalizedTag === lookupTag && normalizedArgs === typeArguments) {
+                    this
+                } else {
+                    ConeStructType(normalizedTag, normalizedArgs, attributes)
+                }
+            }
+
+            is ConeEnumType -> {
+                val normalizedArgs = typeArguments.normalizeProjections()
+                val normalizedTag =
+                    (lookupTag as? ConeClassLikeLookupTagWithFixedSymbol)?.classId?.toLookupTag() ?: lookupTag
+                if (normalizedTag === lookupTag && normalizedArgs === typeArguments) {
+                    this
+                } else {
+                    ConeEnumType(normalizedTag, normalizedArgs, attributes, isRefEnum = isRefEnum)
+                }
+            }
+
+            is ConeClassLikeType -> {
+                val normalizedArgs = typeArguments.normalizeProjections()
+                val fixedTag = lookupTag as? ConeClassLikeLookupTagWithFixedSymbol
+                if (fixedTag != null && fixedTag.symbol is CfirTypeAliasSymbol) {
+                    ConeTypeAliasType(
+                        classId = fixedTag.classId,
+                        expandedType = null,
+                        typeArguments = normalizedArgs,
+                        attributes = attributes,
+                    )
+                } else {
+                    val normalizedTag = fixedTag?.classId?.toLookupTag() ?: lookupTag
+                    if (normalizedTag === lookupTag && normalizedArgs === typeArguments) {
+                        this
+                    } else {
+                        ConeClassLikeType(
+                            lookupTag = normalizedTag,
+                            typeArguments = normalizedArgs,
+                            attributes = attributes,
+                            isInterface = isInterface,
+                            isThisType = isThisType,
+                            rawArrayDimensions = rawArrayDimensions,
+                        )
+                    }
+                }
+            }
+
+            is ConeTypeAliasType -> {
+                val normalizedArgs = typeArguments.normalizeProjections()
+                val normalizedExpanded = expandedType?.normalizeForStubSession()
+                if (normalizedArgs === typeArguments && normalizedExpanded === expandedType) {
+                    this
+                } else {
+                    ConeTypeAliasType(
+                        classId = classId,
+                        expandedType = normalizedExpanded,
+                        typeArguments = normalizedArgs,
+                        attributes = attributes,
+                    )
+                }
+            }
+
+            is ConeFunctionType -> {
+                val normalizedParams = parameterTypes.map { it.normalizeForStubSession() }
+                val normalizedReturn = returnType.normalizeForStubSession()
+                ConeFunctionType(
+                    parameterTypes = normalizedParams,
+                    returnType = normalizedReturn,
+                    isCFunc = isCFunc,
+                    hasVariableLenArg = hasVariableLenArg,
+                    attributes = attributes,
+                )
+            }
+
+            is ConeTupleType -> {
+                ConeTupleType(elementTypes.map { it.normalizeForStubSession() }, attributes)
+            }
+
+            is ConeVArrayType -> {
+                ConeVArrayType(elementType.normalizeForStubSession(), size, attributes)
+            }
+
+            is ConePointerType -> {
+                ConePointerType(pointeeType.normalizeForStubSession(), attributes)
+            }
+
+            else -> {
+                this
+            }
+        }
+
+    private fun List<ConeTypeProjection>.normalizeProjections(): List<ConeTypeProjection> {
+        if (isEmpty()) return this
+        var changed = false
+        val mapped =
+            map { projection ->
+                val coneType = projection as? ConeCangJieType ?: return@map projection
+                val normalizedType = coneType.normalizeForStubSession()
+                if (normalizedType === coneType) {
+                    projection
+                } else {
+                    changed = true
+                    normalizedType
+                }
+            }
+        return if (changed) mapped else this
     }
 
     /** PSI 成员名。 */

@@ -32,6 +32,9 @@ fun resolveTypePatternMatchingKind(
 fun ConeCangJieType.needsRuntimeTypeCheckAgainst(targetType: ConeCangJieType, session: CfirSession): Boolean {
     val source = fullyExpandedType(session)
     val target = targetType.fullyExpandedType(session)
+    // Official IsNeedRuntimeCheck: every value cast/test to Nothing is impossible at runtime.
+    if (target.isNothing) return false
+
     if (source.isFinalForRuntimeTypeCheck(session) && target.isFinalForRuntimeTypeCheck(session)) {
         val sourceDeclaration = source.runtimeDeclarationClassIdOrNull()
         val targetDeclaration = target.runtimeDeclarationClassIdOrNull()

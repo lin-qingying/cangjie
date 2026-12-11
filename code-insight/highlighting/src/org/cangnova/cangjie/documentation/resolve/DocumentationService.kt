@@ -25,6 +25,7 @@ import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaDeclarationSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolLocation
+import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaTypeParameterOwnerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.psiSafe
 import org.cangnova.cangjie.analysis.api.symbols.symbol
@@ -446,7 +447,9 @@ object DefaultDocumentationService : DocumentationService {
                 }
 
                 else -> {
-                    val ownerSymbol = owner.getClassId()?.let(session::getClassLikeSymbol) ?: return null
+                    val ownerSymbol =
+                        owner.getClassId()?.let(session::getClassLikeSymbol) as? CaDeclarationContainerSymbol
+                            ?: return null
                     ownerSymbol.declaredMemberScope
                 }
             }

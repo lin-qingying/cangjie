@@ -23,7 +23,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.errorNamedValue]
  */
-abstract class CfirErrorNamedValue : CfirCallableDeclaration(), CfirDiagnosticHolder {
+abstract class CfirErrorNamedValue :
+    CfirCallableDeclaration(),
+    CfirDiagnosticHolder {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val contentSource: CfirContentSource
@@ -42,19 +44,26 @@ abstract class CfirErrorNamedValue : CfirCallableDeclaration(), CfirDiagnosticHo
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         typeParameters.forEach { it.accept(visitor, data) }
         status.accept(visitor, data)
         returnTypeRef.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitErrorNamedValue(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitErrorNamedValue(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformErrorNamedValue(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformErrorNamedValue(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -69,11 +78,23 @@ abstract class CfirErrorNamedValue : CfirCallableDeclaration(), CfirDiagnosticHo
 
     abstract override fun replaceDispatchReceiverType(newDispatchReceiverType: ConeSimpleCangJieType?)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirErrorNamedValue
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorNamedValue
 
-    abstract override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirErrorNamedValue
+    abstract override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorNamedValue
 
-    abstract override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirErrorNamedValue
+    abstract override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorNamedValue
 
-    abstract override fun <D> transformReturnTypeRef(transformer: CfirTransformer<D>, data: D): CfirErrorNamedValue
+    abstract override fun <D> transformReturnTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorNamedValue
 }

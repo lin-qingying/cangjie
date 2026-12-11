@@ -1,8 +1,0 @@
-JUnit XML summary at tested code SHA 575ccf40ef14688fe293571f1d38aaaae5d5d9fe
-suites=25
-tests=395
-failures=0
-errors=0
-skipped=1
-failures=[]
-skips=[('org.cangnova.cangjie.frontend.pipeline.MacroPackageCompilationOrchestrationTest.externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath()', 'org.opentest4j.TestAbortedException: Assumption failed: assumption is not true')]

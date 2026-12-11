@@ -15,9 +15,9 @@ public class Random {
 
     private var _seed: UInt64
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(seed: UInt64) { /* compiled code */ }
+    public init(seed: UInt64) { /* compiled code */ }
 
     public prop seed: UInt64 {
         get() { /* compiled code */ }

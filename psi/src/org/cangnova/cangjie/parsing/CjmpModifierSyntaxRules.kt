@@ -50,19 +50,24 @@ internal object CjmpModifierSyntaxRules {
     fun scopeRules(
         declaration: CjmpModifierDeclarationKind,
         scope: CjScopeKind,
-    ): Map<CjModifierKind, List<CjModifierKind>>? = CjModifierSyntaxRuleTables.current[declaration]?.get(scope)
+        context: CjmpParsingContext,
+    ): Map<CjModifierKind, List<CjModifierKind>>? = CjModifierSyntaxRuleTables.forContext(context)[declaration]?.get(scope)
 
     /** 空表不执行 CJMP 文件检查；缺表、空表和 UNKNOWN_SCOPE 由声明 owner 独立处理。 */
-    fun hasFileRoleCheckRules(declaration: CjmpModifierDeclarationKind, scope: CjScopeKind): Boolean =
-        scopeRules(declaration, scope)?.isNotEmpty() == true
+    fun hasFileRoleCheckRules(
+        declaration: CjmpModifierDeclarationKind,
+        scope: CjScopeKind,
+        context: CjmpParsingContext,
+    ): Boolean = scopeRules(declaration, scope, context)?.isNotEmpty() == true
 
     fun check(
         declaration: CjmpModifierDeclarationKind,
         scope: CjScopeKind,
+        context: CjmpParsingContext,
         modifiers: List<CjmpModifierOccurrence>,
         ignoreScopeCheck: Boolean,
     ): Result {
-        val rules = checkNotNull(scopeRules(declaration, scope))
+        val rules = checkNotNull(scopeRules(declaration, scope, context))
         require(rules.isNotEmpty() && scope != CjScopeKind.UNKNOWN_SCOPE)
         val violations = mutableListOf<CjmpModifierSyntaxViolation>()
         val returned = linkedSetOf<CjModifierKind>()

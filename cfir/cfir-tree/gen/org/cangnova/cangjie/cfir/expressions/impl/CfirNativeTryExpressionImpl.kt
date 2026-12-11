@@ -10,9 +10,13 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
-import org.cangnova.cangjie.cfir.expressions.*
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.expressions.CfirBlock
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirNativeCatch
+import org.cangnova.cangjie.cfir.expressions.CfirNativeTryExpression
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -48,27 +52,42 @@ class CfirNativeTryExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformResources(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformResources(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         resources.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformTryBlock(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformTryBlock(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         tryBlock = tryBlock.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformCatches(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformCatches(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         catches.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformFinallyBlock(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformFinallyBlock(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         finallyBlock = finallyBlock?.transform(transformer, data)
         return this
     }

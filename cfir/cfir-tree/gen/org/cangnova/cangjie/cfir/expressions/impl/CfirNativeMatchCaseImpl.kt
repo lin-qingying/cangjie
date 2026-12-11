@@ -10,12 +10,12 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirNativeMatchCase
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -48,22 +48,34 @@ class CfirNativeMatchCaseImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNativeMatchCaseImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeMatchCaseImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformPatterns(transformer: CfirTransformer<D>, data: D): CfirNativeMatchCaseImpl {
+    override fun <D> transformPatterns(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeMatchCaseImpl {
         patterns.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformGuard(transformer: CfirTransformer<D>, data: D): CfirNativeMatchCaseImpl {
+    override fun <D> transformGuard(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeMatchCaseImpl {
         guard = guard?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirNativeMatchCaseImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeMatchCaseImpl {
         body = body.transform(transformer, data)
         return this
     }

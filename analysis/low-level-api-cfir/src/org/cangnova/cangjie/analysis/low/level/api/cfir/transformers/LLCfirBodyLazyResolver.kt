@@ -19,25 +19,27 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.lazy.resolve.LLCfirPhase
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.*
 import org.cangnova.cangjie.cfir.*
+import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.utils.evaluatedInitializer
 import org.cangnova.cangjie.cfir.expressions.*
+import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.resolve.CfirCodeFragmentContext
+import org.cangnova.cangjie.cfir.resolve.CfirResolutionSnapshot
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
-import org.cangnova.cangjie.cfir.ScopeSession
-import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
-import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
-import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CfgInternals
-import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.body.CfirAbstractBodyResolveTransformerDispatcher
 import org.cangnova.cangjie.cfir.resolve.body.CfirDataFlowAnalyzerContext
 import org.cangnova.cangjie.cfir.resolve.body.CfirDeclarationsResolveTransformer
 import org.cangnova.cangjie.cfir.resolve.body.CfirExpressionsResolveTransformer
-import org.cangnova.cangjie.cfir.resolve.body.ImplicitBodyResolveComputationSession
-import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataElement
 import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataContext
+import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataElement
+import org.cangnova.cangjie.cfir.resolve.body.ImplicitBodyResolveComputationSession
 import org.cangnova.cangjie.cfir.resolve.body.SnapshotCfirMapper
 import org.cangnova.cangjie.cfir.resolve.codeFragmentContext
+import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CfgInternals
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
+import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.*
 import org.cangnova.cangjie.cfir.scopes.impl.CfirLocalScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirTypeParameterScopeImpl
@@ -47,8 +49,12 @@ import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.types.hasResolvedType
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
-import org.cangnova.cangjie.cfir.patterns.bindingVariables
-import org.cangnova.cangjie.psi.*
+import org.cangnova.cangjie.psi.CjBlockExpression
+import org.cangnova.cangjie.psi.CjCodeFragment
+import org.cangnova.cangjie.psi.CjDeclaration
+import org.cangnova.cangjie.psi.CjElement
+import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjProperty
 import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.source.CjRealSourceElementKind
 import org.cangnova.cangjie.source.psi
@@ -74,15 +80,27 @@ internal object LLCfirBodyLazyResolver : LLCfirLazyResolver(CfirResolvePhase.BOD
      */
     override fun phaseSpecificCheckIsResolved(target: CfirElementWithResolveState) {
         when (target) {
-            is CfirValueParameter -> checkDefaultValueIsResolved(target)
-            is CfirVariable -> checkInitializerIsResolved(target)
+            is CfirValueParameter -> {
+                checkDefaultValueIsResolved(target)
+            }
+
+            is CfirVariable -> {
+                checkInitializerIsResolved(target)
+            }
+
             is CfirConstructor -> {
                 // 对齐 Kotlin：构造器除了 body，还要校验委托构造调用的 callee 已 resolve。
                 checkDelegatedConstructorIsResolved(target)
                 checkBodyIsResolved(target)
             }
-            is CfirEnumConstructor -> checkBodyIsResolved(target)
-            is CfirFunction -> checkBodyIsResolved(target)
+
+            is CfirEnumConstructor -> {
+                checkBodyIsResolved(target)
+            }
+
+            is CfirFunction -> {
+                checkBodyIsResolved(target)
+            }
         }
     }
 }
@@ -95,10 +113,14 @@ internal object LLCfirBodyLazyResolver : LLCfirLazyResolver(CfirResolvePhase.BOD
  */
 internal object PartialBodyAnalysisSuspendedException :
     RuntimeException(
-        /* message = */ "Partial body analysis was suspended",
-        /* cause = */ null,
-        /* enableSuppression = */ false,
-        /* writableStackTrace = */ false
+        // message =
+        "Partial body analysis was suspended",
+        // cause =
+        null,
+        // enableSuppression =
+        false,
+        // writableStackTrace =
+        false,
     )
 
 /**
@@ -109,7 +131,7 @@ internal object PartialBodyAnalysisSuspendedException :
  * In particular, all work that happens after body resolution should also happen in the [CfirPartialBodyDeclarationResolveTransformer].
  */
 private class CfirPartialBodyDeclarationResolveTransformer(
-    transformer: CfirAbstractBodyResolveTransformerDispatcher
+    transformer: CfirAbstractBodyResolveTransformerDispatcher,
 ) : CfirDeclarationsResolveTransformer(transformer) {
     /**
      * 解析函数内容；如果函数已有局部 body 分析状态，则只继续转换 body。
@@ -133,7 +155,10 @@ private class CfirPartialBodyDeclarationResolveTransformer(
     /**
      * 解析构造器内容；如果构造器已有局部 body 分析状态，则只继续转换 body。
      */
-    override fun transformConstructorContent(constructor: CfirConstructor, data: ResolutionMode): CfirConstructor {
+    override fun transformConstructorContent(
+        constructor: CfirConstructor,
+        data: ResolutionMode,
+    ): CfirConstructor {
         if (constructor.partialBodyAnalysisState != null) {
             // 对齐 Kotlin `LLFirBodyLazyResolver.transformConstructorContent`：
             // 构造器 body 必须在 `forConstructor` / `forConstructorBody` 上下文中解析，
@@ -164,7 +189,7 @@ private class CfirPartialBodyExpressionResolveTransformer(
     /**
      * 当前 body 解析请求目标。
      */
-    private val target: LLCfirResolveTarget
+    private val target: LLCfirResolveTarget,
 ) : CfirExpressionsResolveTransformer(transformer) {
     /**
      * 局部 body 分析相关常量。
@@ -191,17 +216,21 @@ private class CfirPartialBodyExpressionResolveTransformer(
     /**
      * 转换 block，并在可局部分析时选择局部或完整 body 解析路径。
      */
-    override fun transformBlock(block: CfirBlock, data: ResolutionMode): CfirExpression {
+    override fun transformBlock(
+        block: CfirBlock,
+        data: ResolutionMode,
+    ): CfirExpression {
         val declaration = context.containerIfAny
 
         if (isInsideAnalysis) {
             return super.transformBlock(block, data)
         }
 
-        val isApplicable = declaration is CfirDeclaration
-                && declaration.isPartialBodyResolvable
-                && declaration.body == block
-                && block.isPartialAnalyzable
+        val isApplicable =
+            declaration is CfirDeclaration &&
+                declaration.isPartialBodyResolvable &&
+                declaration.body == block &&
+                block.isPartialAnalyzable
 
         if (!isApplicable) {
             performTopmostBlockAnalysis {
@@ -253,7 +282,7 @@ private class CfirPartialBodyExpressionResolveTransformer(
         request: LLPartialBodyResolveRequest,
         block: CfirBlock,
         data: ResolutionMode,
-        state: LLPartialBodyAnalysisState?
+        state: LLPartialBodyAnalysisState?,
     ): CfirExpression {
         val declaration = target.target as CfirDeclaration
 
@@ -294,18 +323,23 @@ private class CfirPartialBodyExpressionResolveTransformer(
 
         // Run analysis with the previous tower data context
         context.withTowerDataContext(resolveSnapshot.towerDataContext) {
-            val dataFlowSnapshot = resolveSnapshot.dataFlowAnalyzerContext.createSnapshot(
-                LLSnapshotCfirMapper(listOf(block, declaration)), resolveSnapshot.smartCastPosition,
-            )
+            val dataFlowSnapshot =
+                resolveSnapshot.dataFlowAnalyzerContext.createSnapshot(
+                    LLSnapshotCfirMapper(listOf(block, declaration)),
+                    resolveSnapshot.smartCastPosition,
+                )
             patchControlFlowGraphReferences(listOf(block, declaration), dataFlowSnapshot.graphMapping)
             dataFlowAnalyzer.restoreDataFlowAnalyzerContext(dataFlowSnapshot)
 
             /** No [BodyResolveContext.forBlock] as here we manually restore the tower data context from the snapshot. */
-            val isAnalyzedEntirely = transformStatementsPartially(
-                request, block, data,
-                startIndex = state.analyzedCfirStatementCount,
-                performedAnalysesCount = state.performedAnalysesCount
-            )
+            val isAnalyzedEntirely =
+                transformStatementsPartially(
+                    request,
+                    block,
+                    data,
+                    startIndex = state.analyzedCfirStatementCount,
+                    performedAnalysesCount = state.performedAnalysesCount,
+                )
 
             if (isAnalyzedEntirely) {
                 dataFlowAnalyzer.exitBlock(block)
@@ -319,17 +353,20 @@ private class CfirPartialBodyExpressionResolveTransformer(
      * 将旧 CFG 快照中的 CFIR 元素映射到当前 body 中的对应元素。
      */
     @CfgInternals
-    private class LLSnapshotCfirMapper(private val roots: List<CfirElement>) : SnapshotCfirMapper {
+    private class LLSnapshotCfirMapper(
+        private val roots: List<CfirElement>,
+    ) : SnapshotCfirMapper {
         /**
          * 判断 [element] 是否需要参与 CFG 快照映射。
          */
         private fun shouldBeHandled(element: CfirElement): Boolean {
             /** Accepts elements handled by [org.cangnova.cangjie.cfir.resolve.dfa.CfirLocalVariableAssignmentAnalyzer] */
-            val isElementKindHandled = when (element) {
-                is CfirCallableDeclaration -> element.isLocal
-                is CfirLoopExpression -> true
-                else -> false
-            }
+            val isElementKindHandled =
+                when (element) {
+                    is CfirCallableDeclaration -> element.isLocal
+                    is CfirLoopExpression -> true
+                    else -> false
+                }
 
             return isElementKindHandled && element.source?.kind == CjRealSourceElementKind
         }
@@ -340,26 +377,27 @@ private class CfirPartialBodyExpressionResolveTransformer(
         private val mapping: Map<PsiElement, CfirElement> by lazy(LazyThreadSafetyMode.NONE) {
             val result = HashMap<PsiElement, CfirElement>()
 
-            val visitor = object : CfirVisitorVoid() {
-                override fun visitElement(element: CfirElement) {
-                    if (shouldBeHandled(element)) {
-                        val psi = element.source?.psi
-                        if (psi != null) {
-                            val previousElement = result.put(psi, element)
+            val visitor =
+                object : CfirVisitorVoid() {
+                    override fun visitElement(element: CfirElement) {
+                        if (shouldBeHandled(element)) {
+                            val psi = element.source?.psi
+                            if (psi != null) {
+                                val previousElement = result.put(psi, element)
 
-                            // No clashes are expected for anchor elements stored in the CFG.
-                            // Otherwise, we don't be able to patch the references.
-                            checkWithAttachment(
-                                previousElement == null || previousElement === element,
-                                message = { "Duplicate PSI element of type ${psi::class.simpleName}" }
-                            ) {
-                                withCfirEntry("element", element)
+                                // No clashes are expected for anchor elements stored in the CFG.
+                                // Otherwise, we don't be able to patch the references.
+                                checkWithAttachment(
+                                    previousElement == null || previousElement === element,
+                                    message = { "Duplicate PSI element of type ${psi::class.simpleName}" },
+                                ) {
+                                    withCfirEntry("element", element)
+                                }
                             }
                         }
+                        element.acceptChildren(this)
                     }
-                    element.acceptChildren(this)
                 }
-            }
 
             roots.forEach { it.accept(visitor) }
             result
@@ -376,17 +414,19 @@ private class CfirPartialBodyExpressionResolveTransformer(
             // Every element stored in the CFG must have a corresponding PSI element.
             // Note that it's different from the mapping visitor – there we only search for candidate elements, not knowing yet if
             // they are mentioned in the graph.
-            val psi = element.source?.psi
-                ?: errorWithAttachment("No PSI for ${element::class.simpleName}") {
-                    withCfirEntry("element", element)
-                }
+            val psi =
+                element.source?.psi
+                    ?: errorWithAttachment("No PSI for ${element::class.simpleName}") {
+                        withCfirEntry("element", element)
+                    }
 
-            val newElement = mapping[psi]
-                ?: return element
+            val newElement =
+                mapping[psi]
+                    ?: return element
 
             checkWithAttachment(
                 element.javaClass == newElement.javaClass,
-                message = { "Expected ${element::class.simpleName}, got ${newElement.javaClass.simpleName}" }
+                message = { "Expected ${element::class.simpleName}, got ${newElement.javaClass.simpleName}" },
             ) {
                 withCfirEntry("element", element)
                 withEntry("mapping", mapping) { it.toString() }
@@ -410,22 +450,26 @@ private class CfirPartialBodyExpressionResolveTransformer(
      *
      * 客户端只能通过 [LLPartialBodyAnalysisSnapshot] 访问 CFG 节点，因此这里不需要额外加锁。
      */
-    private fun patchControlFlowGraphReferences(elements: Collection<CfirElement>, graphMapping: Map<ControlFlowGraph, ControlFlowGraph>) {
-        val visitor = object : CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                if (element is CfirControlFlowGraphOwner) {
-                    patchReference(element)
+    private fun patchControlFlowGraphReferences(
+        elements: Collection<CfirElement>,
+        graphMapping: Map<ControlFlowGraph, ControlFlowGraph>,
+    ) {
+        val visitor =
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is CfirControlFlowGraphOwner) {
+                        patchReference(element)
+                    }
+                    element.acceptChildren(this)
                 }
-                element.acceptChildren(this)
-            }
 
-            private fun patchReference(owner: CfirControlFlowGraphOwner) {
-                val reference = owner.controlFlowGraphReference ?: return
-                val existingGraph = reference.controlFlowGraph ?: return
-                val newGraph = graphMapping[existingGraph] ?: return
-                owner.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(newGraph))
+                private fun patchReference(owner: CfirControlFlowGraphOwner) {
+                    val reference = owner.controlFlowGraphReference ?: return
+                    val existingGraph = reference.controlFlowGraph ?: return
+                    val newGraph = graphMapping[existingGraph] ?: return
+                    owner.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(newGraph))
+                }
             }
-        }
 
         for (element in elements) {
             element.accept(visitor)
@@ -435,6 +479,7 @@ private class CfirPartialBodyExpressionResolveTransformer(
     /**
      * 从 [startIndex] 开始局部转换 [block] 中的语句，直到到达 stop element 或完整解析结束。
      */
+    @OptIn(CfgInternals::class)
     private fun transformStatementsPartially(
         request: LLPartialBodyResolveRequest,
         block: CfirBlock,
@@ -463,15 +508,21 @@ private class CfirPartialBodyExpressionResolveTransformer(
                         request = request,
                         statementRange = startIndex..<index,
                         performedAnalysesCount = performedAnalysesCount,
-                        analysisStateSnapshot = LLPartialBodyAnalysisSnapshot(
-                            result = LLPartialBodyAnalysisResult(
-                                statements = block.statements.take(index),
-                                defaultParameterValues = collectDefaultParameterValues(declaration)
+                        analysisStateSnapshot =
+                            LLPartialBodyAnalysisSnapshot(
+                                result =
+                                    LLPartialBodyAnalysisResult(
+                                        statements = block.statements.take(index),
+                                        defaultParameterValues = collectDefaultParameterValues(declaration),
+                                    ),
+                                towerDataContext = context.towerDataContext.createSnapshot(keepMutable = true),
+                                dataFlowAnalyzerContext = context.dataFlowAnalyzerContext,
+                                smartCastPosition = dataFlowAnalyzer.currentSmartCastPosition,
+                                controlFlowGraphNodes =
+                                    context.dataFlowAnalyzerContext.graphBuilder.currentGraph
+                                        .orderNodes(isComplete = false)
+                                        .toList(),
                             ),
-                            towerDataContext = context.towerDataContext.createSnapshot(keepMutable = true),
-                            dataFlowAnalyzerContext = context.dataFlowAnalyzerContext,
-                            smartCastPosition = dataFlowAnalyzer.currentSmartCastPosition,
-                        )
                     )
 
                     throw PartialBodyAnalysisSuspendedException
@@ -498,7 +549,7 @@ private class CfirPartialBodyExpressionResolveTransformer(
             request = request,
             statementRange = startIndex..<block.statements.size,
             performedAnalysesCount = performedAnalysesCount,
-            analysisStateSnapshot = null
+            analysisStateSnapshot = null,
         )
 
         return true
@@ -516,16 +567,17 @@ private class CfirPartialBodyExpressionResolveTransformer(
         LLCfirPhaseUpdater.updatePartiallyAnalyzedDeclarationContent(
             target = request.target,
             updateSignatureBody = performedAnalysesCount == 0,
-            statementRange = statementRange
+            statementRange = statementRange,
         )
 
-        request.target.partialBodyAnalysisState = LLPartialBodyAnalysisState(
-            totalPsiStatementCount = request.totalPsiStatementCount,
-            analyzedPsiStatementCount = request.targetPsiStatementCount,
-            analyzedCfirStatementCount = statementRange.last + 1,
-            performedAnalysesCount = performedAnalysesCount + 1,
-            analysisStateSnapshot = analysisStateSnapshot
-        )
+        request.target.partialBodyAnalysisState =
+            LLPartialBodyAnalysisState(
+                totalPsiStatementCount = request.totalPsiStatementCount,
+                analyzedPsiStatementCount = request.targetPsiStatementCount,
+                analyzedCfirStatementCount = statementRange.last + 1,
+                performedAnalysesCount = performedAnalysesCount + 1,
+                analysisStateSnapshot = analysisStateSnapshot,
+            )
     }
 
     /**
@@ -549,7 +601,7 @@ private class CfirPartialBodyExpressionResolveTransformer(
         declaration: CfirDeclaration,
         block: CfirBlock,
         data: ResolutionMode,
-        currentState: LLPartialBodyAnalysisState?
+        currentState: LLPartialBodyAnalysisState?,
     ): CfirStatement {
         if (currentState == null) {
             // The declaration body is not resolved at all, and a full resolution is requested.
@@ -557,12 +609,13 @@ private class CfirPartialBodyExpressionResolveTransformer(
             return super.transformBlock(block, data)
         }
 
-        val request = LLPartialBodyResolveRequest(
-            target = declaration,
-            totalPsiStatementCount = currentState.totalPsiStatementCount,
-            targetPsiStatementCount = currentState.totalPsiStatementCount,
-            stopElement = null
-        )
+        val request =
+            LLPartialBodyResolveRequest(
+                target = declaration,
+                totalPsiStatementCount = currentState.totalPsiStatementCount,
+                targetPsiStatementCount = currentState.totalPsiStatementCount,
+                stopElement = null,
+            )
 
         // Otherwise, use the partial resolve to finish the ongoing resolution
         return transformPartially(request, block, data, currentState)
@@ -571,7 +624,11 @@ private class CfirPartialBodyExpressionResolveTransformer(
     /**
      * 判断 [element] 是否应该在到达 [stopElement] 前继续转换。
      */
-    private fun shouldTransform(element: CfirElement, stopElement: CjElement, stopElements: Set<CjElement>): Boolean {
+    private fun shouldTransform(
+        element: CfirElement,
+        stopElement: CjElement,
+        stopElements: Set<CjElement>,
+    ): Boolean {
         val source = element.source
         if (source is CjPsiSourceElement) {
             // Potentially, more expensive `source.psi in stopElements` check may be dropped, but then we need a strong guarantee that
@@ -596,7 +653,9 @@ private class CfirPartialBodyExpressionResolveTransformer(
  * @see BodyStateKeepers
  * @see CfirResolvePhase.BODY_RESOLVE
  */
-private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbstractBodyTargetResolver(target, CfirResolvePhase.BODY_RESOLVE) {
+private class LLCfirBodyTargetResolver(
+    target: LLCfirResolveTarget,
+) : LLCfirAbstractBodyTargetResolver(target, CfirResolvePhase.BODY_RESOLVE) {
     /** 整体递归请求中的当前独立声明目标；阶段发布仍由该声明自己的锁负责。 */
     private var targetBeingResolved: CfirElementWithResolveState? = null
 
@@ -629,10 +688,11 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
         /**
          * body 解析上下文，持有返回类型计算器和数据流分析上下文。
          */
-        override val context: BodyResolveContext = BodyResolveContext(
-            returnTypeCalculator = createReturnTypeCalculator(),
-            dataFlowAnalyzerContext = CfirDataFlowAnalyzerContext(),
-        )
+        override val context: BodyResolveContext =
+            BodyResolveContext(
+                returnTypeCalculator = createReturnTypeCalculator(),
+                dataFlowAnalyzerContext = CfirDataFlowAnalyzerContext(),
+            )
 
         /**
          * body 解析组件集合。
@@ -673,6 +733,7 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
          * low-level body 解析不复用类 CFG。
          */
         override val preserveCFGForClasses: Boolean get() = false
+
         /**
          * 文件 CFG 由 [LLCfirBodyTargetResolver] 显式构建。
          */
@@ -695,7 +756,7 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
                 // resolve class CFG graph here, to do this we need to have property & init blocks resoled
                 resolveMembersForControlFlowGraph(
                     declarationWithMembers = target,
-                    withDeclaration = this::withClass,
+                    withDeclaration = this::withClassLike,
                     declarationsProvider = CfirClass::declarations,
                     isUsedInControlFlowBuilder = CfirDeclaration::isUsedInClassControlFlowGraphBuilder,
                 )
@@ -765,10 +826,11 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
 
         val dataFlowAnalyzer = transformer.declarationsTransformer.dataFlowAnalyzer
         dataFlowAnalyzer.enterClass(target, buildGraph = true)
-        val controlFlowGraph = dataFlowAnalyzer.exitClass()
-            ?: errorWithAttachment("CFG should not be 'null' as 'buildGraph' is specified") {
-                withCfirEntry("firClass", target)
-            }
+        val controlFlowGraph =
+            dataFlowAnalyzer.exitClass()
+                ?: errorWithAttachment("CFG should not be 'null' as 'buildGraph' is specified") {
+                    withCfirEntry("firClass", target)
+                }
 
         target.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(controlFlowGraph))
     }
@@ -808,10 +870,11 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
 
         val dataFlowAnalyzer = transformer.declarationsTransformer.dataFlowAnalyzer
         dataFlowAnalyzer.enterFile(target, buildGraph = true)
-        val controlFlowGraph = dataFlowAnalyzer.exitFile()
-            ?: errorWithAttachment("CFG should not be 'null' as 'buildGraph' is specified") {
-                withCfirEntry("cfirFile", target)
-            }
+        val controlFlowGraph =
+            dataFlowAnalyzer.exitFile()
+                ?: errorWithAttachment("CFG should not be 'null' as 'buildGraph' is specified") {
+                    withCfirEntry("cfirFile", target)
+                }
 
         target.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(controlFlowGraph))
     }
@@ -820,16 +883,17 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
      * 为 [cfirCodeFragment] 构建 code fragment body 解析上下文。
      */
     private fun resolveCodeFragmentContext(cfirCodeFragment: CfirCodeFragment): LLCfirCodeFragmentContext {
-        val cjCodeFragment = cfirCodeFragment.psi as? CjCodeFragment
-            ?: errorWithAttachment("Code fragment source not found") {
-                withCfirEntry("cfirCodeFragment", cfirCodeFragment)
-            }
+        val cjCodeFragment =
+            cfirCodeFragment.psi as? CjCodeFragment
+                ?: errorWithAttachment("Code fragment source not found") {
+                    withCfirEntry("cfirCodeFragment", cfirCodeFragment)
+                }
 
         val module = cfirCodeFragment.llCfirModuleData.caModule
         val resolutionFacade = module.getResolutionFacade(cjCodeFragment.project)
 
-        fun CfirTowerDataContext.withExtraScopes(): CfirTowerDataContext {
-            return resolutionFacade.useSiteCfirSession.codeFragmentScopeProvider
+        fun CfirTowerDataContext.withExtraScopes(): CfirTowerDataContext =
+            resolutionFacade.useSiteCfirSession.codeFragmentScopeProvider
                 .getExtraScopes(cjCodeFragment, cfirCodeFragment)
                 .fold(this) { context, scope ->
                     val scopeWithProperSession = scope.withReplacedSessionOrNull(resolveTargetSession, resolveTargetScopeSession) ?: scope
@@ -840,7 +904,6 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
                         context.addNonLocalScope(scopeWithProperSession)
                     }
                 }
-        }
 
         val contextPsiElement = cjCodeFragment.context
         val contextCjFile = contextPsiElement?.containingFile as? CjFile
@@ -850,20 +913,23 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
 
             // Avoid using body context of expressions/statements, as those can contribute additional smart casts.
             // Still use body contexts for declarations (e.g., to be able to address parameters of a primary constructor).
-            val preferBodyContext = when (contextPsiElement) {
-                is CjDeclaration -> contextPsiElement !is CjProperty || !contextPsiElement.isLocal
-                is CjBlockExpression -> true
-                else -> false
-            }
-
-            val elementContext = ContextCollector.process(resolutionFacade, contextCfirFile, contextPsiElement, preferBodyContext)
-                ?: errorWithAttachment("Cannot find enclosing context for ${contextPsiElement::class}") {
-                    withPsiEntry("contextPsiElement", contextPsiElement)
+            val preferBodyContext =
+                when (contextPsiElement) {
+                    is CjDeclaration -> contextPsiElement !is CjProperty || !contextPsiElement.isLocal
+                    is CjBlockExpression -> true
+                    else -> false
                 }
 
+            val elementContext =
+                ContextCollector.process(resolutionFacade, contextCfirFile, contextPsiElement, preferBodyContext)
+                    ?: errorWithAttachment("Cannot find enclosing context for ${contextPsiElement::class}") {
+                        withPsiEntry("contextPsiElement", contextPsiElement)
+                    }
+
             LLCfirCodeFragmentContext(
-                elementContext.towerDataContext.withProperSession(resolveTargetSession, resolveTargetScopeSession)
-                    .withExtraScopes()
+                elementContext.towerDataContext
+                    .withProperSession(resolveTargetSession, resolveTargetScopeSession)
+                    .withExtraScopes(),
             )
         } else {
             val towerDataContext = CfirTowerDataContext().withExtraScopes()
@@ -874,12 +940,14 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
     /**
      * 将 tower data context 中的 scope 与 receiver 替换到指定 [session]/[scopeSession]。
      */
-    private fun CfirTowerDataContext.withProperSession(session: CfirSession, scopeSession: ScopeSession): CfirTowerDataContext {
-        return replaceTowerDataElements(
+    private fun CfirTowerDataContext.withProperSession(
+        session: CfirSession,
+        scopeSession: ScopeSession,
+    ): CfirTowerDataContext =
+        replaceTowerDataElements(
             towerDataElements.map { it.withProperSession(session, scopeSession) }.toPersistentList(),
             nonLocalTowerDataElements.map { it.withProperSession(session, scopeSession) }.toPersistentList(),
         )
-    }
 
     /**
      * 将单个 tower data element 的 scope 与 implicit receiver 替换到指定 [session]/[scopeSession]。
@@ -887,12 +955,13 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
     private fun CfirTowerDataElement.withProperSession(
         session: CfirSession,
         scopeSession: ScopeSession,
-    ): CfirTowerDataElement = CfirTowerDataElement(
-        scope?.withReplacedSessionOrNull(session, scopeSession) ?: scope,
-        implicitReceiver?.withReplacedSessionOrNull(session, scopeSession),
-        isLocal,
-        staticScopeOwnerSymbol
-    )
+    ): CfirTowerDataElement =
+        CfirTowerDataElement(
+            scope?.withReplacedSessionOrNull(session, scopeSession) ?: scope,
+            implicitReceiver?.withReplacedSessionOrNull(session, scopeSession),
+            isLocal,
+            staticScopeOwnerSymbol,
+        )
 
     /**
      * 在目标锁内解析拥有 body 的声明。
@@ -903,21 +972,49 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
         if (target is CfirCallableDeclaration && target.canHaveDeferredReturnTypeCalculation) return
 
         when (target) {
-            is CfirFile, is CfirClassLikeDeclaration, is CfirCodeFragment -> error("Should have been resolved in ${::doResolveWithoutLock.name}")
+            is CfirFile, is CfirClassLikeDeclaration, is CfirCodeFragment -> {
+                error("Should have been resolved in ${::doResolveWithoutLock.name}")
+            }
+
             is CfirExtend -> {
                 // extend 自身不拥有独立 body，成员会作为独立目标继续推进到 BODY_RESOLVE。
             }
-            is CfirConstructor -> resolve(target, BodyStateKeepers.CONSTRUCTOR)
-            is CfirEnumConstructor -> resolve(target, BodyStateKeepers.ENUM_CONSTRUCTOR)
-            is CfirFunction -> resolve(target, BodyStateKeepers.FUNCTION)
-            is CfirProperty -> resolve(target, BodyStateKeepers.PROPERTY)
-            is CfirFieldVariable -> resolve(target, BodyStateKeepers.FIELD)
-            is CfirPatternVariable -> resolve(target, BodyStateKeepers.PATTERN_VARIABLE)
-            is CfirVariable -> resolve(target, BodyStateKeepers.VARIABLE)
+
+            is CfirConstructor -> {
+                resolve(target, BodyStateKeepers.CONSTRUCTOR)
+            }
+
+            is CfirEnumConstructor -> {
+                resolve(target, BodyStateKeepers.ENUM_CONSTRUCTOR)
+            }
+
+            is CfirFunction -> {
+                resolve(target, BodyStateKeepers.FUNCTION)
+            }
+
+            is CfirProperty -> {
+                resolve(target, BodyStateKeepers.PROPERTY)
+            }
+
+            is CfirFieldVariable -> {
+                resolve(target, BodyStateKeepers.FIELD)
+            }
+
+            is CfirPatternVariable -> {
+                resolve(target, BodyStateKeepers.PATTERN_VARIABLE)
+            }
+
+            is CfirVariable -> {
+                resolve(target, BodyStateKeepers.VARIABLE)
+            }
+
             is CfirTypeAlias -> {
                 // No bodies here
             }
-            else -> throwUnexpectedCfirElementError(target)
+
+            else -> {
+                throwUnexpectedCfirElementError(target)
+            }
         }
     }
 
@@ -946,157 +1043,205 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
  */
 internal object BodyStateKeepers {
     /** enum F 的正文与 CFG 和 payload 类型在同一次 BODY 事务内保留。 */
-    val ENUM_CONSTRUCTOR: StateKeeper<CfirEnumConstructor, CfirDesignation> = stateKeeper { builder, declaration, designation ->
-        builder.add(CfirEnumConstructor::returnTypeRef, CfirEnumConstructor::replaceReturnTypeRef)
-        builder.add(CfirEnumConstructor::body, CfirEnumConstructor::replaceBody, ::blockGuard)
-        builder.add(CfirEnumConstructor::controlFlowGraphReference, CfirEnumConstructor::replaceControlFlowGraphReference)
-        builder.entityList(declaration.valueParameters, ENUM_PAYLOAD_PARAMETER, designation)
-    }
+    val ENUM_CONSTRUCTOR: StateKeeper<CfirEnumConstructor, CfirDesignation> =
+        stateKeeper { builder, declaration, designation ->
+            builder.add(CfirEnumConstructor::returnTypeRef, CfirEnumConstructor::replaceReturnTypeRef)
+            builder.add(CfirEnumConstructor::body, CfirEnumConstructor::replaceBody, ::blockGuard)
+            builder.add(CfirEnumConstructor::controlFlowGraphReference, CfirEnumConstructor::replaceControlFlowGraphReference)
+            builder.entityList(declaration.valueParameters, ENUM_PAYLOAD_PARAMETER, designation)
+        }
 
-    private val ENUM_PAYLOAD_PARAMETER: StateKeeper<CfirValueParameter, CfirDesignation> = stateKeeper { builder, _, _ ->
-        builder.add(CfirValueParameter::returnTypeRef, CfirValueParameter::replaceReturnTypeRef)
-    }
+    private val ENUM_PAYLOAD_PARAMETER: StateKeeper<CfirValueParameter, CfirDesignation> =
+        stateKeeper { builder, _, _ ->
+            builder.add(CfirValueParameter::returnTypeRef, CfirValueParameter::replaceReturnTypeRef)
+        }
 
     /**
      * code fragment block 状态保持器。
      */
-    val CODE_FRAGMENT: StateKeeper<CfirCodeFragment, CfirDesignation> = stateKeeper { builder, codeFragment, _ ->
-        builder.add(CfirCodeFragment::block, CfirCodeFragment::replaceBlock)
-        val snapshot = org.cangnova.cangjie.cfir.resolve.CfirResolutionSnapshot.capture(codeFragment)
-        builder.register(object : PreservedState {
-            override fun restore() = snapshot.restore()
-            override fun postProcess() {}
-        })
-    }
+    val CODE_FRAGMENT: StateKeeper<CfirCodeFragment, CfirDesignation> =
+        stateKeeper { builder, codeFragment, _ ->
+            builder.add(CfirCodeFragment::block, CfirCodeFragment::replaceBlock)
+            val snapshot = CfirResolutionSnapshot.capture(codeFragment)
+            builder.register(
+                object : PreservedState {
+                    override fun restore() = snapshot.restore()
+
+                    override fun postProcess() {}
+                },
+            )
+        }
 
     /**
      * 可局部 body 分析声明的局部分析状态保持器。
      */
-    val PARTIAL_BODY_RESOLVABLE: StateKeeper<CfirDeclaration, CfirDesignation> = stateKeeper { builder, declaration, context ->
-        builder.add(CfirDeclaration::partialBodyAnalysisState::get, CfirDeclaration::partialBodyAnalysisState::set)
-    }
+    val PARTIAL_BODY_RESOLVABLE: StateKeeper<CfirDeclaration, CfirDesignation> =
+        stateKeeper { builder, declaration, context ->
+            builder.add(CfirDeclaration::partialBodyAnalysisState::get, CfirDeclaration::partialBodyAnalysisState::set)
+        }
 
     /**
      * 函数 body、返回类型、参数默认值和 CFG 引用状态保持器。
      */
-    val FUNCTION: StateKeeper<CfirFunction, CfirDesignation> = stateKeeper { builder, function, designation ->
-        @OptIn(ResolveStateAccess::class)
-        builder.add({ it.resolveState }, { declaration, state -> declaration.resolveState = state })
-        if (function.isCertainlyResolved) {
+    val FUNCTION: StateKeeper<CfirFunction, CfirDesignation> =
+        stateKeeper { builder, function, designation ->
+            @OptIn(ResolveStateAccess::class)
+            builder.add({ it.resolveState }, { declaration, state -> declaration.resolveState = state })
+            if (function.isCertainlyResolved) {
+                if (!isCallableWithSpecialBody(function)) {
+                    builder.entityList(function.valueParameters, VALUE_PARAMETER, designation)
+                }
+
+                return@stateKeeper
+            }
+
+            builder.add(CfirFunction::returnTypeRef, CfirFunction::replaceReturnTypeRef)
+
             if (!isCallableWithSpecialBody(function)) {
+                builder.add(PARTIAL_BODY_RESOLVABLE, designation)
+                preserveResolvedState(builder, function)
+
+                val snapshot = CfirResolutionSnapshot.capture(function)
+                // 仅在存在局部分析状态或历史解析产物时通过 blockGuard 重建 LazyBlock（已完成前缀由 partial snapshot 复用）；
+                // 尚未解析的预构 raw 正文（如 CfirLazyBodiesCalculator 构造的局部模式/资源声明）须保留原声明身份，
+                // 异常/取消回滚由完整 CfirResolutionSnapshot 负责恢复。
+                val currentBody = function.body
+                val needsFreshLazyBlock =
+                    function.partialBodyAnalysisState != null ||
+                        function.controlFlowGraphReference != null ||
+                        (currentBody != null && currentBody !is CfirLazyBlock && currentBody.hasResolvedType)
+                if (needsFreshLazyBlock) {
+                    builder.add(CfirFunction::body, CfirFunction::replaceBody, ::blockGuard)
+                } else {
+                    builder.add(CfirFunction::body, CfirFunction::replaceBody)
+                }
+                builder.register(
+                    object : PreservedState {
+                        override fun restore() = snapshot.restore()
+
+                        override fun postProcess() {}
+                    },
+                )
                 builder.entityList(function.valueParameters, VALUE_PARAMETER, designation)
             }
 
-            return@stateKeeper
+            builder.add(CfirFunction::controlFlowGraphReference, CfirFunction::replaceControlFlowGraphReference)
         }
-
-        builder.add(CfirFunction::returnTypeRef, CfirFunction::replaceReturnTypeRef)
-
-        if (!isCallableWithSpecialBody(function)) {
-            builder.add(PARTIAL_BODY_RESOLVABLE, designation)
-            preserveResolvedState(builder, function)
-
-            // 仓颉模式叶子可独立发起阶段查询；已构建正文必须保留绑定身份，失败时恢复完整解析快照。
-            builder.add(CfirFunction::body, CfirFunction::replaceBody)
-            val snapshot = org.cangnova.cangjie.cfir.resolve.CfirResolutionSnapshot.capture(function)
-            builder.register(object : PreservedState {
-                override fun restore() = snapshot.restore()
-                override fun postProcess() {}
-            })
-            builder.entityList(function.valueParameters, VALUE_PARAMETER, designation)
-        }
-
-        builder.add(CfirFunction::controlFlowGraphReference, CfirFunction::replaceControlFlowGraphReference)
-    }
 
     /**
      * 构造器状态保持器，复用函数状态规则。
      */
-    val CONSTRUCTOR: StateKeeper<CfirConstructor, CfirDesignation> = stateKeeper { builder, _, designation ->
-        builder.add(FUNCTION, designation)
-    }
+    val CONSTRUCTOR: StateKeeper<CfirConstructor, CfirDesignation> =
+        stateKeeper { builder, _, designation ->
+            builder.add(FUNCTION, designation)
+        }
 
     /**
      * 变量返回类型与 initializer 状态保持器。
      */
-    val VARIABLE: StateKeeper<CfirVariable, CfirDesignation> = stateKeeper { builder, variable, _ ->
-        builder.add(CfirVariable::returnTypeRef, CfirVariable::replaceReturnTypeRef)
+    val VARIABLE: StateKeeper<CfirVariable, CfirDesignation> =
+        stateKeeper { builder, variable, _ ->
+            builder.add(CfirVariable::returnTypeRef, CfirVariable::replaceReturnTypeRef)
 
         /*
          * pattern binding 的 initializer 由其唯一模式树 owner 派生，不是 binding 自己拥有的
          * 可变状态。状态保持器只能保存真正由该声明拥有的槽位；对派生槽位调用 replaceInitializer
          * 会违反模式树所有权不变量。
          */
-        if (variable !is CfirPatternBindingVariable && !isCallableWithSpecialBody(variable)) {
-            // CfirProperty 是独立 callable，已由 PROPERTY/FUNCTION 的 phase guard 处理。
-            builder.add(CfirVariable::initializer, CfirVariable::replaceInitializer, ::expressionGuard)
+            if (variable !is CfirPatternBindingVariable && !isCallableWithSpecialBody(variable)) {
+                // CfirProperty 是独立 callable，已由 PROPERTY/FUNCTION 的 phase guard 处理。
+                builder.add(CfirVariable::initializer, CfirVariable::replaceInitializer, ::expressionGuard)
+            }
         }
-    }
 
     /** root 的 initializer、模式引用与真实绑定字段共同回滚，不能留下已完成的子节点阶段。 */
-    val PATTERN_VARIABLE: StateKeeper<CfirPatternVariable, CfirDesignation> = stateKeeper { builder, variable, designation ->
-        builder.add(VARIABLE, designation)
-        builder.entity(variable.pattern, PatternStateKeepers.BODY, Unit)
-        builder.entityList(variable.pattern.bindingVariables(), PATTERN_BINDING, designation)
-    }
+    val PATTERN_VARIABLE: StateKeeper<CfirPatternVariable, CfirDesignation> =
+        stateKeeper { builder, variable, designation ->
+            // initializer 图由 root 唯一拥有；必须在 VARIABLE(::expressionGuard) 替换为 lazy 表达式前捕获原始图。
+            val initializerSnapshot = variable.initializer?.let(CfirResolutionSnapshot::capture)
+            builder.add(VARIABLE, designation)
+            if (initializerSnapshot != null) {
+                builder.register(
+                    object : PreservedState {
+                        override fun restore() = initializerSnapshot.restore()
 
-    private val PATTERN_BINDING: StateKeeper<CfirPatternBindingVariable, CfirDesignation> = stateKeeper { builder, _, _ ->
-        builder.add(CfirVariable::returnTypeRef, CfirVariable::replaceReturnTypeRef)
-        builder.add(CfirVariable::initializer, CfirVariable::replaceInitializer)
-        @OptIn(ResolveStateAccess::class)
-        builder.add({ it.resolveState }, { binding, state -> binding.resolveState = state })
-    }
+                        override fun postProcess() {}
+                    },
+                )
+            }
+            // initializer、投影与实际 owner 图共同恢复，失败不能保留另一代的 CFG。
+            builder.add(CfirPatternVariable::controlFlowGraphReference, CfirPatternVariable::replaceControlFlowGraphReference)
+            builder.entity(variable.pattern, PatternStateKeepers.BODY, Unit)
+            builder.entityList(variable.pattern.bindingVariables(), PATTERN_BINDING, designation)
+        }
+
+    private val PATTERN_BINDING: StateKeeper<CfirPatternBindingVariable, CfirDesignation> =
+        stateKeeper { builder, _, _ ->
+            builder.add(CfirVariable::returnTypeRef, CfirVariable::replaceReturnTypeRef)
+            // Main initializer 由 root 派生；binding 只能保存并恢复其物理拥有的投影槽。
+            builder.add(CfirPatternBindingVariable::ownedInitializer, CfirPatternBindingVariable::replaceOwnedInitializer)
+            @OptIn(ResolveStateAccess::class)
+            builder.add({ it.resolveState }, { binding, state -> binding.resolveState = state })
+        }
 
     /**
      * 值参数默认值、求值 initializer 和 CFG 引用状态保持器。
      */
-    private val VALUE_PARAMETER: StateKeeper<CfirValueParameter, CfirDesignation> = stateKeeper { builder, valueParameter, designation ->
-        // 默认 helper 由参数 metadata 拥有；其正文/CFG/phase 与原默认值共用本次恢复边界。
-        valueParameter.defaultValueMetadata?.function?.let { builder.entity(it, FUNCTION, designation) }
-        builder.add({ it.defaultValueMetadata }, { parameter, metadata -> parameter.defaultValueMetadata = metadata })
-        // 默认值属于参数自己的正文；函数块内换代不重新准备已完成的参数区域。
-        if (valueParameter.resolvePhase >= CfirResolvePhase.BODY_RESOLVE) return@stateKeeper
+    private val VALUE_PARAMETER: StateKeeper<CfirValueParameter, CfirDesignation> =
+        stateKeeper { builder, valueParameter, designation ->
+            // 默认 helper 由参数 metadata 拥有；其正文/CFG/phase 与原默认值共用本次恢复边界。
+            valueParameter.defaultValueMetadata?.function?.let { builder.entity(it, FUNCTION, designation) }
+            builder.add({ it.defaultValueMetadata }, { parameter, metadata -> parameter.defaultValueMetadata = metadata })
+            // 默认值属于参数自己的正文；函数块内换代不重新准备已完成的参数区域。
+            if (valueParameter.resolvePhase >= CfirResolvePhase.BODY_RESOLVE) return@stateKeeper
 
-        if (valueParameter.defaultValue != null) {
-            builder.add(CfirValueParameter::defaultValue, CfirValueParameter::replaceDefaultValue, ::expressionGuard)
-            builder.add(
-                { parameter -> parameter.evaluatedInitializer },
-                { parameter, evaluatorResult -> parameter.evaluatedInitializer = evaluatorResult },
-            )
+            if (valueParameter.defaultValue != null) {
+                builder.add(CfirValueParameter::defaultValue, CfirValueParameter::replaceDefaultValue, ::expressionGuard)
+                builder.add(
+                    { parameter -> parameter.evaluatedInitializer },
+                    { parameter, evaluatorResult -> parameter.evaluatedInitializer = evaluatorResult },
+                )
+            }
+
+            builder.add(CfirValueParameter::controlFlowGraphReference, CfirValueParameter::replaceControlFlowGraphReference)
         }
-
-        builder.add(CfirValueParameter::controlFlowGraphReference, CfirValueParameter::replaceControlFlowGraphReference)
-    }
 
     /**
      * 字段变量状态保持器，复用变量状态规则。
      */
-    val FIELD: StateKeeper<CfirFieldVariable, CfirDesignation> = stateKeeper { builder, _, designation ->
-        builder.add(VARIABLE, designation)
-    }
+    val FIELD: StateKeeper<CfirFieldVariable, CfirDesignation> =
+        stateKeeper { builder, _, designation ->
+            builder.add(VARIABLE, designation)
+            // 与 initializer/type 一起恢复字段图，取消或失败不能保留另一代的分析产品。
+            builder.add(CfirFieldVariable::controlFlowGraphReference, CfirFieldVariable::replaceControlFlowGraphReference)
+        }
 
     /**
      * 属性 body 解析状态、返回类型、访问器和 CFG 引用状态保持器。
      */
-    val PROPERTY: StateKeeper<CfirProperty, CfirDesignation> = stateKeeper { builder, property, designation ->
-        if (property.bodyResolveState >= CfirPropertyBodyResolveState.ALL_BODIES_RESOLVED) {
-            return@stateKeeper
+    val PROPERTY: StateKeeper<CfirProperty, CfirDesignation> =
+        stateKeeper { builder, property, designation ->
+            if (property.bodyResolveState >= CfirPropertyBodyResolveState.ALL_BODIES_RESOLVED) {
+                return@stateKeeper
+            }
+
+            builder.add(CfirProperty::bodyResolveState, CfirProperty::replaceBodyResolveState)
+            builder.add(CfirProperty::returnTypeRef, CfirProperty::replaceReturnTypeRef)
+
+            builder.entity(property.getterIfUnresolved, FUNCTION, designation)
+            builder.entity(property.setterIfUnresolved, FUNCTION, designation)
+
+            builder.add(CfirProperty::controlFlowGraphReference, CfirProperty::replaceControlFlowGraphReference)
         }
-
-        builder.add(CfirProperty::bodyResolveState, CfirProperty::replaceBodyResolveState)
-        builder.add(CfirProperty::returnTypeRef, CfirProperty::replaceReturnTypeRef)
-
-        builder.entity(property.getterIfUnresolved, FUNCTION, designation)
-        builder.entity(property.setterIfUnresolved, FUNCTION, designation)
-
-        builder.add(CfirProperty::controlFlowGraphReference, CfirProperty::replaceControlFlowGraphReference)
-    }
 }
 
 /**
  * 保存函数已解析 body 的局部分析结果，供状态恢复时拼回新 body。
  */
-private fun StateKeeperScope<CfirFunction, CfirDesignation>.preserveResolvedState(builder: StateKeeperBuilder, function: CfirFunction) {
+private fun StateKeeperScope<CfirFunction, CfirDesignation>.preserveResolvedState(
+    builder: StateKeeperBuilder,
+    function: CfirFunction,
+) {
     preservePartialBodyResolveResult(builder, function, CfirFunction::body, CfirFunction::valueParameters)
 }
 
@@ -1109,7 +1254,7 @@ private fun <T : CfirDeclaration> StateKeeperScope<T, CfirDesignation>.preserveP
     builder: StateKeeperBuilder,
     declaration: T,
     bodySupplier: (T) -> CfirBlock?,
-    parameterSupplier: (T) -> List<CfirValueParameter>
+    parameterSupplier: (T) -> List<CfirValueParameter>,
 ): Int? {
     val oldBody = bodySupplier(declaration)
     val oldDefaultValues = parameterSupplier(declaration).map { it.defaultValue }
@@ -1154,10 +1299,11 @@ private fun <T : CfirDeclaration> StateKeeperScope<T, CfirDesignation>.preserveP
 private val CfirFunction.isCertainlyResolved: Boolean
     get() {
         if (this is CfirPropertyAccessor) {
-            val requiredState = when {
-                !isGetter -> CfirPropertyBodyResolveState.ALL_BODIES_RESOLVED
-                else -> CfirPropertyBodyResolveState.INITIALIZER_AND_GETTER_RESOLVED
-            }
+            val requiredState =
+                when {
+                    !isGetter -> CfirPropertyBodyResolveState.ALL_BODIES_RESOLVED
+                    else -> CfirPropertyBodyResolveState.INITIALIZER_AND_GETTER_RESOLVED
+                }
 
             if (propertySymbol.cfir.bodyResolveState >= requiredState) {
                 return true

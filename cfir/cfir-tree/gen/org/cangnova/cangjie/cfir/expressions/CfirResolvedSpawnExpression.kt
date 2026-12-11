@@ -23,23 +23,30 @@ abstract class CfirResolvedSpawnExpression : CfirExpression() {
     abstract override val coneTypeOrNull: ConeCangJieType?
     abstract override val mappedExpression: CfirExpression?
     abstract override val overflowStrategy: CangjieOverflowStrategy?
-    abstract val argument: CfirFunctionArgument?
+    abstract val argument: CfirExpression?
     abstract val future: CfirFieldVariable
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         argument?.accept(visitor, data)
         future.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitResolvedSpawnExpression(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitResolvedSpawnExpression(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformResolvedSpawnExpression(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformResolvedSpawnExpression(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -52,9 +59,18 @@ abstract class CfirResolvedSpawnExpression : CfirExpression() {
 
     abstract override fun replaceOverflowStrategy(newOverflowStrategy: CangjieOverflowStrategy?)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirResolvedSpawnExpression
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedSpawnExpression
 
-    abstract fun <D> transformArgument(transformer: CfirTransformer<D>, data: D): CfirResolvedSpawnExpression
+    abstract fun <D> transformArgument(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedSpawnExpression
 
-    abstract fun <D> transformFuture(transformer: CfirTransformer<D>, data: D): CfirResolvedSpawnExpression
+    abstract fun <D> transformFuture(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedSpawnExpression
 }

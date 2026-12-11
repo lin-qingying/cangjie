@@ -7,18 +7,24 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.impl.CfirCodeFragmentImpl
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.symbols.CfirCodeFragmentSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirCodeFragmentBuilder {
@@ -33,8 +39,8 @@ class CfirCodeFragmentBuilder {
     lateinit var block: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCodeFragment {
-        return CfirCodeFragmentImpl(
+    fun build(): CfirCodeFragment =
+        CfirCodeFragmentImpl(
             source,
             moduleData,
             resolvePhase,
@@ -45,8 +51,6 @@ class CfirCodeFragmentBuilder {
             symbol,
             block,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -58,7 +62,10 @@ inline fun buildCodeFragment(init: CfirCodeFragmentBuilder.() -> Unit): CfirCode
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCodeFragmentCopy(original: CfirCodeFragment, init: CfirCodeFragmentBuilder.() -> Unit): CfirCodeFragment {
+inline fun buildCodeFragmentCopy(
+    original: CfirCodeFragment,
+    init: CfirCodeFragmentBuilder.() -> Unit,
+): CfirCodeFragment {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

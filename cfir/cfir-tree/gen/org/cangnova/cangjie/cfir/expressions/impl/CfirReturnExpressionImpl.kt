@@ -8,10 +8,14 @@
 package org.cangnova.cangjie.cfir.expressions.impl
 
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
-import org.cangnova.cangjie.cfir.*
+import org.cangnova.cangjie.cfir.CfirFunctionBodyOwner
+import org.cangnova.cangjie.cfir.CfirImplementationDetail
+import org.cangnova.cangjie.cfir.CfirTarget
+import org.cangnova.cangjie.cfir.MutableOrEmptyList
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -39,17 +43,26 @@ class CfirReturnExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirReturnExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirReturnExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformResult(transformer: CfirTransformer<D>, data: D): CfirReturnExpressionImpl {
+    override fun <D> transformResult(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirReturnExpressionImpl {
         result = result.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformOtherChildren(transformer: CfirTransformer<D>, data: D): CfirReturnExpressionImpl {
+    override fun <D> transformOtherChildren(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirReturnExpressionImpl {
         transformAnnotations(transformer, data)
         mappedExpression = mappedExpression?.transform(transformer, data)
         return this

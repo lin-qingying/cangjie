@@ -7,18 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirNativeMatchCase
 import org.cangnova.cangjie.cfir.expressions.CfirNativeMatchExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirNativeMatchExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirNativeMatchExpressionBuilder {
@@ -31,8 +33,8 @@ class CfirNativeMatchExpressionBuilder {
     val cases: MutableList<CfirNativeMatchCase> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNativeMatchExpression {
-        return CfirNativeMatchExpressionImpl(
+    fun build(): CfirNativeMatchExpression =
+        CfirNativeMatchExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -41,8 +43,6 @@ class CfirNativeMatchExpressionBuilder {
             selector,
             cases,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -54,7 +54,10 @@ inline fun buildNativeMatchExpression(init: CfirNativeMatchExpressionBuilder.() 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNativeMatchExpressionCopy(original: CfirNativeMatchExpression, init: CfirNativeMatchExpressionBuilder.() -> Unit): CfirNativeMatchExpression {
+inline fun buildNativeMatchExpressionCopy(
+    original: CfirNativeMatchExpression,
+    init: CfirNativeMatchExpressionBuilder.() -> Unit,
+): CfirNativeMatchExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

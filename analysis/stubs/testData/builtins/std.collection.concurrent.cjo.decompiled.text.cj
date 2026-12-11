@@ -9,9 +9,9 @@ import std.core.*
 import std.collection.MapEntryView
 import std.collection.ArrayList
 
-let BUF_SIZE_BITS: Int64 = COMPILED_CODE /* compiled code */
+internal const BUF_SIZE_BITS: Int64 = COMPILED_CODE /* compiled code */
 
-let BUF_SIZE: Int64 = COMPILED_CODE /* compiled code */
+internal const BUF_SIZE: Int64 = COMPILED_CODE /* compiled code */
 
 internal class KVList<K, V> {
     internal var myData: std.core.Array<(Int64, K, V)>
@@ -43,7 +43,7 @@ internal struct Bucket<K, V> {
 
     internal func refList(): std.core.Option<std.collection.concurrent.KVList<K, V>> { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class HNode<K, V> {
@@ -84,7 +84,7 @@ public class ConcurrentHashMapIterator<K, V> <: std.core.Iterator<(K, V)> {
 
     private var entriesIndex: Int64 = COMPILED_CODE /* compiled code */
 
-    init(cmap: std.collection.concurrent.ConcurrentHashMap<K, V>) { /* compiled code */ }
+    public init(cmap: std.collection.concurrent.ConcurrentHashMap<K, V>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<(K, V)> { /* compiled code */ }
@@ -105,13 +105,13 @@ public class ConcurrentHashMap<K, V> <: std.core.Object & std.collection.concurr
 
     internal let concurrencyLevel: Int64
 
-    init(concurrencyLevel!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(concurrencyLevel!: Int64) { /* compiled code */ }
 
-    init(capacity: Int64, concurrencyLevel!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(capacity: Int64, concurrencyLevel!: Int64) { /* compiled code */ }
 
-    init(elements: std.core.Collection<(K, V)>, concurrencyLevel!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(elements: std.core.Collection<(K, V)>, concurrencyLevel!: Int64) { /* compiled code */ }
 
-    init(size: Int64, initElement: (Int64) -> (K, V), concurrencyLevel!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(size: Int64, initElement: (Int64) -> (K, V), concurrencyLevel!: Int64) { /* compiled code */ }
 
     @Frozen
     public func get(key: K): std.core.Option<V> { /* compiled code */ }
@@ -198,7 +198,7 @@ internal class ConcurrentLinkedQueueIterator<E> <: std.core.Iterator<E> {
 
     internal var hasNext: Bool = COMPILED_CODE /* compiled code */
 
-    init(queue: std.collection.concurrent.ConcurrentLinkedQueue<E>, front: std.collection.concurrent.Block<E>) { /* compiled code */ }
+    internal init(queue: std.collection.concurrent.ConcurrentLinkedQueue<E>, front: std.collection.concurrent.Block<E>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<E> { /* compiled code */ }
@@ -211,10 +211,10 @@ public class ConcurrentLinkedQueue<E> <: std.core.Object & std.core.Collection<E
 
     private let rear: std.sync.AtomicReference<std.collection.concurrent.Block<E>>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @Deprecated[message: "Use the other version of `init` instead."]
-    init(elements: std.core.Collection<E>) { /* compiled code */ }
+    public init(elements: std.core.Collection<E>) { /* compiled code */ }
 
     public prop size: Int64 {
         get() { /* compiled code */ }
@@ -264,10 +264,10 @@ public class ArrayBlockingQueue<E> {
 
     internal let unsignedCapacity: UInt64
 
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
     @Deprecated[message: "Use the other version of `init` instead."]
-    init(capacity: Int64, elements: std.core.Collection<E>) { /* compiled code */ }
+    public init(capacity: Int64, elements: std.core.Collection<E>) { /* compiled code */ }
 
     ~init() { /* compiled code */ }
 
@@ -329,15 +329,15 @@ public class LinkedBlockingQueue<E> {
 
     private let rear: std.sync.AtomicReference<std.collection.concurrent.Block<E>>
 
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
-    init() { /* compiled code */ }
-
-    @Deprecated[message: "Use the other version of `init` instead."]
-    init(capacity: Int64, elements: std.core.Array<E>) { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @Deprecated[message: "Use the other version of `init` instead."]
-    init(capacity: Int64, elements: std.core.Collection<E>) { /* compiled code */ }
+    public init(capacity: Int64, elements: std.core.Array<E>) { /* compiled code */ }
+
+    @Deprecated[message: "Use the other version of `init` instead."]
+    public init(capacity: Int64, elements: std.core.Collection<E>) { /* compiled code */ }
 
     public prop size: Int64 {
         get() { /* compiled code */ }

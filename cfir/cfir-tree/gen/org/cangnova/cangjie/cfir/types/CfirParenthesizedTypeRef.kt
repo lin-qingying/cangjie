@@ -24,17 +24,24 @@ abstract class CfirParenthesizedTypeRef : CfirTypeRef() {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         innerTypeRef.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitParenthesizedTypeRef(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitParenthesizedTypeRef(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformParenthesizedTypeRef(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformParenthesizedTypeRef(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -43,7 +50,13 @@ abstract class CfirParenthesizedTypeRef : CfirTypeRef() {
 
     abstract override fun replaceTypeUseOrigin(newTypeUseOrigin: CfirTypeRefOrigin)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirParenthesizedTypeRef
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirParenthesizedTypeRef
 
-    abstract fun <D> transformInnerTypeRef(transformer: CfirTransformer<D>, data: D): CfirParenthesizedTypeRef
+    abstract fun <D> transformInnerTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirParenthesizedTypeRef
 }

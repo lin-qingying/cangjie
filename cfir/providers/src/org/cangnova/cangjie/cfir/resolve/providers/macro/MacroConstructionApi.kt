@@ -6,6 +6,7 @@ import org.cangnova.cangjie.parsing.ParsingFileFacts
 import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.resolve.providers.preloadCjmpCommonPartInputs
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.symbols.CfirMacroDeclarationSymbol
 import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitor
@@ -129,6 +130,7 @@ fun buildPreMacroRawFiles(
 ): PreMacroRawBuildResult {
     require(files.map { it.annotationMetadata }.distinct().size == files.size) { "Each raw file requires its own metadata transaction." }
     require(files.all { it.cfirFile.moduleData.session === session }) { "Raw files must belong to their construction session." }
+    files.forEach { it.cfirFile.preloadCjmpCommonPartInputs() }
     return PreMacroRawBuildResult(
         session = session,
         files = files.toList(),

@@ -37,6 +37,7 @@ import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.SourceElementPositioningStrategies
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
+import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
@@ -395,7 +396,7 @@ object CfirGeneralSemanticsChecker : CfirFileChecker(MppCheckerKind.Common) {
             }
         }
 
-        if (declaration is CfirClassLikeDeclaration) {
+        if (declaration is CfirClassDeclaration) {
             for (member in declaration.declarations) {
                 checkNonPrivateDeclarationAccessLevelValidity(member, effectiveVisibility)
             }
@@ -504,7 +505,7 @@ object CfirGeneralSemanticsChecker : CfirFileChecker(MppCheckerKind.Common) {
  * - CSTRUCT_CANNOT_IMPL_INTERFACES: @C struct 不能实现接口
  * - EXPORT_SAME_PRIVATE_DECL: 同名 private 导出限制
  */
-object CfirClassStructSemanticsChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirClassStructSemanticsChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * C 互操作结构体注解名称。
      */
@@ -514,7 +515,7 @@ object CfirClassStructSemanticsChecker : CfirClassLikeChecker(MppCheckerKind.Com
      * 对 class/struct/enum/interface 执行通用类型声明语义检查。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (declaration is CfirClass) {
             checkSealedOnlyOnAbstract(declaration)
             CfirStaticGenericDependencySemantics.check(declaration)
@@ -638,7 +639,7 @@ object CfirExtendStaticGenericDependencyChecker : CfirExtendChecker(MppCheckerKi
 private object CfirStaticGenericDependencySemantics {
     /** 检查 class-like static 成员是否依赖所属 class-like 的类型参数。 */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    fun check(classLike: CfirClassLikeDeclaration) {
+    fun check(classLike: CfirClassDeclaration) {
         checkStaticMembers(
             declarations = classLike.declarations,
             ownerTypeParameters = classLike.staticGenericDependencyParameters(),
@@ -682,13 +683,14 @@ private object CfirStaticGenericDependencySemantics {
         }
     }
 
-    /** 检查类型引用本身是否依赖 static 成员所属 generic owner 的类型参数。 */
+    /** 只检查实际书写的类型引用；无源码位置的推断类型由 initializer 语义检查覆盖。 */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun CfirTypeRef.reportStaticGenericDependency(
         ownerTypeParameters: Set<CfirTypeParameterSymbol>,
         reported: MutableSet<StaticGenericDependencyReportKey>,
     ): Boolean {
-        return coneTypeOrNull.reportStaticGenericDependency(source, ownerTypeParameters, reported)
+        val typeSource = source ?: return false
+        return coneTypeOrNull.reportStaticGenericDependency(typeSource, ownerTypeParameters, reported)
     }
 
     /** 遍历表达式及其嵌套类型引用，查找 static 成员中对 generic owner 类型参数的依赖。 */
@@ -710,6 +712,24 @@ private object CfirStaticGenericDependencySemantics {
 
             override fun visitQualifiedAccessExpression(qualifiedAccessExpression: CfirQualifiedAccessExpression) {
                 visitQualifiedAccessWithStaticGenericDependency(qualifiedAccessExpression)
+            }
+
+            override fun visitAnonymousFunctionExpression(anonymousFunctionExpression: CfirAnonymousFunctionExpression) {
+                // Lambda 类型、显式参数类型和正文引用各有独立源码位置，不能在首个诊断后跳过其余位置。
+                val function = anonymousFunctionExpression.anonymousFunction
+                val signatureParameter =
+                    ownerTypeParameters.firstOrNull { parameter ->
+                        function.returnTypeRef.coneTypeOrNull?.containsTypeParameter(parameter) == true ||
+                            function.valueParameters.any { it.returnTypeRef.coneTypeOrNull?.containsTypeParameter(parameter) == true }
+                    }
+                anonymousFunctionExpression.source?.let { source ->
+                    signatureParameter?.name?.reportStaticGenericDependency(source, reported)
+                }
+                function.valueParameters.forEach { parameter ->
+                    parameter.returnTypeRef.accept(this, null)
+                    parameter.defaultValue?.accept(this, null)
+                }
+                function.body?.statements?.forEach { it.accept(this, null) }
             }
 
             override fun visitExpression(expression: CfirExpression) {
@@ -944,11 +964,15 @@ object CfirPropertySemanticsChecker : CfirPropertyChecker(MppCheckerKind.Common)
 
         val ownerClassId = property.symbol.callableId.classId ?: return
         val ownerSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(ownerClassId) ?: return
-        val ownerDecl = ownerSymbol.cfir as? CfirClassLikeDeclaration ?: return
+        val ownerDecl = ownerSymbol.cfir as? CfirClassDeclaration ?: return
 
         val superDecls = ownerDecl.superTypeRefs.mapNotNull { ref ->
             val type = (ref as? CfirResolvedTypeRef)?.coneType as? org.cangnova.cangjie.cfir.types.ConeClassLikeType
-            type?.let { context.session.symbolProvider.getClassLikeSymbolByClassId(it.classId)?.cfir as? CfirClassLikeDeclaration }
+            type?.let {
+                context.session.symbolProvider
+                    .getClassLikeSymbolByClassId(it.classId)
+                    ?.cfir as? CfirClassDeclaration
+            }
         }
 
         for (superDecl in superDecls) {
@@ -978,11 +1002,15 @@ object CfirPropertySemanticsChecker : CfirPropertyChecker(MppCheckerKind.Common)
 
         val ownerClassId = property.symbol.callableId.classId ?: return
         val ownerSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(ownerClassId) ?: return
-        val ownerDecl = ownerSymbol.cfir as? CfirClassLikeDeclaration ?: return
+        val ownerDecl = ownerSymbol.cfir as? CfirClassDeclaration ?: return
 
         val superDecls = ownerDecl.superTypeRefs.mapNotNull { ref ->
             val type = (ref as? CfirResolvedTypeRef)?.coneType as? org.cangnova.cangjie.cfir.types.ConeClassLikeType
-            type?.let { context.session.symbolProvider.getClassLikeSymbolByClassId(it.classId)?.cfir as? CfirClassLikeDeclaration }
+            type?.let {
+                context.session.symbolProvider
+                    .getClassLikeSymbolByClassId(it.classId)
+                    ?.cfir as? CfirClassDeclaration
+            }
         }
 
         val subIsMutable = property.status.isMut
@@ -1177,16 +1205,12 @@ internal fun CfirDeclaration.declarationName(): Name? = when (this) {
 }
 
 /**
- * 判断 cone 类型结构中是否引用了指定类型参数符号。
+ * 类型参数依赖复用完整类型遍历，函数、元组与指针等结构类型不能仅靠名义实参扫描。
  */
-private fun ConeCangJieType.containsTypeParameter(symbol: CfirTypeParameterSymbol): Boolean {
-    if (this is ConeTypeParameterType && this.lookupTag.typeParameterSymbol == symbol) return true
-    for (arg in this.typeArguments) {
-        val argType = arg.type ?: continue
-        if (argType.containsTypeParameter(symbol)) return true
+private fun ConeCangJieType.containsTypeParameter(symbol: CfirTypeParameterSymbol): Boolean =
+    contains { type ->
+        type is ConeTypeParameterType && type.lookupTag.typeParameterSymbol == symbol
     }
-    return false
-}
 
 /**
  * 从 cone 类型中提取 class-like 或 typealias 的 classId。

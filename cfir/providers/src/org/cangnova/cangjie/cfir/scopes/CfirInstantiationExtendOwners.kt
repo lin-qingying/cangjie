@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.cfir.scopes
 
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.session.CfirCjmpDeclarationRole
@@ -41,7 +41,7 @@ fun CfirSession.mergedMemberDeclarationsForInstantiation(owner: CfirDeclaration)
         return cjmpFamilyAggregate.matchingGroupFor(owner).mergedDeclarationsFor(owner)
     }
     return when (owner) {
-        is CfirClassLikeDeclaration -> owner.declarations
+        is CfirClassDeclaration -> owner.declarations
         is CfirExtend -> owner.declarations
         else -> error("Instantiation members require a nominal or extend owner")
     }

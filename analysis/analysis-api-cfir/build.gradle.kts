@@ -79,6 +79,7 @@ dependencies {
 
 projectTests {
     testTask(jUnitMode = JUnitMode.JUnit5) {
+        maxHeapSize = "2g"
         workingDir = rootDir
         val updateTestData = System.getProperty("update.test.data")
         if (updateTestData != null) {
@@ -86,7 +87,10 @@ projectTests {
         }
     }
 
-    testGenerator("org.cangnova.cangjie.analysis.api.cfir.test.TestGeneratorKt")
+    testGenerator("org.cangnova.cangjie.analysis.api.cfir.test.TestGeneratorKt") {
+        // 生成入口读取 API 模块的共享夹具；增删输入必须使生成任务失效。
+        trackedInputs.from(project(":analysis:analysis-api").layout.projectDirectory.dir("testData"))
+    }
 }
 
 generatedSourcesTask(

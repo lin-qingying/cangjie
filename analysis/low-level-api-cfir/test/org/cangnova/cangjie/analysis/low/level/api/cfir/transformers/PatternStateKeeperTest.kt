@@ -53,7 +53,6 @@ class PatternStateKeeperTest {
         val originalType = ConePrimitiveType.INT32.toCfirResolvedTypeRef()
         val binding = binding(moduleData).apply {
             replaceReturnTypeRef(originalType)
-            replaceInitializer(initializer.call)
         }
         val pattern = buildBindingPattern {
             name = binding.name

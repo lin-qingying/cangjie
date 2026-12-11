@@ -67,8 +67,14 @@ fun Project.publishCangjieJarsForIde(
             }
         tasks.named<Jar>("sourcesJar").configure {
             sourceProjects.forEach { sourceProject ->
-                sourceProject.tasks.findByName("compileKotlin")?.let { compileTask ->
-                    dependsOn(compileTask.dependsOn)
+                listOf(
+                    "generateLexers",
+                    "generateKotlinFlatBuffers",
+                    "generateJavaFlatBuffersObjectApi",
+                ).forEach { generatorTaskName ->
+                    sourceProject.tasks.findByName(generatorTaskName)?.let { generatorTask ->
+                        dependsOn(generatorTask)
+                    }
                 }
             }
             from(sourceSets)

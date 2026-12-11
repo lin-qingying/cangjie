@@ -87,7 +87,10 @@ private class LLCfirTypeTargetResolver(target: LLCfirResolveTarget) : LLCfirTarg
      * 进入 class-like 前先解析其类型头部，并在类作用域中执行 [action]。
      */
     @Deprecated("Should never be called directly, only for override purposes, please use withClassLike", level = DeprecationLevel.ERROR)
-    override fun withContainingClassLike(cfirClassLike: CfirClassLikeDeclaration, action: () -> Unit) {
+    override fun withContainingClassLike(
+        cfirClassLike: CfirClassDeclaration,
+        action: () -> Unit,
+    ) {
         cfirClassLike.lazyResolveToPhase(resolverPhase.previous)
         transformer.withClassDeclarationCleanup(cfirClassLike) {
             performCustomResolveUnderLock(cfirClassLike) {

@@ -1616,6 +1616,13 @@ private fun CaDiagnosticConverterBuilder.addConversions59() {
 }
 
 private fun CaDiagnosticConverterBuilder.addConversions60() {
+    add(CfirErrors.UNDEFINED_VARIABLE) { cfirDiagnostic ->
+        UndefinedVariableImpl(
+            cfirDiagnostic.a,
+            cfirDiagnostic as CjPsiDiagnostic,
+            token,
+        )
+    }
     add(CfirErrors.SPECIFIC_HAS_DIFFERENT_SUPER_TYPE) { cfirDiagnostic ->
         SpecificHasDifferentSuperTypeImpl(
             CfirDiagnosticRenderers.CJMP_DIAGNOSTIC_ARGUMENT.render(cfirDiagnostic.a),
@@ -1848,6 +1855,14 @@ private fun CaDiagnosticConverterBuilder.addConversions71() {
 }
 
 private fun CaDiagnosticConverterBuilder.addConversions72() {
+    add(CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION) { cfirDiagnostic ->
+        GlobalVarUsedBeforeInitializationImpl(
+            cfirDiagnostic.a,
+            cfirDiagnostic.b,
+            cfirDiagnostic as CjPsiDiagnostic,
+            token,
+        )
+    }
     add(CfirErrors.CAPTURE_HAS_SHADOW_VARIABLE) { cfirDiagnostic ->
         CaptureHasShadowVariableImpl(
             cfirDiagnostic.a,

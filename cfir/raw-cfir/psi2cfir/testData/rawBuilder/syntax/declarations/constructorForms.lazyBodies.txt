@@ -1,6 +1,8 @@
 FILE: constructorForms.cj
     internal? open class Base {
-        internal? var a: R|Int64|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -9,7 +11,9 @@ FILE: constructorForms.cj
         }
     }
     internal? class Derived <: R|Base| {
-        internal? var b: R|Int64|
+        internal? var b: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -21,7 +25,9 @@ FILE: constructorForms.cj
         }
     }
     internal? class Delegating {
-        internal? var v: R|Int64|
+        internal? var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }

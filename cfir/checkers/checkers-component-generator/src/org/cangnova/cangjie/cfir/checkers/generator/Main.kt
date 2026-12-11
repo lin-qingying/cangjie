@@ -108,6 +108,7 @@ fun main(args: Array<String>) {
                     visitAlso<CfirNamedArgumentExpression>(it)
                     visitAlso<CfirTypeConversion>(it)
                     visitAlso<CfirLetPatternExpression>(it)
+                    visitAlso<CfirResolvedQualifier>(it)
                 }
                 alias<CfirLiteralExpression>("LiteralExpressionChecker")
                 alias<CfirStringInterpolation>("StringInterpolationChecker")
@@ -165,7 +166,9 @@ fun main(args: Array<String>) {
                 alias<CfirEnumConstructor>("EnumConstructorChecker")
                 alias<CfirNamedFunction>("SimpleFunctionChecker")
                 alias<CfirProperty>("PropertyChecker")
-                alias<CfirClassLikeDeclaration>("ClassLikeChecker", false).let {
+                alias<CfirClassLikeDeclaration>("ClassLikeChecker", false)
+                // checker 集合沿真实 CFIR 父类型组合，typealias 不继承名义类体检查。
+                alias<CfirClassDeclaration>("ClassChecker", false).let {
                     visitAlso<CfirClass>(it)
                     visitAlso<CfirInterface>(it)
 

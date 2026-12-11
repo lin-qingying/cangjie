@@ -8,6 +8,10 @@ import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableRefe
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.Candidate
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CallKind
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
+import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirCallableCandidateDiscovery
+import org.cangnova.cangjie.cfir.resolve.calls.accessibilityResult
+import org.cangnova.cangjie.cfir.resolve.calls.visibility.visibilityChecker
 import org.cangnova.cangjie.cfir.references.CfirReferenceParentType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
@@ -42,7 +46,25 @@ internal fun buildAppliedCallableReference(
             }
             finalSubstitutor.substituteOrSelf(candidate.substitutor.substituteOrSelf(paramType))
     }
-    return CfirResolvedAppliedCallableReference(
+    val discovery =
+        if (declaration is CfirProperty) {
+            CfirCallableCandidateDiscovery(
+                symbol = declaration.symbol,
+                dispatchReceiverExpression = candidate.dispatchReceiver?.expression,
+                givenExtensionReceiverExpression = candidate.givenExtensionReceiver?.expression,
+                explicitReceiverKind = candidate.explicitReceiverKind,
+                originScope = candidate.originScope,
+                accessibilityResult = candidate.accessibilityResult(candidate.callInfo.session.visibilityChecker, declaration),
+                lookupProvenance = candidate.lookupProvenance,
+                isFromCompanionObjectTypeScope = candidate.isFromCompanionObjectTypeScope,
+                isFromOriginalTypeInPresenceOfSmartCast = candidate.isFromOriginalTypeInPresenceOfSmartCast,
+                deterministicReturnType = null,
+            )
+        } else {
+            null
+        }
+    val reference =
+        CfirResolvedAppliedCallableReference(
         source = source,
         name = name,
         resolvedSymbol = candidate.symbol,
@@ -53,5 +75,7 @@ internal fun buildAppliedCallableReference(
         isFunctionValue = candidate.callInfo.callKind == org.cangnova.cangjie.cfir.resolve.calls.candidate.CallKind.NamedValueAccess,
         matchedParentType = matchedParentType,
         callSiteType = callSiteType,
+            callableDiscovery = discovery,
     )
+    return reference
 }

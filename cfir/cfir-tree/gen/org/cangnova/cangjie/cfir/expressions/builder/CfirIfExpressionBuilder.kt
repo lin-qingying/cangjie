@@ -7,10 +7,8 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
@@ -18,8 +16,12 @@ import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirIfExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirIfExpressionImpl
 import org.cangnova.cangjie.cfir.references.CfirReference
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirIfExpressionBuilder {
@@ -34,8 +36,8 @@ class CfirIfExpressionBuilder {
     var elseBranch: CfirExpression? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirIfExpression {
-        return CfirIfExpressionImpl(
+    fun build(): CfirIfExpression =
+        CfirIfExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -46,8 +48,6 @@ class CfirIfExpressionBuilder {
             thenBranch,
             elseBranch,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -59,7 +59,10 @@ inline fun buildIfExpression(init: CfirIfExpressionBuilder.() -> Unit): CfirIfEx
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildIfExpressionCopy(original: CfirIfExpression, init: CfirIfExpressionBuilder.() -> Unit): CfirIfExpression {
+inline fun buildIfExpressionCopy(
+    original: CfirIfExpression,
+    init: CfirIfExpressionBuilder.() -> Unit,
+): CfirIfExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

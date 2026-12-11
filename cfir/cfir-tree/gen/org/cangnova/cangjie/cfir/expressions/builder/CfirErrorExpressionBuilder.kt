@@ -7,18 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirErrorExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeDiagnostic
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirErrorExpressionBuilder {
@@ -31,8 +33,8 @@ class CfirErrorExpressionBuilder {
     var nonExpressionElement: CfirElement? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirErrorExpression {
-        return CfirErrorExpressionImpl(
+    fun build(): CfirErrorExpression =
+        CfirErrorExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             mappedExpression,
@@ -41,8 +43,6 @@ class CfirErrorExpressionBuilder {
             expression,
             nonExpressionElement,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -54,7 +54,10 @@ inline fun buildErrorExpression(init: CfirErrorExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildErrorExpressionCopy(original: CfirErrorExpression, init: CfirErrorExpressionBuilder.() -> Unit): CfirErrorExpression {
+inline fun buildErrorExpressionCopy(
+    original: CfirErrorExpression,
+    init: CfirErrorExpressionBuilder.() -> Unit,
+): CfirErrorExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

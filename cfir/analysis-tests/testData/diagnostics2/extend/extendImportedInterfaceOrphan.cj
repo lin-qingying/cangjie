@@ -44,8 +44,8 @@ package pc
 import pb.Derived
 import pa.I
 
-<!NEED_MEMBER_IMPLEMENTATION!>extend <!TYPE_CANNOT_EXTEND_IMPORTED_INTERFACE!>Derived<!> <: I {
+<!NEED_MEMBER_IMPLEMENTATION!>e<!>xtend <!TYPE_CANNOT_EXTEND_IMPORTED_INTERFACE!>Derived<!> <: I {
     public func i(): Int64 {
         return 2
     }
-}<!>
+}

@@ -45,6 +45,11 @@ import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.expressions.CfirStatement
 import org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression
+import org.cangnova.cangjie.cfir.expressions.CfirAssignment
+import org.cangnova.cangjie.cfir.expressions.CfirIncrementDecrementExpression
+import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
+import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
+import org.cangnova.cangjie.cfir.source.CfirSourceOperator
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.CfirPatternMutableState
 import org.cangnova.cangjie.cfir.patterns.CfirPatternTreeOwner
@@ -111,6 +116,13 @@ class CfirResolutionSnapshot private constructor(
     private val patternStates: IdentityHashMap<CfirPattern, CfirPatternMutableState>,
     /** 下标语法节点与已解析 get/set 调用的关联必须随候选试跑一起回滚。 */
     private val subscriptCallStates: IdentityHashMap<CfirSubscriptExpression, SubscriptCallState>,
+    /** 派生写回/访问器与 map 借用边必须和同一次候选事务共同恢复。 */
+    private val assignmentStates: IdentityHashMap<CfirAssignment, AssignmentState>,
+    private val getterCalls: IdentityHashMap<CfirNamedAccessExpression, CfirFunctionCall?>,
+    private val multipleWrites: IdentityHashMap<CfirNamedAccessExpression, CfirAssignment?>,
+    private val incrementAssignments: IdentityHashMap<CfirIncrementDecrementExpression, CfirExpression?>,
+    private val mappedExpressions: IdentityHashMap<CfirExpression, CfirExpression?>,
+    private val forInPatternInputs: IdentityHashMap<CfirForInExpression, ConeCangJieType?>,
     /** qualified access 接收者与类型实参快照。 */
     private val qualifiedAccessStates: IdentityHashMap<CfirQualifiedAccessExpression, QualifiedAccessState>,
     /** 函数调用实参列表快照。 */
@@ -231,6 +243,16 @@ class CfirResolutionSnapshot private constructor(
             subscript.replaceResolvedGetCall(state.getCall)
             subscript.replaceResolvedSetCall(state.setCall)
         }
+        for ((assignment, state) in assignmentStates) {
+            assignment.replaceOperation(state.operation)
+            assignment.replaceIsCompound(state.isCompound)
+            assignment.replaceResolvedSetterCall(state.setter)
+        }
+        getterCalls.forEach { (access, getter) -> access.replaceResolvedGetterCall(getter) }
+        multipleWrites.forEach { (access, write) -> access.replaceResolvedMultipleWrite(write) }
+        incrementAssignments.forEach { (increment, assignment) -> increment.replaceResolvedAssignment(assignment) }
+        mappedExpressions.forEach { (expression, mapped) -> expression.replaceMappedExpression(mapped) }
+        forInPatternInputs.forEach { (expression, input) -> expression.replacePatternInputType(input) }
         for ((block, statements) in blockStatements) block.replaceStatements(statements)
         for ((expression, resources) in tryResources) expression.replaceResources(resources)
         for ((call, argumentList) in functionCallArgumentLists) {
@@ -268,6 +290,12 @@ class CfirResolutionSnapshot private constructor(
     private data class SubscriptCallState(
         val getCall: CfirFunctionCall?,
         val setCall: CfirFunctionCall?,
+    )
+
+    private data class AssignmentState(
+        val operation: CfirSourceOperator,
+        val isCompound: Boolean,
+        val setter: CfirFunctionCall?,
     )
 
     /** 子树转换只替换当前槽，绝不在捕获或恢复时解析该子树。 */
@@ -322,6 +350,12 @@ class CfirResolutionSnapshot private constructor(
             val patternTreeRoots = mutableListOf<Pair<CfirPatternTreeOwner, CfirElement>>()
             val patternStates = IdentityHashMap<CfirPattern, CfirPatternMutableState>()
             val subscriptCallStates = IdentityHashMap<CfirSubscriptExpression, SubscriptCallState>()
+            val assignmentStates = IdentityHashMap<CfirAssignment, AssignmentState>()
+            val getterCalls = IdentityHashMap<CfirNamedAccessExpression, CfirFunctionCall?>()
+            val multipleWrites = IdentityHashMap<CfirNamedAccessExpression, CfirAssignment?>()
+            val incrementAssignments = IdentityHashMap<CfirIncrementDecrementExpression, CfirExpression?>()
+            val mappedExpressions = IdentityHashMap<CfirExpression, CfirExpression?>()
+            val forInPatternInputs = IdentityHashMap<CfirForInExpression, ConeCangJieType?>()
             // set 的 RHS 可以引用同一个 get 节点；语义调用引用因此形成共享图而非纯树。
             val visitedElements = java.util.Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
             val qualifiedAccessStates = IdentityHashMap<CfirQualifiedAccessExpression, QualifiedAccessState>()
@@ -360,6 +394,7 @@ class CfirResolutionSnapshot private constructor(
                             element !is CfirAnonymousFunctionExpression && element !is CfirErrorExpression
                         ) {
                             expressionTypes[element] = element.coneTypeOrNull
+                            mappedExpressions[element] = element.mappedExpression
                         }
                         if (element is CfirResolvable) {
                             calleeReferences[element] = element.calleeReference
@@ -407,6 +442,21 @@ class CfirResolutionSnapshot private constructor(
                             element.resolvedGetCall?.accept(this, null)
                             element.resolvedSetCall?.accept(this, null)
                         }
+                        if (element is CfirAssignment) {
+                            assignmentStates[element] = AssignmentState(element.operation, element.isCompound, element.resolvedSetterCall)
+                            element.resolvedSetterCall?.accept(this, null)
+                        }
+                        if (element is CfirForInExpression) forInPatternInputs[element] = element.patternInputType
+                        if (element is CfirNamedAccessExpression) {
+                            getterCalls[element] = element.resolvedGetterCall
+                            multipleWrites[element] = element.resolvedMultipleWrite
+                            element.resolvedMultipleWrite?.accept(this, null)
+                            element.resolvedGetterCall?.accept(this, null)
+                        }
+                        if (element is CfirIncrementDecrementExpression) {
+                            incrementAssignments[element] = element.resolvedAssignment
+                            element.resolvedAssignment?.accept(this, null)
+                        }
                         if (element is CfirQualifiedAccessExpression) {
                             qualifiedAccessStates[element] = QualifiedAccessState(
                                 dispatchReceiver = element.dispatchReceiver,
@@ -453,6 +503,12 @@ class CfirResolutionSnapshot private constructor(
                 patternTreeRoots,
                 patternStates,
                 subscriptCallStates,
+                assignmentStates,
+                getterCalls,
+                multipleWrites,
+                incrementAssignments,
+                mappedExpressions,
+                forInPatternInputs,
                 qualifiedAccessStates,
                 functionCallArgumentLists,
                 argumentListStates,

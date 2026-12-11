@@ -558,7 +558,7 @@ internal class CfirControlFlowConstAnalysis {
             val enumClassId = callableId.classId ?: return@getOrPut false
             val enumSymbol = cfir.moduleData.session.symbolProvider
                 .getClassLikeSymbolByClassId(enumClassId)
-                ?.takeIf { symbol -> symbol.isBound }
+                ?.takeIf { symbol -> symbol.isBound } as? org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol
                 ?: return@getOrPut false
             enumSymbol.cfir.declarations
                 .filterIsInstance<CfirEnumConstructor>()

@@ -1,5 +1,7 @@
 FILE: varrayBraceInit.cj
-    internal? let VArrayBraceStep: R|Int64|
+    internal? let VArrayBraceStep: R|Int64| = ...
+        initializer:
+            <element: CfirLazyExpression>
     internal? func VArrayBraceLetInit(): R|Int64| {
         <element: CfirLazyBlock>
     }

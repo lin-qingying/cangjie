@@ -27,10 +27,10 @@ public interface CallHandler {
 @Intrinsic
 public func createSpy<T>(handler: std.unittest.mock.internal.CallHandler, objectToSpyOn: T): T
 
-var staticCallHandlers: std.collection.ArrayList<std.unittest.mock.internal.CallHandler>
+private var staticCallHandlers: std.collection.ArrayList<std.unittest.mock.internal.CallHandler>
 
 public class UninitializedStaticCallHandler <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public struct Call {
@@ -42,7 +42,7 @@ public struct Call {
 
     public let funcInfo: std.unittest.mock.internal.FuncInfo
 
-    Call(_receiver: std.core.Option<std.core.Object>, _typeArgs: std.core.Array<std.core.ToString>, args: std.core.Array<std.core.Any>, funcInfo: std.unittest.mock.internal.FuncInfo) { /* compiled code */ }
+    public Call(_receiver: std.core.Option<std.core.Object>, _typeArgs: std.core.Array<std.core.ToString>, args: std.core.Array<std.core.Any>, funcInfo: std.unittest.mock.internal.FuncInfo) { /* compiled code */ }
 }
 
 public enum OnCall {
@@ -80,7 +80,7 @@ public struct FuncInfo {
 
     public let kind: std.unittest.mock.internal.DeclKind
 
-    FuncInfo(id: std.unittest.mock.internal.DeclId, params: std.core.Array<std.unittest.mock.internal.ParameterInfo>, typeParams: std.core.Array<std.core.String>, location: (std.core.String, Int64, Int64), hasImplementation: Bool, outerDeclId: std.core.Option<std.unittest.mock.internal.DeclId>, hasDefaultValue: Bool, returnTypeName: std.core.String, isAccessible: Bool, kind: std.unittest.mock.internal.DeclKind) { /* compiled code */ }
+    public FuncInfo(id: std.unittest.mock.internal.DeclId, params: std.core.Array<std.unittest.mock.internal.ParameterInfo>, typeParams: std.core.Array<std.core.String>, location: (std.core.String, Int64, Int64), hasImplementation: Bool, outerDeclId: std.core.Option<std.unittest.mock.internal.DeclId>, hasDefaultValue: Bool, returnTypeName: std.core.String, isAccessible: Bool, kind: std.unittest.mock.internal.DeclKind) { /* compiled code */ }
 }
 
 public struct DeclId <: std.core.Equatable<std.unittest.mock.internal.DeclId> & std.core.Hashable {
@@ -94,7 +94,7 @@ public struct DeclId <: std.core.Equatable<std.unittest.mock.internal.DeclId> & 
 
     public let shortName: std.core.String
 
-    DeclId(mangledName: std.core.String, shortName: std.core.String) { /* compiled code */ }
+    public DeclId(mangledName: std.core.String, shortName: std.core.String) { /* compiled code */ }
 }
 
 public struct ParameterInfo {
@@ -106,7 +106,7 @@ public struct ParameterInfo {
 
     public let hasDefaultValue: Bool
 
-    ParameterInfo(name: std.core.String, position: Int64, isNamed: Bool, hasDefaultValue: Bool) { /* compiled code */ }
+    public ParameterInfo(name: std.core.String, position: Int64, isNamed: Bool, hasDefaultValue: Bool) { /* compiled code */ }
 }
 
 public enum DeclKind {
@@ -202,15 +202,15 @@ extend std.collection.HashMap<K, V> <: HasDefaultValueForStub {
 }
 
 public class IllegalMockCallException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public class NoDefaultValueForMockException <: std.core.Exception {
-    init(typeName: std.core.String, defaultValueForStubInterfaceName: std.core.String) { /* compiled code */ }
+    public init(typeName: std.core.String, defaultValueForStubInterfaceName: std.core.String) { /* compiled code */ }
 }
 
 public class MockReturnValueTypeMismatchException <: std.core.Exception {
-    init(declarationReturnTypeName: std.core.String) { /* compiled code */ }
+    public init(declarationReturnTypeName: std.core.String) { /* compiled code */ }
 }
 
 public interface Mocked {
@@ -218,5 +218,5 @@ public interface Mocked {
 }
 
 public struct MockZeroValue {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }

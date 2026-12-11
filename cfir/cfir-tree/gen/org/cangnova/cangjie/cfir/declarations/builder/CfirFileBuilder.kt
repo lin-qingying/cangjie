@@ -7,21 +7,30 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.CjSourceFile
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirFeaturesDirective
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.declarations.CfirImport
+import org.cangnova.cangjie.cfir.declarations.CfirPackageDirective
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.impl.CfirFileImpl
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.session.CfirConditionalCompilationFailure
 import org.cangnova.cangjie.cfir.symbols.CfirFileSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.source.CjSourceElement
 import org.cangnova.cangjie.source.CjSourceFileLinesMapping
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirFileBuilder {
@@ -43,8 +52,8 @@ class CfirFileBuilder {
     val declarations: MutableList<CfirDeclaration> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirFile {
-        return CfirFileImpl(
+    fun build(): CfirFile =
+        CfirFileImpl(
             source,
             moduleData,
             resolvePhase,
@@ -62,8 +71,6 @@ class CfirFileBuilder {
             conditionalCompilationFailures,
             declarations,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -75,7 +82,10 @@ inline fun buildFile(init: CfirFileBuilder.() -> Unit): CfirFile {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFileCopy(original: CfirFile, init: CfirFileBuilder.() -> Unit): CfirFile {
+inline fun buildFileCopy(
+    original: CfirFile,
+    init: CfirFileBuilder.() -> Unit,
+): CfirFile {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

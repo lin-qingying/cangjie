@@ -1,8 +1,0 @@
-tested_sha=42646c00f0e4859feb03f47f2bd61208063db497
-jdk_vendor=Eclipse Adoptium
-jdk_version=openjdk version "21.0.13" 2026-10-20 LTS
-gradle=Gradle 9.4.0
-cangjie_sdk_executable=not required by these flow tests
-bundled_core_fixture=cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative/std/std.core.cjo
-bundled_core_fixture_version=1.0.5 (test fixture)
-bundled_core_fixture_sha256=e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad

@@ -7,25 +7,25 @@
 
 package org.cangnova.cangjie.cfir.references.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.references.CfirSuperReference
 import org.cangnova.cangjie.cfir.references.impl.CfirSuperReferenceImpl
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirSuperReferenceBuilder {
     var source: CjSourceElement? = null
     lateinit var superTypeRef: CfirTypeRef
 
-    fun build(): CfirSuperReference {
-        return CfirSuperReferenceImpl(
+    fun build(): CfirSuperReference =
+        CfirSuperReferenceImpl(
             source,
             superTypeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

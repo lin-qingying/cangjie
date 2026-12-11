@@ -10,6 +10,7 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
@@ -283,7 +284,10 @@ open class SupertypeComputationSession {
      * 当前声明使用尚未写回 AST 的计算产品；会话外声明使用已完成的 resolved 引用。
      */
     val supertypesSupplier: SupertypeSupplier = object : SupertypeSupplier() {
-        override fun forClass(firClass: CfirClassLikeDeclaration, useSiteSession: CfirSession): List<ConeCangJieType> {
+        override fun forClass(
+            firClass: CfirClassDeclaration,
+            useSiteSession: CfirSession,
+        ): List<ConeCangJieType> {
             val typeRefsFromSession = (getSupertypesComputationStatus(firClass) as? SupertypeComputationStatus.Computed)?.supertypeRefs
             val typeRefsToReturn = typeRefsFromSession ?: getResolvedSuperTypeRefsForOutOfSessionDeclaration(firClass, useSiteSession)
             return typeRefsToReturn.mapNotNull { it.coneTypeOrNull }
@@ -304,7 +308,7 @@ open class SupertypeComputationSession {
         useSiteSession: CfirSession,
     ): List<CfirResolvedTypeRef> = when (classLikeDeclaration) {
         is CfirTypeAlias -> listOfNotNull(classLikeDeclaration.expandedTypeRef as? CfirResolvedTypeRef)
-        else -> classLikeDeclaration.superTypeRefs.filterIsInstance<CfirResolvedTypeRef>()
+        is CfirClassDeclaration -> classLikeDeclaration.superTypeRefs.filterIsInstance<CfirResolvedTypeRef>()
     }
 
     /** 记录当前阶段已经访问到的 class-like 声明。 */
@@ -351,9 +355,12 @@ open class SupertypeComputationSession {
         val status = computationStatus[classLikeDeclaration]
         if (status is SupertypeComputationStatus.Computed) return status.supertypeRefs
         if (classLikeDeclaration is CfirTypeAlias) {
-            resolvedExpandedTypeRefs[classLikeDeclaration]?.let { return listOf(it) }
+            return listOfNotNull(
+                resolvedExpandedTypeRefs[classLikeDeclaration]
+                    ?: classLikeDeclaration.expandedTypeRef as? CfirResolvedTypeRef,
+            )
         }
-        return classLikeDeclaration.superTypeRefs.filterIsInstance<CfirResolvedTypeRef>()
+        return (classLikeDeclaration as CfirClassDeclaration).superTypeRefs.filterIsInstance<CfirResolvedTypeRef>()
     }
 
     /** 获取 typealias 已解析 expanded typeRef；缺失时构造错误类型占位。 */
@@ -372,9 +379,9 @@ open class SupertypeComputationSession {
         val status = computationStatus[classLikeDeclaration]
         if (status is SupertypeComputationStatus.Computed) return status.supertypeRefs
         if (classLikeDeclaration is CfirTypeAlias) {
-            resolvedExpandedTypeRefs[classLikeDeclaration]?.let { return listOf(it) }
+            return listOf(resolvedExpandedTypeRefs[classLikeDeclaration] ?: classLikeDeclaration.expandedTypeRef)
         }
-        return classLikeDeclaration.superTypeRefs
+        return (classLikeDeclaration as CfirClassDeclaration).superTypeRefs
     }
 
     /**
@@ -970,7 +977,7 @@ internal open class CfirSupertypeResolverVisitor(
     ): CfirTypeResolutionConfiguration {
         return CfirTypeResolutionConfiguration(
             scopes = scopes,
-            containingClassDeclarations = classDeclarationsStack.filterIsInstance<CfirClass>(),
+            containingClassDeclarations = classDeclarationsStack.filterIsInstance<CfirClassDeclaration>(),
             useSiteFile = useSiteFile,
         ).withAdditionalTypeParameters(classLikeDeclaration.typeParametersForResolution())
     }
@@ -1097,7 +1104,7 @@ private class CfirApplySupertypesTransformer(
         for (declaration in declarations) {
             when (declaration) {
                 is CfirTypeAlias -> applyResolvedTypeAlias(declaration)
-                else -> applyResolvedSupertypesToClassLike(declaration)
+                is CfirClassDeclaration -> applyResolvedSupertypesToClassLike(declaration)
             }
         }
         session.superTypeGraphStoreOrNull?.publishCompletedProducts()
@@ -1166,7 +1173,7 @@ private class CfirApplySupertypesTransformer(
     }
 
     /** 将 class-like 的已解析超类型写回声明并记录到超类型图。 */
-    private fun applyResolvedSupertypesToClassLike(classLikeDeclaration: CfirClassLikeDeclaration) {
+    private fun applyResolvedSupertypesToClassLike(classLikeDeclaration: CfirClassDeclaration) {
         val computed = supertypeComputationSession.getSupertypesComputationStatus(classLikeDeclaration)
             as? SupertypeComputationStatus.Computed
         if (computed != null) {
@@ -1180,7 +1187,7 @@ private class CfirApplySupertypesTransformer(
 
     /** 把声明的直接超类型边写入 super type graph store。 */
     private fun recordResolvedSupertypes(
-        classLikeDeclaration: CfirClassLikeDeclaration,
+        classLikeDeclaration: CfirClassDeclaration,
         resolvedRefs: List<CfirTypeRef>,
     ) {
         val graphStore = session.superTypeGraphStoreOrNull ?: return
@@ -1309,7 +1316,7 @@ private class CfirExtendSupertypesCollector(
 
     /** 在嵌套 class-like 容器上下文中继续访问子声明。 */
     private fun visitNestedContainer(
-        declaration: CfirClassLikeDeclaration,
+        declaration: CfirClassDeclaration,
         data: CfirTypeResolutionConfiguration,
     ) {
         val configuration = data.withAdditionalTypeParameters(declaration.typeParametersForResolution())

@@ -94,7 +94,7 @@ object CfirConstFunctionBodyChecker : CfirFunctionChecker(MppCheckerKind.Common)
     /** 对隐式父构造器调用应用与显式调用相同的 weak-const 检查。 */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun CfirConstructor.checkImplicitSuperConstructorConstness() {
-        val owner = context.findClosestDeclaration<CfirClassLikeDeclaration>() ?: return
+        val owner = context.findClosestDeclaration<CfirClassDeclaration>() ?: return
         val implicitSuperConstructors = implicitSuperConstructorsOrNull(owner) ?: return
         if (implicitSuperConstructors.isEmpty() || implicitSuperConstructors.any { it.status.isConst }) return
 
@@ -116,12 +116,12 @@ object CfirConstFunctionBodyChecker : CfirFunctionChecker(MppCheckerKind.Common)
  *
  * 注意：官方 `ChkClassDeclHasConstInitNoVarMember` 只作用于 class，不作用于 struct。
  */
-object CfirConstDeclarationChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirConstDeclarationChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 检查 class/struct 的 const init 聚合规则。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (context.isConstSafeDeclaration(declaration)) return
         if (declaration !is CfirClass && declaration !is CfirStruct) return
 
@@ -145,7 +145,7 @@ object CfirConstDeclarationChecker : CfirClassLikeChecker(MppCheckerKind.Common)
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun reportClassConstInitWithVarMembers(
-        declaration: CfirClassLikeDeclaration,
+        declaration: CfirClassDeclaration,
         constConstructors: List<CfirConstructor>,
     ) {
         val hasVarField = declaration.declarations.any { it is CfirFieldVariable && it.isVar }
@@ -164,7 +164,7 @@ object CfirConstDeclarationChecker : CfirClassLikeChecker(MppCheckerKind.Common)
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun checkConstInitializers(
-        declaration: CfirClassLikeDeclaration,
+        declaration: CfirClassDeclaration,
         constConstructors: List<CfirConstructor>,
     ) {
         val hasStaticConstInit = constConstructors.any { it.status.isStatic }
@@ -228,7 +228,7 @@ private fun CheckerContext.isConstSafeDeclaration(declaration: CfirDeclaration):
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
 private fun CheckerContext.constEvaluator(
-    owner: CfirClassLikeDeclaration? = findClosestDeclaration(),
+    owner: CfirClassDeclaration? = findClosestDeclaration(),
     thisIsConst: Boolean = findClosestDeclaration<CfirFunction>()?.status?.isConst == true,
     inConstInit: Boolean = findClosestDeclaration<CfirConstructor>()?.status?.isConst == true,
 ): CfirConstExpressionEvaluator =
@@ -248,7 +248,7 @@ private fun CheckerContext.constEvaluator(
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
 internal fun checkConstAnnotationExpression(expression: CfirExpression): Boolean =
-    context.constEvaluator(owner = context.findClosestDeclaration<CfirClassLikeDeclaration>()).let { evaluator ->
+    context.constEvaluator(owner = context.findClosestDeclaration<CfirClassDeclaration>()).let { evaluator ->
         // `target` is semantically Array<AnnotationKind>, but the array container is
         // compiler metadata rather than an ordinary runtime Array constant. Check its
         // elements directly so the diagnostic remains on the offending target expression.
@@ -281,7 +281,7 @@ private class CfirConstExpressionEvaluator(
     /**
      * 当前 class-like owner。
      */
-    private val owner: CfirClassLikeDeclaration?,
+    private val owner: CfirClassDeclaration?,
 
     /**
      * 当前 `this` 是否处于 const 函数语义中。

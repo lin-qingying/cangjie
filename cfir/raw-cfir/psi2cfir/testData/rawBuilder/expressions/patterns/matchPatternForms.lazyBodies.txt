@@ -2,7 +2,6 @@ FILE: matchPatternForms.cj
     internal? enum Shape {
         Circle(R|Int64|)
         Rect(R|Int64|, R|Int64|)
-        init()
         internal? func selfArea(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -22,7 +21,6 @@ FILE: matchPatternForms.cj
     internal? enum E {
         A
         B(R|Int64|)
-        init()
     }
     internal? func varOrEnum(e: R|E|): R|Int64| {
         <element: CfirLazyBlock>

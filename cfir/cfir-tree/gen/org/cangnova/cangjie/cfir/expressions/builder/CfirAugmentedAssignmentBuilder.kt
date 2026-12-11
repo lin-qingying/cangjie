@@ -7,17 +7,19 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirAugmentedAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirAugmentedAssignmentImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirAugmentedAssignmentBuilder {
@@ -31,8 +33,8 @@ class CfirAugmentedAssignmentBuilder {
     lateinit var leftArgument: CfirExpression
     lateinit var rightArgument: CfirExpression
 
-    fun build(): CfirAugmentedAssignment {
-        return CfirAugmentedAssignmentImpl(
+    fun build(): CfirAugmentedAssignment =
+        CfirAugmentedAssignmentImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +45,6 @@ class CfirAugmentedAssignmentBuilder {
             leftArgument,
             rightArgument,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

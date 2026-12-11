@@ -1,15 +1,21 @@
 FILE: thisAndSuperUsage.cj
     internal? open class Base {
-        init()
-        internal? var v: R|Int64|
+        internal? var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         public open func get(): R|Int64| {
             <element: CfirLazyBlock>
         }
+        init() {
+        }
     }
     internal? class Child <: R|Base| {
-        init()
-        internal? var w: R|Int64|
+        internal? var w: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? func read(): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

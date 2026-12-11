@@ -10,10 +10,10 @@ import org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader
 import org.cangnova.cangjie.cfir.source.CfirImportedSourceGraphProvider
 import org.cangnova.cangjie.cfir.common.moduleData
 import org.cangnova.cangjie.cfir.deserialization.ModuleDataProvider
-import org.cangnova.cangjie.cfir.deserialization.cjmpModuleDataProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CjmpCommonPartLoadGate
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoFileQuickIndex
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackageSnapshotProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceExportSnapshotProvider
@@ -21,13 +21,12 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceExportSnapshot
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoFormatVersionPolicy
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
-import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
 import org.cangnova.cangjie.cfir.session.CfirCjmpLoadDiagnostic
+import org.cangnova.cangjie.cfir.session.CfirCjmpCommonPartPreloadResult
 import org.cangnova.cangjie.cfir.session.CfirCjmpLoadDiagnosticsCollector
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.session.cjmpSettings
 import org.cangnova.cangjie.CjmpLanguageFeature
 import org.cangnova.cangjie.supportsCjmpFeature
@@ -149,6 +148,22 @@ class CfirDeserializedSymbolProvider(
         }
     }
 
+    override fun quickExtendTargetIndex(fullPkgName: String): CjoFileQuickIndex? = cjoManager.quickIndex(fullPkgName)
+
+    override fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> {
+        val packageName = packageFqName.asString()
+        cjoManager.quickIndex(packageName)?.let { quick ->
+            return quick.imports.mapTo(linkedSetOf(), ::FqName)
+        }
+        if (!cjoManager.hasPackage(packageFqName)) return emptySet()
+        return cjoManager
+            .loadPackageHeader(packageName)
+            ?.imports
+            .orEmpty()
+            .filter(String::isNotBlank)
+            .mapTo(linkedSetOf(), ::FqName)
+    }
+
     /** 外部并发查询不能从 provider 的 class cache 观察 annotation 完成中的 header。 */
     override fun getClassLikeSymbolByClassId(classId: org.cangnova.cangjie.name.ClassId):
         org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol<*>? {
@@ -163,9 +178,17 @@ class CfirDeserializedSymbolProvider(
             super.getClassLikeSymbolsByClassId(classId)
         }
 
-    override fun postComputeClassSymbol(classId: org.cangnova.cangjie.name.ClassId, publish: () -> Unit) {
-        dependencyCjoManager.deserializedSymbolLookups.materialization().publishWhenComplete(publish)
+    override fun postComputeSymbolCache(
+        publish: () -> Unit,
+        rollback: () -> Unit,
+    ) {
+        dependencyCjoManager.deserializedSymbolLookups.materialization().read {
+            dependencyCjoManager.deserializedSymbolLookups.materialization().publishWhenComplete(publish, rollback)
+        }
     }
+
+    override fun <T> withSymbolCacheTransaction(action: () -> T): T =
+        dependencyCjoManager.deserializedSymbolLookups.materialization().read(action)
 
     /** 返回由本 provider 加载指定包时产生的事实。 */
     override fun getCjmpLoadDiagnostics(packageFqName: FqName): List<CfirCjmpLoadDiagnostic> {
@@ -174,62 +197,98 @@ class CfirDeserializedSymbolProvider(
         return cjmpLoadDiagnostics.diagnosticsForPackage(packageFqName.asString())
     }
 
-    /**
-     * 按消费端的 depends-on 图和 CJMP 设置评估该包的 common-part 加载门。
-     *
-     * 二进制库 provider 属于独立库 session；common CJO 的角色必须由消费端 ModuleDataProvider
-     * 按真实来源路径判定，不能从二进制 provider 自身的 session 设置推断。
-     */
+    /** 只有实际消费端选择且属于其 refinement 图的输入，才交给这个二进制 owner 预加载。 */
+    override fun preloadCjmpCommonPart(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+    ): CfirCjmpCommonPartPreloadResult {
+        val paths = commonPartPathsFor(consumerSession)
+        if (paths.isEmpty()) return CfirCjmpCommonPartPreloadResult.EMPTY
+        val result = cjoManager.preloadCommonPart(packageFqName.asString(), paths)
+        val policy = CjoFormatVersionPolicy.Compilation(consumerSession.languageVersionSettings)
+        val diagnostics =
+            result.inputs.flatMap { input ->
+                val versionProblem = input.header?.let { policy.checkFormatVersion(packageFqName.asString(), it.cjoVersion) }
+                if (versionProblem == null) input.diagnostics else listOf(versionProblem)
+            }
+        return CfirCjmpCommonPartPreloadResult(paths.toSet(), diagnostics)
+    }
+
+    /** 格式查询只读取 CJO，不枚举或构建消费 session 的源码文件。 */
     override fun getCjmpLoadDiagnostics(
         packageFqName: FqName,
         consumerSession: CfirSession,
     ): List<CfirCjmpLoadDiagnostic> {
         val diagnostics = getCjmpLoadDiagnostics(packageFqName).toMutableSet()
-        val consumerModuleDataProvider = consumerSession.cjmpModuleDataProvider ?: return diagnostics.toList()
-        val cjmpSettings = consumerSession.cjmpSettings
-        if (cjmpSettings.mode != CfirCjmpMode.SPECIFIC) return diagnostics.toList()
-
         val loadedPackages = cjoManager.loadPackageSnapshots(packageFqName.asString())
         cjoManager.loadDiagnostics(packageFqName.asString()).forEach(cjmpLoadDiagnostics::record)
         diagnostics += cjmpLoadDiagnostics.diagnosticsForPackage(packageFqName.asString())
 
-        val checksFeaturesAndOptions = consumerSession.languageVersionSettings
-            .supportsCjmpFeature(CjmpLanguageFeature.CommonPartFeaturesAndOptionsGate)
+        val formatVersionPolicy = CjoFormatVersionPolicy.Compilation(consumerSession.languageVersionSettings)
 
         for (loaded in loadedPackages) {
-            val commonModuleData = consumerModuleDataProvider.getModuleData(loaded.sourcePath) ?: continue
-            if (commonModuleData !in consumerModuleDataProvider.dependsOnDependenciesModuleData) continue
-
-            CjoFormatVersionPolicy.Compilation(consumerSession.languageVersionSettings)
-                .checkCommonPart(packageFqName.asString(), loaded.header.cjoVersion)
-                ?.let(diagnostics::add)
-
-            if (checksFeaturesAndOptions) {
-                if (loaded.header.fileFeatures.isNotEmpty()) {
-                    val specificFeatures = buildSet {
-                        addAll(cjmpSettings.packageFeaturesByPackage[packageFqName.asString()].orEmpty())
-                        consumerSession.cfirProvider.getCfirFilesByPackage(packageFqName)
-                            .asSequence()
-                            .filter { it.moduleData == consumerSession.moduleData }
-                            .flatMap { it.featuresDirective?.featureIds.orEmpty().asSequence() }
-                            .mapTo(this) { it }
-                    }
-                    CjmpCommonPartLoadGate.checkFeaturesSubset(
-                        packageName = packageFqName.asString(),
-                        commonFileFeatures = loaded.header.fileFeatures,
-                        specificFeatures = specificFeatures,
-                    ).forEach(diagnostics::add)
-                }
-                CjmpCommonPartLoadGate.checkOptions(
-                    packageName = packageFqName.asString(),
-                    options = loaded.header.options,
-                    debug = cjmpSettings.moduleDebug,
-                    optLevel = cjmpSettings.moduleOptLevel,
-                ).forEach(diagnostics::add)
-            }
+            val versionProblem = formatVersionPolicy.checkFormatVersion(packageFqName.asString(), loaded.header.cjoVersion)
+            if (versionProblem != null) diagnostics += versionProblem
         }
 
         return diagnostics.toList()
+    }
+
+    /** 源码包准入使用实际所选 common 输入和调用方给出的首文件 features。 */
+    override fun getCjmpCommonPartDiagnostics(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+        specificFeatures: Set<String>,
+    ): List<CfirCjmpLoadDiagnostic> {
+        val paths = commonPartPathsFor(consumerSession)
+        if (paths.isEmpty()) return emptyList()
+        val result = cjoManager.preloadCommonPart(packageFqName.asString(), paths)
+        val diagnostics = linkedSetOf<CfirCjmpLoadDiagnostic>()
+        val policy = CjoFormatVersionPolicy.Compilation(consumerSession.languageVersionSettings)
+        val checksFeaturesAndOptions =
+            consumerSession.languageVersionSettings
+                .supportsCjmpFeature(CjmpLanguageFeature.CommonPartFeaturesAndOptionsGate)
+        val settings = consumerSession.cjmpSettings
+        for (input in result.inputs) {
+            val versionProblem =
+                input.header?.let { policy.checkFormatVersion(packageFqName.asString(), it.cjoVersion) }
+            if (versionProblem != null) {
+                diagnostics += versionProblem
+                continue
+            }
+            diagnostics += input.diagnostics
+            if (input.diagnostics.any { it.isError }) continue
+            val header = input.header ?: continue
+            if (!checksFeaturesAndOptions) continue
+            CjmpCommonPartLoadGate
+                .checkFeaturesSubset(
+                    packageName = packageFqName.asString(),
+                    commonFileFeatures = header.fileFeatures,
+                    specificFeatures = specificFeatures,
+                ).forEach(diagnostics::add)
+            CjmpCommonPartLoadGate
+                .checkOptions(
+                    packageName = packageFqName.asString(),
+                    options = header.options,
+                    debug = settings.moduleDebug,
+                    optLevel = settings.moduleOptLevel,
+                ).forEach(diagnostics::add)
+        }
+        return diagnostics.toList()
+    }
+
+    /** 输入选择由实际消费配置和 refinement 路径 owner 决定，两类查询共享同一合同。 */
+    private fun commonPartPathsFor(consumerSession: CfirSession): List<Path> {
+        val settings = consumerSession.cjmpSettings
+        if (settings.mode != CfirCjmpMode.SPECIFIC) return emptyList()
+        val dependencies = consumerSession.moduleData.allRefinementDependencies
+        return settings.commonPartInputs.commonPartCjoPaths
+            .map { Path.of(it).toAbsolutePath().normalize() }
+            .filter { path ->
+                val owner = deserializationBinding.moduleDataProvider.getModuleData(path)
+                cjoManager.isExplicitCommonPartPath(path) &&
+                    owner != null && owner in dependencies
+            }
     }
 
     /** 判断指定包是否存在对应 `.cjo` 数据。 */
@@ -243,7 +302,6 @@ class CfirDeserializedSymbolProvider(
 
         return loadedPackages.map { loaded ->
             val context = createPackageContext(loaded, deserializationMode)
-            recordLoadGateDiagnostics(packageFqName, loaded.sourcePath, context.moduleData, loaded.header)
             PackageDeserializers(loaded, context)
         }
     }
@@ -272,34 +330,4 @@ class CfirDeserializedSymbolProvider(
 
     private fun createPackageContext(loaded: CjoLoadedPackage, mode: CjoDeserializationMode): CfirDeserializationContext =
         deserializationBinding.contextForSnapshot(loaded, mode)
-
-    /**
-     * 收集本包触发的 CJMP 加载门诊断。
-     *
-     * features 子集门与编译选项门只对显式 common-part 输入且归属 depends-on 模块的快照生效。
-     * 声明属性、options 或 features 描述 CJO 内容，不能代替加载来源和模块依赖角色。
-     */
-    private fun recordLoadGateDiagnostics(
-        requestedPackageName: String,
-        sourcePath: java.nio.file.Path,
-        moduleData: CfirModuleData,
-        header: CjoPackageHeader,
-    ) {
-        val settings = session.cjmpSettings
-        if (!session.languageVersionSettings.supportsCjmpFeature(CjmpLanguageFeature.CommonPartFeaturesAndOptionsGate)) return
-        if (settings.mode != org.cangnova.cangjie.cfir.session.CfirCjmpMode.SPECIFIC) return
-        if (!cjoManager.isExplicitCommonPartPath(sourcePath)) return
-        if (moduleData !in moduleDataProvider?.dependsOnDependenciesModuleData.orEmpty()) return
-        CjmpCommonPartLoadGate.checkFeaturesSubset(
-            packageName = requestedPackageName,
-            commonFileFeatures = header.fileFeatures,
-            specificFeatures = settings.packageFeaturesByPackage[requestedPackageName].orEmpty(),
-        ).forEach(cjmpLoadDiagnostics::record)
-        CjmpCommonPartLoadGate.checkOptions(
-            packageName = requestedPackageName,
-            options = header.options,
-            debug = settings.moduleDebug,
-            optLevel = settings.moduleOptLevel,
-        ).forEach(cjmpLoadDiagnostics::record)
-    }
 }

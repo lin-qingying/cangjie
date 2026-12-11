@@ -7,7 +7,7 @@ import org.cangnova.cangjie.analysis.api.renderer.types.impl.CaTypeRendererForDe
 import org.cangnova.cangjie.analysis.api.renderer.types.impl.CaTypeRendererForSource
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaLocalVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
@@ -62,7 +62,8 @@ class AnalysisApiRendererPresetTest : AbstractAnalysisApiExecutionTest(
             val sideEffectSymbol = fileScope.callableSymbol("sideEffect")
             val intValueSymbol = fileScope.callableSymbol("intValue")
             val floatValueSymbol = fileScope.callableSymbol("floatValue")
-            val cachedLocalSymbol = cachedValueReference.resolveToSymbol() as CaLocalVariableSymbol
+            val cachedLocalSymbol =
+                cachedValueReference.resolveToSymbol() as org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol
             val cachedTransformSymbol = cachedTransformDeclaration.symbol
             val stateProperty = holderSymbol.declaredMemberScope.propertySymbol("state")
 
@@ -242,23 +243,18 @@ class AnalysisApiRendererPresetTest : AbstractAnalysisApiExecutionTest(
         }
     }
 
-    private fun normalizeTypeRendering(rendered: String): String {
-        return rendered.replace('/', '.')
-    }
+    private fun normalizeTypeRendering(rendered: String): String = rendered.replace('/', '.')
 
-    private fun org.cangnova.cangjie.analysis.api.scopes.CaScope.classifierSymbol(name: String): CaClassLikeSymbol {
-        return classifiers(Name.identifier(name))
-            .filterIsInstance<CaClassLikeSymbol>()
+    private fun org.cangnova.cangjie.analysis.api.scopes.CaScope.classifierSymbol(name: String): CaClassSymbol =
+        classifiers(Name.identifier(name))
+            .filterIsInstance<CaClassSymbol>()
             .single()
-    }
 
-    private fun org.cangnova.cangjie.analysis.api.scopes.CaScope.callableSymbol(name: String): CaCallableSymbol {
-        return callables(Name.identifier(name)).single()
-    }
+    private fun org.cangnova.cangjie.analysis.api.scopes.CaScope.callableSymbol(name: String): CaCallableSymbol =
+        callables(Name.identifier(name)).single()
 
-    private fun org.cangnova.cangjie.analysis.api.scopes.CaScope.propertySymbol(name: String): CaPropertySymbol {
-        return callables(Name.identifier(name))
+    private fun org.cangnova.cangjie.analysis.api.scopes.CaScope.propertySymbol(name: String): CaPropertySymbol =
+        callables(Name.identifier(name))
             .filterIsInstance<CaPropertySymbol>()
             .single()
-    }
 }

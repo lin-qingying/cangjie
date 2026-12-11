@@ -601,7 +601,10 @@ private fun hasEqualityOverload(
     context: CheckerContext,
 ): Boolean {
     val classId = expectedType.classIdOrPrimitiveClassId ?: return false
-    val classSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return false
+    val classSymbol =
+        context.session.symbolProvider.getClassLikeSymbolByClassId(classId)
+            as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
+            ?: return false
     val scope = context.session.cangjieScopeProvider.getUseSiteMemberScope(
         scopeSession = context.scopeSession,
         useSiteSession = context.session,

@@ -1,6 +1,8 @@
 FILE: extendBuiltinForms.cj
     internal? struct P {
-        internal? var x: R|Int64|
+        internal? var x: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(x: R|Int64|) {
             <element: CfirLazyBlock>
         }

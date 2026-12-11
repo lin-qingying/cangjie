@@ -13,6 +13,7 @@ import org.cangnova.cangjie.cfir.tree.generator.model.SimpleField
 import org.cangnova.cangjie.cfir.tree.generator.pureAbstractElementType
 import org.cangnova.cangjie.cfir.tree.generator.toMutableOrEmptyImport
 import org.cangnova.cangjie.cfir.tree.generator.transformInPlaceImport
+import org.cangnova.cangjie.cfir.tree.generator.unresolvedDeprecationsProviderType
 import org.cangnova.cangjie.cfir.tree.generator.util.getMutableType
 import org.cangnova.cangjie.cfir.tree.generator.util.replaceFunctionDeclaration
 import org.cangnova.cangjie.descriptors.Modality
@@ -150,9 +151,17 @@ internal class ImplementationPrinter(
                                 it.publishedContentKind != null && it.customGetter != null
                             }.forEach { content ->
                                 val empty = when (content.publishedContentKind) {
-                                    Field.PublishedContentKind.ANNOTATIONS -> "${content.name}.isEmpty()"
-                                    Field.PublishedContentKind.DEPRECATIONS -> "${content.name} === UnresolvedDeprecationProvider"
-                                    else -> "${content.name} == null"
+                                    Field.PublishedContentKind.ANNOTATIONS -> {
+                                        "${content.name}.isEmpty()"
+                                    }
+
+                                    Field.PublishedContentKind.DEPRECATIONS -> {
+                                        "${content.name} === ${unresolvedDeprecationsProviderType.render()}"
+                                    }
+
+                                    else -> {
+                                        "${content.name} == null"
+                                    }
                                 }
                                 println("require($empty) { \"Published content must be supplied by its completed snapshot\" }")
                             }
@@ -327,6 +336,10 @@ internal class ImplementationPrinter(
                 transformFunctionDeclaration(field, implementation, override = true, kind!!)
                 if (isInterface || isAbstract) {
                     println()
+                    continue
+                }
+                if (implementation.allFields.none { it.name == "contentSource" } && !(field.isMutable && field.containsElement)) {
+                    println(" = this")
                     continue
                 }
                 printBlock {

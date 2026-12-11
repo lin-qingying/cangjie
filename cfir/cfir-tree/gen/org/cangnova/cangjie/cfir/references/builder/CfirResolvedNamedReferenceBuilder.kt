@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.references.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
@@ -15,6 +14,9 @@ import org.cangnova.cangjie.cfir.references.impl.CfirResolvedNamedReferenceImpl
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirResolvedNamedReferenceBuilder {
@@ -23,14 +25,12 @@ class CfirResolvedNamedReferenceBuilder {
     lateinit var resolvedSymbol: CfirBasedSymbol<*>
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedNamedReference {
-        return CfirResolvedNamedReferenceImpl(
+    fun build(): CfirResolvedNamedReference =
+        CfirResolvedNamedReferenceImpl(
             source,
             name,
             resolvedSymbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -42,7 +42,10 @@ inline fun buildResolvedNamedReference(init: CfirResolvedNamedReferenceBuilder.(
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedNamedReferenceCopy(original: CfirResolvedNamedReference, init: CfirResolvedNamedReferenceBuilder.() -> Unit): CfirResolvedNamedReference {
+inline fun buildResolvedNamedReferenceCopy(
+    original: CfirResolvedNamedReference,
+    init: CfirResolvedNamedReferenceBuilder.() -> Unit,
+): CfirResolvedNamedReference {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -1,8 +1,9 @@
 FILE: commentForms.cj
     internal? class Documented {
-        init()
         public func f(x: R|Int64|): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }
     internal? func deprecatedDoc(): R|Unit| {

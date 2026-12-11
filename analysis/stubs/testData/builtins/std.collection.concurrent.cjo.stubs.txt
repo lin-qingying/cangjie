@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, facadeFqName=std.collection.concurrent, facadePartSimpleNames=[array_blocking_queue, blocking_queue, concurrent_hash_map, concurrent_map_interface, non_blocking_queue]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$DOT_QUALIFIED_EXPRESSION
         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
@@ -37,7 +39,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ArrayList]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.collection.concurrent.BUF_SIZE_BITS, name=BUF_SIZE_BITS]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=BUF_SIZE_BITS]
     CangJieStub$TYPE_REFERENCE
@@ -45,13 +47,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.collection.concurrent.BUF_SIZE, name=BUF_SIZE]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=BUF_SIZE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-  CangJieStub$CLASS[classId=std/collection/concurrent/KVList, fqName=std.collection.concurrent.KVList, name=KVList, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/KVList, fqName=std.collection.concurrent.KVList, name=KVList, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -85,7 +87,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -113,7 +115,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -135,26 +137,26 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-  CangJieStub$ENUM[classId=std/collection/concurrent/FindKey, fqName=std.collection.concurrent.FindKey, isNonExhaustive=false, name=FindKey, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/FindKey, fqName=std.collection.concurrent.FindKey, isNonExhaustive=false, name=FindKey, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=V]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.collection.concurrent.FindKey, name=FIND, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.collection.concurrent.FindKey, fqName=std.collection.concurrent.FindKey.FIND, name=FIND, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$USER_TYPE
               CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.collection.concurrent.FindKey, name=NotFind, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.collection.concurrent.FindKey, fqName=std.collection.concurrent.FindKey.NotFind, name=NotFind, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.collection.concurrent.FindKey, name=NotMigrate, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.collection.concurrent.FindKey, fqName=std.collection.concurrent.FindKey.NotMigrate, name=NotMigrate, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-  CangJieStub$STRUCT[classId=std/collection/concurrent/Bucket, fqName=std.collection.concurrent.Bucket, name=Bucket, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/Bucket, fqName=std.collection.concurrent.Bucket, name=Bucket, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -192,7 +194,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                           CangJieStub$USER_TYPE
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -222,7 +224,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -249,7 +251,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -282,9 +284,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=Bucket]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/collection/concurrent/HNode, fqName=std.collection.concurrent.HNode, name=HNode, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/HNode, fqName=std.collection.concurrent.HNode, name=HNode, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -404,7 +406,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                         CangJieStub$TYPE_REFERENCE
                           CangJieStub$USER_TYPE
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -432,7 +434,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -441,7 +443,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$CLASS[classId=std/collection/concurrent/MutexLockGroup, fqName=std.collection.concurrent.MutexLockGroup, name=MutexLockGroup, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/MutexLockGroup, fqName=std.collection.concurrent.MutexLockGroup, name=MutexLockGroup, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -469,7 +471,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
         CangJieStub$MODIFIER_LIST[private]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -478,7 +480,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$CLASS[classId=std/collection/concurrent/ConcurrentHashMapIterator, fqName=std.collection.concurrent.ConcurrentHashMapIterator, name=ConcurrentHashMapIterator, superNames=[Iterator]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/ConcurrentHashMapIterator, fqName=std.collection.concurrent.ConcurrentHashMapIterator, name=ConcurrentHashMapIterator, superNames=[Iterator]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -570,7 +572,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ConcurrentHashMapIterator]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -591,7 +593,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -617,13 +619,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[private]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$CLASS[classId=std/collection/concurrent/ConcurrentHashMap, fqName=std.collection.concurrent.ConcurrentHashMap, name=ConcurrentHashMap, superNames=[Object, ConcurrentMap, Collection]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/ConcurrentHashMap, fqName=std.collection.concurrent.ConcurrentHashMap, name=ConcurrentHashMap, superNames=[Object, ConcurrentMap, Collection]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -771,26 +773,24 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
           CangJieStub$BASIC_TYPE[basicType=Int64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ConcurrentHashMap]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ConcurrentHashMap]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ConcurrentHashMap]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -810,13 +810,12 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                         CangJieStub$TYPE_REFERENCE
                           CangJieStub$USER_TYPE
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ConcurrentHashMap]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -836,11 +835,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -865,7 +863,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -880,7 +878,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=K]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -915,7 +913,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -944,7 +942,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -979,7 +977,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1008,7 +1006,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1028,7 +1026,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1069,7 +1067,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1098,7 +1096,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1140,7 +1138,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1192,7 +1190,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1235,7 +1233,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1246,7 +1244,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1267,14 +1265,16 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1301,7 +1301,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[private]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1325,7 +1325,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[private]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1366,7 +1366,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[private]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1375,7 +1375,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[private]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1397,7 +1397,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$CLASS[classId=std/collection/concurrent/Block, fqName=std.collection.concurrent.Block, name=Block, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/Block, fqName=std.collection.concurrent.Block, name=Block, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -1495,7 +1495,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1505,7 +1505,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
               CangJieStub$BASIC_TYPE[basicType=UInt64]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1515,7 +1515,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
               CangJieStub$BASIC_TYPE[basicType=UInt64]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$CLASS[classId=std/collection/concurrent/ConcurrentLinkedQueueIterator, fqName=std.collection.concurrent.ConcurrentLinkedQueueIterator, name=ConcurrentLinkedQueueIterator, superNames=[Iterator]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/ConcurrentLinkedQueueIterator, fqName=std.collection.concurrent.ConcurrentLinkedQueueIterator, name=ConcurrentLinkedQueueIterator, superNames=[Iterator]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -1582,7 +1582,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ConcurrentLinkedQueueIterator]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -1614,7 +1614,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1635,13 +1635,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$CLASS[classId=std/collection/concurrent/ConcurrentLinkedQueue, fqName=std.collection.concurrent.ConcurrentLinkedQueue, name=ConcurrentLinkedQueue, superNames=[Object, Collection]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/ConcurrentLinkedQueue, fqName=std.collection.concurrent.ConcurrentLinkedQueue, name=ConcurrentLinkedQueue, superNames=[Object, Collection]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -1723,7 +1723,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ConcurrentLinkedQueue]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ConcurrentLinkedQueue]
         CangJieStub$ANNOTATIONS
@@ -1738,7 +1738,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=message]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=Use the other version of `init` instead.]
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -1760,8 +1760,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1782,7 +1784,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1792,7 +1794,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1819,7 +1821,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1835,7 +1837,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1862,7 +1864,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1878,13 +1880,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1900,7 +1902,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1921,7 +1923,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-  CangJieStub$CLASS[classId=std/collection/concurrent/ArrayBlockingQueue, fqName=std.collection.concurrent.ArrayBlockingQueue, name=ArrayBlockingQueue, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/ArrayBlockingQueue, fqName=std.collection.concurrent.ArrayBlockingQueue, name=ArrayBlockingQueue, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -2034,7 +2036,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
           CangJieStub$BASIC_TYPE[basicType=UInt64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ArrayBlockingQueue]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2052,7 +2054,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=message]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=Use the other version of `init` instead.]
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2081,8 +2083,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2103,7 +2107,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2113,7 +2117,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2142,7 +2146,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2160,7 +2164,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2178,14 +2182,14 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2220,7 +2224,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2244,7 +2248,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2271,7 +2275,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2287,7 +2291,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2308,7 +2312,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2318,7 +2322,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2345,7 +2349,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2391,7 +2395,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-  CangJieStub$CLASS[classId=std/collection/concurrent/LinkedBlockingQueue, fqName=std.collection.concurrent.LinkedBlockingQueue, name=LinkedBlockingQueue, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/LinkedBlockingQueue, fqName=std.collection.concurrent.LinkedBlockingQueue, name=LinkedBlockingQueue, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -2500,14 +2504,14 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=LinkedBlockingQueue]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=LinkedBlockingQueue]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=LinkedBlockingQueue]
         CangJieStub$ANNOTATIONS
@@ -2522,7 +2526,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=message]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=Use the other version of `init` instead.]
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2553,7 +2557,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=message]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=Use the other version of `init` instead.]
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2578,8 +2582,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2600,7 +2606,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2610,7 +2616,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2639,7 +2645,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2657,7 +2663,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2675,14 +2681,14 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2717,7 +2723,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2741,7 +2747,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2768,7 +2774,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2784,7 +2790,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2805,7 +2811,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2815,7 +2821,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2842,7 +2848,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=E]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2874,14 +2880,14 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-  CangJieStub$INTERFACE[classId=std/collection/concurrent/ConcurrentMap, fqName=std.collection.concurrent.ConcurrentMap, name=ConcurrentMap, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/collection/concurrent/ConcurrentMap, fqName=std.collection.concurrent.ConcurrentMap, name=ConcurrentMap, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=K]
       CangJieStub$TYPE_PARAMETER[fqName=null, name=V]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2901,7 +2907,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2911,7 +2917,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=K]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2946,7 +2952,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2970,7 +2976,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -3005,7 +3011,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3029,7 +3035,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3049,7 +3055,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -3090,7 +3096,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3114,7 +3120,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -3156,7 +3162,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -3208,7 +3214,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3251,7 +3257,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3262,7 +3268,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection.concurrent, faca
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open operator]
         CangJieStub$VALUE_PARAMETER_LIST

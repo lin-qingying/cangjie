@@ -7,16 +7,18 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirPerformExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirPerformExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirPerformExpressionBuilder {
@@ -27,8 +29,8 @@ class CfirPerformExpressionBuilder {
     var overflowStrategy: CangjieOverflowStrategy? = null
     lateinit var expression: CfirExpression
 
-    fun build(): CfirPerformExpression {
-        return CfirPerformExpressionImpl(
+    fun build(): CfirPerformExpression =
+        CfirPerformExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -36,8 +38,6 @@ class CfirPerformExpressionBuilder {
             overflowStrategy,
             expression,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

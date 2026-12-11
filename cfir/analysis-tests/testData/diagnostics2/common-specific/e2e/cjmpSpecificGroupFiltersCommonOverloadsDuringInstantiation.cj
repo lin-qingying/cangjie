@@ -1,5 +1,8 @@
 // LANGUAGE_VERSION: 1.1.0
 // RUN_PIPELINE_TILL: FRONTEND
+// RENDER_DIAGNOSTIC_ARGUMENTS
+// f 与 g 各自的签名都在 String 实例化后冲突。cjc 1.1.3 的命令行按位置和严重性去重，
+// 在同一个类型引用上只打印先发现的 f 冲突。IDE 诊断保留两组候选。
 
 // MODULE: common
 // CJMP_MODE: COMMON
@@ -33,8 +36,8 @@ specific extend<V> GenericGroupBox<V> {
 }
 
 public func instantiateStringMembers(
-    nominal: <!GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS!>GenericGroupBox<String><!>,
-    extension: <!GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS!>GenericGroupBox<String><!>,
+    nominal: <!GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS("GenericGroupBox<String>; f"), GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS("GenericGroupBox<String>; g")!>GenericGroupBox<String><!>,
+    extension: <!GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS("GenericGroupBox<String>; f"), GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS("GenericGroupBox<String>; g")!>GenericGroupBox<String><!>,
 ): Unit { }
 
 public func instantiateInt64Members(box: GenericGroupBox<Int64>): Unit { }

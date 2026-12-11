@@ -16,9 +16,11 @@ CjNamedFunction 'buildDocument' in declarations.cj:217:
   }
 
 CjClass 'Document' in declarations.cj:51:
-  internal? class Document {
+  internal? class Document <: R|Object| {
       internal? let title: R|struct String|
       init(title: R|struct String|) {
+          FUNCTION_CALL(Object -> CfirConstructorSymbol) {
+          }
           ASSIGNMENT {
               lValue:
                   NAMED_ACCESS(title -> CfirFieldVariableSymbol(title)) {

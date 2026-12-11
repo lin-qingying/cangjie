@@ -176,7 +176,7 @@ public func pow(base: Float32, exponent: Float32): Float32 { /* compiled code */
 @Frozen
 public func pow(base: Float64, exponent: Int64): Float64 { /* compiled code */ }
 
-internal foreign func CJ_CORE_FastPowerDoubleInt64(x: Float64, y: Int64): Float64
+foreign func CJ_CORE_FastPowerDoubleInt64(x: Float64, y: Int64): Float64
 
 @Frozen
 public func pow(base: Float32, exponent: Int32): Float32 { /* compiled code */ }
@@ -829,11 +829,11 @@ public func atanh(x: Float32): Float32 { /* compiled code */ }
 
 public func atanh(x: Float16): Float16 { /* compiled code */ }
 
-var uint8len: std.core.Array<Int64>
+internal var uint8len: std.core.Array<Int64>
 
-var poptab: std.core.Array<Int64>
+internal var poptab: std.core.Array<Int64>
 
-var revtab: std.core.Array<UInt8>
+internal var revtab: std.core.Array<UInt8>
 
 public func leadingZeros(x: UInt64): Int64 { /* compiled code */ }
 
@@ -1001,65 +1001,65 @@ internal func isEqual(a: Float32, b: Float32): Bool { /* compiled code */ }
 
 internal func isEqual(a: Float64, b: Float64): Bool { /* compiled code */ }
 
-internal foreign func CJ_MATH_Tan(x: Float64): Float64
+foreign func CJ_MATH_Tan(x: Float64): Float64
 
-internal foreign func CJ_MATH_Tanf(x: Float32): Float32
+foreign func CJ_MATH_Tanf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Asin(x: Float64): Float64
+foreign func CJ_MATH_Asin(x: Float64): Float64
 
-internal foreign func CJ_MATH_Asinf(x: Float32): Float32
+foreign func CJ_MATH_Asinf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Acos(x: Float64): Float64
+foreign func CJ_MATH_Acos(x: Float64): Float64
 
-internal foreign func CJ_MATH_Acosf(x: Float32): Float32
+foreign func CJ_MATH_Acosf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Atan(x: Float64): Float64
+foreign func CJ_MATH_Atan(x: Float64): Float64
 
-internal foreign func CJ_MATH_Atanf(x: Float32): Float32
+foreign func CJ_MATH_Atanf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Atan2(y: Float64, x: Float64): Float64
+foreign func CJ_MATH_Atan2(y: Float64, x: Float64): Float64
 
-internal foreign func CJ_MATH_Atan2f(y: Float32, x: Float32): Float32
+foreign func CJ_MATH_Atan2f(y: Float32, x: Float32): Float32
 
-internal foreign func CJ_MATH_Sinh(x: Float64): Float64
+foreign func CJ_MATH_Sinh(x: Float64): Float64
 
-internal foreign func CJ_MATH_Sinhf(x: Float32): Float32
+foreign func CJ_MATH_Sinhf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Cosh(x: Float64): Float64
+foreign func CJ_MATH_Cosh(x: Float64): Float64
 
-internal foreign func CJ_MATH_Coshf(x: Float32): Float32
+foreign func CJ_MATH_Coshf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Tanh(x: Float64): Float64
+foreign func CJ_MATH_Tanh(x: Float64): Float64
 
-internal foreign func CJ_MATH_Tanhf(x: Float32): Float32
+foreign func CJ_MATH_Tanhf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Asinh(x: Float64): Float64
+foreign func CJ_MATH_Asinh(x: Float64): Float64
 
-internal foreign func CJ_MATH_Asinhf(x: Float32): Float32
+foreign func CJ_MATH_Asinhf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Acosh(x: Float64): Float64
+foreign func CJ_MATH_Acosh(x: Float64): Float64
 
-internal foreign func CJ_MATH_Acoshf(x: Float32): Float32
+foreign func CJ_MATH_Acoshf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Atanh(x: Float64): Float64
+foreign func CJ_MATH_Atanh(x: Float64): Float64
 
-internal foreign func CJ_MATH_Atanhf(x: Float32): Float32
+foreign func CJ_MATH_Atanhf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Cbrt(x: Float64): Float64
+foreign func CJ_MATH_Cbrt(x: Float64): Float64
 
-internal foreign func CJ_MATH_Cbrtf(x: Float32): Float32
+foreign func CJ_MATH_Cbrtf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Tgamma(x: Float64): Float64
+foreign func CJ_MATH_Tgamma(x: Float64): Float64
 
-internal foreign func CJ_MATH_Tgammaf(x: Float32): Float32
+foreign func CJ_MATH_Tgammaf(x: Float32): Float32
 
-internal foreign func CJ_MATH_Erf(x: Float64): Float64
+foreign func CJ_MATH_Erf(x: Float64): Float64
 
-internal foreign func CJ_MATH_Erff(x: Float32): Float32
+foreign func CJ_MATH_Erff(x: Float32): Float32
 
-internal foreign func CJ_MATH_Fmod(x: Float64, y: Float64): Float64
+foreign func CJ_MATH_Fmod(x: Float64, y: Float64): Float64
 
-internal foreign func CJ_MATH_Fmodf(x: Float32, y: Float32): Float32
+foreign func CJ_MATH_Fmodf(x: Float32, y: Float32): Float32
 
 @Intrinsic
 internal func intrinsicRound<T>(x: T): T

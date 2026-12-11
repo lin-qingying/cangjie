@@ -17,6 +17,7 @@ import org.cangnova.cangjie.cfir.common.CfirSourceModuleData
 import org.cangnova.cangjie.cfir.declarations.CfirBodyPresence
 import org.cangnova.cangjie.cfir.declarations.CfirModifierExplicitness
 import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCjoDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
@@ -927,8 +928,8 @@ class CfirExportAnalysisInputSnapshotTest {
             {
                 when (it) {
                     is CfirExtend -> it.declarations
-                    is CfirClass -> it.declarations
-                    is CfirTypeAlias -> it.declarations
+                    is CfirClassDeclaration -> it.declarations
+                    is CfirTypeAlias -> emptyList()
                     else -> error("Expected a completed nominal or extend owner")
                 }
             },

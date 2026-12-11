@@ -19,11 +19,13 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticWithSource
 import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
+import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirCjoDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirCjoDeclarationSourceElement
 import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
@@ -35,6 +37,7 @@ import org.cangnova.cangjie.cfir.session.CfirCjmpOptimizationLevel
 import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpModuleDebug
 import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpModuleOptLevel
 import org.cangnova.cangjie.cfir.entrypoint.configuration.CjmpCommonPartInputResolution
+import org.cangnova.cangjie.cfir.entrypoint.configuration.CjmpCommonPartInputConsumer
 import org.cangnova.cangjie.cfir.entrypoint.configuration.configureCjmpCommonPartInputs
 import org.cangnova.cangjie.cfir.entrypoint.configuration.requireCjmpCommonPartInputs
 import org.cangnova.cangjie.cfir.entrypoint.session.createCfirCjmpSettingsComponent
@@ -75,6 +78,7 @@ import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.config.CompilerConfiguration
+import org.cangnova.cangjie.config.create
 import org.cangnova.cangjie.config.addClasspathRoot
 import org.cangnova.cangjie.config.addCangJieSourceRoot
 import org.cangnova.cangjie.config.cjoOutputDirectory
@@ -2637,7 +2641,12 @@ class CjmpTwoPhaseCompilationTest {
                         }
                         for (name in provider.symbolNamesProvider.getTopLevelClassifierNamesInPackage(packageName).orEmpty()) {
                             val owner = provider.getClassLikeSymbolByClassId(ClassId(packageName, name))?.cfir ?: continue
-                            for (property in owner.declarations.filterIsInstance<CfirProperty>()) {
+                            val members =
+                                when (owner) {
+                                    is CfirClassDeclaration -> owner.declarations
+                                    is CfirTypeAlias -> emptyList()
+                                }
+                            for (property in members.filterIsInstance<CfirProperty>()) {
                                 listOfNotNull(property.getter, property.setter).forEach {
                                     deserializedAccessorProvenance += it.isFromCommonPart
                                 }
@@ -2912,7 +2921,7 @@ class CjmpTwoPhaseCompilationTest {
     }
 
     @Test
-    fun `legacy protocol rejects a missing earlier cjo even when the last input exists`() {
+    fun `legacy protocol validates only its selected last CJO input`() {
         val configuration = CompilerConfiguration()
         assertTrue(configuration.configureLanguageVersionSettings("1.1.3"))
         val missingPath = tempDir.resolve("missing-parent.cjo").toString()
@@ -2923,13 +2932,108 @@ class CjmpTwoPhaseCompilationTest {
             commonPartChirPaths = emptyList(),
         )
 
+        val valid = assertInstanceOf(CjmpCommonPartInputResolution.Valid::class.java, resolution)
+        assertEquals(listOf(lastPath), valid.inputs.commonPartCjoPaths)
+        assertTrue(valid.inputs.commonPartChirPaths.isEmpty())
+        assertSame(valid.inputs, configuration.requireCjmpCommonPartInputs())
+        assertEquals(listOf(lastPath), createCfirCjmpSettingsComponent(configuration).commonPartCjoPaths)
+    }
+
+    @Test
+    fun `legacy protocol rejects its selected missing last CJO while discarding the earlier valid path`() {
+        val configuration = CompilerConfiguration()
+        assertTrue(configuration.configureLanguageVersionSettings("1.1.3"))
+        val firstPath = Files.createFile(tempDir.resolve("valid-earlier-parent.cjo")).toString()
+        val missingPath = tempDir.resolve("missing-last-parent.cjo").toString()
+        val resolution =
+            configuration.configureCjmpCommonPartInputs(
+                commonPartCjoPaths = listOf(firstPath, missingPath),
+                commonPartChirPaths = emptyList(),
+            )
         val invalid = assertInstanceOf(CjmpCommonPartInputResolution.Invalid::class.java, resolution)
         assertEquals(
             org.cangnova.cangjie.cfir.entrypoint.configuration.CjmpCommonPartInputErrorKind.COMMON_PART_INPUT_FILE_INVALID,
             invalid.kind,
         )
+        assertEquals(1, invalid.commonCjoCount, "路径校验的输入数量来自实际选择结果。")
         assertEquals(missingPath, invalid.inputPath)
         assertThrows(IllegalStateException::class.java) { configuration.requireCjmpCommonPartInputs() }
+    }
+
+    @Test
+    fun `modern reader validates every selected CJO parent without requiring CHIR input`() {
+        val first = Files.createFile(tempDir.resolve("modern-first-parent.cjo")).toString()
+        val second = Files.createFile(tempDir.resolve("modern-second-parent.cjo")).toString()
+        val missing = tempDir.resolve("modern-missing-parent.cjo").toString()
+        val accepted = CompilerConfiguration()
+        assertTrue(accepted.configureLanguageVersionSettings("1.2.0-alpha.20"))
+        val valid =
+            assertInstanceOf(
+                CjmpCommonPartInputResolution.Valid::class.java,
+                accepted.configureCjmpCommonPartInputs(
+                    commonPartCjoPaths = listOf(first, second),
+                    commonPartChirPaths = emptyList(),
+                    consumer = CjmpCommonPartInputConsumer.FRONTEND,
+                ),
+            )
+        assertEquals(listOf(first, second), valid.inputs.commonPartCjoPaths)
+        assertTrue(valid.inputs.commonPartChirPaths.isEmpty(), "只读 CJO 的前端不要求生成或读取 CHIR。")
+
+        for (paths in listOf(listOf(missing, first), listOf(first, missing))) {
+            val configuration = CompilerConfiguration()
+            assertTrue(configuration.configureLanguageVersionSettings("1.2.0-alpha.20"))
+            val invalid =
+                assertInstanceOf(
+                    CjmpCommonPartInputResolution.Invalid::class.java,
+                    configuration.configureCjmpCommonPartInputs(
+                        commonPartCjoPaths = paths,
+                        commonPartChirPaths = emptyList(),
+                        consumer = CjmpCommonPartInputConsumer.FRONTEND,
+                    ),
+                )
+            assertEquals(
+                org.cangnova.cangjie.cfir.entrypoint.configuration.CjmpCommonPartInputErrorKind.COMMON_PART_INPUT_FILE_INVALID,
+                invalid.kind,
+            )
+            assertEquals(2, invalid.commonCjoCount)
+            assertEquals(missing, invalid.inputPath)
+        }
+    }
+
+    @Test
+    fun `invalid common input protocols retain their own diagnostics before file readability checks`() {
+        val missingCjo = tempDir.resolve("protocol-missing.cjo").toString()
+        val missingChir = tempDir.resolve("protocol-missing.chir").toString()
+        val legacy = CompilerConfiguration()
+        assertTrue(legacy.configureLanguageVersionSettings("1.1.3"))
+        val unsupportedChir =
+            assertInstanceOf(
+                CjmpCommonPartInputResolution.Invalid::class.java,
+                legacy.configureCjmpCommonPartInputs(listOf(missingCjo), listOf(missingChir)),
+            )
+        assertEquals(
+            org.cangnova.cangjie.cfir.entrypoint.configuration.CjmpCommonPartInputErrorKind.COMMON_CHIR_NOT_SUPPORTED,
+            unsupportedChir.kind,
+        )
+        assertNull(unsupportedChir.inputPath)
+
+        val driver = CompilerConfiguration()
+        assertTrue(driver.configureLanguageVersionSettings("1.2.0-alpha.20"))
+        val unpaired =
+            assertInstanceOf(
+                CjmpCommonPartInputResolution.Invalid::class.java,
+                driver.configureCjmpCommonPartInputs(
+                    commonPartCjoPaths = listOf(missingCjo),
+                    commonPartChirPaths = emptyList(),
+                    consumer = CjmpCommonPartInputConsumer.COMPILATION_DRIVER,
+                ),
+            )
+        assertEquals(
+            org.cangnova.cangjie.cfir.entrypoint.configuration.CjmpCommonPartInputErrorKind.COMMON_CJO_CHIR_COUNT_MISMATCH,
+            unpaired.kind,
+        )
+        assertNull(unpaired.inputPath)
+        assertThrows(IllegalStateException::class.java) { driver.requireCjmpCommonPartInputs() }
     }
 
     @Test
@@ -5327,9 +5431,12 @@ class CjmpTwoPhaseCompilationTest {
     @Test
     fun `common part command line arguments require paired cjo and chir paths`() {
         val collector = RecordingMessageCollector()
-        val configuration = CompilerConfiguration().apply {
-            messageCollector = collector
-        }
+        // 参数产物构建之前，由真实 CLI 配置工厂初始化本次调用的诊断服务。
+        val configuration =
+            CompilerConfiguration.create(
+                diagnosticsCollector = DiagnosticsCollectorImpl(),
+                messageCollector = collector,
+            )
         val commonCjo = Files.createFile(tempDir.resolve("unpaired-common.cjo"))
         val arguments = CjmpArgumentProbe().apply {
             languageVersion = "1.2.0-alpha.20"

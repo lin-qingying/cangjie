@@ -12,19 +12,20 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.getNonLo
 import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.isAutonomousElement
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.CfirElementsRecorder.Companion.anchorPsi
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.LLPartialBodyElementMapper
-import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.llCfirSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.llCfirResolvableSession
+import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.llCfirSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.ContextCollector.Context
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.ContextCollector.ContextKind
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.ContextCollector.FilterResponse
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.SessionAndScopeSessionHolder
+import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirControlFlowGraphOwner
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
@@ -37,7 +38,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirMainFunction
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
-import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
@@ -47,11 +47,26 @@ import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRefsOwner
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
-import org.cangnova.cangjie.cfir.resolve.codeFragmentContext
+import org.cangnova.cangjie.cfir.declarations.ownedGraphAnalysisReadiness
+import org.cangnova.cangjie.cfir.declarations.requireOwnedGraphAnalysisReady
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResolvable
+import org.cangnova.cangjie.cfir.expressions.CfirSmartcastStability
+import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.realPsi
+import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.SessionHolderImpl
 import org.cangnova.cangjie.cfir.resolve.body.CfirDataFlowAnalyzerContext
 import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataContext
+import org.cangnova.cangjie.cfir.resolve.codeFragmentContext
+import org.cangnova.cangjie.cfir.resolve.dfa.CfirCompletedOwnedGraphAnalysis
+import org.cangnova.cangjie.cfir.resolve.dfa.ExpressionCompletion
+import org.cangnova.cangjie.cfir.resolve.dfa.Flow
+import org.cangnova.cangjie.cfir.resolve.dfa.RealVariable
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CFGNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ClassExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
+import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.transformers.ReturnTypeCalculatorForFullBodyResolve
 import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.BodyResolveContext
 import org.cangnova.cangjie.cfir.scopes.impl.CfirLocalScope
@@ -63,20 +78,22 @@ import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.psi.CjBlockCodeFragment
 import org.cangnova.cangjie.psi.CjDeclaration
-import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.psi.CjElement
+import org.cangnova.cangjie.psi.CjExpression
+import org.cangnova.cangjie.psi.CjPsiUtil
 import org.cangnova.cangjie.psi.psiUtil.getParentOfType
 import org.cangnova.cangjie.psi.psiUtil.parentsWithSelf
+import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.util.PrivateForInline
 import org.cangnova.cangjie.utils.exceptions.errorWithAttachment
 import org.cangnova.cangjie.utils.exceptions.withCfirEntry
+import java.util.IdentityHashMap
 
 /**
  * 收集 PSI 位置对应的 tower 上下文。
  *
- * Kotlin `ContextCollector` 还会拼接 CFG / smart-cast 状态。
- * 当前仓颉主干没有接入那套完整 DFA，因此这里只保留已经在主干中成立的
- * `CfirTowerDataContext` 收集逻辑，不再伪造不存在的 smart-cast 快照。
+ * 与 Kotlin 相同，位置节点及完成的 partial-body 图由本 collector 消费。
+ * 仓颉只发布真实值 binding 的稳定性，不把运行时类型谓词升级为隐式类型转换。
  */
 object ContextCollector {
     /**
@@ -98,6 +115,10 @@ object ContextCollector {
          * 指定 PSI 位置可见的 tower data context。
          */
         val towerDataContext: CfirTowerDataContext,
+        /** 当前实际 CFG 位置的值稳定性；没有已登记的完成 binding 时不存在该能力。 */
+        val expressionStability: CfirSmartcastStability?,
+        /** 表达式实际求值节点发布的完成值；调用入口的词法上下文不能替代调用出口。 */
+        val expressionCompletion: ExpressionCompletion?,
     )
 
     /**
@@ -129,6 +150,11 @@ object ContextCollector {
     ): Context? {
         val target = checkNotNull(file.llCfirResolvableSession).moduleComponents.cache.compilationElement(targetElement) ?: return null
         if (target !== targetElement) return process(resolutionFacade, file, target, preferBodyContext)
+        // raw CFIR 不拥有括号语法节点；和 element builder 使用同一实际源表达式。
+        if (targetElement is CjExpression) {
+            val sourceExpression = CjPsiUtil.safeDeparenthesize(targetElement)
+            if (sourceExpression !== targetElement) return process(resolutionFacade, file, sourceExpression, preferBodyContext)
+        }
         val designation = computeDesignation(file, targetElement)
         val shouldTriggerBodyAnalysis = !partiallyResolveTargetElementIfPossible(resolutionFacade, designation, targetElement)
         val acceptedElements = targetElement.parentsWithSelf.toSet()
@@ -377,7 +403,7 @@ private class ContextCollectorVisitor(
 
         onActive {
             val holder = getSessionHolder(codeFragment)
-            context.withCodeFragmentCompat(codeFragment, holder) {
+            context.withCodeFragment(codeFragment, holder) {
                 dumpContext(codeFragment, ContextKind.BODY)
                 // 只有**块**片段才有自身顶层声明可发布，投影为 CODE_FRAGMENT_MEMBER_SCOPE。
                 // 表达式/类型片段没有顶层声明，给它挂一层空的成员作用域会凭空多出一层，
@@ -418,27 +444,31 @@ private class ContextCollectorVisitor(
     /**
      * 处理 class-like 声明的头部和 body 上下文。
      */
-    private fun handleClassLikeDeclaration(declaration: CfirClassLikeDeclaration) = withProcessor(declaration) {
-        dumpContext(declaration, ContextKind.SELF)
-        processAnnotations(declaration)
+    private fun handleClassLikeDeclaration(declaration: CfirClassDeclaration) =
+        withProcessor(declaration) {
+            dumpContext(declaration, ContextKind.SELF)
+            processAnnotations(declaration)
 
-        context.withContainer(declaration) {
-            processList(declaration.typeParameters)
-            processList(declaration.superTypeRefs)
-        }
+            context.withContainingClass(declaration) {
+                context.withContainer(declaration) {
+                    context.withTypeParametersOf(declaration) {
+                        processList(declaration.typeParameters)
+                        processList(declaration.superTypeRefs)
+                    }
+                }
 
-        onActive {
-            declaration.lazyResolveToPhase(CfirResolvePhase.STATUS)
-
-            val holder = getSessionHolder(declaration)
-            context.withClassLikeBodyCompat(declaration, holder) {
-                dumpContext(declaration, ContextKind.BODY)
-                withInterceptor {
-                    processChildren(declaration)
+                onActive {
+                    declaration.lazyResolveToPhase(CfirResolvePhase.STATUS)
+                    val holder = getSessionHolder(declaration)
+                    context.forRegularClassBody(declaration, holder) {
+                        dumpContext(declaration, ContextKind.BODY)
+                        withInterceptor {
+                            processChildren(declaration)
+                        }
+                    }
                 }
             }
         }
-    }
 
     /**
      * 访问 extend 声明并收集其扩展类型、父类型和成员上下文。
@@ -447,7 +477,7 @@ private class ContextCollectorVisitor(
         dumpContext(extend, ContextKind.SELF)
         processAnnotations(extend)
 
-        context.withTypeParametersCompat(extend) {
+        context.withTypeParametersOf(extend) {
             process(extend.extendedTypeRef)
             processList(extend.superTypeRefs)
         }
@@ -474,7 +504,7 @@ private class ContextCollectorVisitor(
         dumpContext(typeAlias, ContextKind.SELF)
         processAnnotations(typeAlias)
 
-        context.withTypeParametersCompat(typeAlias) {
+        context.withTypeParametersOf(typeAlias) {
             processList(typeAlias.typeParameters)
             process(typeAlias.expandedTypeRef)
         }
@@ -493,11 +523,13 @@ private class ContextCollectorVisitor(
             constructor.performBodyAnalysis()
 
             val holder = getSessionHolder(constructor)
-            context.withConstructorCompat(constructor, holder) {
-                processList(constructor.valueParameters)
+            context.forConstructor(constructor) {
+                context.forConstructorParameters(constructor, context.containingRegularClass, holder) {
+                    processList(constructor.valueParameters)
+                }
 
                 onActive {
-                    context.forConstructorBodyCompat(constructor) {
+                    context.forConstructorBody(constructor, holder.session) {
                         dumpContext(constructor, ContextKind.BODY)
                         processDeclarationBody(constructor, constructor.body)
                     }
@@ -510,28 +542,30 @@ private class ContextCollectorVisitor(
      * 访问具名函数。
      */
     override fun visitNamedFunction(namedFunction: CfirNamedFunction) {
-        visitFunctionLike(namedFunction)
+        visitFunctionLike(namedFunction) { action ->
+            context.withNamedFunction(namedFunction, namedFunction.moduleData.session, f = action)
+        }
     }
 
     /**
      * 访问 main 函数。
      */
     override fun visitMainFunction(mainFunction: CfirMainFunction) {
-        visitFunctionLike(mainFunction)
+        visitFunctionLike(mainFunction) { action -> context.withContainer(mainFunction, action) }
     }
 
     /**
      * 访问宏声明。
      */
     override fun visitMacroDeclaration(macroDeclaration: CfirMacroDeclaration) {
-        visitFunctionLike(macroDeclaration)
+        visitFunctionLike(macroDeclaration) { action -> context.withContainer(macroDeclaration, action) }
     }
 
     /**
      * 访问 finalizer 声明。
      */
     override fun visitFinalizer(finalizer: CfirFinalizer) {
-        visitFunctionLike(finalizer)
+        visitFunctionLike(finalizer) { action -> context.withContainer(finalizer, action) }
     }
 
     /**
@@ -543,7 +577,7 @@ private class ContextCollectorVisitor(
 
         onActive {
             val holder = getSessionHolder(propertyAccessor)
-            context.withPropertyAccessorCompat(propertyAccessor, holder) {
+            context.withPropertyAccessor(propertyAccessor.propertySymbol.cfir, propertyAccessor, holder) {
                 processList(propertyAccessor.valueParameters)
                 dumpContext(propertyAccessor, ContextKind.BODY)
                 processDeclarationBody(propertyAccessor, propertyAccessor.body)
@@ -554,7 +588,10 @@ private class ContextCollectorVisitor(
     /**
      * 处理函数类声明的通用上下文收集流程。
      */
-    private fun visitFunctionLike(function: CfirFunction) = withProcessor(function) {
+    private fun visitFunctionLike(
+        function: CfirFunction,
+        withFunction: (() -> Unit) -> Unit,
+    ) = withProcessor(function) {
         dumpContext(function, ContextKind.SELF)
         processAnnotations(function)
 
@@ -562,15 +599,22 @@ private class ContextCollectorVisitor(
             function.performBodyAnalysis()
 
             val holder = getSessionHolder(function)
-            context.withFunctionDeclarationCompat(function) {
+            withFunction {
                 processList(function.typeParameters)
                 process(function.returnTypeRef)
-                processList(function.valueParameters)
 
                 onActive {
-                    context.forFunctionBodyCompat(function) {
-                        dumpContext(function, ContextKind.BODY)
-                        processDeclarationBody(function, function.body)
+                    val collectBody = {
+                        processList(function.valueParameters)
+                        onActive {
+                            dumpContext(function, ContextKind.BODY)
+                            processDeclarationBody(function, function.body)
+                        }
+                    }
+                    if (function is CfirFinalizer) {
+                        context.forFinalizerBody(function, holder, resolveParameterDefaultsSequentially = true, f = collectBody)
+                    } else {
+                        context.forFunctionBody(function, holder, resolveParameterDefaultsSequentially = true, f = collectBody)
                     }
                 }
             }
@@ -587,7 +631,7 @@ private class ContextCollectorVisitor(
         onActive {
             property.performBodyAnalysis()
 
-            context.withPropertyCompat(property) {
+            context.withProperty(property) {
                 processList(property.typeParameters)
                 process(property.returnTypeRef)
 
@@ -602,7 +646,7 @@ private class ContextCollectorVisitor(
      * 访问字段变量。
      */
     override fun visitFieldVariable(fieldVariable: CfirFieldVariable) {
-        visitVariableLike(fieldVariable, fieldVariable.initializer)
+        visitVariableLike(fieldVariable) { fieldVariable.initializer }
         // 与 pattern binding 同理：字段变量要在 visitVariableLike 的清理之外入作用域。
         if (isActive) {
             context.storeVariable(fieldVariable, fieldVariable.moduleData.session)
@@ -610,7 +654,7 @@ private class ContextCollectorVisitor(
     }
 
     override fun visitResourceVariable(resourceVariable: org.cangnova.cangjie.cfir.declarations.CfirResourceVariable) {
-        visitVariableLike(resourceVariable, resourceVariable.initializer)
+        visitVariableLike(resourceVariable) { resourceVariable.initializer }
     }
 
     /**
@@ -622,15 +666,18 @@ private class ContextCollectorVisitor(
             process(patternVariable.returnTypeRef)
 
             onActive {
-                context.withLocalVariableBodyCompat {
-                    dumpContext(patternVariable, ContextKind.BODY)
-                    process(patternVariable.initializer)
-                    // PatternVariable 只是模式声明容器，真正进入局部作用域的是 pattern 内的 binding variable。
-                    process(patternVariable.pattern)
+                if (!patternVariable.isLocal) patternVariable.performBodyAnalysis()
+                context.withTowerDataCleanup {
+                    context.withContainer(patternVariable) {
+                        dumpContext(patternVariable, ContextKind.BODY)
+                        process(patternVariable.initializer)
+                        // PatternVariable 只是模式声明容器，真正进入局部作用域的是 pattern 内的 binding variable。
+                        process(patternVariable.pattern)
+                    }
                 }
             }
 
-            // 绑定变量必须在 withLocalVariableBodyCompat **之外** 入作用域。
+            // 绑定变量必须在 initializer 的 tower 清理之后进入外围作用域。
             //
             // 该 compat 是 `withTowerDataCleanup`：退出时把 tower 恢复成进入前的状态。
             // 若在 `process(patternVariable.pattern)` 期间就地存储，清理会把这次存储一并回滚，
@@ -647,7 +694,7 @@ private class ContextCollectorVisitor(
     /**
      * 访问 pattern binding 变量。
      *
-     * 存储放在 `visitVariableLike` 之后：那里的 `withLocalVariableBodyCompat` 已退出，
+     * 存储放在 `visitVariableLike` 之后：initializer 的 tower 清理已退出，
      * 本方法自己的清理不会回滚这次存储。
      *
      * `match` 分支的绑定可以直接走到这里而不经过 [visitPatternVariable]，
@@ -655,7 +702,7 @@ private class ContextCollectorVisitor(
      * 的 `y` 从作用域里消失。
      */
     override fun visitPatternBindingVariable(patternBindingVariable: CfirPatternBindingVariable) {
-        visitVariableLike(patternBindingVariable, patternBindingVariable.initializer)
+        visitVariableLike(patternBindingVariable) { patternBindingVariable.initializer }
         if (isActive) {
             context.storeVariable(patternBindingVariable, patternBindingVariable.moduleData.session)
         }
@@ -667,9 +714,10 @@ private class ContextCollectorVisitor(
      * 这里**不做**入作用域存储：调用方必须在自己的 `withTowerDataCleanup` 之外存储，
      * 否则清理会把存储回滚。作用域由 [visitPatternVariable] 与 [visitFieldVariable] 负责。
      */
+    @OptIn(PrivateForInline::class)
     private fun visitVariableLike(
         variable: CfirVariable,
-        initializer: CfirElement?,
+        initializer: () -> CfirElement?,
     ) = withProcessor(variable) {
         dumpContext(variable, ContextKind.SELF)
 
@@ -677,10 +725,14 @@ private class ContextCollectorVisitor(
         process(variable.returnTypeRef)
 
         onActive {
-            context.withLocalVariableBodyCompat {
-                context.withVariableInitializer(variable) {
-                    dumpContext(variable, ContextKind.BODY)
-                    process(initializer)
+            // 冷查询先完成实际 owner，再读取本代 initializer，不能提前捕获 LazyExpression。
+            if (!variable.isLocal) variable.performBodyAnalysis()
+            context.withTowerDataCleanup {
+                context.withContainer(variable) {
+                    context.withVariableInitializer(variable) {
+                        dumpContext(variable, ContextKind.BODY)
+                        process(initializer())
+                    }
                 }
             }
         }
@@ -695,7 +747,7 @@ private class ContextCollectorVisitor(
         process(valueParameter.returnTypeRef)
 
         onActive {
-            context.withValueParameterCompat(valueParameter) {
+            context.withValueParameter(valueParameter, valueParameter.moduleData.session) {
                 dumpContext(valueParameter, ContextKind.BODY)
                 process(valueParameter.defaultValue)
             }
@@ -712,13 +764,16 @@ private class ContextCollectorVisitor(
         onActive {
             anonymousFunction.performBodyAnalysis()
 
-            context.withAnonymousFunctionCompat(anonymousFunction) {
+            context.withTypeParametersOf(anonymousFunction) {
                 processList(anonymousFunction.typeParameters)
                 process(anonymousFunction.returnTypeRef)
-                processList(anonymousFunction.valueParameters)
 
-                dumpContext(anonymousFunction, ContextKind.BODY)
-                processDeclarationBody(anonymousFunction, anonymousFunction.body)
+                val holder = getSessionHolder(anonymousFunction)
+                context.withAnonymousFunction(anonymousFunction, holder) {
+                    processList(anonymousFunction.valueParameters)
+                    dumpContext(anonymousFunction, ContextKind.BODY)
+                    processDeclarationBody(anonymousFunction, anonymousFunction.body)
+                }
             }
         }
     }
@@ -747,7 +802,7 @@ private class ContextCollectorVisitor(
             process(matchExpression.subject)
             for (branch in matchExpression.branches) {
                 if (!isActive) break
-                context.withBlockScopeCompat {
+                context.forBlock(context.file.moduleData.session) {
                     process(branch)
                 }
             }
@@ -823,8 +878,16 @@ private class ContextCollectorVisitor(
 
         onActive {
             if (isolateBlock) {
-                context.withBlockScopeCompat(isCodeFragmentMemberScope) {
-                    processBlockBody(block)
+                if (isCodeFragmentMemberScope) {
+                    // 代码片段绑定保留正式 CODE_FRAGMENT scope domain。
+                    context.withTowerDataCleanup {
+                        context.addLocalScope(CfirLocalScope.forCodeFragment(context.file.moduleData.session))
+                        processBlockBody(block)
+                    }
+                } else {
+                    context.forBlock(context.file.moduleData.session) {
+                        processBlockBody(block)
+                    }
                 }
             } else {
                 processBlockBody(block)
@@ -858,7 +921,7 @@ private class ContextCollectorVisitor(
 
         val response = filter(psi)
         if (response != FilterResponse.SKIP) {
-            result[key] = Context(context.towerDataContext.createSnapshot(keepMutable = true))
+            result[key] = computeContext(element, kind)
         }
 
         if (response == FilterResponse.STOP) {
@@ -866,6 +929,154 @@ private class ContextCollectorVisitor(
                 isActive = false
             }
         }
+    }
+
+    /** 对位 Kotlin computeContext，词法 tower 与当前语义位置属于同一次查询。 */
+    private fun computeContext(
+        element: CfirElement,
+        kind: ContextKind,
+    ): Context {
+        val expression = findExpression(element)
+        val node = getClosestControlFlowNode(element, kind)
+        val completion = expression?.let(::getExpressionCompletion)
+        val stability =
+            if (expression != null && node != null && node.flowInitialized) {
+                computeExpressionStability(expression, node.flow, completion)
+            } else {
+                null
+            }
+        return Context(context.towerDataContext.createSnapshot(keepMutable = true), stability, completion)
+    }
+
+    /** 稳定性只消费当前 flow 的真实 binding；运行时 upperTypes 不改变声明或 receiver 类型。 */
+    private fun computeExpressionStability(
+        expression: CfirExpression,
+        flow: Flow,
+        completion: ExpressionCompletion?,
+    ): CfirSmartcastStability? =
+        with(bodyHolder) {
+            val target = ((expression as? CfirResolvable)?.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol?.cfir
+            if (target is CfirProperty) {
+                // getter 的实际完成值是计算结果，不是可复用的存储 binding。
+                return if (completion != null) CfirSmartcastStability.UNSTABLE_VALUE else null
+            }
+            val variable = flow.getVariableIfKnown(expression) as? RealVariable ?: return null
+            if (flow.getValueBinding(variable) == null) return null
+            when (val declaration = variable.symbol.cfir) {
+                is CfirVariable -> if (declaration.isVar) CfirSmartcastStability.UNSTABLE_VALUE else CfirSmartcastStability.STABLE_VALUE
+                is CfirProperty -> CfirSmartcastStability.UNSTABLE_VALUE
+                else -> if (variable.isImplicit) CfirSmartcastStability.STABLE_VALUE else null
+            }
+        }
+
+    private fun findExpression(element: CfirElement): CfirExpression? {
+        if (element is CfirExpression) return element
+        val psi = element.anchorPsi ?: return null
+        return parents.asReversed().filterIsInstance<CfirExpression>().firstOrNull { it.anchorPsi === psi }
+    }
+
+    /** 按同一表达式身份查实际完成事件；保留 SELF/BODY 首节点的词法位置合同。 */
+    private fun getExpressionCompletion(expression: CfirExpression): ExpressionCompletion? {
+        for (container in context.containers.asReversed()) {
+            val data =
+                when (container) {
+                    is CfirVariable -> getVariableControlFlowGraph(container)
+                    is CfirControlFlowGraphOwner -> getControlFlowGraph(container)
+                    else -> null
+                } ?: continue
+            data.nodes
+                .firstNotNullOfOrNull { node ->
+                    if (node.fir === expression && node.flowInitialized) node.flow.getExpressionCompletionOrNull(expression) else null
+                }?.let { return it }
+            if (!data.graph.isSubGraph) return null
+        }
+        return null
+    }
+
+    private fun getClosestControlFlowNode(
+        element: CfirElement,
+        kind: ContextKind,
+    ): CFGNode<*>? {
+        getControlFlowNode(element, kind)?.let { return it }
+        for (parent in parents.asReversed()) getControlFlowNode(parent, kind)?.let { return it }
+        return null
+    }
+
+    private val nodesCache = IdentityHashMap<ControlFlowGraph, Map<CfirElement, CFGNode<*>>>()
+
+    private fun findNode(
+        element: CfirElement,
+        data: ControlFlowGraphData,
+    ): CFGNode<*>? =
+        when (data) {
+            is ControlFlowGraphData.Complete -> {
+                nodesCache.getOrPut(data.graph) {
+                    IdentityHashMap<CfirElement, CFGNode<*>>().apply {
+                        data.nodes.filterNot { it is ClassExitNode }.forEach { node -> if (!containsKey(node.fir)) put(node.fir, node) }
+                    }
+                }[element]
+            }
+
+            is ControlFlowGraphData.Incomplete -> {
+                data.nodes.firstOrNull { it !is ClassExitNode && it.fir === element }
+            }
+        }
+
+    private fun getControlFlowNode(
+        element: CfirElement,
+        kind: ContextKind,
+    ): CFGNode<*>? {
+        for (container in context.containers.asReversed()) {
+            val data =
+                when (container) {
+                    is CfirVariable -> getVariableControlFlowGraph(container)
+                    is CfirControlFlowGraphOwner -> getControlFlowGraph(container)
+                    else -> null
+                } ?: continue
+            val node = findNode(element, data)
+            if (node != null) {
+                return when (kind) {
+                    ContextKind.SELF -> node.previousNodes.singleOrNull()?.takeIf { it in data.nodes } ?: node
+                    ContextKind.BODY -> node
+                }
+            }
+            if (!data.graph.isSubGraph) return null
+        }
+        return null
+    }
+
+    private fun getControlFlowGraph(owner: CfirControlFlowGraphOwner): ControlFlowGraphData? {
+        if (owner is CfirDeclaration) owner.requireOwnedGraphAnalysisReady()
+        owner.controlFlowGraphReference?.controlFlowGraph?.let { return ControlFlowGraphData.Complete(it) }
+        val snapshot = (owner as? CfirDeclaration)?.partialBodyAnalysisState?.analysisStateSnapshot ?: return null
+        val graph = snapshot.dataFlowAnalyzerContext.graphBuilder.currentGraphOrNull ?: return null
+        return if (graph.declaration === owner) ControlFlowGraphData.Incomplete(graph, snapshot.controlFlowGraphNodes) else null
+    }
+
+    /** 不具有独立图字段的局部变量，其 owned 分析能力由实际宿主完成图承载。 */
+    private fun getVariableControlFlowGraph(variable: CfirVariable): ControlFlowGraphData? {
+        variable.requireOwnedGraphAnalysisReady()
+        (variable.ownedGraphAnalysisReadiness as? CfirCompletedOwnedGraphAnalysis)?.let { ready ->
+            return ControlFlowGraphData.Complete(checkNotNull(ready.graphOf(variable).controlFlowGraph))
+        }
+        return if (variable is CfirControlFlowGraphOwner) getControlFlowGraph(variable) else null
+    }
+
+    private sealed class ControlFlowGraphData(
+        val graph: ControlFlowGraph,
+    ) {
+        abstract val nodes: List<CFGNode<*>>
+
+        class Complete(
+            graph: ControlFlowGraph,
+        ) : ControlFlowGraphData(graph) {
+            override val nodes: List<CFGNode<*>> get() = graph.nodes
+        }
+
+        class Incomplete(
+            graph: ControlFlowGraph,
+            override val nodes: List<CFGNode<*>>,
+        ) : ControlFlowGraphData(graph)
     }
 
     /**
@@ -881,7 +1092,7 @@ private class ContextCollectorVisitor(
 
         val snapshot = declaration.partialBodyAnalysisState?.analysisStateSnapshot
         if (snapshot != null) {
-            context.withBlockScopeCompat {
+            context.forBlock(context.file.moduleData.session) {
                 for (statement in snapshot.result.statements) {
                     statement.accept(this@ContextCollectorVisitor)
                     if (!isActive) {
@@ -1034,217 +1245,5 @@ private class ContextCollectorVisitor(
         if (isActive) {
             block()
         }
-    }
-}
-
-/**
- * 以下兼容层只服务 low-level context 收集。
- *
- * Kotlin `BodyResolveContext` 提供了大量针对脚本、CFG、receiver DSL 的 helper；
- * 当前仓颉主干尚未补齐这些能力，因此这里只把 low-level 实际需要的上下文边界
- * 收紧到已经存在的主干结构。
- */
-private inline fun BodyResolveContext.withTypeParametersCompat(
-    declaration: CfirTypeParameterRefsOwner,
-    block: () -> Unit,
-) {
-    val typeParameters = declaration.typeParameters.filterIsInstance<CfirTypeParameter>()
-    if (typeParameters.isEmpty()) {
-        block()
-        return
-    }
-
-    withTowerDataCleanup {
-        addNonLocalScope(CfirTypeParameterScopeImpl(typeParameters))
-        block()
-    }
-}
-
-/**
- * 在 class-like body 上下文中执行 [block]。
- */
-private inline fun BodyResolveContext.withClassLikeBodyCompat(
-    declaration: CfirClassLikeDeclaration,
-    holder: SessionAndScopeSessionHolder,
-    crossinline block: () -> Unit,
-) {
-    withScopesForClass(declaration, holder) {
-        withContainer(declaration) {
-            block()
-        }
-    }
-}
-
-/**
- * 在构造器头部上下文中执行 [block]。
- */
-private inline fun BodyResolveContext.withConstructorCompat(
-    constructor: CfirConstructor,
-    holder: SessionAndScopeSessionHolder,
-    block: () -> Unit,
-) {
-    withTowerDataMode(org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.CfirTowerDataMode.CONSTRUCTOR_HEADER) {
-        withContainer(constructor) {
-            withTowerDataCleanup {
-                addLocalScope(CfirLocalScope(holder.session))
-                for (valueParameter in constructor.valueParameters) {
-                    storeValueParameterIfNeeded(valueParameter, holder.session)
-                }
-                block()
-            }
-        }
-    }
-}
-
-/**
- * 在构造器 body 局部作用域中执行 [block]。
- */
-private inline fun BodyResolveContext.forConstructorBodyCompat(
-    constructor: CfirConstructor,
-    block: () -> Unit,
-) {
-    forConstructorBody(constructor, constructor.moduleData.session, block)
-}
-
-/**
- * 在函数声明头部上下文中执行 [block]。
- */
-private inline fun BodyResolveContext.withFunctionDeclarationCompat(
-    function: CfirFunction,
-    block: () -> Unit,
-) {
-    if (containerIfAny !is CfirClassLikeDeclaration && containerIfAny !is CfirExtend && function is CfirNamedFunction) {
-        val symbol = function.symbol as? CfirFunctionSymbol<*>
-        if (symbol != null) {
-            storeFunction(function, function.moduleData.session)
-        }
-    }
-
-    withTypeParametersCompat(function) {
-        withContainer(function, block)
-    }
-}
-
-/**
- * 在函数 body 局部作用域中执行 [block]。
- */
-private inline fun BodyResolveContext.forFunctionBodyCompat(
-    function: CfirFunction,
-    block: () -> Unit,
-) {
-    withTowerDataCleanup {
-        addLocalScope(CfirLocalScope(function.moduleData.session))
-        for (valueParameter in function.valueParameters) {
-            storeValueParameterIfNeeded(valueParameter, function.moduleData.session)
-        }
-        block()
-    }
-}
-
-/**
- * 在属性声明上下文中执行 [block]。
- */
-private inline fun BodyResolveContext.withPropertyCompat(
-    property: CfirProperty,
-    block: () -> Unit,
-) {
-    withTypeParametersCompat(property) {
-        withContainer(property, block)
-    }
-}
-
-/**
- * 在属性访问器局部作用域中执行 [block]。
- */
-private inline fun BodyResolveContext.withPropertyAccessorCompat(
-    propertyAccessor: CfirPropertyAccessor,
-    holder: SessionAndScopeSessionHolder,
-    block: () -> Unit,
-) {
-    withTowerDataCleanup {
-        addLocalScope(CfirLocalScope(propertyAccessor.moduleData.session))
-        for (valueParameter in propertyAccessor.valueParameters) {
-            storeValueParameterIfNeeded(valueParameter, propertyAccessor.moduleData.session)
-        }
-
-        withPublicApiInlineFunction(propertyAccessor) {
-            withContainer(propertyAccessor, block)
-        }
-    }
-}
-
-/**
- * 在值参数上下文中执行 [block]。
- */
-private inline fun BodyResolveContext.withValueParameterCompat(
-    valueParameter: CfirValueParameter,
-    block: () -> Unit,
-) {
-    storeValueParameterIfNeeded(valueParameter, valueParameter.moduleData.session)
-    withContainer(valueParameter, block)
-}
-
-/**
- * 在匿名函数上下文中执行 [block]。
- */
-private inline fun BodyResolveContext.withAnonymousFunctionCompat(
-    anonymousFunction: org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction,
-    block: () -> Unit,
-) {
-    withTypeParametersCompat(anonymousFunction) {
-        withTowerDataCleanup {
-            addLocalScope(CfirLocalScope(anonymousFunction.moduleData.session))
-            withContainer(anonymousFunction) {
-                for (valueParameter in anonymousFunction.valueParameters) {
-                    storeValueParameterIfNeeded(valueParameter, anonymousFunction.moduleData.session)
-                }
-                block()
-            }
-        }
-    }
-}
-
-/**
- * 在普通 block 局部作用域中执行 [block]。
- */
-private inline fun BodyResolveContext.withBlockScopeCompat(
-    isCodeFragmentMemberScope: Boolean = false,
-    block: () -> Unit,
-) {
-    withTowerDataCleanup {
-        addLocalScope(
-            if (isCodeFragmentMemberScope) {
-                CfirLocalScope.forCodeFragment(file.moduleData.session)
-            } else {
-                CfirLocalScope(file.moduleData.session)
-            }
-        )
-        block()
-    }
-}
-
-/**
- * 在局部变量 body 上下文中执行 [block]。
- */
-private inline fun BodyResolveContext.withLocalVariableBodyCompat(block: () -> Unit) {
-    withTowerDataCleanup(block)
-}
-
-/**
- * 在 code fragment 上下文中执行 [block]。
- */
-private inline fun BodyResolveContext.withCodeFragmentCompat(
-    codeFragment: CfirCodeFragment,
-    holder: SessionAndScopeSessionHolder,
-    block: () -> Unit,
-) {
-    val codeFragmentContext = codeFragment.codeFragmentContext
-    if (codeFragmentContext == null) {
-        withContainer(codeFragment, block)
-        return
-    }
-
-    withTowerDataContext(codeFragmentContext.towerDataContext.createSnapshot(keepMutable = true)) {
-        withContainer(codeFragment, block)
     }
 }

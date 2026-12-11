@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
@@ -15,6 +14,9 @@ import org.cangnova.cangjie.cfir.expressions.CfirNativeCatch
 import org.cangnova.cangjie.cfir.expressions.impl.CfirNativeCatchImpl
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirNativeCatchBuilder {
@@ -23,14 +25,12 @@ class CfirNativeCatchBuilder {
     lateinit var body: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNativeCatch {
-        return CfirNativeCatchImpl(
+    fun build(): CfirNativeCatch =
+        CfirNativeCatchImpl(
             source,
             pattern,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -42,7 +42,10 @@ inline fun buildNativeCatch(init: CfirNativeCatchBuilder.() -> Unit): CfirNative
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNativeCatchCopy(original: CfirNativeCatch, init: CfirNativeCatchBuilder.() -> Unit): CfirNativeCatch {
+inline fun buildNativeCatchCopy(
+    original: CfirNativeCatch,
+    init: CfirNativeCatchBuilder.() -> Unit,
+): CfirNativeCatch {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

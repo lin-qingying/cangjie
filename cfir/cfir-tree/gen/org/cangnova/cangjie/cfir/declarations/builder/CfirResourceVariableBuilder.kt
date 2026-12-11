@@ -7,21 +7,31 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirResourceVariable
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
 import org.cangnova.cangjie.cfir.declarations.impl.CfirResourceVariableImpl
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.symbols.CfirResourceVariableSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirResourceVariableBuilder {
@@ -45,8 +55,8 @@ class CfirResourceVariableBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResourceVariable {
-        return CfirResourceVariableImpl(
+    fun build(): CfirResourceVariable =
+        CfirResourceVariableImpl(
             source,
             moduleData,
             resolvePhase,
@@ -66,8 +76,6 @@ class CfirResourceVariableBuilder {
             returnTypeRef,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -79,7 +87,10 @@ inline fun buildResourceVariable(init: CfirResourceVariableBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResourceVariableCopy(original: CfirResourceVariable, init: CfirResourceVariableBuilder.() -> Unit): CfirResourceVariable {
+inline fun buildResourceVariableCopy(
+    original: CfirResourceVariable,
+    init: CfirResourceVariableBuilder.() -> Unit,
+): CfirResourceVariable {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -14,16 +14,16 @@ public class ArgOpt {
     private var arguments: std.argopt.Arguments
 
     @!APILevel[since: "22"]
-    init(shortArgFormat: std.core.String) { /* compiled code */ }
+    public init(shortArgFormat: std.core.String) { /* compiled code */ }
 
     @!APILevel[since: "22"]
-    init(longArgList: std.core.Array<std.core.String>) { /* compiled code */ }
+    public init(longArgList: std.core.Array<std.core.String>) { /* compiled code */ }
 
     @!APILevel[since: "22"]
-    init(shortArgFormat: std.core.String, longArgList: std.core.Array<std.core.String>) { /* compiled code */ }
+    public init(shortArgFormat: std.core.String, longArgList: std.core.Array<std.core.String>) { /* compiled code */ }
 
     @!APILevel[since: "22"]
-    init(args: std.core.Array<std.core.String>, shortArgFormat: std.core.String, longArgList: std.core.Array<std.core.String>) { /* compiled code */ }
+    public init(args: std.core.Array<std.core.String>, shortArgFormat: std.core.String, longArgList: std.core.Array<std.core.String>) { /* compiled code */ }
 
     @!APILevel[since: "22"]
     public func getArg(arg: std.core.String): std.core.Option<std.core.String> { /* compiled code */ }
@@ -48,7 +48,7 @@ internal class Arguments {
 
     private var unparseArgs: std.core.Array<std.core.String>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 @!APILevel[since: "22"]
@@ -112,10 +112,10 @@ public struct ParsedArguments {
 @!APILevel[since: "22"]
 public class ArgumentParseException <: std.core.Exception {
     @!APILevel[since: "22"]
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @!APILevel[since: "22"]
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }

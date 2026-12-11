@@ -5,17 +5,21 @@ import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.CfirStringLiteralValueNormalizer
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.utils.evaluatedInitializer
+import org.cangnova.cangjie.cfir.declarations.builder.buildAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.builder.buildFieldVariable
 import org.cangnova.cangjie.cfir.declarations.builder.buildResolvedDeclarationStatus
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.hasImplicitOrInferredReturnType
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.patterns.*
 import org.cangnova.cangjie.cfir.references.*
 import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.match.resolveTypePatternMatchingKind
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.resolveSpawnSchedulerHandle
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.substitution.substitutorByMap
 import org.cangnova.cangjie.cfir.resolve.toSymbol
@@ -24,6 +28,7 @@ import org.cangnova.cangjie.cfir.scopes.impl.CfirClassSubstitutionScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassMemberScopeKind
 import org.cangnova.cangjie.cfir.session.CfirCjmpFamilySnapshot
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.builtinTypes
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.languageVersionSettings
 import org.cangnova.cangjie.cfir.source.*
@@ -33,6 +38,8 @@ import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.descriptors.Modality
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.name.CallableId
+import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.source.text
@@ -65,6 +72,8 @@ object CfirSourceGraphProducer {
         private val initializerOwners = Collections.newSetFromMap(IdentityHashMap<CfirVariable, Boolean>())
         private val defaultOwners = Collections.newSetFromMap(IdentityHashMap<CfirValueParameter, Boolean>())
         private val captureKinds = IdentityHashMap<CfirFunction, Int>()
+        private val spawnTaskFunctions = IdentityHashMap<CfirSpawnExpression, CfirAnonymousFunction>()
+        private val spawnReturnTargets = IdentityHashMap<CfirReturnExpression, CfirCallableDeclaration>()
         private val functions = ArrayList<CfirFunction>()
         private val owners = IdentityHashMap<CfirDeclaration, CfirDeclaration?>()
         private val loops = IdentityHashMap<org.cangnova.cangjie.cfir.CfirIterationOwner, CfirSourceExpressionIdentity>()
@@ -77,9 +86,11 @@ object CfirSourceGraphProducer {
                 }
             }
             family?.packageDeclarationsForExport()?.forEach { root ->
-                if (root is CfirClassLikeDeclaration || root is CfirExtend) family.membersFor(root).forEach { member ->
-                    if (member.cjoDeclarationOrigin == null && !declarationContexts.containsKey(member)) {
-                        indexDeclaration(member, root, sourceFile(root))
+                if (root is CfirClassDeclaration || root is CfirExtend) {
+                    family.membersFor(root).forEach { member ->
+                        if (member.cjoDeclarationOrigin == null && !declarationContexts.containsKey(member)) {
+                            indexDeclaration(member, root, sourceFile(root))
+                        }
                     }
                 }
             }
@@ -124,16 +135,25 @@ object CfirSourceGraphProducer {
         }
 
         /** 词法 owner 由拥有边登记；引用目标不通过此入口冒充新的定义。 */
-        private fun indexDeclaration(declaration: CfirDeclaration, owner: CfirDeclaration?, file: CfirFile) {
+        private fun indexDeclaration(
+            declaration: CfirDeclaration,
+            owner: CfirDeclaration?,
+            file: CfirFile,
+            generated: Boolean = false,
+        ) {
             if (declaration.cjoDeclarationOrigin != null || !visitedDeclarations.add(declaration)) return
             owners[declaration] = owner
             val owningDeclaration = if (declaration is CfirNamedFunction && declaration.defaultParameterHelperInfo != null) {
                 val helper = checkNotNull(declaration.defaultParameterHelperInfo)
                 helper.owner.valueParameters[helper.parameterIndex]
             } else owner
-            builder.declarationOwner(declaration, owningDeclaration)
+            if (generated) {
+                builder.generatedDeclaration(declaration, CfirSourceDeclarationContext(owner ?: declaration, file))
+            } else {
+                builder.declarationOwner(declaration, owningDeclaration)
+            }
             declarationContexts[declaration] = CfirSourceDeclarationContext(owner ?: declaration, file)
-            if (declaration is CfirClassLikeDeclaration) {
+            if (declaration is CfirClassDeclaration) {
                 if (declaration is CfirClass && declaration.symbol.classId != StdlibClassIds.Object &&
                     declaration.symbol.classId != StdlibClassIds.Any
                 ) {
@@ -154,6 +174,13 @@ object CfirSourceGraphProducer {
                         return
                     }
                     when (element) {
+                        is CfirSpawnExpression -> {
+                            val taskOwner = declaration as? CfirFunction ?: nearestFunction(declaration) ?: declaration
+                            val taskFunction = createSpawnTaskFunction(element, taskOwner)
+                            spawnTaskFunctions[element] = taskFunction
+                            indexDeclaration(taskFunction, taskOwner, file, generated = true)
+                            element.threadContextArgument?.accept(this)
+                        }
                         is CfirArgumentList -> element.arguments.forEach { it.accept(this) }
                         is CfirValueParameter -> {
                             element.defaultValue?.accept(this)
@@ -178,6 +205,87 @@ object CfirSourceGraphProducer {
         }
 
         fun context(declaration: CfirDeclaration): CfirSourceDeclarationContext = declarationContexts.getValue(declaration)
+
+        fun spawnTaskFunction(spawn: CfirSpawnExpression): CfirAnonymousFunction = spawnTaskFunctions.getValue(spawn)
+
+        private fun createSpawnTaskFunction(
+            spawn: CfirSpawnExpression,
+            owner: CfirDeclaration,
+        ): CfirAnonymousFunction {
+            val futureType =
+                typeOf(spawn).fullyExpandedType(owner.moduleData.session) as? ConeClassLikeType
+                    ?: error("SOURCE spawn requires its completed Future task type")
+            check(futureType.lookupTag.classId == StdlibClassIds.Future) {
+                "SOURCE spawn requires its completed std.core.Future type"
+            }
+            val returnType =
+                checkNotNull(futureType.typeArguments.singleOrNull()?.type) {
+                    "SOURCE spawn requires one completed Future result type"
+                }
+            val source = spawn.body.source
+            // 官方 SpawnExpr 以 GetFunctionTy({}, T) 建立已完成的普通 AST task 类型。
+            // isClosureTy 仅属于 CHIR；SOURCE 的捕获事实保留在 task function/body 中。
+            val taskType =
+                ConeFunctionType(
+                    emptyList(),
+                    returnType,
+                    isCFunc = false,
+                    isClosureType = false,
+                    hasVariableLenArg = false,
+                )
+            val symbol = CfirAnonymousFunctionSymbol()
+            val function =
+                buildAnonymousFunction {
+                    this.source = spawn.source
+                    moduleData = owner.moduleData
+                    resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                    origin = CfirDeclarationOrigin.Synthetic.CanonicalSource
+                    attributes = CfirDeclarationAttributes.EMPTY
+                    isLocal = true
+                    returnTypeRef = returnType.toCfirResolvedTypeRef(source)
+                    body = spawn.body
+                    hasExplicitParameterList = true
+                    isLambda = true
+                    typeRef = taskType.toCfirResolvedTypeRef(source)
+                    this.symbol = symbol
+                }
+            symbol.bind(function)
+            indexSpawnTaskReturnTargets(spawn.body, function)
+            return function
+        }
+
+        private fun indexSpawnTaskReturnTargets(
+            body: CfirBlock,
+            task: CfirAnonymousFunction,
+        ) {
+            val seen = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
+            body.accept(
+                object : CfirVisitorVoid() {
+                    override fun visitElement(element: CfirElement) {
+                        if (element is CfirControlFlowGraphReference || !seen.add(element)) return
+                        if (element is CfirFunction && element !== task) return
+                        when (element) {
+                            is CfirSpawnExpression -> {
+                                element.threadContextArgument?.accept(this)
+                            }
+
+                            else -> {
+                                if (element is CfirReturnExpression) spawnReturnTargets[element] = task
+                                element.acceptSourceChildren(this)
+                            }
+                        }
+                    }
+                },
+            )
+        }
+
+        private fun returnTarget(expression: CfirReturnExpression): CfirCallableDeclaration =
+            spawnReturnTargets[expression] ?: expression.target.let {
+                check(it.isBound)
+                val function = it.labeledElement
+                check(function is CfirCallableDeclaration) { "SOURCE Return requires its actual callable F owner" }
+                function
+            }
 
         /** initializer/参数不会建立新的函数语境；沿真实声明拥有索引取得词法容器。 */
         private fun declarationContextOf(owner: CfirDeclaration?): CfirDeclaration? {
@@ -296,8 +404,15 @@ object CfirSourceGraphProducer {
             return id
         }
 
-        fun expression(expression: CfirExpression, owner: CfirDeclaration): CfirSourceExpressionIdentity {
+        fun expression(
+            expression: CfirExpression,
+            owner: CfirDeclaration,
+            mappedExpression: CfirExpression? = expression.mappedExpression,
+        ): CfirSourceExpressionIdentity {
             builder.existing(expression)?.let { return it }
+            if (expression is CfirNamedAccessExpression && expression.resolvedMultipleWrite != null) {
+                return expression(checkNotNull(expression.resolvedMultipleWrite), owner).also { builder.alias(expression, it) }
+            }
             if (expression is CfirBlock) return block(expression, owner)
             if (expression is CfirUnsafeExpression) {
                 val block = expression.body as? CfirBlock ?: error("SOURCE unsafe requires its real block")
@@ -308,6 +423,18 @@ object CfirSourceGraphProducer {
             }
             if (expression is CfirInoutArgumentExpression) {
                 return expression(expression.expression, owner).also { builder.alias(expression, it) }
+            }
+            if (expression is CfirIncrementDecrementExpression) {
+                val lowered = checkNotNull(expression.resolvedAssignment) { "SOURCE increment requires completed assignment lowering" }
+                return expression(lowered, owner).also { builder.alias(expression, it) }
+            }
+            if (expression is CfirNamedAccessExpression && expression.resolvedGetterCall != null) {
+                val getter = checkNotNull(expression.resolvedGetterCall)
+                return expression(
+                    getter,
+                    owner,
+                    if (mappedExpression === expression) getter else mappedExpression,
+                ).also { builder.alias(expression, it) }
             }
             val id = builder.reserve(expression)
             if (expression is CfirLoopExpression) bindLoop(expression, id)
@@ -351,13 +478,14 @@ object CfirSourceGraphProducer {
                     CfirSourceExpressionPayload.Reference(Name.identifier("this"), target, emptyList(),
                         CfirReferenceParentType.Absent, role = CfirSourceReferenceRole.THIS)
                 }
-                is CfirReturnExpression -> CfirSourceExpressionPayload.Return(expression(expression.result, owner),
-                    expression.target.let {
-                        check(it.isBound)
-                        val function = it.labeledElement
-                        check(function is CfirCallableDeclaration) { "SOURCE Return requires its actual callable F owner" }
-                        function
-                    })
+
+                is CfirReturnExpression -> {
+                    CfirSourceExpressionPayload.Return(
+                        expression(expression.result, owner),
+                        returnTarget(expression),
+                    )
+                }
+
                 is CfirBreakExpression -> CfirSourceExpressionPayload.Jump(true,
                     loopIdentity(expression.target.let { check(it.isBound); it.labeledElement }, owner))
                 is CfirContinueExpression -> CfirSourceExpressionPayload.Jump(false,
@@ -406,7 +534,11 @@ object CfirSourceGraphProducer {
                     expression(expression.initializer, owner), alternatives(expression.pattern, owner))
                 is CfirTryExpression -> CfirSourceTryCanonicalizer(this).produce(expression, owner)
                 is CfirThrowExpression -> CfirSourceExpressionPayload.Throw(expression(expression.exception, owner))
-                is CfirPerformExpression -> CfirSourceExpressionPayload.Perform(expression(expression.expression, owner))
+
+                is CfirPerformExpression -> {
+                    perform(expression, owner)
+                }
+
                 is CfirSpawnExpression -> CfirSourceSpawnCanonicalizer(this).produce(expression, owner)
                 is CfirSmartCastExpression -> {
                     val original = expression(expression.originalExpression, owner)
@@ -420,7 +552,11 @@ object CfirSourceGraphProducer {
                     error("SOURCE production requires a valid completed expression: ${expression::class.simpleName}")
                 else -> error("CFIR expression has no native SOURCE production: ${expression::class.qualifiedName}")
             }
-            builder.fill(id, record(owner, type, CfirSourceSpan.capture(expression.source), payload))
+            val mapped =
+                mappedExpression?.let { mapped ->
+                    if (mapped === expression) id else expression(mapped, owner)
+                }
+            builder.fill(id, record(owner, type, CfirSourceSpan.capture(expression.source), payload).copy(mapExpression = mapped))
             return id
         }
 
@@ -436,18 +572,102 @@ object CfirSourceGraphProducer {
         }
 
         private fun assignment(assignment: CfirAssignment, owner: CfirDeclaration): CfirSourceExpressionPayload {
+            assignment.resolvedSetterCall?.let { return call(it, owner) }
             // 写下标的 canonical 根是正常完成的 set call；写目标不因此变为一次 get 求值。
             (assignment.lValue as? CfirSubscriptExpression)?.resolvedSetCall?.let { return call(it, owner) }
             val right = assignment.rValue
             val builtin = (right as? CfirFunctionCall)?.calleeReference as? CfirResolvedBuiltinOperatorReference
             val operation = assignment.augmentedOperation
-            val value = if (operation != null && builtin != null) {
-                check(builtin.signature.operation.nameInCfir == operation)
+            val value =
+                if (assignment.isCompound) {
+                    checkNotNull(operation)
+                    val operatorCall = right as CfirFunctionCall
+                    if (builtin != null) {
+                        check(builtin.signature.operation.nameInCfir == operation)
+                    } else {
+                        checkNotNull(
+                            BuiltinPrimitiveOperators.resolve(
+                                operation,
+                                typeOf(checkNotNull(operatorCall.explicitReceiver ?: operatorCall.dispatchReceiver)),
+                                operatorCall.argumentList.arguments.map(::typeOf),
+                            ),
+                        ) { "SOURCE compound assignment requires a completed native builtin signature" }
+                    }
                 check(right.argumentList.arguments.size == 1)
                 right.argumentList.arguments.single()
             } else right
-            return CfirSourceExpressionPayload.Assignment(expression(assignment.lValue, owner), expression(value, owner),
-                operation?.let(::compoundOperator) ?: CfirSourceOperator.ASSIGN, operation != null)
+            val left = assignment.lValue
+            val leftId =
+                if (left is CfirNamedAccessExpression && left.resolvedGetterCall != null) {
+                    generated(owner, typeOf(left), access(left, owner), CfirSourceSpan.capture(left.source))
+                } else {
+                    expression(left, owner)
+                }
+            return CfirSourceExpressionPayload.Assignment(
+                leftId,
+                expression(value, owner),
+                assignment.operation,
+                assignment.isCompound,
+            )
+        }
+
+        /**
+         * Native DesugarPerform stores `HandlerFrame.perf<Command, Result>(command)` in desugarExpr;
+         * ASTWriter::GetRealExpr serializes that resolved call instead of the PerformExpr wrapper.
+         */
+        private fun perform(
+            expression: CfirPerformExpression,
+            owner: CfirDeclaration,
+        ): CfirSourceExpressionPayload.Call {
+            val session = owner.moduleData.session
+            val commandType = typeOf(expression.expression)
+            val resultType = typeOf(expression)
+            val frameSymbol =
+                checkNotNull(
+                    session.symbolProvider.getClassLikeSymbolByClassId(
+                        ClassId(FqName("stdx.effect"), Name.identifier("HandlerFrame")),
+                    ),
+                ) { "SOURCE perform requires stdx.effect.HandlerFrame" }
+            val frame = frameSymbol.cfir
+            val frameType = frameSymbol.constructType()
+            val perf = member(frameType, Name.identifier("perf"), 1, owner, emptyList())
+            val receiver =
+                generated(
+                    owner,
+                    frameType,
+                    CfirSourceExpressionPayload.Reference(
+                        frame.name,
+                        CfirSourceReferenceTarget.Declaration(frame),
+                        emptyList(),
+                        CfirReferenceParentType.Absent,
+                    ),
+                )
+            val signature = ConeFunctionType(listOf(commandType), resultType)
+            val callee =
+                generated(
+                    owner,
+                    signature,
+                    CfirSourceExpressionPayload.Member(
+                        receiver,
+                        CfirSourceExpressionPayload.Reference(
+                            perf.name,
+                            CfirSourceReferenceTarget.Declaration(perf),
+                            listOf(commandType, resultType),
+                            CfirReferenceParentType.Absent,
+                        ),
+                    ),
+                )
+            val argument =
+                generated(
+                    owner,
+                    commandType,
+                    CfirSourceExpressionPayload.Argument(
+                        expression(expression.expression, owner),
+                        isDefaultValue = false,
+                        withInout = false,
+                    ),
+                )
+            return CfirSourceExpressionPayload.Call(callee, listOf(argument), CfirSourceCallKind.DECLARED, hasSideEffect = false)
         }
 
         private fun access(access: CfirQualifiedAccessExpression, owner: CfirDeclaration): CfirSourceExpressionPayload {
@@ -508,7 +728,7 @@ object CfirSourceGraphProducer {
                 (call.argumentList as? CfirResolvedArgumentList)?.usesCangjieVariadicCall == true -> CfirSourceCallKind.VARIADIC
                 target is CfirVariable && signature.isCFunc -> CfirSourceCallKind.FUNCTION_POINTER
                 target is CfirVariable -> CfirSourceCallKind.STRUCT_CREATION
-                call.origin.isSuperConstructorDelegation -> CfirSourceCallKind.SUPER
+                call.origin.isSuperConstructorDelegation || call.origin == CfirFunctionCallOrigin.SuperMember -> CfirSourceCallKind.SUPER
                 target is CfirConstructor -> CfirSourceCallKind.OBJECT_CREATION
                 call.origin == CfirFunctionCallOrigin.CompilerCoreIntrinsic || call.origin == CfirFunctionCallOrigin.MockIntrinsic -> CfirSourceCallKind.INTRINSIC
                 else -> CfirSourceCallKind.DECLARED
@@ -543,7 +763,12 @@ object CfirSourceGraphProducer {
             check(resolved.resolvedSymbol.isBound)
             val parent = (resolved as? CfirResolvedAppliedCallableReference)?.matchedParentType ?: CfirReferenceParentType.Absent
             if (parent is CfirReferenceParentType.Instantiated) requireType(parent.type)
-            return CfirSourceExpressionPayload.Reference(resolved.name, CfirSourceReferenceTarget.Declaration(resolved.resolvedSymbol.cfir), instantiatedTypes,
+            val bound = resolved.resolvedSymbol.cfir
+            val declaration = if (bound is CfirCallableDeclaration) bound.unwrapSubstitutionOverrides() else bound
+            return CfirSourceExpressionPayload.Reference(
+                resolved.name,
+                CfirSourceReferenceTarget.Declaration(declaration),
+                instantiatedTypes,
                 parent)
         }
 
@@ -642,25 +867,18 @@ object CfirSourceGraphProducer {
 
         fun typePattern(sourceType: ConeCangJieType, targetType: ConeCangJieType, inner: CfirSourcePattern, owner: CfirDeclaration): CfirSourcePattern {
             val session = owner.moduleData.session
-            val before = AbstractTypeChecker.isSubtypeOf(session.typeContext, sourceType, targetType) == true
-            return CfirSourcePattern(CfirSourcePatternKind.TYPE, listOf(targetType), emptyList(), listOf(inner),
-                needRuntimeTypeCheck = !before && needsRuntimeTypeCheck(sourceType, targetType, session), matchBeforeRuntime = before)
-        }
-
-        private fun needsRuntimeTypeCheck(source: ConeCangJieType, target: ConeCangJieType, session: CfirSession): Boolean {
-            fun final(type: ConeCangJieType): Boolean = when (type) {
-                is ConePrimitiveType, is ConeStructType, is ConeEnumType, is ConePointerType, is ConeCStringType, is ConeVArrayType -> true
-                is ConeClassLikeType -> (type.toSymbol(session)?.cfir as? CfirClass)?.status?.let { !it.isAbstract && !it.isOpen } == true ||
-                    type.classId == StdlibClassIds.RawArray
-                else -> false
+            val matching = resolveTypePatternMatchingKind(sourceType, targetType, session)
+            check(matching != CfirTypePatternMatchingKind.UNKNOWN) {
+                "SOURCE type operation requires completed selector and target types"
             }
-            val sourceDeclaration = source.toSymbol(session)?.cfir
-            val targetDeclaration = target.toSymbol(session)?.cfir
-            if (final(source) && final(target) && (sourceDeclaration != null || targetDeclaration != null)) return sourceDeclaration === targetDeclaration
-            return source is ConeClassLikeType && target is ConeClassLikeType ||
-                source.contains { it is ConeTypeParameterType } || target.contains { it is ConeTypeParameterType } ||
-                AbstractTypeChecker.isSubtypeOf(session.typeContext, source, target) == true ||
-                AbstractTypeChecker.isSubtypeOf(session.typeContext, target, source) == true
+            return CfirSourcePattern(
+                CfirSourcePatternKind.TYPE,
+                listOf(targetType),
+                emptyList(),
+                listOf(inner),
+                needRuntimeTypeCheck = matching == CfirTypePatternMatchingKind.RUNTIME,
+                matchBeforeRuntime = matching == CfirTypePatternMatchingKind.ALWAYS,
+            )
         }
 
         fun enumConstructor(type: ConeCangJieType, name: String, owner: CfirDeclaration): CfirEnumConstructor {
@@ -694,6 +912,41 @@ object CfirSourceGraphProducer {
             return generated(owner, type, CfirSourceExpressionPayload.Call(enumReference(type, name, owner), arguments, CfirSourceCallKind.DECLARED, false))
         }
 
+        /** scheduler 使用与 checker 相同的完整成员查找，保留私有句柄的真实声明绑定。 */
+        fun spawnSchedulerCall(
+            receiver: CfirSourceExpressionIdentity,
+            receiverType: ConeCangJieType,
+            owner: CfirDeclaration,
+        ): CfirSourceExpressionIdentity {
+            val session = owner.moduleData.session
+            val type =
+                receiverType.fullyExpandedType(session) as? ConeClassLikeType
+                    ?: error("SOURCE scheduler requires its completed class-like type")
+            val function =
+                checkNotNull(
+                    type.resolveSpawnSchedulerHandle(session, scopeSessions.getOrPut(session) { ScopeSession() }, context(owner).file),
+                ) { "SOURCE scheduler requires its checked unique handle function" }
+            val returnType = typeOf(function.returnTypeRef)
+            val reference =
+                CfirSourceExpressionPayload.Reference(
+                    function.name,
+                    CfirSourceReferenceTarget.Declaration(function),
+                    emptyList(),
+                    CfirReferenceParentType.Absent,
+                )
+            val base =
+                generated(
+                    owner,
+                    ConeFunctionType(emptyList(), returnType),
+                    CfirSourceExpressionPayload.Member(receiver, reference),
+                )
+            return generated(
+                owner,
+                ConePointerType(session.builtinTypes.unitType),
+                CfirSourceExpressionPayload.Call(base, emptyList(), CfirSourceCallKind.DECLARED, false),
+            )
+        }
+
         fun memberCall(receiver: CfirSourceExpressionIdentity, receiverType: ConeCangJieType, name: String,
             arguments: List<CfirSourceExpressionIdentity>, owner: CfirDeclaration): CfirSourceExpressionIdentity {
             val function = member(receiverType, Name.identifier(name), arguments.size, owner, arguments.map { builder.record(it).type })
@@ -707,10 +960,91 @@ object CfirSourceGraphProducer {
             return generated(owner, returnType, CfirSourceExpressionPayload.Call(base, wrapped, CfirSourceCallKind.DECLARED, false))
         }
 
+        fun stringSizeGetterCall(
+            receiver: CfirSourceExpressionIdentity,
+            stringType: ConeCangJieType,
+            owner: CfirDeclaration,
+        ): CfirSourceExpressionIdentity {
+            check(stringType.classId == StdlibClassIds.String)
+            val session = owner.moduleData.session
+            val symbol =
+                stringType.toSymbol(session) as? CfirClassDeclarationSymbol<*>
+                    ?: error("SOURCE String has no actual class declaration")
+            val property =
+                symbol.cfir.declarations
+                    .filterIsInstance<CfirProperty>()
+                    .single { it.name.asString() == "size" }
+            val getter = property.getter ?: error("SOURCE String.size has no resolved getter")
+            check(getter.valueParameters.isEmpty()) { "SOURCE String.size getter must not take arguments" }
+            val returnType = typeOf(getter.returnTypeRef)
+            val reference =
+                CfirSourceExpressionPayload.Reference(
+                    Name.identifier("get"),
+                    CfirSourceReferenceTarget.Declaration(getter),
+                    emptyList(),
+                    CfirReferenceParentType.Absent,
+                )
+            val base =
+                generated(
+                    owner,
+                    ConeFunctionType(emptyList(), returnType),
+                    CfirSourceExpressionPayload.Member(receiver, reference),
+                )
+            return generated(
+                owner,
+                returnType,
+                CfirSourceExpressionPayload.Call(base, emptyList(), CfirSourceCallKind.DECLARED, false),
+            )
+        }
+
+        fun stringIndexCall(
+            receiver: CfirSourceExpressionIdentity,
+            index: CfirSourceExpressionIdentity,
+            stringType: ConeCangJieType,
+            owner: CfirDeclaration,
+        ): CfirSourceExpressionIdentity {
+            check(stringType.classId == StdlibClassIds.String)
+            val session = owner.moduleData.session
+            val symbol =
+                stringType.toSymbol(session) as? CfirClassDeclarationSymbol<*>
+                    ?: error("SOURCE String has no actual class declaration")
+            val function =
+                symbol.cfir.declarations
+                    .filterIsInstance<CfirNamedFunction>()
+                    .single {
+                        it.name == OperatorNameConventions.GET && it.valueParameters.singleOrNull()?.let { parameter ->
+                            typeOf(parameter.returnTypeRef) == ConePrimitiveType.INT64
+                        } == true
+                    }
+            val parameterType = typeOf(function.valueParameters.single().returnTypeRef)
+            val returnType = typeOf(function.returnTypeRef)
+            val reference =
+                CfirSourceExpressionPayload.Reference(
+                    Name.identifier("[]"),
+                    CfirSourceReferenceTarget.Declaration(function),
+                    emptyList(),
+                    CfirReferenceParentType.Absent,
+                )
+            val base =
+                generated(
+                    owner,
+                    ConeFunctionType(listOf(parameterType), returnType),
+                    CfirSourceExpressionPayload.Member(receiver, reference),
+                )
+            val argument = generated(owner, parameterType, CfirSourceExpressionPayload.Argument(index, false, false))
+            return generated(
+                owner,
+                returnType,
+                CfirSourceExpressionPayload.Call(base, listOf(argument), CfirSourceCallKind.DECLARED, false),
+            )
+        }
+
         fun member(type: ConeCangJieType, name: Name, parameterCount: Int, owner: CfirDeclaration,
             argumentTypes: List<ConeCangJieType>): CfirNamedFunction {
             val session = owner.moduleData.session
-            val symbol = type.toSymbol(session) as? CfirClassLikeSymbol<*> ?: error("SOURCE member has no actual receiver declaration")
+            val symbol =
+                type.toSymbol(session) as? CfirClassDeclarationSymbol<*>
+                    ?: error("SOURCE member has no actual receiver declaration")
             val scope = session.cangjieScopeProvider.getUseSiteMemberScope(classSymbol = symbol, useSiteSession = session,
                 scopeSession = scopeSessions.getOrPut(session) { ScopeSession() }, ownerType = type, dispatchReceiverType = type,
                 scopeKind = CfirClassMemberScopeKind.USE_SITE, memberRequiredPhase = CfirResolvePhase.STATUS)
@@ -726,7 +1060,9 @@ object CfirSourceGraphProducer {
         fun constructor(type: ConeCangJieType, parameterCount: Int, owner: CfirDeclaration,
             accepts: (CfirConstructor) -> Boolean = { true }): CfirConstructor {
             val session = owner.moduleData.session
-            val symbol = type.toSymbol(session) as? CfirClassLikeSymbol<*> ?: error("SOURCE constructor has no actual class declaration")
+            val symbol =
+                type.toSymbol(session) as? CfirClassDeclarationSymbol<*>
+                    ?: error("SOURCE constructor has no actual class declaration")
             val scope = session.cangjieScopeProvider.getUseSiteMemberScope(classSymbol = symbol, useSiteSession = session,
                 scopeSession = scopeSessions.getOrPut(session) { ScopeSession() }, ownerType = type, dispatchReceiverType = type,
                 scopeKind = CfirClassMemberScopeKind.USE_SITE, memberRequiredPhase = CfirResolvePhase.STATUS)
@@ -740,15 +1076,34 @@ object CfirSourceGraphProducer {
             first is ConeClassLikeType && first.classId == StdlibClassIds.RawArray
         }
 
-        fun constructorCall(type: ConeCangJieType, values: List<CfirSourceExpressionIdentity>, owner: CfirDeclaration): CfirSourceExpressionPayload.Call {
+        fun constructorCall(
+            type: ConeCangJieType,
+            values: List<CfirSourceExpressionIdentity>,
+            owner: CfirDeclaration,
+            actualArgumentTypes: List<ConeCangJieType>? = null,
+        ): CfirSourceExpressionPayload.Call {
             val constructor = constructor(type, values.size, owner)
             val parameters = constructor.valueParameters.map { typeOf(it.returnTypeRef) }
             val signature = ConeFunctionType(parameters, type)
             val typeArguments = (type as? ConeLookupTagBasedType)?.typeArguments?.map { it.type }.orEmpty()
-            val base = generated(owner, signature, CfirSourceExpressionPayload.Reference(Name.identifier("<init>"), CfirSourceReferenceTarget.Declaration(constructor), typeArguments, CfirReferenceParentType.Absent))
-            val arguments = values.zip(parameters).map { (value, parameterType) ->
-                generated(owner, parameterType, CfirSourceExpressionPayload.Argument(value, false, false))
-            }
+            val base =
+                generated(
+                    owner,
+                    signature,
+                    CfirSourceExpressionPayload.Reference(
+                        Name.identifier("<init>"),
+                        // SOURCE FullId 指向原始声明；实例化签名由此 Reference 的类型独立保存。
+                        CfirSourceReferenceTarget.Declaration(constructor.unwrapSubstitutionOverrides()),
+                        typeArguments,
+                        CfirReferenceParentType.Absent,
+                    ),
+                )
+            val argumentTypes = actualArgumentTypes ?: values.map { builder.record(it).type }
+            check(argumentTypes.size == values.size) { "SOURCE constructor argument types must match its values" }
+            val arguments =
+                values.zip(argumentTypes).map { (value, argumentType) ->
+                    generated(owner, argumentType, CfirSourceExpressionPayload.Argument(value, false, false))
+                }
             return CfirSourceExpressionPayload.Call(base, arguments, CfirSourceCallKind.OBJECT_CREATION, false)
         }
 
@@ -883,8 +1238,11 @@ object CfirSourceGraphProducer {
                             if (target is CfirVariable && target.isVar && nearestFunction(target) !== function && nearestFunction(target) != null) captures += target
                             if (element is CfirFunctionCall && target is CfirFunction) called += target
                         }
-                        if (element is CfirArgumentList) element.arguments.forEach { it.accept(this) }
-                        else element.acceptChildren(this)
+                        when (element) {
+                            is CfirSpawnExpression -> element.threadContextArgument?.accept(this)
+                            is CfirArgumentList -> element.arguments.forEach { it.accept(this) }
+                            else -> element.acceptChildren(this)
+                        }
                     }
                 })
                 direct[function] = captures

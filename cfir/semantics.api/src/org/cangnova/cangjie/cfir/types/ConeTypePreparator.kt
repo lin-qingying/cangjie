@@ -24,7 +24,8 @@ class ConeTypePreparator(
     private fun <T : ConeRigidType> prepareRigidType(type: T): T {
         @Suppress("UNCHECKED_CAST")
         return when (type) {
-            is ConeTypeAliasType -> type.fullyExpandedType(session)
+            // CJO 的 alias 保留 fixed classifier tag；展开结果可以是任意仓颉 rigid 类型。
+            is ConeClassLikeType, is ConeTypeAliasType -> type.fullyExpandedType(session)
             else -> type
         } as T
     }

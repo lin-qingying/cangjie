@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.patterns.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
@@ -19,6 +18,9 @@ import org.cangnova.cangjie.cfir.patterns.impl.CfirBindingPatternImpl
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirBindingPatternBuilder {
@@ -32,8 +34,8 @@ class CfirBindingPatternBuilder {
     var nestedPattern: CfirPattern? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirBindingPattern {
-        return CfirBindingPatternImpl(
+    fun build(): CfirBindingPattern =
+        CfirBindingPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -43,8 +45,6 @@ class CfirBindingPatternBuilder {
             bindingVariable,
             nestedPattern,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +56,10 @@ inline fun buildBindingPattern(init: CfirBindingPatternBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildBindingPatternCopy(original: CfirBindingPattern, init: CfirBindingPatternBuilder.() -> Unit): CfirBindingPattern {
+inline fun buildBindingPatternCopy(
+    original: CfirBindingPattern,
+    init: CfirBindingPatternBuilder.() -> Unit,
+): CfirBindingPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

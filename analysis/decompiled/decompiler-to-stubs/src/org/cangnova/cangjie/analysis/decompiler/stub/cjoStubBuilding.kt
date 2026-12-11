@@ -226,11 +226,20 @@ internal fun createEmptyDeclarationHeaderStubs(
         )
         createAnnotationChildrenStubs(annotationStub, descriptor.sourceName, emptyList())
     }
-    // global wire VarDecl 的语义状态属于唯一 named leaf；容器只投影声明结构。
+    // global wire VarDecl 的语义状态属于唯一 named leaf；无绑定或解构模式回退到容器状态。
     val status = when (declaration) {
-        is CfirPatternVariable -> declaration.pattern.bindingVariables().single().status
-        is CfirMemberDeclaration -> declaration.status
-        else -> error("CJO declaration header requires a member declaration: ${declaration::class}")
+        is CfirPatternVariable -> {
+            val bindings = declaration.pattern.bindingVariables()
+            bindings.singleOrNull()?.status ?: declaration.status
+        }
+
+        is CfirMemberDeclaration -> {
+            declaration.status
+        }
+
+        else -> {
+            error("CJO declaration header requires a member declaration: ${declaration::class}")
+        }
     }
     val property = declaration as? CfirProperty
     val metadata = CangJieCompiledDeclarationMetadata(
@@ -320,6 +329,7 @@ internal fun createDeclarationModifierMask(
     isCallable: Boolean = false,
 ): Long {
     val status = declaration.status
+    val forbidVisibilityOnForeign = status.isForeign && declaration !is CfirClassLikeDeclaration
     return ModifierMaskUtils.computeMask(
         hasModifier = { modifier ->
             when (modifier) {
@@ -332,11 +342,16 @@ internal fun createDeclarationModifierMask(
                 CjTokens.MUT_KEYWORD -> status.isMut
                 CjTokens.OVERRIDE_KEYWORD -> status.isOverride
                 CjTokens.REDEF_KEYWORD -> status.isRedef
-                CjTokens.UNSAFE_KEYWORD -> status.isUnsafe
-                CjTokens.PUBLIC_KEYWORD -> status.visibility == Visibilities.Public
-                CjTokens.PRIVATE_KEYWORD -> status.visibility == Visibilities.Private
-                CjTokens.PROTECTED_KEYWORD -> status.visibility == Visibilities.Protected
-                CjTokens.INTERNAL_KEYWORD -> status.visibility == Visibilities.Internal
+
+                CjTokens.UNSAFE_KEYWORD -> !status.isForeign && status.isUnsafe
+
+                CjTokens.PUBLIC_KEYWORD -> !status.isForeign && status.visibility == Visibilities.Public
+
+                CjTokens.PRIVATE_KEYWORD -> !forbidVisibilityOnForeign && status.visibility == Visibilities.Private
+
+                CjTokens.PROTECTED_KEYWORD -> !forbidVisibilityOnForeign && status.visibility == Visibilities.Protected
+
+                CjTokens.INTERNAL_KEYWORD -> !forbidVisibilityOnForeign && status.visibility == Visibilities.Internal
                 CjTokens.COMMON_KEYWORD -> status.isCommon && context?.owningClassIsJavaMirror != true
                 CjTokens.SPECIFIC_KEYWORD -> status.isSpecific && context?.owningClassIsJavaMirror != true
                 CjTokens.OPERATOR_KEYWORD -> isOperator

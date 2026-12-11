@@ -273,7 +273,8 @@ rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
         <element: CfirAugmentedAssignment>
         <element: CfirAugmentedAssignment>
         <element: CfirAugmentedAssignment>
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)

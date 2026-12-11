@@ -64,12 +64,13 @@ FILE: localFunctionForms.cj
         }
     }
     internal? class LocalFunctionFormsProps {
-        init()
         private var store: R|Int64| = ...
             initializer:
                 INT(0)
         internal? prop doubled: R|Int64|
         internal? mut prop value: R|Int64|
+        init() {
+        }
     }
     internal? func localFunctionFormsRecursion(): R|Int64| {
         local? func factorial(n: R|Int64|): R|Int64| {
@@ -287,7 +288,8 @@ FILE: localFunctionForms.cj
             else:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -341,7 +343,6 @@ FILE: localFunctionForms.cj
     internal? enum LocalFunctionFormsChoice {
         First
         Second
-        init()
     }
     internal? func localFunctionFormsInTry(choice: R|LocalFunctionFormsChoice|): R|Int64| {
         TRY {
@@ -379,7 +380,7 @@ FILE: localFunctionForms.cj
         MATCH {
             subject:
                 NAMED_ACCESS(choice)
-            BRANCH(LocalFunctionFormsChoice.First()) {
+            BRANCH(First()) {
                 local? func inMatchCase(): R|Int64| {
                     RETURN {
                         INT(4)
@@ -390,7 +391,7 @@ FILE: localFunctionForms.cj
                     }
                 }
             }
-            BRANCH(LocalFunctionFormsChoice.Second()) {
+            BRANCH(Second()) {
                 local? func inMatchCase2(): R|Int64| {
                     RETURN {
                         INT(5)

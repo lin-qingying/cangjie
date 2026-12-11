@@ -3,7 +3,7 @@
 class A {
     static var AFLAG: Bool
     static init() {
-        AFLAG = B.<!USED_BEFORE_INITIALIZATION!>BFLAG<!>
+        AFLAG = B.<!GLOBAL_VAR_USED_BEFORE_INITIALIZATION!>BFLAG<!>
     }
 }
 

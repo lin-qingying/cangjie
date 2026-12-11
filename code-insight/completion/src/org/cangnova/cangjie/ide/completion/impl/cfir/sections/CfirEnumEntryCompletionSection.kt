@@ -35,10 +35,19 @@ import org.cangnova.cangjie.psi.CjReferenceExpression
  * 权重都不同，混进 `MEMBER` 会让用户看不出这是枚举构造器。
  */
 @OptIn(CaExperimentalApi::class)
-class CfirEnumEntryCompletionSection : CfirCompletionSection(
-    id = ID,
-    executionPriority = PRIORITY,
-) {
+class CfirEnumEntryCompletionSection :
+    CfirCompletionSection(
+        id = ID,
+        executionPriority = PRIORITY,
+        supportedPositionKinds =
+            setOf(
+                CompletionPositionKind.EXPRESSION,
+                CompletionPositionKind.FUNCTION_BODY,
+                CompletionPositionKind.MEMBER_ACCESS,
+                CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
+                CompletionPositionKind.CODE_FRAGMENT_BLOCK,
+            ),
+    ) {
     /**
      * 计算当前位置的枚举值候选。
      */

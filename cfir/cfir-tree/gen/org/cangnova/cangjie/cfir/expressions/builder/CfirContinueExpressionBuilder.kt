@@ -7,19 +7,21 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.CfirIterationOwner
 import org.cangnova.cangjie.cfir.CfirTarget
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirContinueExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirContinueExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirContinueExpressionBuilder {
@@ -31,8 +33,8 @@ class CfirContinueExpressionBuilder {
     lateinit var target: CfirTarget<CfirIterationOwner>
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirContinueExpression {
-        return CfirContinueExpressionImpl(
+    fun build(): CfirContinueExpression =
+        CfirContinueExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -40,8 +42,6 @@ class CfirContinueExpressionBuilder {
             overflowStrategy,
             target,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -53,7 +53,10 @@ inline fun buildContinueExpression(init: CfirContinueExpressionBuilder.() -> Uni
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildContinueExpressionCopy(original: CfirContinueExpression, init: CfirContinueExpressionBuilder.() -> Unit): CfirContinueExpression {
+inline fun buildContinueExpressionCopy(
+    original: CfirContinueExpression,
+    init: CfirContinueExpressionBuilder.() -> Unit,
+): CfirContinueExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

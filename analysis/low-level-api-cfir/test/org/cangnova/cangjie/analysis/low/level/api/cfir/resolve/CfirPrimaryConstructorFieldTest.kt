@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.resolve
 
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
-import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolLocation
@@ -21,7 +21,7 @@ import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExec
 import org.cangnova.cangjie.cfir.correspondingField
 import org.cangnova.cangjie.cfir.correspondingValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
@@ -70,11 +70,14 @@ class CfirPrimaryConstructorFieldTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun annotatedFields(mainFile: CjFile) = assertPrimaryConstructorFields(mainFile, CfirClass::class.java)
 
-    private fun assertPrimaryConstructorFields(mainFile: CjFile, ownerKind: Class<out CfirClassLikeDeclaration>) {
+    private fun assertPrimaryConstructorFields(
+        mainFile: CjFile,
+        ownerKind: Class<out CfirClassDeclaration>,
+    ) {
         val facade = mainFile.getResolutionFacadeForTest()
         val file = mainFile.getOrBuildCfirFile(facade)
         val sources = TargetSourceTestSupport(file, mainFile)
-        val owner = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
         val ownerPsi = mainFile.declarations.filterIsInstance<CjTypeStatement>().single()
         val targetOwnerPsi = sources.targetElement(ownerPsi) as CjTypeStatement
         assertTrue(ownerKind.isInstance(owner))
@@ -156,7 +159,7 @@ class CfirPrimaryConstructorFieldTest : AbstractAnalysisApiExecutionTest(
     ) {
         val pointers = mutableMapOf<Name, CaSymbolPointer<CaSymbol>>()
         analyzeForTest(ownerPsi) {
-            val ownerSymbol = ownerPsi.symbol as CaClassLikeSymbol
+            val ownerSymbol = ownerPsi.symbol as CaClassSymbol
             assertSame(ownerPsi, ownerSymbol.psi)
             val callables = ownerSymbol.declaredMemberScope.callables.toList()
             assertEquals(expectedMutability.size, callables.size)
@@ -165,7 +168,7 @@ class CfirPrimaryConstructorFieldTest : AbstractAnalysisApiExecutionTest(
             assertEquals(expectedMutability.keys, fields.keys)
             // 原树与本代 Parsed 目标树的公开 owner 必须共享真实原 PSI 及 equals/hashCode 身份。
             val targetOwnerPsi = sources.targetElement(ownerPsi) as CjTypeStatement
-            val targetOwnerSymbol = targetOwnerPsi.symbol as CaClassLikeSymbol
+            val targetOwnerSymbol = targetOwnerPsi.symbol as CaClassSymbol
             assertSame(ownerPsi, targetOwnerSymbol.psi)
             assertEquals(ownerSymbol, targetOwnerSymbol)
             assertEquals(targetOwnerSymbol, ownerSymbol)
@@ -225,10 +228,10 @@ class CfirPrimaryConstructorFieldTest : AbstractAnalysisApiExecutionTest(
         }
 
         analyzeForTest(ownerPsi) {
-            val ownerSymbol = ownerPsi.symbol as CaClassLikeSymbol
+            val ownerSymbol = ownerPsi.symbol as CaClassSymbol
             assertSame(ownerPsi, ownerSymbol.psi)
             val targetOwnerPsi = sources.targetElement(ownerPsi) as CjTypeStatement
-            val targetOwnerSymbol = targetOwnerPsi.symbol as CaClassLikeSymbol
+            val targetOwnerSymbol = targetOwnerPsi.symbol as CaClassSymbol
             assertSame(ownerPsi, targetOwnerSymbol.psi)
             assertEquals(ownerSymbol, targetOwnerSymbol)
             assertEquals(targetOwnerSymbol, ownerSymbol)

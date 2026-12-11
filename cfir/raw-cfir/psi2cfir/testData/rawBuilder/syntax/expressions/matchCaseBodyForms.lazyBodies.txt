@@ -2,7 +2,6 @@ FILE: matchCaseBodyForms.cj
     internal? enum MatchBodyKind {
         Round(R|Int64|)
         Flat
-        init()
     }
     internal? func matchBodySingleExpr(n: R|Int64|): R|Int64| {
         <element: CfirLazyBlock>

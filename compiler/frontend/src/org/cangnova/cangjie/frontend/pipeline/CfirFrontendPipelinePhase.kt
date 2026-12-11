@@ -18,8 +18,6 @@ import org.cangnova.cangjie.cfir.extensions.CfirExtensionRegistrar
 import org.cangnova.cangjie.cfir.pipeline.*
 import org.cangnova.cangjie.cfir.resolve.providers.macro.*
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
-import org.cangnova.cangjie.cfir.session.cjmpSettings
 import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.parsingSourceContext
@@ -28,6 +26,8 @@ import org.cangnova.cangjie.config.*
 import org.cangnova.cangjie.cfir.entrypoint.configuration.CjmpCommonPartInputResolution
 import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpCommonPartInputResolution
 import org.cangnova.cangjie.frontend.environment.VfsBasedProjectEnvironment
+import org.cangnova.cangjie.frontend.common.cfir.CfirDiagnosticsCompilerResultsReporter
+import org.cangnova.cangjie.frontend.common.cfir.cfirDiagnosticReportingContext
 import org.cangnova.cangjie.frontend.environment.findFileByPath
 import org.cangnova.cangjie.frontend.environment.forAllFiles
 import org.cangnova.cangjie.frontend.sources.CollectedCjSources
@@ -37,7 +37,6 @@ import org.cangnova.cangjie.frontend.sources.acceptsCangjieSource
 import org.cangnova.cangjie.frontend.sources.cangjieSourceKind
 import org.cangnova.cangjie.frontend.sources.collectCjSources
 import org.cangnova.cangjie.messages.CompilerMessageLocationWithRange
-import org.cangnova.cangjie.messages.CompilerMessageLocation
 import org.cangnova.cangjie.messages.CompilerMessageSeverity
 import org.cangnova.cangjie.messages.CompilerMessageSourceLocation
 import org.cangnova.cangjie.messages.MessageCollector
@@ -55,10 +54,7 @@ import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.source.CjSourceElement
-import org.cangnova.cangjie.source.CjBinarySourceElement
 import org.cangnova.cangjie.source.toSourceLinesMapping
-import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
-import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticWithSource
 import org.cangnova.cangjie.source.psi
 import org.cangnova.cangjie.source.text
 import java.io.File
@@ -81,6 +77,7 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
      */
     override fun executePhase(input: ConfigurationPipelineArtifact): DefaultCfirFrontendPipelineArtifact? {
         val (configuration, rootDisposable) = input
+        val diagnosticReporting = configuration.cfirDiagnosticReportingContext
         val initialDiagnosticCount = configuration.diagnosticsCollector.diagnostics.size
         val commonPartInputs = when (val resolution = configuration.cjmpCommonPartInputResolution) {
             is CjmpCommonPartInputResolution.Valid -> resolution.inputs
@@ -133,18 +130,21 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
                     environment = environment,
                     useLightTree = configuration.useLightTree,
                     parserSettings = configuration.parserSettings,
+                    onFileBuilt = diagnosticReporting::registerSource,
                 ).pruneConditionalCompilation(),
             )
         }
         val parserFiles = sessionPreResults.flatMap { it.pre.files.map { file -> file.cfirFile } }
         val syntaxPublication = collectParsingDiagnosticPublication(parserFiles, configuration.parsingDiagnosticSettings)
         val syntaxListener = configuration.messageCollector.toCangJieParsingErrorListener()
-        installCjmpPackageFeatures(sessionPreResults)
 
         // 先保留 WARNING：后续宏 token 重解析仍可能产生 LEX ERROR，必须在整个单元收口后统一发布。
         if (syntaxPublication.diagnostics.any { it.isError }) {
             val failedPublication = configuration.diagnosticsCollector.reportParsingDiagnostics(parserFiles, configuration.parsingDiagnosticSettings)
-            failedPublication.diagnostics.forEach(syntaxListener::onError)
+            failedPublication.diagnostics.forEach { diagnostic ->
+                syntaxListener.onError(diagnostic)
+                diagnosticReporting.markParsingReported(diagnostic)
+            }
             return null
         }
         if (configuration.messageCollector.hasErrors()) return null
@@ -178,7 +178,10 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
         }
 
         val finalSyntaxPublication = configuration.diagnosticsCollector.reportParsingDiagnostics(parserFiles, configuration.parsingDiagnosticSettings)
-        finalSyntaxPublication.diagnostics.forEach(syntaxListener::onError)
+        finalSyntaxPublication.diagnostics.forEach { diagnostic ->
+            syntaxListener.onError(diagnostic)
+            diagnosticReporting.markParsingReported(diagnostic)
+        }
         constructionOutcomes.forEach { (result, output) ->
             if (output == null) reportConstructionFailure(configuration, result)
         }
@@ -193,7 +196,15 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
         outputs.runPlatformCheckers(configuration.diagnosticsCollector)
         if (configuration.messageCollector.hasErrors()) return null
         val diagnostics = configuration.diagnosticsCollector.diagnostics.drop(initialDiagnosticCount)
-        if (reportBinarySourceDiagnostics(configuration, diagnostics)) return null
+        if (
+            CfirDiagnosticsCompilerResultsReporter.reportBinarySourceDiagnostics(
+                configuration.diagnosticsCollector,
+                configuration,
+                diagnostics,
+            )
+        ) {
+            return null
+        }
         if (configuration.messageCollector.hasErrors()) return null
 
         return DefaultCfirFrontendPipelineArtifact(
@@ -202,29 +213,6 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
             environment = environment,
             sourceFiles = sources.allSources,
         )
-    }
-
-    /** 在 raw CFIR 归一化边界按包收集 features，并发布给实际持有 CJO provider 的库会话。 */
-    private fun installCjmpPackageFeatures(results: List<SessionPreMacroResult>) {
-        for ((librarySession, moduleResults) in results.groupBy { it.librarySession }) {
-            val mutableFeaturesByPackage = mutableMapOf<String, MutableSet<String>>()
-            for (result in moduleResults) {
-                for (file in result.pre.files) {
-                    val cfirFile = file.cfirFile
-                    val packageName = cfirFile.packageDirective.packageFqName.asString()
-                    mutableFeaturesByPackage.getOrPut(packageName) { linkedSetOf() }
-                        .addAll(cfirFile.featuresDirective?.featureIds.orEmpty())
-                }
-            }
-            val featuresByPackage = mutableFeaturesByPackage.mapValues { (_, features) -> features.toSet() }
-            val settingsSessions: List<CfirSession> = (moduleResults.map { it.session } + listOf(librarySession)).distinct()
-            for (session in settingsSessions) {
-                session.register(
-                    CfirCjmpSettingsComponent::class,
-                    session.cjmpSettings.withPackageFeatures(featuresByPackage),
-                )
-            }
-        }
     }
 
     /**
@@ -429,12 +417,13 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
         environment: VfsBasedProjectEnvironment,
         useLightTree: Boolean,
         parserSettings: org.cangnova.cangjie.parsing.CjParserSettings,
+        onFileBuilt: (CfirFile) -> Unit,
     ): PreMacroRawBuildResult {
         return if (useLightTree) {
-            session.buildPreMacroRawCfirViaLightTree(sources, parserSettings = parserSettings)
+            session.buildPreMacroRawCfirViaLightTree(sources, parserSettings = parserSettings, onFileBuilt = onFileBuilt)
         } else {
             val files = sources.toCjFiles(environment)
-            session.buildPreMacroRawCfirFromCjFiles(files, parserSettings)
+            session.buildPreMacroRawCfirFromCjFiles(files, parserSettings, onFileBuilt = onFileBuilt)
         }
     }
 
@@ -508,30 +497,4 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
             }
         }
     }
-}
-
-/**
- * 将二进制 source element 上的结构化 CFIR 诊断投影到 CLI 消息流。
- *
- * 诊断身份、参数、严重级别和位置均来自 CFIR diagnostics；此处只负责前端 CLI 展示，不执行 CJMP 判定。
- */
-private fun reportBinarySourceDiagnostics(
-    configuration: CompilerConfiguration,
-    diagnostics: List<CjDiagnostic>,
-): Boolean {
-    var hasErrors = false
-    for (diagnostic in diagnostics) {
-        val binarySource = (diagnostic as? CjDiagnosticWithSource)?.element as? CjBinarySourceElement ?: continue
-        val sourceLocation = binarySource.sourceLocation
-        val compilerLocation = sourceLocation?.let {
-            CompilerMessageLocation.create(it.filePath, it.line, it.column, null)
-        } ?: CompilerMessageLocation.create(binarySource.binaryFilePath)
-        configuration.messageCollector.report(
-            severity = diagnostic.severity.toCompilerMessageSeverity(),
-            message = diagnostic.renderMessage(),
-            location = compilerLocation,
-        )
-        hasErrors = hasErrors || diagnostic.severity.isError
-    }
-    return hasErrors
 }

@@ -34,18 +34,25 @@ abstract class CfirTypePattern : CfirPattern() {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         semanticTypeRef?.accept(visitor, data)
         typeRef.accept(visitor, data)
         nestedPattern.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitTypePattern(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitTypePattern(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformTypePattern(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformTypePattern(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -68,9 +75,18 @@ abstract class CfirTypePattern : CfirPattern() {
 
     abstract fun replaceNeedRuntimeTypeCheck(newNeedRuntimeTypeCheck: Boolean)
 
-    abstract override fun <D> transformSemanticTypeRef(transformer: CfirTransformer<D>, data: D): CfirTypePattern
+    abstract override fun <D> transformSemanticTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTypePattern
 
-    abstract fun <D> transformTypeRef(transformer: CfirTransformer<D>, data: D): CfirTypePattern
+    abstract fun <D> transformTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTypePattern
 
-    abstract fun <D> transformNestedPattern(transformer: CfirTransformer<D>, data: D): CfirTypePattern
+    abstract fun <D> transformNestedPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTypePattern
 }

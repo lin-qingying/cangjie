@@ -82,9 +82,9 @@ object CfirForInPatternChecker : CfirBasicExpressionChecker(MppCheckerKind.Commo
             )
         }
 
-        // 元素类型由 resolver 写入 pattern.semanticTypeRef；合法性检查以可用的
-        // 元素类型为前提（官方 probe 10：迭代对象无效时不报告 param-size 等 legality 诊断）。
-        val elementType = forIn.pattern.semanticTypeRef?.coneTypeOrNull
+        // 元素检查输入由 resolver 独立发布；pattern 自身可能已因不匹配变为 InvalidTy，
+        // 不能据此跳过对有效 iterable 元素的诊断（官方 LoopExprs 的 inPatternTy）。
+        val elementType = forIn.patternInputType
         if (elementType != null) {
             CfirMatchPatternLegalityChecker.checkPattern(forIn.pattern, elementType)
         }

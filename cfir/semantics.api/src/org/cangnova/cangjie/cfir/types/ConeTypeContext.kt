@@ -107,8 +107,8 @@ interface ConeTypeContext :
         val coneType = this as? ConeCangJieType ?: return null
         val rigidType = coneType as? ConeRigidType ?: return null
         return when (rigidType) {
-            is ConeClassLikeType -> rigidType.fullyExpandedType(session) as? ConeRigidType ?: rigidType
-            is ConeTypeAliasType -> rigidType.fullyExpandedType(session) as? ConeRigidType ?: rigidType
+            // 仓颉 alias 可展开为 primitive/tuple/function，真实类型仍满足 rigid 不变量。
+            is ConeClassLikeType, is ConeTypeAliasType -> rigidType.fullyExpandedType(session) as ConeRigidType
             else -> rigidType
         }
     }

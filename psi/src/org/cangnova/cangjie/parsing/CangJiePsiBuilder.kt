@@ -332,7 +332,10 @@ private fun publishParsingToken(
     data.modifierSources[start]?.let { token.putCopyableUserData(MODIFIER_SOURCE_FACT_KEY, it) }
     data.annotationSources[start]?.let { token.putCopyableUserData(ANNOTATION_SOURCE_FACT_KEY, it) }
     data.declarationPrefixes[start]?.let { token.putCopyableUserData(DECLARATION_PREFIX_KEY, it) }
-    data.declarationModifiers[start]?.let { token.putCopyableUserData(DECLARATION_MODIFIERS_KEY, it) }
+    data.declarationModifiers[start]?.let {
+        token.putCopyableUserData(DECLARATION_MODIFIERS_KEY, it)
+        data.roleRegion?.let { region -> token.putCopyableUserData(CARRIER_ROLE_REGION_KEY, region) }
+    }
     data.sourceTokens[start]?.let { token.putCopyableUserData(PARSER_SOURCE_TOKEN_KEY, it) }
     data.parsingReports[start]?.let { token.putCopyableUserData(PARSER_NON_ERROR_REPORTS_KEY, it) }
     if (type == CjTokens.UNKNOWN_TOKEN_START) {

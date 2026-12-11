@@ -108,4 +108,15 @@ internal class CjoSourceFixtureDependenciesWithoutClassifier(
 
     override fun getCjmpLoadDiagnostics(packageFqName: FqName, consumerSession: org.cangnova.cangjie.cfir.session.CfirSession) =
         delegate.getCjmpLoadDiagnostics(packageFqName, consumerSession)
+
+    override fun preloadCjmpCommonPart(
+        packageFqName: FqName,
+        consumerSession: org.cangnova.cangjie.cfir.session.CfirSession,
+    ) = delegate.preloadCjmpCommonPart(packageFqName, consumerSession)
+
+    override fun getCjmpCommonPartDiagnostics(
+        packageFqName: FqName,
+        consumerSession: org.cangnova.cangjie.cfir.session.CfirSession,
+        specificFeatures: Set<String>,
+    ) = delegate.getCjmpCommonPartDiagnostics(packageFqName, consumerSession, specificFeatures)
 }

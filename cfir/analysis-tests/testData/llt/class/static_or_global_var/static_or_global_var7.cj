@@ -13,8 +13,8 @@ func getNum() {
 class C {
     static let NUM = getNum()
     public static func fun(): Int64 {
-        println(<!USED_BEFORE_INITIALIZATION!>NUM<!>)
-        <!USED_BEFORE_INITIALIZATION!>NUM<!>
+        println(<!GLOBAL_VAR_USED_BEFORE_INITIALIZATION!>NUM<!>)
+        NUM
     }
 }
 

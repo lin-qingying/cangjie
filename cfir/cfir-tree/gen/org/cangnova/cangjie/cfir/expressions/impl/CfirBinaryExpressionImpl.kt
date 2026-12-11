@@ -10,11 +10,11 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBinaryExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -45,17 +45,26 @@ class CfirBinaryExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirBinaryExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBinaryExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformLeft(transformer: CfirTransformer<D>, data: D): CfirBinaryExpressionImpl {
+    override fun <D> transformLeft(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBinaryExpressionImpl {
         left = left.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformRight(transformer: CfirTransformer<D>, data: D): CfirBinaryExpressionImpl {
+    override fun <D> transformRight(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBinaryExpressionImpl {
         right = right.transform(transformer, data)
         return this
     }

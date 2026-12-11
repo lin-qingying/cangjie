@@ -3,6 +3,7 @@ package org.cangnova.cangjie.frontend.pipeline
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.config.diagnosticsCollector
 import org.cangnova.cangjie.config.messageCollector
+import org.cangnova.cangjie.frontend.common.cfir.CfirDiagnosticsCompilerResultsReporter
 import org.cangnova.cangjie.phaser.Action
 import org.cangnova.cangjie.phaser.ActionState
 
@@ -47,10 +48,10 @@ abstract class CheckCompilationErrors : Action<PipelineArtifact, PipelineContext
         }
 
         /**
-         * 将诊断收集器中的错误报告到消息收集器。
+         * 将本轮尚未发布的全部诊断交给共享消息报告器，保留 warning 和 error。
          */
         fun reportToMessageCollector(configuration: CompilerConfiguration) {
-//          TODO 转发到 消息收集器
+            CfirDiagnosticsCompilerResultsReporter.reportToMessageCollector(configuration.diagnosticsCollector, configuration)
         }
     }
 }

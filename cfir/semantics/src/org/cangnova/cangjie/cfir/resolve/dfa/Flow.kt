@@ -301,6 +301,11 @@ class PersistentFlow internal constructor(
         tupleValues = tupleValues.builder(),
         projectedValues = projectedValues.builder(),
     )
+
+    companion object {
+        /** 所有无前驱入口/死分支共享的空根快照，确保任意合流存在合法公共祖先。 */
+        val EMPTY: PersistentFlow = MutableFlow().freeze()
+    }
 }
 
 /**

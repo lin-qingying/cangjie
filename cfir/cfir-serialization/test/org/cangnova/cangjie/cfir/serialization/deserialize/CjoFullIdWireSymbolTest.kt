@@ -151,17 +151,44 @@ class CjoFullIdWireSymbolTest {
     fun boundHeaderReentryDoesNotPublishAHalfCompletedDeclaration() = fixture { f ->
         val context = f.context("wire.current")
         val reader = context.createDeclDeserializer()
+        val originalContent = context.publishedContentSource.snapshot()
+        lateinit var completedRoot: CfirPatternVariable
+        lateinit var completedInitializer: CfirNamedAccessExpression
         var checked = false
         val symbol = context.materialization.read {
             val header = assertNotNull(reader.deserializeSymbolForReference(1))
             assertTrue(header.isBound)
-            assertIs<CjoDeclarationCacheEntry.Header>(context.declarationEntries[1])
+            val record = assertIs<CjoDeclarationCacheEntry.Header>(context.declarationEntries[1]).record
+            val originalType = assertIs<CfirPatternBindingVariable>(header.cfir).returnTypeRef
             assertEquals(CfirResolvePhase.TYPES, header.cfir.resolvePhase)
             context.materialization.postCompute {
                 assertSame(header, reader.deserializeSymbolForReference(1))
                 assertTrue(header.isBound)
                 assertNull(context.declCache[1])
-                assertFailsWith<IllegalStateException> { reader.deserializeDecl(1) }
+                assertSame(record, assertIs<CjoDeclarationCacheEntry.Header>(context.declarationEntries[1]).record)
+                assertSame(originalContent, context.publishedContentSource.snapshot())
+                // 真实 initializer 已在前一个完成任务中排空；完成 WORK 根可复用，公开图仍未切换。
+                completedRoot = assertIs<CfirPatternVariable>(reader.deserializeDecl(1))
+                assertSame(record.declarationRoot, completedRoot)
+                assertTrue(context.isCompletedDeclaration(completedRoot))
+                assertEquals(CfirResolvePhase.TYPES, completedRoot.resolvePhase)
+                assertEquals(CfirResolvePhase.TYPES, header.cfir.resolvePhase)
+                assertSame(originalType, completedRoot.returnTypeRef)
+                completedInitializer = assertIs<CfirNamedAccessExpression>(context.completedInitializer(completedRoot))
+                assertNull(completedRoot.initializer)
+                assertNull(
+                    completedRoot.pattern
+                        .bindingVariables()
+                        .single()
+                        .initializer,
+                )
+                assertSame(
+                    assertNotNull(context.headerRecordOrNull(0)).wireSymbol,
+                    assertIs<CfirResolvedNamedReference>(completedInitializer.calleeReference).resolvedSymbol,
+                )
+                assertNull(context.declCache[1])
+                assertSame(record, assertIs<CjoDeclarationCacheEntry.Header>(context.declarationEntries[1]).record)
+                assertSame(originalContent, context.publishedContentSource.snapshot())
                 checked = true
             }
             header
@@ -170,7 +197,16 @@ class CjoFullIdWireSymbolTest {
         assertSame(symbol, reader.deserializeSymbol(1))
         assertEquals(CfirResolvePhase.BODY_RESOLVE, symbol.cfir.resolvePhase)
         assertIs<CjoDeclarationCacheEntry.Ready>(context.declarationEntries[1])
-        assertIs<CfirNamedAccessExpression>(assertIs<CfirPatternVariable>(reader.deserializeDecl(1)).initializer)
+        assertSame(completedRoot, reader.deserializeDecl(1))
+        assertEquals(CfirResolvePhase.BODY_RESOLVE, completedRoot.resolvePhase)
+        assertSame(completedInitializer, completedRoot.initializer)
+        assertSame(
+            completedInitializer,
+            completedRoot.pattern
+                .bindingVariables()
+                .single()
+                .initializer,
+        )
     }
 
     @Test
@@ -651,11 +687,13 @@ class CjoFullIdWireSymbolTest {
         val consumer = importedGenericContext(f, "_CN12wire.generic4LinkIG_E_TG1T", CjoDeserializationMode.FULL,
             split.consumer, split.consumerModule, split.consumerManager)
         val target = assertNotNull(split.target.getOwnPackageContext("wire.generic", CjoDeserializationMode.FULL))
+        lateinit var discardedSymbol: CfirTypeParameterSymbol
         val failure = assertFailsWith<IllegalStateException> {
             consumer.materialization.read {
                 val imported = assertIs<ConeTypeParameterType>(consumer.createTypeDeserializer().deserializeType(0))
                 val staged = assertIs<ConeTypeParameterType>(target.createTypeDeserializer().deserializeType(1))
                 assertSame(imported.lookupTag.typeParameterSymbol, staged.lookupTag.typeParameterSymbol)
+                discardedSymbol = imported.lookupTag.typeParameterSymbol
                 assertTrue(consumer.typeCache.isEmpty())
                 assertTrue(target.typeCache.isEmpty())
                 consumer.materialization.postCompute { error("injected metadata completion failure") }
@@ -664,8 +702,18 @@ class CjoFullIdWireSymbolTest {
         assertEquals("injected metadata completion failure", failure.message)
         assertTrue(consumer.typeCache.isEmpty())
         assertTrue(target.typeCache.isEmpty())
-        assertIs<CjoDeclarationCacheEntry.Failed>(target.declarationEntries[1])
-        assertFailsWith<CjoDeclarationDeserializationException> { consumer.createTypeDeserializer().deserializeType(0) }
+        // 两个包根已真实完成；联合事务的晚失败只撤销成功记录，不代表官方 wire 损坏。
+        assertNull(target.declarationEntries[1])
+        val recovered = assertIs<ConeTypeParameterType>(consumer.createTypeDeserializer().deserializeType(0))
+        val recoveredTarget = assertIs<ConeTypeParameterType>(target.createTypeDeserializer().deserializeType(1))
+        assertNotSame(discardedSymbol, recovered.lookupTag.typeParameterSymbol)
+        assertSame(recovered.lookupTag.typeParameterSymbol, recoveredTarget.lookupTag.typeParameterSymbol)
+        assertSame(recovered, consumer.typeCache[0])
+        assertSame(recoveredTarget, target.typeCache[1])
+        val record = assertIs<CjoDeclarationCacheEntry.Ready>(target.declarationEntries[1])
+        assertSame(recovered.lookupTag.typeParameterSymbol, record.record.wireSymbol)
+        assertSame(record.record.declarationRoot, target.declCache[1])
+        assertSame(record.record.declarationRoot, recovered.lookupTag.typeParameterSymbol.cfir)
     }
 
     /** 不改写官方 wire，将 consumer、目标库和 SDK 分别放在独立 manager/module 中。 */

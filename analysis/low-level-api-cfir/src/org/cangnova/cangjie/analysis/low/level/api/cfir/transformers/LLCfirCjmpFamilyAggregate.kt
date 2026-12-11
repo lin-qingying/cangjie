@@ -1,28 +1,28 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.transformers
 
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCjmpDeclarationMatchFacts
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
+import org.cangnova.cangjie.cfir.resolve.cjmp.CfirCjmpMatchRunner
 import org.cangnova.cangjie.cfir.session.CfirCjmpBatchFamilyAggregate
 import org.cangnova.cangjie.cfir.session.CfirCjmpDeclarationRole
-import org.cangnova.cangjie.cfir.resolve.cjmp.CfirCjmpMatchRunner
-import org.cangnova.cangjie.cfir.session.CfirCjmpMatchingMode
 import org.cangnova.cangjie.cfir.session.CfirCjmpFamilyAggregate
 import org.cangnova.cangjie.cfir.session.CfirCjmpFamilySnapshot
+import org.cangnova.cangjie.cfir.session.CfirCjmpMatchingMode
 import org.cangnova.cangjie.cfir.session.CfirCjmpStructureSnapshot
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.cjmpSpecificDeclarationsInPackage
 import org.cangnova.cangjie.cfir.session.isCjmpMatchingCandidate
+import org.cangnova.cangjie.cfir.session.isCjmpSpecificCompilationEnabled
 import org.cangnova.cangjie.cfir.session.requiresDeferredCjmpFinalMatching
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
-import org.cangnova.cangjie.cfir.session.isCjmpSpecificCompilationEnabled
 import org.cangnova.cangjie.name.FqName
 
 /**
@@ -95,7 +95,7 @@ private fun resolveSpecificFinalMatchingDeclarations(declarations: Iterable<Cfir
             declaration.lazyResolveToPhase(CfirResolvePhase.CJMP_FINAL_MATCHING)
         }
         when (declaration) {
-            is CfirClassLikeDeclaration -> declaration.declarations.forEach(::resolveTree)
+            is CfirClassDeclaration -> declaration.declarations.forEach(::resolveTree)
             is CfirExtend -> declaration.declarations.forEach(::resolveTree)
             is CfirProperty -> listOfNotNull(declaration.getter, declaration.setter).forEach(::resolveTree)
             is CfirPatternVariable -> declaration.pattern.bindingVariables().forEach(::resolveTree)

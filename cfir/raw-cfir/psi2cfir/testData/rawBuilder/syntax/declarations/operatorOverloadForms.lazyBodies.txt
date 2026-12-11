@@ -1,6 +1,8 @@
 FILE: operatorOverloadForms.cj
     internal? class Num {
-        internal? var v: R|Int64|
+        internal? var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(v: R|Int64|) {
             <element: CfirLazyBlock>
         }
@@ -69,18 +71,24 @@ FILE: operatorOverloadForms.cj
         }
     }
     internal? class IndexSet {
-        init()
-        internal? var values: R|Array<R|Int64|>|
+        internal? var values: R|Array<R|Int64|>| = ...
+            initializer:
+                <element: CfirLazyExpression>
         public operator func *operator_get(i: R|Int64|): R|Int64| {
             <element: CfirLazyBlock>
         }
         public operator func *operator_set(i: R|Int64|, value: R|Int64|): R|Unit| {
             <element: CfirLazyBlock>
         }
+        init() {
+        }
     }
     internal? struct Pt {
-        init()
-        internal? var x: R|Int64|
+        internal? var x: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        init() {
+        }
     }
     extend R|Pt| {
         public operator func *operator_plus(o: R|Pt|): R|Pt| {
@@ -97,7 +105,6 @@ FILE: operatorOverloadForms.cj
     }
     internal? enum Op {
         A
-        init()
         public operator func *operator_plus(o: R|Op|): R|Op| {
             <element: CfirLazyBlock>
         }

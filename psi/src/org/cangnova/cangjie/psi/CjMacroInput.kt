@@ -32,6 +32,7 @@ import com.intellij.psi.tree.IElementType
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.lexer.CangJieLexer
 import org.cangnova.cangjie.lexer.CjTokens
+import org.cangnova.cangjie.parsing.isParsingErrorElementType
 
 /** 宏 token payload 在宿主文件中的原文与起始偏移。 */
 data class CjMacroTokenPayload(
@@ -52,12 +53,25 @@ data class CjMacroTokenPayload(
             tokenContainer: PsiElement? = null,
         ): CjMacroTokenPayload? {
             val leftDelimiter = element.node.findChildByType(leftDelimiterType) ?: return null
-            val rightDelimiter = element.node.findChildByType(rightDelimiterType) ?: return null
+            val rightDelimiter = element.node.findChildByType(rightDelimiterType)
             val startOffset = leftDelimiter.startOffset + leftDelimiter.textLength
-            val delimiterEndOffset = rightDelimiter.startOffset
             val firstParserErrorOffset = firstDirectParserErrorOffset(tokenContainer)
-                ?.takeIf { it in startOffset..delimiterEndOffset }
-            val endOffset = firstParserErrorOffset ?: delimiterEndOffset
+            val endOffset =
+                when {
+                    rightDelimiter != null -> {
+                        val delimiterEndOffset = rightDelimiter.startOffset
+                        val boundedError = firstParserErrorOffset?.takeIf { it in startOffset..delimiterEndOffset }
+                        boundedError ?: delimiterEndOffset
+                    }
+
+                    firstParserErrorOffset != null && firstParserErrorOffset >= startOffset -> {
+                        firstParserErrorOffset
+                    }
+
+                    else -> {
+                        return null
+                    }
+                }
             if (endOffset < startOffset) return null
             return CjMacroTokenPayload(
                 text = element.containingFile.text.substring(startOffset, endOffset),
@@ -71,7 +85,10 @@ data class CjMacroTokenPayload(
          * PSI 与 LightTree 的错误节点可能把错误 token 前的 trivia 一并纳入节点范围；
          * 截断必须保留这段仍属于合法 token 流的 trivia，并从真正错误 token 开始。
          */
-        fun firstNonTriviaOffset(text: CharSequence, baseOffset: Int): Int {
+        fun firstNonTriviaOffset(
+            text: CharSequence,
+            baseOffset: Int,
+        ): Int {
             val lexer = CangJieLexer()
             lexer.start(text)
             while (true) {
@@ -86,34 +103,62 @@ data class CjMacroTokenPayload(
         /** 返回 token 容器第一处错误的源码边界，并保留零宽错误节点后的连续 trivia。 */
         fun firstDirectParserErrorOffset(tokenContainer: PsiElement?): Int? {
             val children = tokenContainer?.node?.getChildren(null) ?: return null
-            return children.indices.asSequence()
-                .filter { index -> children[index].elementType == TokenType.ERROR_ELEMENT }
+            return children.indices
+                .asSequence()
+                .filter { index -> children[index].elementType.isParsingErrorElementType() }
                 .map { index ->
-                    val error = children[index]
-                    val errorText = StringBuilder(error.text)
-                    var nextIndex = index + 1
-                    while (nextIndex < children.size &&
-                        CjTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(children[nextIndex].elementType)
-                    ) {
-                        errorText.append(children[nextIndex].text)
-                        nextIndex++
+                    val failedEscapePrefix = precedingUnclosedEscapePrefix(children, index)
+                    if (failedEscapePrefix != null) {
+                        failedEscapePrefix.startOffset
+                    } else {
+                        val error = children[index]
+                        val errorText = StringBuilder(error.text)
+                        var nextIndex = index + 1
+                        while (nextIndex < children.size &&
+                            CjTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(children[nextIndex].elementType)
+                        ) {
+                            errorText.append(children[nextIndex].text)
+                            nextIndex++
+                        }
+                        firstNonTriviaOffset(errorText, error.startOffset)
                     }
-                    firstNonTriviaOffset(errorText, error.startOffset)
-                }
-                .minOrNull()
+                }.minOrNull()
+        }
+
+        /** 无效宏转义的错误锚在 `\` 后的目标词元上；截断已接受前缀时须连同未闭合的 `\` 一并排除。 */
+        private fun precedingUnclosedEscapePrefix(
+            children: Array<ASTNode>,
+            errorIndex: Int,
+        ): ASTNode? {
+            var previousIndex = errorIndex - 1
+            while (previousIndex >= 0 &&
+                CjTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(children[previousIndex].elementType)
+            ) {
+                previousIndex--
+            }
+            if (previousIndex < 0) return null
+            val candidate = children[previousIndex]
+            val isBackslashPrefix =
+                (
+                    candidate.elementType == TokenType.BAD_CHARACTER ||
+                        candidate.elementType == CjTokens.UNKNOWN_TOKEN_START
+                ) &&
+                    candidate.text == "\\"
+            return candidate.takeIf { isBackslashPrefix }
         }
 
         /** 只检查当前 token 容器的解析错误，保持与宏 token grammar 的边界一致。 */
         fun hasDirectParserError(tokenContainer: PsiElement?): Boolean =
-            tokenContainer?.node?.getChildren(null)?.any { it.elementType == TokenType.ERROR_ELEMENT } == true
+            tokenContainer?.node?.getChildren(null)?.any { it.elementType.isParsingErrorElementType() } == true
     }
 }
 
 /**
  * 表示 `CjMacroInput`，承载仓颉 PSI中的语法节点、索引桩或辅助模型。
  */
-class CjMacroInput(node: ASTNode) : CjExpressionImpl(node) {
-
+class CjMacroInput(
+    node: ASTNode,
+) : CjExpressionImpl(node) {
     /**
      * 宏括号输入中的 token 容器；不包含外层 `(` 与 `)`，且不包含未保留到 PSI 树的 trivia。
      *
@@ -125,8 +170,9 @@ class CjMacroInput(node: ASTNode) : CjExpressionImpl(node) {
 
     /** 当前输入是否实际包含任一括号 delimiter；不完整语法不能退化为声明输入。 */
     val hasParenthesisDelimiters: Boolean
-        get() = findChildByType<PsiElement>(CjTokens.LPAR) != null ||
-            findChildByType<PsiElement>(CjTokens.RPAR) != null
+        get() =
+            findChildByType<PsiElement>(CjTokens.LPAR) != null ||
+                findChildByType<PsiElement>(CjTokens.RPAR) != null
 
     /** 宏解析器是否成功接受了完整括号输入。 */
     val hasParenthesizedInput: Boolean
@@ -141,17 +187,17 @@ class CjMacroInput(node: ASTNode) : CjExpressionImpl(node) {
 
     /** 返回无括号声明输入的原文；括号形式必须使用 [parenthesizedPayload]。 */
     val declarationPayload: CjMacroTokenPayload?
-        get() = if (hasParenthesisDelimiters) {
-            null
-        } else {
-            CjMacroTokenPayload(text, textRange.startOffset)
-        }
+        get() =
+            if (hasParenthesisDelimiters) {
+                null
+            } else {
+                CjMacroTokenPayload(text, textRange.startOffset)
+            }
 
     private fun delimitedPayload(
         left: IElementType,
         right: IElementType,
-    ): CjMacroTokenPayload? =
-        CjMacroTokenPayload.fromDelimitedElement(this, left, right, quoteTokens)
+    ): CjMacroTokenPayload? = CjMacroTokenPayload.fromDelimitedElement(this, left, right, quoteTokens)
 
     /**
      * 保存 `declarations`，供仓颉 PSI流程读取节点结构或语义信息。
@@ -160,6 +206,7 @@ class CjMacroInput(node: ASTNode) : CjExpressionImpl(node) {
         get() {
             return PsiTreeUtil.getChildrenOfTypeAsList(this, CjDeclaration::class.java).firstOrNull()
         }
+
     /**
      * 保存 `tokens`，供仓颉 PSI流程读取节点结构或语义信息。
      */
@@ -170,11 +217,16 @@ class CjMacroInput(node: ASTNode) : CjExpressionImpl(node) {
 /**
  * 表示 `CjQuoteParameters`，承载仓颉 PSI中的语法节点、索引桩或辅助模型。
  */
-class CjQuoteParameters(node: ASTNode) : CjExpressionImpl(node)
+class CjQuoteParameters(
+    node: ASTNode,
+) : CjExpressionImpl(node)
+
 /**
  * 表示 `CjMacroAttr`，承载仓颉 PSI中的语法节点、索引桩或辅助模型。
  */
-class CjMacroAttr(node: ASTNode) : CjExpressionImpl(node){
+class CjMacroAttr(
+    node: ASTNode,
+) : CjExpressionImpl(node) {
     /**
      * 宏方括号属性中的原始 token 容器；不包含外层 `[` 与 `]`。
      */
@@ -183,41 +235,46 @@ class CjMacroAttr(node: ASTNode) : CjExpressionImpl(node){
 
     /** 返回完整方括号属性的 payload 原文；缺少任一 delimiter 时返回 null。 */
     val payload: CjMacroTokenPayload?
-        get() = CjMacroTokenPayload.fromDelimitedElement(
-            this,
-            CjTokens.LBRACKET,
-            CjTokens.RBRACKET,
-            quoteTokens,
-        )
+        get() =
+            CjMacroTokenPayload.fromDelimitedElement(
+                this,
+                CjTokens.LBRACKET,
+                CjTokens.RBRACKET,
+                quoteTokens,
+            )
 
     /**
      * 保存 `tokens`，供仓颉 PSI流程读取节点结构或语义信息。
      */
     val tokens: List<PsiElement>
         get() = findChildByType<CjQuoteTokens>(CjNodeTypes.QUOTE_TOKENS)?.tokens ?: emptyList()
-
 }
+
 /**
  * 表示 `CjQuoteTokens`，承载仓颉 PSI中的语法节点、索引桩或辅助模型。
  */
-class CjQuoteTokens(node: ASTNode) : CjExpressionImpl(node) {
-
+class CjQuoteTokens(
+    node: ASTNode,
+) : CjExpressionImpl(node) {
     /**
      * 保存 `tokens`，供仓颉 PSI流程读取节点结构或语义信息。
-    */
+     */
     val tokens: List<PsiElement>
-        get() = node.getChildren(null)
-            .asSequence()
-            .flatMap {
-                if (it.elementType == CjNodeTypes.MACRO_TOKEN_ESCAPE) it.getChildren(null).asSequence()
-                else sequenceOf(it)
-            }
-            .filter {
-                it.firstChildNode == null &&
-                    it.elementType != TokenType.WHITE_SPACE &&
-                    !CjTokens.COMMENTS.contains(it.elementType)
-            }
-            .mapNotNull { it.psi }
-            .filterNot { it is PsiErrorElement }
-            .toList()
+        get() =
+            node
+                .getChildren(null)
+                .asSequence()
+                .flatMap {
+                    if (it.elementType == CjNodeTypes.MACRO_TOKEN_ESCAPE) {
+                        it.getChildren(null).asSequence()
+                    } else {
+                        sequenceOf(it)
+                    }
+                }.filter {
+                    it.firstChildNode == null &&
+                        it.elementType != TokenType.WHITE_SPACE &&
+                        !CjTokens.COMMENTS.contains(it.elementType)
+                }.mapNotNull { it.psi }
+                .filterNot { it is PsiErrorElement }
+                .toList()
 }

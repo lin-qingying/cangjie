@@ -37,6 +37,7 @@ import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenanceScope
 import org.cangnova.cangjie.cfir.scopes.CfirCallableWithLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.CfirContainingNamesAwareScope
 import org.cangnova.cangjie.cfir.scopes.CfirPreparedScopeProduct
+import org.cangnova.cangjie.cfir.scopes.CfirMemberScopeOwner
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
 import org.cangnova.cangjie.cfir.scopes.overrideSignatureKey
 import org.cangnova.cangjie.cfir.scopes.processCallablesByNameWithLookupProvenance
@@ -316,29 +317,26 @@ private fun CfirClassLikeSymbol<*>.preparedStaticScopeForQualifierType(
     return provider.cacheWithPreparedInputs(
         session, scopeSession, StaticScopeForQualifierTypeScopeKey,
         prepare = {
-            val type = qualifierType.fullyExpandedType(session)
-            val bare = memberScopeKind == CfirClassMemberScopeKind.USE_SITE &&
-                type is ConeLookupTagBasedType && type.isBareOrDeclarationSelfTypeOf(this) && cfir.typeParameters.isNotEmpty()
-            val substituted = provider.getClassSubstitutionScope(
-                session, scopeSession,
-                prepareRaw = {
-                    provider.getUseSiteMemberScope(
-                        useSiteSession = session,
-                        classSymbol = this,
-                        scopeSession = scopeSession,
-                        ownerType = type,
-                        dispatchReceiverType = type,
-                        scopeKind = memberScopeKind,
-                        allowBareGenericStaticQualifierExtends = bare,
-                        memberScopeView = memberScopeView,
-                        memberRequiredPhase = memberRequiredPhase,
-                    )
-                },
-                dispatchType = type,
-            )
+            // 统一从原 qualifier 准备：alias RHS、fixed symbol、参数投影与其 epoch 属于同一个产品。
+            val prepared =
+                checkNotNull(
+                    provider.getPreparedMemberScopeForUseSiteType(
+                        session,
+                        qualifierType,
+                        scopeSession,
+                        null,
+                        CfirMemberScopeOwner.UseSite,
+                        memberScopeView,
+                        memberRequiredPhase,
+                        memberScopeKind,
+                        allowBareGenericStaticQualifierExtends = memberScopeKind == CfirClassMemberScopeKind.USE_SITE,
+                        // 声明入口保留真实 owner；同名声明错误不能把当前类体重新绑定到另一个分类器。
+                        declarationSymbol = this as? CfirClassDeclarationSymbol<*>,
+                    ),
+                ) { "A valid qualifier must have its prepared member scope." }
             CfirPreparedScopeProduct(
-                StaticScopeForQualifierTypeKey(this, type, memberScopeKind, memberScopeView, substituted.value),
-                substituted.dependencies,
+                StaticScopeForQualifierTypeKey(this, qualifierType, memberScopeKind, memberScopeView, prepared.value),
+                prepared.dependencies,
             )
         },
         create = { input -> CfirClassStaticScope(input.scope) },
@@ -700,7 +698,7 @@ private data class StaticScopeForQualifierTypeKey(
     val memberScopeKind: CfirClassMemberScopeKind,
     /** 同一结构可缓存为原始和 CJMP 实际化成员图，二者不能共享 scope。 */
     val memberScopeView: CfirCjmpMemberScopeView,
-    val scope: CfirClassSubstitutionScope,
+    val scope: CfirTypeScope,
 )
 
 /**

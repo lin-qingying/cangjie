@@ -10,7 +10,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacade
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
@@ -104,7 +104,7 @@ class CfirSourceScopeCacheLifecycleTest : AbstractAnalysisApiExecutionTest(
         val extend = file.declarations.filterIsInstance<CfirExtend>().single()
         val alias = file.declarations.filterIsInstance<CfirTypeAlias>().single()
         val sourceProvider = session.ownExtendProvider
-        assertSame(extend, sourceProvider.getAllExtends().single())
+        assertSame(extend, sourceProvider.getExtendsForClass(leaf.symbol.classId).single())
         assertNoErrors(mainFile)
         alias.symbol.lazyResolveToPhase(CfirResolvePhase.TYPES)
         val type = checkNotNull(alias.expandedTypeRef.coneTypeOrNull).fullyExpandedType(session)
@@ -150,11 +150,17 @@ class CfirSourceScopeCacheLifecycleTest : AbstractAnalysisApiExecutionTest(
     }
 
     private fun sourceScopeCallables(file: CfirFile): List<CfirCallableDeclaration> =
-        file.declarations.filterIsInstance<CfirClassLikeDeclaration>().flatMap { it.declarations }
+        file.declarations
+            .filterIsInstance<CfirClassDeclaration>()
+            .flatMap { it.declarations }
             .plus(file.declarations.filterIsInstance<CfirExtend>().flatMap { it.declarations })
-            .filterIsInstance<CfirCallableDeclaration>().filter { it.source?.kind == CjRealSourceElementKind }
+            .filterIsInstance<CfirCallableDeclaration>()
+            .filter { it.source?.kind == CjRealSourceElementKind }
 
-    private fun assertPhase(declarations: List<CfirCallableDeclaration>, phase: CfirResolvePhase) {
+    private fun assertPhase(
+        declarations: List<CfirCallableDeclaration>,
+        phase: CfirResolvePhase,
+    ) {
         declarations.forEach { assertTrue(it.resolvePhase >= phase, "原 SOURCE ${it.symbol} 未满足 $phase：${it.resolvePhase}") }
     }
 

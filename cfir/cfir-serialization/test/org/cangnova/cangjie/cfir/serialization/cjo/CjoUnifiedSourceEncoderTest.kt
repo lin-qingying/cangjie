@@ -717,9 +717,15 @@ class CjoUnifiedSourceEncoderTest : CjParsingTestCase("", "cj", CangJieFileType.
         Files.createDirectories(root)
         val path = root.resolve(input.fullPackageName + ".cjo").toAbsolutePath().normalize()
         Files.write(path, CjoPackageWriter.toByteArray(input))
-        val manager = CjoManager(CjoSearchPath(additionalLibrarySearchPaths = (listOf(root) + searchRoots).map { it.toFile() }, envProvider = { null }),
-            CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT),
-            explicitCommonPartPaths = if (common) listOf(path) else emptyList())
+        val manager =
+            CjoManager(
+                CjoSearchPath(
+                    additionalLibrarySearchPaths = (listOf(root) + searchRoots).map { it.toFile() },
+                    envProvider = { null },
+                ),
+                CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT),
+                explicitCommonPartPaths = if (common) listOf(path) else emptyList(),
+            )
         val module = Module(CfirSession.Kind.Library)
         val provider = CfirDeserializedSymbolProvider(
             module.session, manager, CfirCangJieScopeProvider(), module,
@@ -769,7 +775,7 @@ class CjoUnifiedSourceEncoderTest : CjParsingTestCase("", "cj", CangJieFileType.
 
     /** 仅装配已加载的真实 family 身份与成员事实；不执行匹配猜测，不改声明 status/IMPORTED。 */
     private fun family(packageName: String, roots: List<CfirDeclaration>, actualSession: CfirSession): CfirCjmpFamilySnapshot {
-        val nominals = roots.filterIsInstance<CfirClassLikeDeclaration>()
+        val nominals = roots.filterIsInstance<CfirClassLikeDeclaration>().map { assertIs<CfirClassDeclaration>(it) }
         val containers: List<CjmpMergeContainer<CfirBasedSymbol<*>, CfirTypeParameterSymbol>> = nominals.map { owner ->
             CjmpMergeContainer(
                 owner.symbol, owner.name.asString(), when (owner) {

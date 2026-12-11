@@ -4,7 +4,6 @@ import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.lifetime.CaLifetimeOwner
 import org.cangnova.cangjie.analysis.api.scopes.CaScope
-import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaExtendSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
@@ -55,7 +54,7 @@ interface CaScopeProvider : CaLifetimeOwner {
     /**
      * 该类型声明显式 declared 的成员作用域,不包含继承自父类型的成员。
      */
-    val CaClassLikeSymbol.declaredMemberScope: CaScope
+    val CaDeclarationContainerSymbol.declaredMemberScope: CaScope
 
     /**
      * 该扩展声明 declared 的成员作用域。
@@ -63,11 +62,7 @@ interface CaScopeProvider : CaLifetimeOwner {
     val CaExtendSymbol.declaredMemberScope: CaScope
 
     /**
-     * 该类型声明对外暴露的完整成员作用域,包含继承自父类型/接口的成员。
-     */
-    val CaClassLikeSymbol.memberScope: CaScope
-    /**
-     * 该声明容器对外暴露的完整成员作用域,语义与 [CaClassLikeSymbol.memberScope] 对齐。
+     * 真实声明容器对外暴露的完整成员作用域，包含继承成员；typealias 不拥有成员容器。
      */
     val CaDeclarationContainerSymbol.memberScope: CaScope
 
@@ -202,7 +197,7 @@ val CaDeclarationContainerSymbol.combinedDeclaredMemberScope: CaScope
  * 对齐 Kotlin Analysis API `KaScopeProvider` 的 context bridge。
  */
 context(session: CaSession)
-val CaClassLikeSymbol.declaredMemberScope: CaScope
+val CaDeclarationContainerSymbol.declaredMemberScope: CaScope
     get() = with(session) { declaredMemberScope }
 
 /**
@@ -213,15 +208,6 @@ val CaClassLikeSymbol.declaredMemberScope: CaScope
 context(session: CaSession)
 val CaExtendSymbol.declaredMemberScope: CaScope
     get() = with(session) { declaredMemberScope }
-
-/**
- * 自动生成的 context 桥接。请勿手工修改。
- *
- * 对齐 Kotlin Analysis API `KaScopeProvider` 的 context bridge。
- */
-context(session: CaSession)
-val CaClassLikeSymbol.memberScope: CaScope
-    get() = with(session) { memberScope }
 
 /**
  * 自动生成的 context 桥接。请勿手工修改。

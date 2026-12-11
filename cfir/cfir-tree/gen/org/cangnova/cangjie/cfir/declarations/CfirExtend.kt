@@ -19,7 +19,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.extend]
  */
-abstract class CfirExtend : CfirMemberDeclaration(), CfirTypeParametersOwner {
+abstract class CfirExtend :
+    CfirMemberDeclaration(),
+    CfirTypeParametersOwner {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val contentSource: CfirContentSource
@@ -35,7 +37,10 @@ abstract class CfirExtend : CfirMemberDeclaration(), CfirTypeParametersOwner {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         typeParameters.forEach { it.accept(visitor, data) }
         status.accept(visitor, data)
@@ -44,12 +49,16 @@ abstract class CfirExtend : CfirMemberDeclaration(), CfirTypeParametersOwner {
         declarations.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitExtend(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitExtend(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformExtend(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformExtend(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -58,15 +67,33 @@ abstract class CfirExtend : CfirMemberDeclaration(), CfirTypeParametersOwner {
 
     abstract override fun replaceStatus(newStatus: CfirDeclarationStatus)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirExtend
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirExtend
 
-    abstract override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirExtend
+    abstract override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirExtend
 
-    abstract override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirExtend
+    abstract override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirExtend
 
-    abstract fun <D> transformExtendedTypeRef(transformer: CfirTransformer<D>, data: D): CfirExtend
+    abstract fun <D> transformExtendedTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirExtend
 
-    abstract fun <D> transformSuperTypeRefs(transformer: CfirTransformer<D>, data: D): CfirExtend
+    abstract fun <D> transformSuperTypeRefs(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirExtend
 
-    abstract fun <D> transformDeclarations(transformer: CfirTransformer<D>, data: D): CfirExtend
+    abstract fun <D> transformDeclarations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirExtend
 }

@@ -2398,15 +2398,22 @@ class LightTreeRawCfirExpressionBuilder(
         val inputParserErrorOffset = tree.firstDirectParserErrorOffset(inputQuoteTokens, source)
         val inputPayload = inputNode?.let { input ->
             when {
-                inputLeftDelimiter != null && inputRightDelimiter != null ->
+                inputLeftDelimiter != null && (inputRightDelimiter != null || inputParserErrorOffset != null) -> {
                     input.macroDelimitedPayload(
                         CjTokens.LPAR,
                         CjTokens.RPAR,
                         inputQuoteTokens,
                         inputParserErrorOffset,
                     )
-                hasAnyParenthesisDelimiter -> null
-                else -> input.macroSourcePayload()
+                }
+
+                hasAnyParenthesisDelimiter -> {
+                    null
+                }
+
+                else -> {
+                    input.macroSourcePayload()
+                }
             }
         }
         val attrQuoteTokens = attrNode?.let { tree.findChildByType(it, CjNodeTypes.QUOTE_TOKENS) }
@@ -2442,7 +2449,8 @@ class LightTreeRawCfirExpressionBuilder(
             isQualifiedName = names.size > 1,
             kind = if (isForced) MacroSurface.Kind.FORCED else MacroSurface.Kind.PLAIN,
             parsingFacts = parsingFacts,
-            hasParenthesis = head.hasParenthesizedInput,
+            hasParenthesis =
+                inputLeftDelimiter != null && inputRightDelimiter != null && inputParserErrorOffset == null,
             attrTokens = MacroPayloadTokenizer.tokenize(
                 attrPayload?.text,
                 attrPayload?.startOffset ?: 0,
@@ -2486,11 +2494,15 @@ class LightTreeRawCfirExpressionBuilder(
         parserErrorOffset: Int? = null,
     ): MacroSurfacePayloadSource? {
         val left = tree.findChildByType(this, leftDelimiter) ?: return null
-        val right = tree.findChildByType(this, rightDelimiter) ?: return null
+        val right = tree.findChildByType(this, rightDelimiter)
         val startOffset = tree.getEndOffset(left)
-        val delimiterEndOffset = tree.getStartOffset(right)
         val errorOffset = parserErrorOffset ?: tree.firstDirectParserErrorOffset(tokenContainer, source)
-        val endOffset = minOf(delimiterEndOffset, errorOffset ?: Int.MAX_VALUE)
+        val endOffset =
+            when {
+                right != null -> minOf(tree.getStartOffset(right), errorOffset ?: Int.MAX_VALUE)
+                errorOffset != null && errorOffset >= startOffset -> errorOffset
+                else -> return null
+            }
         if (endOffset < startOffset) return null
         return MacroSurfacePayloadSource(
             text = source.subSequence(startOffset, endOffset).toString(),

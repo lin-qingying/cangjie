@@ -7,18 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSynchronizedExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirSynchronizedExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirSynchronizedExpressionBuilder {
@@ -31,8 +33,8 @@ class CfirSynchronizedExpressionBuilder {
     lateinit var body: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirSynchronizedExpression {
-        return CfirSynchronizedExpressionImpl(
+    fun build(): CfirSynchronizedExpression =
+        CfirSynchronizedExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -41,8 +43,6 @@ class CfirSynchronizedExpressionBuilder {
             monitor,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -54,7 +54,10 @@ inline fun buildSynchronizedExpression(init: CfirSynchronizedExpressionBuilder.(
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildSynchronizedExpressionCopy(original: CfirSynchronizedExpression, init: CfirSynchronizedExpressionBuilder.() -> Unit): CfirSynchronizedExpression {
+inline fun buildSynchronizedExpressionCopy(
+    original: CfirSynchronizedExpression,
+    init: CfirSynchronizedExpressionBuilder.() -> Unit,
+): CfirSynchronizedExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -7,18 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirComparisonExpression
 import org.cangnova.cangjie.cfir.expressions.CfirComparisonOp
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirComparisonExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirComparisonExpressionBuilder {
@@ -32,8 +34,8 @@ class CfirComparisonExpressionBuilder {
     lateinit var right: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirComparisonExpression {
-        return CfirComparisonExpressionImpl(
+    fun build(): CfirComparisonExpression =
+        CfirComparisonExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +45,6 @@ class CfirComparisonExpressionBuilder {
             left,
             right,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +56,10 @@ inline fun buildComparisonExpression(init: CfirComparisonExpressionBuilder.() ->
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildComparisonExpressionCopy(original: CfirComparisonExpression, init: CfirComparisonExpressionBuilder.() -> Unit): CfirComparisonExpression {
+inline fun buildComparisonExpressionCopy(
+    original: CfirComparisonExpression,
+    init: CfirComparisonExpressionBuilder.() -> Unit,
+): CfirComparisonExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

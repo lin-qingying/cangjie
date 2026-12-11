@@ -4,6 +4,7 @@ import org.cangnova.cangjie.cfir.session.ExplicitCfirConditionalCompilationSetti
 import org.cangnova.cangjie.config.MockSupportKind
 import org.cangnova.cangjie.frontend.arguments.CommonCompilerArguments
 import org.cangnova.cangjie.frontend.arguments.configureWarningOptions
+import org.cangnova.cangjie.frontend.common.cfir.resetCfirDiagnosticReportingContext
 import org.cangnova.cangjie.frontend.pipeline.CheckCompilationErrors.CheckDiagnosticCollector
 import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpChirOutput
 import org.cangnova.cangjie.cfir.entrypoint.configuration.CjmpCommonPartInputConsumer
@@ -13,6 +14,8 @@ import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpModuleOptLevel
 import org.cangnova.cangjie.cfir.entrypoint.configuration.configureCjmpCommonPartInputs
 import org.cangnova.cangjie.cfir.session.CfirCjmpOptimizationLevel
 import org.cangnova.cangjie.config.CompilerConfiguration
+import org.cangnova.cangjie.config.diagnosticsCollector
+import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
 import org.cangnova.cangjie.config.addClasspathRoot
 import org.cangnova.cangjie.config.cjoOutputDirectory
 import org.cangnova.cangjie.config.cjoOutputFile
@@ -78,6 +81,9 @@ abstract class AbstractFrontendPipeline<A : CommonCompilerArguments> {
         configuration: CompilerConfiguration,
     ): FrontendPipelineExecutionResult {
         val invocationConfiguration = configuration.copy()
+        // 本轮判错和发布只消费本轮 collector；调用者提供的 collector 独立累计实际诊断。
+        invocationConfiguration.diagnosticsCollector = DiagnosticsCollectorImpl(configuration.diagnosticsCollector)
+        invocationConfiguration.resetCfirDiagnosticReportingContext()
         if (!invocationConfiguration.configureWarningOptions(arguments)) {
             return FrontendPipelineExecutionResult(succeeded = false, artifact = null)
         }
@@ -369,7 +375,11 @@ abstract class AbstractFrontendPipeline<A : CommonCompilerArguments> {
                 artifact = null,
             )
         } finally {
-            profiler?.let { emitPhaseProfile(it, input) }
+            try {
+                CheckDiagnosticCollector.reportToMessageCollector(input.configuration)
+            } finally {
+                profiler?.let { emitPhaseProfile(it, input) }
+            }
         }
     }
 

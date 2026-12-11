@@ -139,7 +139,7 @@ object CfirExportAnalysis {
 
     private fun physicalMembers(owner: CfirDeclaration): List<CfirDeclaration> = when (owner) {
         is CfirEnum -> owner.declarations.filterNot { it is CfirConstructor && it.isPrimary }
-        is CfirClassLikeDeclaration -> owner.declarations
+        is CfirClassDeclaration -> owner.declarations
         is CfirExtend -> owner.declarations
         else -> error("Only a class-like or extend declaration has a member body")
     }.flatMap(::projectPattern)

@@ -2,7 +2,7 @@ package org.cangnova.cangjie.cfir.analysis.checkers.declaration
 
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.context.accessContext
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRefsOwner
@@ -55,9 +55,9 @@ private const val DUPLICATE_SUPER_INTERFACE_TYPE_KEY_MAX_DEPTH = 64
  * 边仍沿其声明目标参与闭包；用成员作用域投影会在环恢复态下整支剪掉，漏报官方确实会报的重复。
  */
 context(context: CheckerContext)
-internal fun CfirClassLikeDeclaration.findInstantiatedDuplicateSuperInterface(
+internal fun CfirClassDeclaration.findInstantiatedDuplicateSuperInterface(
     substitutor: ConeSubstitutor,
-    passedDeclarations: MutableSet<CfirClassLikeDeclaration>,
+    passedDeclarations: MutableSet<CfirClassDeclaration>,
     checkExtendInterfaces: Boolean = false,
     instantiatedSelfType: ConeCangJieType? = null,
 ): Name? {
@@ -96,7 +96,7 @@ context(context: CheckerContext)
 private fun collectInstantiatedSuperInterfaceInCurrentDeclaration(
     type: ConeCangJieType,
     seen: MutableMap<String, Name>,
-    passedDeclarations: MutableSet<CfirClassLikeDeclaration>,
+    passedDeclarations: MutableSet<CfirClassDeclaration>,
 ): Name? {
     val classifierType = type as? ConeClassifierType ?: return null
     val symbol = classifierType.toSymbol(context.session) as? CfirClassLikeSymbol<*> ?: return null
@@ -115,7 +115,7 @@ context(context: CheckerContext)
 private fun collectInstantiatedExtendInterfaceInCurrentDeclaration(
     instantiatedSelfType: ConeCangJieType,
     seen: MutableMap<String, Name>,
-    passedDeclarations: MutableSet<CfirClassLikeDeclaration>,
+    passedDeclarations: MutableSet<CfirClassDeclaration>,
 ): Name? {
     val targetKey = instantiatedSelfType.expandedExtendTargetKey ?: return null
     val extendProvider = context.session.extendProvider
@@ -154,7 +154,7 @@ private fun collectInstantiatedExtendInterfaceInCurrentDeclaration(
     extend: CfirExtend,
     substitutor: ConeSubstitutor,
     seen: MutableMap<String, Name>,
-    passedDeclarations: MutableSet<CfirClassLikeDeclaration>,
+    passedDeclarations: MutableSet<CfirClassDeclaration>,
 ): Name? {
     for (superTypeRef in extend.superTypeRefs) {
         val supertype = superTypeRef.coneTypeOrNull ?: continue

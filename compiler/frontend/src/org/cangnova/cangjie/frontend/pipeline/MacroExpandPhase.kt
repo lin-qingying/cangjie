@@ -3,6 +3,7 @@ package org.cangnova.cangjie.frontend.pipeline
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirAnnotationContainer
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -1207,7 +1208,7 @@ class FrontendMacroConstructionService(
             }
             replaceDegradedParameterPlaceholders(current, parameterPlaceholders, annotationMetadata)
             when (current) {
-                is CfirClassLikeDeclaration ->
+                is CfirClassDeclaration ->
                     replaceDegradedDeclarationPlaceholders(
                         current.declarations,
                         declarationPlaceholders,
@@ -1557,7 +1558,7 @@ class FrontendMacroConstructionService(
      */
     private fun collectDeclarationSnapshot(declaration: CfirDeclaration, parts: MutableList<String>) {
         parts += "${declaration::class.simpleName.orEmpty()}|${declaration.stableName()}|ann=${declaration.annotations.stableAnnotationSnapshot()}"
-        if (declaration is CfirClassLikeDeclaration) {
+        if (declaration is CfirClassDeclaration) {
             declaration.declarations.forEach { collectDeclarationSnapshot(it, parts) }
         }
         if (declaration is CfirExtend) {
@@ -1741,7 +1742,7 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
             override fun <E : CfirElement> transformElement(element: E, data: Unit): E {
                 val declarations = when (element) {
                     is CfirFile -> element.declarations
-                    is CfirClassLikeDeclaration -> element.declarations
+                    is CfirClassDeclaration -> element.declarations
                     is CfirExtend -> element.declarations
                     else -> null
                 }

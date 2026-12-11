@@ -967,6 +967,145 @@ class CjoSourceContentRequestTest {
         assertStableProofs(selection, root)
     }
 
+    /** 同包宽请求可以预热共享 lookup，但窄请求只能枚举自身固定点中的 d/F/P/type。 */
+    @Test fun warmWideRequestDoesNotExposeExtraMetadataThroughANarrowProjection() {
+        val (headers, roots) = requestProjectionFixture()
+        val wideRoots = roots.take(2)
+        val wide = CjoSourceOwnershipPlan.request(headers, wideRoots)
+        val hotWide = CjoSourceOwnershipPlan.request(wide.registeredHeaders, wideRoots)
+        assertFalse(hotWide.borrowedContexts.functions.isEmpty())
+        assertFalse(hotWide.borrowedContexts.patterns.isEmpty())
+        val narrowRoot = roots.last()
+        val coldNarrow = request(headers, narrowRoot)
+        val narrow = request(hotWide.registeredHeaders, narrowRoot)
+        assertRequestProjectionOrder(coldNarrow, narrow)
+        val variable = (narrowRoot as CjoSourceContentRoot.Initializer).declaration
+        assertEquals(
+            listOf(variable),
+            narrow.borrowedContexts.declarations.keys
+                .toList(),
+        )
+        assertTrue(narrow.borrowedContexts.functions.isEmpty())
+        assertTrue(narrow.borrowedContexts.patterns.isEmpty())
+        assertEquals(1, narrow.types.size)
+        assertTrue(hotWide.types.keys.any { it !in narrow.types })
+        assertTrue(
+            hotWide.borrowedContexts.declarations.keys
+                .none { it in narrow.borrowedContexts.declarations },
+        )
+        assertSame(
+            narrow.registeredHeaders.declarations.getValue(variable),
+            narrow.borrowedContexts.declarations.getValue(variable),
+        )
+        assertEquals(coldNarrow.ownedContent.expressions.keys, narrow.ownedContent.expressions.keys)
+        assertTrue(narrow.selectedBodies.isEmpty())
+    }
+
+    /** 新请求保留自己的原固定点顺序，不继承共享表第一次插入 d/F/P/type 的顺序。 */
+    @Test fun warmedMetadataProjectionsRetainEachOriginalRootSequenceOrder() {
+        val (headers, roots) = requestProjectionFixture()
+        val forward = CjoSourceOwnershipPlan.request(headers, roots.take(2))
+        val registry = forward.registeredHeaders
+        val reverse = CjoSourceOwnershipPlan.request(registry, roots.take(2).reversed())
+        assertNotEquals(
+            forward.borrowedContexts.declarations.keys
+                .toList(),
+            reverse.borrowedContexts.declarations.keys
+                .toList(),
+        )
+        assertNotEquals(
+            forward.borrowedContexts.functions.keys
+                .toList(),
+            reverse.borrowedContexts.functions.keys
+                .toList(),
+        )
+        assertNotEquals(
+            forward.borrowedContexts.patterns.keys
+                .toList(),
+            reverse.borrowedContexts.patterns.keys
+                .toList(),
+        )
+        assertNotEquals(forward.types.keys.toList(), reverse.types.keys.toList())
+        for (ordinals in listOf(listOf(1, 0), listOf(1), listOf(0), listOf(0, 1))) {
+            // 每个 oracle 使用相同既有 seed 的独立冷 Package，避免宽请求先污染 oracle 的迭代顺序。
+            val (coldHeaders, coldRoots) = requestProjectionFixture()
+            val expected = CjoSourceOwnershipPlan.request(coldHeaders, ordinals.map(coldRoots::get))
+            val actual = CjoSourceOwnershipPlan.request(registry, ordinals.map(roots::get))
+            assertRequestProjectionOrder(expected, actual)
+            assertEquals(expected.typeBindings, actual.typeBindings)
+            assertEquals(expected.selectedBodies.toList(), actual.selectedBodies.toList())
+        }
+    }
+
+    /** 共享 lookup 后续增长不改写旧投影；map entries、views 和请求列表均保持不可变。 */
+    @Test fun subsequentRequestsPreserveOldSelectionEntriesAndRejectMutation() {
+        val (headers, roots) = requestProjectionFixture()
+        val first = request(headers, roots.first())
+        val declarations = first.borrowedContexts.declarations
+        val functions = first.borrowedContexts.functions
+        val patterns = first.borrowedContexts.patterns
+        val types = first.types
+        val declarationEntries = declarations.entries.map { it.key to it.value }
+        val functionEntries = functions.entries.map { it.key to it.value }
+        val patternEntries = patterns.entries.map { it.key to it.value }
+        val typeEntries = types.entries.map { it.key to it.value }
+        val originalRoots = first.roots.toList()
+        val originalTypeBindings = first.typeBindings.toList()
+        val registry = first.registeredHeaders
+        val registryDeclarations = registry.declarations.entries.map { it.key to it.value }
+        val registryFunctions = registry.functions.entries.map { it.key to it.value }
+        val registryPatterns = registry.patterns.entries.map { it.key to it.value }
+        val occurrences = registry.expressionContexts.values.first { it.size == 2 }
+        val savedOccurrences = occurrences.toList()
+        val children = registry.declarationChildren.values.first { it.isNotEmpty() }
+        val savedChildren = children.toList()
+
+        val second = request(registry, roots[1])
+        request(second.registeredHeaders, roots.last())
+        CjoSourceOwnershipPlan.request(second.registeredHeaders, roots.take(2).reversed())
+
+        assertSame(declarations, first.borrowedContexts.declarations)
+        assertSame(functions, first.borrowedContexts.functions)
+        assertSame(patterns, first.borrowedContexts.patterns)
+        assertSame(types, first.types)
+        assertProjectionEntriesUnchanged(declarationEntries, declarations)
+        assertProjectionEntriesUnchanged(functionEntries, functions)
+        assertProjectionEntriesUnchanged(patternEntries, patterns)
+        assertProjectionEntriesUnchanged(typeEntries, types)
+        assertProjectionEntriesUnchanged(registryDeclarations, registry.declarations)
+        assertProjectionEntriesUnchanged(registryFunctions, registry.functions)
+        assertProjectionEntriesUnchanged(registryPatterns, registry.patterns)
+        assertEquals(originalRoots, first.roots)
+        assertEquals(originalTypeBindings, first.typeBindings)
+        assertEquals(savedOccurrences, occurrences)
+        assertEquals(savedChildren, children)
+
+        assertFrozenProjection(declarations)
+        assertFrozenProjection(functions)
+        assertFrozenProjection(patterns)
+        assertFrozenProjection(types)
+        assertThrows(UnsupportedOperationException::class.java) {
+            (first.roots as MutableList<CjoSourceContentRoot>).clear()
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (first.typeBindings as MutableList<CjoSourceTypeBinding>).clear()
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (occurrences as MutableList<CjoSourceExpressionContext>).clear()
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (children as MutableList<UInt>).clear()
+        }
+        assertProjectionEntriesUnchanged(declarationEntries, declarations)
+        assertProjectionEntriesUnchanged(functionEntries, functions)
+        assertProjectionEntriesUnchanged(patternEntries, patterns)
+        assertProjectionEntriesUnchanged(typeEntries, types)
+        assertEquals(originalRoots, first.roots)
+        assertEquals(originalTypeBindings, first.typeBindings)
+        assertEquals(savedOccurrences, occurrences)
+        assertEquals(savedChildren, children)
+    }
+
     @Test fun officialReadBodyThenLocalYInitializerReusesOriginalOccurrenceProof() =
         assertOfficialIncrementalInitializer("read", "8418D9881CB8710A465156AB2B5EAF74E3035656D3D5DC22311F7043EB274CCC", 4u, 2u, "y")
 
@@ -1296,6 +1435,84 @@ class CjoSourceContentRequestTest {
 
     private fun request(headers: CjoSourceOwnershipPlan, root: CjoSourceContentRoot): CjoSourceContentSelection =
         CjoSourceOwnershipPlan.request(headers, listOf(root))
+
+    /** 复用既有 Block d/e、nested F 参数和 VarPattern seed，只并列两个正文及一个独立 initializer。 */
+    private fun requestProjectionFixture(): Pair<CjoSourceOwnershipPlan, List<CjoSourceContentRoot>> {
+        val wire = Wire()
+        val functions =
+            List(2) {
+                val child = wire.literal()
+                val tupleType = wire.type(TypeKind.Tuple, typeArguments = uintArrayOf(wire.unitType, wire.unitType))
+                val tuple = wire.expression(ExprKind.TupleLit, uintArrayOf(child, child), type = tupleType)
+                val parameter = wire.parameter(0u)
+                val nested = wire.function(0u, uintArrayOf(parameter), topLevel = false)
+                val binding = wire.variable(0u, topLevel = false)
+                val pattern = wire.pattern(PatternKind.VarPattern, uintArrayOf(wire.unitType), expressions = uintArrayOf(binding))
+                val let = wire.letPattern(pattern)
+                wire.function(wire.block(uintArrayOf(nested, tuple, let), booleanArrayOf(false, true, true)))
+            }
+        val variable = wire.variable(wire.literal())
+        val headers = CjoSourceOwnershipPlan.headers(wire.finish())
+        val roots =
+            functions.map { CjoSourceContentRoot.FunctionBody(headers.functionByDeclaration.getValue(it)) } +
+                CjoSourceContentRoot.Initializer(variable)
+        return headers to roots
+    }
+
+    private fun assertRequestProjectionOrder(
+        expected: CjoSourceContentSelection,
+        actual: CjoSourceContentSelection,
+    ) {
+        assertEquals(expected.roots, actual.roots)
+        assertEquals(
+            expected.borrowedContexts.declarations.keys
+                .toList(),
+            actual.borrowedContexts.declarations.keys
+                .toList(),
+        )
+        assertEquals(
+            expected.borrowedContexts.functions.keys
+                .toList(),
+            actual.borrowedContexts.functions.keys
+                .toList(),
+        )
+        assertEquals(
+            expected.borrowedContexts.patterns.keys
+                .toList(),
+            actual.borrowedContexts.patterns.keys
+                .toList(),
+        )
+        assertEquals(expected.types.keys.toList(), actual.types.keys.toList())
+    }
+
+    private fun <K, V> assertProjectionEntriesUnchanged(
+        expected: List<Pair<K, V>>,
+        actual: Map<K, V>,
+    ) {
+        assertEquals(expected.map { it.first }, actual.keys.toList())
+        expected.forEach { (key, value) -> assertSame(value, actual.getValue(key)) }
+    }
+
+    /** 验证集合的公开 mutation 通道，而不是投影实现内部的存储或调用次数。 */
+    private fun <K, V> assertFrozenProjection(values: Map<K, V>) {
+        assertFalse(values.isEmpty())
+        val entry = values.entries.first()
+        assertThrows(UnsupportedOperationException::class.java) { (values as MutableMap<K, V>).clear() }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (values as MutableMap<K, V>)[entry.key] = entry.value
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (entry as MutableMap.MutableEntry<K, V>).setValue(entry.value)
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (values.entries as MutableSet<Map.Entry<K, V>>).clear()
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            val iterator = values.entries.iterator()
+            iterator.next()
+            (iterator as MutableIterator<Map.Entry<K, V>>).remove()
+        }
+    }
 
     private data class LoopInitializer(val initializer: UInt, val loop: UInt, val jump: UInt)
 

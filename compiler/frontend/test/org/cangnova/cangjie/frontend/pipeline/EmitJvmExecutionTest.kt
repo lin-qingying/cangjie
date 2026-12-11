@@ -69,6 +69,7 @@ class EmitJvmExecutionTest {
                 moduleName = "emit_jvm_execution"
                 messageCollector = collector
                 diagnosticsCollector = DiagnosticsCollectorImpl()
+                addHostSdkStdlibRoot()
                 addCangJieSourceRoot(source.toString())
                 enableChirJvmCodegen = true
                 jvmClassOutputDirectory = outputRoot.toString()
@@ -83,8 +84,14 @@ class EmitJvmExecutionTest {
                 )
             }.onFailure { pipelineFailure ->
                 // phase 的 JvmCodegenException 分支已把 CHIR dump 带进消息收集器。
+                val diagnostics =
+                    configuration.diagnosticsCollector.diagnostics.joinToString("\n") {
+                        "${it.factoryName}: ${it.renderMessage()}"
+                    }
                 throw AssertionError(
-                    "管线执行失败：$pipelineFailure\n消息收集器内容：${collector.all.joinToString("\n")}",
+                    "管线执行失败：$pipelineFailure\n" +
+                        "诊断收集器内容：$diagnostics\n" +
+                        "消息收集器内容：${collector.all.joinToString("\n")}",
                     pipelineFailure,
                 )
             }
@@ -155,6 +162,7 @@ class EmitJvmExecutionTest {
                 moduleName = "emit_jvm_counter"
                 messageCollector = collector
                 diagnosticsCollector = DiagnosticsCollectorImpl()
+                addHostSdkStdlibRoot()
                 addCangJieSourceRoot(source.toString())
                 enableChirJvmCodegen = true
                 jvmClassOutputDirectory = outputRoot.toString()
@@ -167,8 +175,14 @@ class EmitJvmExecutionTest {
                     ConfigurationPipelineArtifact(configuration, disposable),
                 )
             }.onFailure { pipelineFailure ->
+                val diagnostics =
+                    configuration.diagnosticsCollector.diagnostics.joinToString("\n") {
+                        "${it.factoryName}: ${it.renderMessage()}"
+                    }
                 throw AssertionError(
-                    "管线执行失败：$pipelineFailure\n消息收集器内容：${collector.all.joinToString("\n")}",
+                    "管线执行失败：$pipelineFailure\n" +
+                        "诊断收集器内容：$diagnostics\n" +
+                        "消息收集器内容：${collector.all.joinToString("\n")}",
                     pipelineFailure,
                 )
             }

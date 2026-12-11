@@ -4,6 +4,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.patterns.simpleVariableBindingOrNull
+import org.cangnova.cangjie.cfir.resolve.CfirMissingRangeEndpoint
+import org.cangnova.cangjie.cfir.resolve.constants.CfirIntConstantEvalUtils
 import org.cangnova.cangjie.cfir.source.*
 import org.cangnova.cangjie.cfir.types.*
 import java.math.BigInteger
@@ -24,6 +26,7 @@ internal class CfirSourceForInCanonicalizer(private val context: CfirSourceGraph
                 loop.iterationKind,
             )
         }
+        val iterableType = context.typeOf(loop.iterable)
         val range = loop.iterable as? CfirRangeExpression
         val step = range?.step?.let(::integerConstant) ?: if (range?.step == null) BigInteger.ONE else null
         val integerRange = range != null && (context.typeOf(range.start) as? ConePrimitiveType)?.kind?.isInteger == true &&
@@ -53,13 +56,90 @@ internal class CfirSourceForInCanonicalizer(private val context: CfirSourceGraph
             return CfirSourceExpressionPayload.ForIn(iterable, loop.patternGuard?.let { context.expression(it, owner) },
                 context.block(loop.body, owner), context.pattern(loop.pattern, owner), CfirSourceForInKind.RANGE)
         }
+        if (iterableType.classId == StdlibClassIds.String) return string(loop, owner, identity, iterableType)
         return iterator(loop, owner)
     }
 
+    private fun string(
+        loop: CfirForInExpression,
+        owner: CfirDeclaration,
+        identity: CfirSourceExpressionIdentity,
+        stringType: ConeCangJieType,
+    ): CfirSourceExpressionPayload.ForIn {
+        context.bindLoop(loop, identity)
+        val index = context.freshVariable("\$iter-compiler", ConePrimitiveType.INT64, true, owner, loop.pattern)
+        val value = context.freshVariable("\$tmp-compiler", stringType, false, owner, loop.iterable)
+        val end = context.freshVariable("\$end-compiler", ConePrimitiveType.INT64, false, owner, loop.iterable)
+        context.builder.initializer(index, context.literal(owner, ConePrimitiveType.INT64, CfirLiteralKind.INT, "0"))
+        context.builder.initializer(value, context.expression(loop.iterable, owner))
+
+        val size = context.stringSizeGetterCall(context.reference(value, owner), stringType, owner)
+        context.builder.initializer(end, size)
+
+        loop.pattern.simpleVariableBindingOrNull()?.let { binding ->
+            val indexReference = context.reference(index, owner)
+            context.builder.initializer(
+                binding,
+                context.stringIndexCall(context.reference(value, owner), indexReference, stringType, owner),
+            )
+        }
+
+        val iterable =
+            context.generatedBlock(
+                owner,
+                listOf(
+                    CfirSourceSlot.Declaration(index),
+                    CfirSourceSlot.Declaration(value),
+                    CfirSourceSlot.Declaration(end),
+                ),
+            )
+        return CfirSourceExpressionPayload.ForIn(
+            iterable,
+            loop.patternGuard?.let { context.expression(it, owner) },
+            context.block(loop.body, owner),
+            context.pattern(loop.pattern, owner),
+            CfirSourceForInKind.STRING,
+        )
+    }
+
     fun range(range: CfirRangeExpression, owner: CfirDeclaration): CfirSourceExpressionPayload.Call {
-        val values = listOf(context.expression(range.start, owner), context.expression(range.end, owner),
-            range.step?.let { context.expression(it, owner) } ?: context.literal(owner, ConePrimitiveType.INT64, CfirLiteralKind.INT, "1"),
-            context.boolean(owner, true), context.boolean(owner, true), context.boolean(owner, range.isInclusive))
+        val rangeType =
+            context.typeOf(range) as? ConeClassifierType ?: error("SOURCE range requires its resolved classifier type")
+        check(rangeType.lookupTag.classId == StdlibClassIds.Range) {
+            "SOURCE range requires its resolved std.core.Range type"
+        }
+        val elementType =
+            rangeType.typeArguments.singleOrNull()?.type ?: error("SOURCE range requires its resolved element type")
+        val hasStart = !CfirMissingRangeEndpoint.isStart(range.start)
+        val hasStop = !CfirMissingRangeEndpoint.isEnd(range.end)
+        val start =
+            if (hasStart) {
+                context.expression(range.start, owner)
+            } else {
+                context.literal(owner, elementType, CfirLiteralKind.INT, "0")
+            }
+        val stop =
+            if (hasStop) {
+                context.expression(range.end, owner)
+            } else {
+                context.literal(owner, elementType, CfirLiteralKind.INT, "9223372036854775807")
+            }
+        val step =
+            range.step?.let { context.expression(it, owner) } ?: context.literal(
+                owner,
+                ConePrimitiveType.INT64,
+                CfirLiteralKind.INT,
+                "1",
+            )
+        val values =
+            listOf(
+                start,
+                stop,
+                step,
+                context.boolean(owner, hasStart),
+                context.boolean(owner, hasStop),
+                context.boolean(owner, range.isInclusive),
+            )
         return context.constructorCall(context.typeOf(range), values, owner)
     }
 
@@ -97,11 +177,6 @@ internal class CfirSourceForInCanonicalizer(private val context: CfirSourceGraph
         return CfirSourceExpressionPayload.Block(listOf(CfirSourceSlot.Declaration(iterator), CfirSourceSlot.Expression(whileId)), false)
     }
 
-    private fun integerConstant(expression: CfirExpression): BigInteger? = when (expression) {
-        is CfirLiteralExpression -> if (expression.kind == CfirLiteralKind.INT) when (val value = expression.value) {
-            is BigInteger -> value; is Long -> BigInteger.valueOf(value); is Int -> BigInteger.valueOf(value.toLong())
-            else -> null
-        } else null
-        else -> null
-    }
+    private fun integerConstant(expression: CfirExpression): BigInteger? =
+        CfirIntConstantEvalUtils.parseSignedIntExpression(expression)?.value
 }

@@ -7,20 +7,31 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
 import org.cangnova.cangjie.cfir.declarations.impl.CfirConstructorImpl
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirConstructorBuilder : CfirFunctionBuilder {
@@ -43,8 +54,8 @@ class CfirConstructorBuilder : CfirFunctionBuilder {
     lateinit var symbol: CfirConstructorSymbol
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirConstructor {
-        return CfirConstructorImpl(
+    override fun build(): CfirConstructor =
+        CfirConstructorImpl(
             source,
             moduleData,
             resolvePhase,
@@ -63,9 +74,6 @@ class CfirConstructorBuilder : CfirFunctionBuilder {
             hasVariableLenArg,
             symbol,
         )
-    }
-
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -77,7 +85,10 @@ inline fun buildConstructor(init: CfirConstructorBuilder.() -> Unit): CfirConstr
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildConstructorCopy(original: CfirConstructor, init: CfirConstructorBuilder.() -> Unit): CfirConstructor {
+inline fun buildConstructorCopy(
+    original: CfirConstructor,
+    init: CfirConstructorBuilder.() -> Unit,
+): CfirConstructor {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

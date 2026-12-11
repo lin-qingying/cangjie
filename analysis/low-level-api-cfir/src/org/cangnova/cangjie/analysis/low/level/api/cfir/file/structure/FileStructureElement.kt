@@ -5,23 +5,53 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiErrorElement
-import org.cangnova.cangjie.source.CjFakeSourceElementKind
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.*
+import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.isAutonomousElement
+import org.cangnova.cangjie.analysis.low.level.api.cfir.lazy.resolve.elementCanBeLazilyResolved
 import org.cangnova.cangjie.analysis.low.level.api.cfir.macro.LLCfirMacroSemanticSnapshot
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.llCfirResolvableSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.body
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.isPartialAnalyzable
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.isPartialBodyResolvable
 import org.cangnova.cangjie.cfir.CfirElement
-import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.correspondingField
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.realPsi
+import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
-import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
-import org.cangnova.cangjie.psi.*
+import org.cangnova.cangjie.psi.CjAnnotation
+import org.cangnova.cangjie.psi.CjArrayAccessExpression
+import org.cangnova.cangjie.psi.CjBinaryExpression
+import org.cangnova.cangjie.psi.CjBlockExpression
+import org.cangnova.cangjie.psi.CjCallElement
+import org.cangnova.cangjie.psi.CjCallExpression
+import org.cangnova.cangjie.psi.CjConstructorCalleeExpression
+import org.cangnova.cangjie.psi.CjContainerNode
+import org.cangnova.cangjie.psi.CjDeclaration
+import org.cangnova.cangjie.psi.CjDotQualifiedExpression
+import org.cangnova.cangjie.psi.CjElement
+import org.cangnova.cangjie.psi.CjExpressionWithLabel
+import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjImportDirective
+import org.cangnova.cangjie.psi.CjOperationReferenceExpression
+import org.cangnova.cangjie.psi.CjOptionType
+import org.cangnova.cangjie.psi.CjPackageDirective
+import org.cangnova.cangjie.psi.CjParameter
+import org.cangnova.cangjie.psi.CjParenthesizedExpression
+import org.cangnova.cangjie.psi.CjPrefixExpression
+import org.cangnova.cangjie.psi.CjQualifiedExpression
+import org.cangnova.cangjie.psi.CjRangeExpression
+import org.cangnova.cangjie.psi.CjSafeQualifiedExpression
+import org.cangnova.cangjie.psi.CjSuperExpression
+import org.cangnova.cangjie.psi.CjSuperTypeCallEntry
+import org.cangnova.cangjie.psi.CjThisExpression
+import org.cangnova.cangjie.psi.CjTypeReference
+import org.cangnova.cangjie.psi.CjUserType
+import org.cangnova.cangjie.psi.CjValueArgument
+import org.cangnova.cangjie.psi.CjValueArgumentName
+import org.cangnova.cangjie.source.CjFakeSourceElementKind
 
 /**
  * Collects [KT -> CFIR][CjToCfirMapping] mapping and [diagnostics][FileStructureElementDiagnostics] for [declaration].
@@ -40,7 +70,7 @@ internal sealed class FileStructureElement(
      * 当前结构元素的 diagnostics 懒加载包装。
      */
     val diagnostics: FileStructureElementDiagnostics,
-    elementMapper: LLElementMapper = LLEagerElementMapper(declaration)
+    elementMapper: LLElementMapper = LLEagerElementMapper(declaration),
 ) {
     /**
      * 当前结构元素的 PSI 到 CFIR 映射入口。
@@ -51,25 +81,37 @@ internal sealed class FileStructureElement(
         fun recorderFor(
             fir: CfirDeclaration,
             macroSemanticSnapshot: LLCfirMacroSemanticSnapshot? = null,
-        ): CfirElementsRecorder = when (fir) {
-            is CfirFile -> RootStructureElement.Recorder(fir)
-            is CfirClassLikeDeclaration -> ClassDeclarationStructureElement.Recorder(fir, macroSemanticSnapshot)
-            is CfirExtend -> ExtendDeclarationStructureElement.Recorder(fir, macroSemanticSnapshot)
-            else -> DeclarationStructureElement.Recorder
-        }
+        ): CfirElementsRecorder =
+            when {
+                fir is CfirFile -> {
+                    RootStructureElement.Recorder(fir)
+                }
+
+                fir is CfirClassDeclaration -> {
+                    ClassDeclarationStructureElement.Recorder(fir, macroSemanticSnapshot)
+                }
+
+                fir is CfirExtend -> {
+                    ExtendDeclarationStructureElement.Recorder(fir, macroSemanticSnapshot)
+                }
+
+                else -> {
+                    DeclarationStructureElement.Recorder
+                }
+            }
     }
 }
 
 /**
  * 对外暴露的 PSI 到 CFIR 元素映射包装。
  */
-internal class CjToCfirMapping(private val elementMapper: LLElementMapper) {
+internal class CjToCfirMapping(
+    private val elementMapper: LLElementMapper,
+) {
     /**
      * 返回指定 PSI 元素对应的 CFIR 元素。
      */
-    fun get(element: CjElement): CfirElement? {
-        return elementMapper(element)
-    }
+    fun get(element: CjElement): CfirElement? = elementMapper(element)
 
     companion object {
         fun getCfir(
@@ -95,19 +137,22 @@ internal class CjToCfirMapping(private val elementMapper: LLElementMapper) {
             return when (current) {
                 // Constants with unary operation (i.e., +1 or -1) are saved as a leaf element of CFIR tree
                 is CjPrefixExpression,
-                    // There is no separate element for annotation construction call
+                // There is no separate element for annotation construction call
                 is CjAnnotation,
-                    // We replace a source for selector with the whole expression
+                // We replace a source for selector with the whole expression
                 is CjSafeQualifiedExpression,
-                    // There is no separate CFIR node for this in this@foo expressions, same for super@Foo
+                // There is no separate CFIR node for this in this@foo expressions, same for super@Foo
                 is CjThisExpression,
                 is CjSuperExpression,
-                    // Part of the path in import/package directives has no CFIR node
+                // Part of the path in import/package directives has no CFIR node
                 is CjImportDirective,
                 is CjPackageDirective,
-                    // Super type refs are not recorded
+                // Super type refs are not recorded
                 is CjSuperTypeCallEntry,
-                    -> mapping[current as CjElement]
+                -> {
+                    mapping[current as CjElement]
+                }
+
                 is CjCallExpression -> {
                     // Case 1:
                     // If we have, say, A(), reference A is not recorded, while call A() is recorded.
@@ -125,33 +170,61 @@ internal class CjToCfirMapping(private val elementMapper: LLElementMapper) {
                         mapping[current]
                     }
                 }
-                is CjParenthesizedExpression -> null
+
+                is CjParenthesizedExpression -> {
+                    null
+                }
+
                 // Here there is no separate CFIR node for partial operator calls (like for a[i] = 1, there is no separate node for a[i])
-                is CjBinaryExpression -> if (element is CjArrayAccessExpression || element is CjOperationReferenceExpression) {
-                    mapping[current]
-                } else {
-                    null
+                is CjBinaryExpression -> {
+                    if (element is CjArrayAccessExpression || element is CjOperationReferenceExpression) {
+                        mapping[current]
+                    } else {
+                        null
+                    }
                 }
+
                 // 范围表达式有自己的 CFIR 节点，运算符引用应定位到该节点；它不再继承 CjBinaryExpression。
-                is CjRangeExpression -> if (element is CjOperationReferenceExpression) {
-                    mapping[current]
-                } else {
+                is CjRangeExpression -> {
+                    if (element is CjOperationReferenceExpression) {
+                        mapping[current]
+                    } else {
+                        null
+                    }
+                }
+
+                is CjBlockExpression -> {
                     null
                 }
-                is CjBlockExpression -> null
-                is PsiErrorElement -> null
+
+                is PsiErrorElement -> {
+                    null
+                }
+
                 // Value argument names and corresponding references are not part of the CFIR tree
-                is CjValueArgumentName -> mapping[current.parent as CjValueArgument]
+                is CjValueArgumentName -> {
+                    mapping[current.parent as CjValueArgument]
+                }
+
                 is CjContainerNode -> {
                     val parent = current.parent
                     // Labels in labeled expression (i.e., return@foo) have no CFIR node
                     if (parent is CjExpressionWithLabel) mapping[parent] else null
                 }
+
                 // Enum entries/annotation entries constructor calls
-                is CjConstructorCalleeExpression -> mapping[current.parent as CjCallElement]
+                is CjConstructorCalleeExpression -> {
+                    mapping[current.parent as CjCallElement]
+                }
+
                 // CjParameter for destructuring declaration
-                is CjParameter -> mapping[current as CjElement]
-                else -> null
+                is CjParameter -> {
+                    mapping[current as CjElement]
+                }
+
+                else -> {
+                    null
+                }
             }
         }
     }
@@ -162,35 +235,37 @@ internal class CjToCfirMapping(private val elementMapper: LLElementMapper) {
  */
 internal class ClassDeclarationStructureElement(
     file: CfirFile,
-    clazz: CfirClassLikeDeclaration,
+    clazz: CfirClassDeclaration,
     moduleComponents: LLCfirModuleResolveComponents,
     additionalMappings: Map<CjElement, CfirElement> = emptyMap(),
 ) : FileStructureElement(
-    declaration = clazz,
-    diagnostics = FileStructureElementDiagnostics(
-        ClassDiagnosticRetriever(
-            declaration = clazz,
-            file = file,
-            moduleComponents = moduleComponents,
-        )
-    ),
-        elementMapper = LLEagerElementMapper(
-            clazz,
-            additionalMappings,
-            moduleComponents.macroSemanticSnapshotStore.snapshot,
-        ),
-) {
+        declaration = clazz,
+        diagnostics =
+            FileStructureElementDiagnostics(
+                ClassDiagnosticRetriever(
+                    declaration = clazz,
+                    file = file,
+                    moduleComponents = moduleComponents,
+                ),
+            ),
+        elementMapper =
+            LLEagerElementMapper(
+                clazz,
+                additionalMappings,
+                moduleComponents.macroSemanticSnapshotStore.snapshot,
+            ),
+    ) {
     /**
      * 只记录属于 class-like structure element 的 CFIR 子树。
      */
     class Recorder(
-        firClass: CfirClassLikeDeclaration,
+        firClass: CfirClassDeclaration,
         macroSemanticSnapshot: LLCfirMacroSemanticSnapshot? = null,
     ) : CfirElementContainerRecorder(
-        container = firClass,
-        declarationsToIgnore = firClass.declarationsToIgnore(macroSemanticSnapshot),
-        declarationsToSkipMapping = firClass.declarationsWithoutUniquePhysicalStructure(macroSemanticSnapshot),
-    )
+            container = firClass,
+            declarationsToIgnore = firClass.declarationsToIgnore(macroSemanticSnapshot),
+            declarationsToSkipMapping = firClass.declarationsWithoutUniquePhysicalStructure(macroSemanticSnapshot),
+        )
 }
 
 /**
@@ -202,20 +277,22 @@ internal class ExtendDeclarationStructureElement(
     moduleComponents: LLCfirModuleResolveComponents,
     additionalMappings: Map<CjElement, CfirElement> = emptyMap(),
 ) : FileStructureElement(
-    declaration = extend,
-    diagnostics = FileStructureElementDiagnostics(
-        ExtendDiagnosticRetriever(
-            declaration = extend,
-            file = file,
-            moduleComponents = moduleComponents,
-        )
-    ),
-        elementMapper = LLEagerElementMapper(
-            extend,
-            additionalMappings,
-            moduleComponents.macroSemanticSnapshotStore.snapshot,
-        ),
-) {
+        declaration = extend,
+        diagnostics =
+            FileStructureElementDiagnostics(
+                ExtendDiagnosticRetriever(
+                    declaration = extend,
+                    file = file,
+                    moduleComponents = moduleComponents,
+                ),
+            ),
+        elementMapper =
+            LLEagerElementMapper(
+                extend,
+                additionalMappings,
+                moduleComponents.macroSemanticSnapshotStore.snapshot,
+            ),
+    ) {
     /**
      * 只记录属于 extend structure element 的 CFIR 子树。
      */
@@ -223,38 +300,47 @@ internal class ExtendDeclarationStructureElement(
         firExtend: CfirExtend,
         macroSemanticSnapshot: LLCfirMacroSemanticSnapshot? = null,
     ) : CfirElementContainerRecorder(
-        container = firExtend,
-        declarationsToIgnore = firExtend.declarationsToIgnore(macroSemanticSnapshot),
-        declarationsToSkipMapping = firExtend.declarationsWithoutUniquePhysicalStructure(macroSemanticSnapshot),
-    )
+            container = firExtend,
+            declarationsToIgnore = firExtend.declarationsToIgnore(macroSemanticSnapshot),
+            declarationsToSkipMapping = firExtend.declarationsWithoutUniquePhysicalStructure(macroSemanticSnapshot),
+        )
 }
 
 /** @see ClassDeclarationStructureElement */
-internal fun CfirClassLikeDeclaration.declarationsToIgnore(
-    macroSemanticSnapshot: LLCfirMacroSemanticSnapshot? = null,
-): Set<CfirDeclaration> {
+internal fun CfirClassDeclaration.declarationsToIgnore(macroSemanticSnapshot: LLCfirMacroSemanticSnapshot? = null): Set<CfirDeclaration> {
     val semanticFile = macroSemanticSnapshot?.containerFile(this)
-    return declarations.filter { declaration ->
-        !declaration.isPartOfClassStructureElement &&
-            declaration.hasIndependentPhysicalStructure(macroSemanticSnapshot, semanticFile)
-    }.toSet()
+    return declarations
+        .filter { declaration ->
+            !declaration.isPartOfClassStructureElement &&
+                declaration.hasIndependentStructure(macroSemanticSnapshot, semanticFile)
+        }.toSet()
 }
 
 /**
  * extend 的成员声明各自拥有独立的 `DeclarationStructureElement`，与 class-like 成员一致，
  * 不归入 extend 自身的 structure element。
  */
-internal fun CfirExtend.declarationsToIgnore(
-    macroSemanticSnapshot: LLCfirMacroSemanticSnapshot? = null,
-): Set<CfirDeclaration> {
+internal fun CfirExtend.declarationsToIgnore(macroSemanticSnapshot: LLCfirMacroSemanticSnapshot? = null): Set<CfirDeclaration> {
     val semanticFile = macroSemanticSnapshot?.containerFile(this)
-    return declarations.filter { declaration ->
-        declaration.hasIndependentPhysicalStructure(macroSemanticSnapshot, semanticFile)
-    }.toSet()
+    return declarations
+        .filter { declaration ->
+            declaration.hasIndependentStructure(macroSemanticSnapshot, semanticFile)
+        }.toSet()
 }
 
-/** 声明只有在存在唯一物理 carrier 时才交给自己的结构单元收集诊断。 */
-private fun CfirDeclaration.hasIndependentPhysicalStructure(
+/** 根、类和 extend 按同一份源码声明归属划分结构；非物理原树也拥有独立成员结构。 */
+internal fun CfirDeclaration.sourceDeclarationIn(
+    sourceFile: CjFile,
+    snapshot: LLCfirMacroSemanticSnapshot?,
+): CjDeclaration? {
+    if (snapshot?.isDeclarationReplacementOutput(this, sourceFile) == true) {
+        return snapshot.physicalSourceForDeclaration(this, sourceFile)
+    }
+    return (realPsi as? CjDeclaration)?.takeIf { it.containingFile === sourceFile }
+}
+
+/** 独立结构由实际非局部源码声明决定；宏输出仍要求唯一 carrier。 */
+private fun CfirDeclaration.hasIndependentStructure(
     macroSemanticSnapshot: LLCfirMacroSemanticSnapshot?,
     semanticFile: CfirFile?,
 ): Boolean {
@@ -263,21 +349,21 @@ private fun CfirDeclaration.hasIndependentPhysicalStructure(
     ) {
         return macroSemanticSnapshot.hasUniquePhysicalSourceForDeclaration(this, semanticFile)
     }
-    val psi = realPsi ?: return false
-    val origin = macroSemanticSnapshot?.originalElement(psi)
-        ?: (psi.containingFile as? CjFile)?.compilationParsingResultOrNull()?.originalElementOrNull(psi)
-    return (origin ?: psi).isPhysical
+    val psi = realPsi as? CjDeclaration ?: return false
+    return sourceDeclarationIn(psi.containingCjFile, macroSemanticSnapshot) === psi &&
+        psi.isAutonomousElement && elementCanBeLazilyResolved(psi)
 }
 
 /** 一对多宏输出没有可供 PSI 唯一反查的独立 source mapping。 */
 private fun CfirDeclaration.hasAmbiguousPhysicalReplacement(
     macroSemanticSnapshot: LLCfirMacroSemanticSnapshot?,
     semanticFile: CfirFile?,
-): Boolean = macroSemanticSnapshot != null && semanticFile != null &&
-    macroSemanticSnapshot.isDeclarationReplacementOutput(this, semanticFile) &&
-    !macroSemanticSnapshot.hasUniquePhysicalSourceForDeclaration(this, semanticFile)
+): Boolean =
+    macroSemanticSnapshot != null && semanticFile != null &&
+        macroSemanticSnapshot.isDeclarationReplacementOutput(this, semanticFile) &&
+        !macroSemanticSnapshot.hasUniquePhysicalSourceForDeclaration(this, semanticFile)
 
-private fun CfirClassLikeDeclaration.declarationsWithoutUniquePhysicalStructure(
+private fun CfirClassDeclaration.declarationsWithoutUniquePhysicalStructure(
     macroSemanticSnapshot: LLCfirMacroSemanticSnapshot?,
 ): Set<CfirDeclaration> {
     val semanticFile = macroSemanticSnapshot?.containerFile(this)
@@ -311,17 +397,21 @@ internal abstract class CfirElementContainerRecorder(
     /**
      * 只记录属于容器的元素；嵌套声明交给声明结构 recorder 处理。
      */
-    override fun visitElement(element: CfirElement, data: MutableMap<CjElement, CfirElement>) {
+    override fun visitElement(
+        element: CfirElement,
+        data: MutableMap<CjElement, CfirElement>,
+    ) {
         // Entry point to the visitor
         if (element === container) {
             return super.visitElement(element, data)
         }
 
-        val recordElement = if (element is CfirDeclaration) {
-            element !in declarationsToIgnore && element !in declarationsToSkipMapping
-        } else {
-            true
-        }
+        val recordElement =
+            if (element is CfirDeclaration) {
+                element !in declarationsToIgnore && element !in declarationsToSkipMapping
+            } else {
+                true
+            }
 
         if (recordElement) {
             // A separate recorder is called here as we don't have to check
@@ -343,13 +433,14 @@ internal abstract class CfirElementContainerRecorder(
  * @see ClassDiagnosticRetriever
  */
 internal val CfirDeclaration.isPartOfClassStructureElement: Boolean
-    get() = when (source?.kind) {
-        CjFakeSourceElementKind.ImplicitConstructor,
-        CjFakeSourceElementKind.ClassDelegationField,
+    get() =
+        when (source?.kind) {
+            CjFakeSourceElementKind.ImplicitConstructor,
+            CjFakeSourceElementKind.ClassDelegationField,
             -> true
 
-        else -> false
-    }
+            else -> false
+        }
 
 /**
  * 普通非局部声明对应的文件结构元素。
@@ -360,16 +451,17 @@ internal class DeclarationStructureElement(
     moduleComponents: LLCfirModuleResolveComponents,
     additionalMappings: Map<CjElement, CfirElement> = emptyMap(),
 ) : FileStructureElement(
-    declaration = declaration,
-    diagnostics = FileStructureElementDiagnostics(
-        SingleNonLocalDeclarationDiagnosticRetriever(
-            declaration = declaration,
-            file = file,
-            moduleComponents = moduleComponents,
-        )
-    ),
-    elementMapper = createMapper(declaration, additionalMappings),
-) {
+        declaration = declaration,
+        diagnostics =
+            FileStructureElementDiagnostics(
+                SingleNonLocalDeclarationDiagnosticRetriever(
+                    declaration = declaration,
+                    file = file,
+                    moduleComponents = moduleComponents,
+                ),
+            ),
+        elementMapper = createMapper(declaration, additionalMappings),
+    ) {
     private companion object {
         private val IS_PARTIAL_RESOLVE_ENABLED by lazy(LazyThreadSafetyMode.PUBLICATION) {
             Registry.`is`("kotlin.analysis.partialBodyAnalysis", true)
@@ -411,10 +503,13 @@ internal class DeclarationStructureElement(
 
             // 仓颉主干当前没有 Kotlin FIR 的 empty/single-expression block 声明形态，
             // partial body 分支只保留主干真实存在的 lazy block 与普通 block。
-            val isPartiallyResolvable = when (bodyBlock) {
-                is CfirLazyBlock -> true // Optimistic (however, below we also check the PSI statement count)
-                else -> bodyBlock.isPartialAnalyzable
-            }
+            val isPartiallyResolvable =
+                when (bodyBlock) {
+                    // Optimistic (however, below we also check the PSI statement count)
+                    is CfirLazyBlock -> true
+
+                    else -> bodyBlock.isPartialAnalyzable
+                }
 
             if (!isPartiallyResolvable) {
                 return null
@@ -453,17 +548,23 @@ internal class DeclarationStructureElement(
      * for [isPartialBodyResolvable] declarations.
      * For other usages, the behavior is unspecified.
      */
-    class SignatureRecorder(private val declaration: CfirDeclaration) : AbstractRecorder() {
+    class SignatureRecorder(
+        private val declaration: CfirDeclaration,
+    ) : AbstractRecorder() {
         /**
          * 当前遍历节点的父 CFIR 元素，用于过滤 body/default value/delegation call。
          */
         private var parent: CfirElement? = null
 
         // Sic! The declaration might be resolved to 'BODY_RESOLVE' in some other thread while we traverse over it.
+
         /**
          * 记录 signature 相关元素，跳过 body、默认值和构造委托调用。
          */
-        override fun visitElement(element: CfirElement, data: MutableMap<CjElement, CfirElement>) {
+        override fun visitElement(
+            element: CfirElement,
+            data: MutableMap<CjElement, CfirElement>,
+        ) {
             // Skip elements only directly nested in the declaration.
             // Note that annotation values technically can contain arbitrary code that we don't want to filter out here.
             val currentParent = parent
@@ -478,7 +579,9 @@ internal class DeclarationStructureElement(
                 return
             }
 
-            if (element is CfirFunctionCall && element.origin.isConstructorDelegation && currentParent is CfirConstructor && currentParent == declaration) {
+            if (element is CfirFunctionCall && element.origin.isConstructorDelegation && currentParent is CfirConstructor &&
+                currentParent == declaration
+            ) {
                 // Skip delegated constructors
                 return
             }
@@ -497,7 +600,9 @@ internal class DeclarationStructureElement(
     /**
      * body block 子树 recorder，跳过已经由顶层 statement 直接记录的元素。
      */
-    class BodyBlockRecorder(block: CfirBlock) : AbstractRecorder() {
+    class BodyBlockRecorder(
+        block: CfirBlock,
+    ) : AbstractRecorder() {
         /**
          * body block 的顶层语句集合。
          */
@@ -506,7 +611,10 @@ internal class DeclarationStructureElement(
         /**
          * 跳过顶层 statement 自身，继续记录 statement 内部元素。
          */
-        override fun visitElement(element: CfirElement, data: MutableMap<CjElement, CfirElement>) {
+        override fun visitElement(
+            element: CfirElement,
+            data: MutableMap<CjElement, CfirElement>,
+        ) {
             // Statements are already registered
             if (element !in statements) {
                 super.visitElement(element, data)
@@ -521,7 +629,10 @@ internal class DeclarationStructureElement(
         /**
          * 主构造器访问时额外记录构造参数对应属性。
          */
-        override fun visitConstructor(constructor: CfirConstructor, data: MutableMap<CjElement, CfirElement>) {
+        override fun visitConstructor(
+            constructor: CfirConstructor,
+            data: MutableMap<CjElement, CfirElement>,
+        ) {
             super.visitConstructor(constructor, data)
 
             if (constructor.isPrimary) {
@@ -550,22 +661,25 @@ internal class RootStructureElement(
     declarationsWithOwnStructure: Set<CfirDeclaration>,
     moduleComponents: LLCfirModuleResolveComponents,
 ) : FileStructureElement(
-    declaration = sourceCfirFile,
-    diagnostics = FileStructureElementDiagnostics(
-        FileDiagnosticRetriever(
-            file = semanticCfirFile,
-            declarationsToIgnore = declarationsWithOwnStructure,
-            moduleComponents = moduleComponents,
-        )
-    ),
-) {
+        declaration = sourceCfirFile,
+        diagnostics =
+            FileStructureElementDiagnostics(
+                FileDiagnosticRetriever(
+                    file = semanticCfirFile,
+                    declarationsToIgnore = declarationsWithOwnStructure,
+                    moduleComponents = moduleComponents,
+                ),
+            ),
+    ) {
     /**
      * 只记录文件级 PSI 映射；声明中的替换和生成节点由相应声明结构处理。
      */
-    class Recorder(sourceCfirFile: CfirFile) : CfirElementContainerRecorder(
-        container = sourceCfirFile,
-        declarationsToIgnore = sourceCfirFile.declarationsToIgnore,
-    )
+    class Recorder(
+        sourceCfirFile: CfirFile,
+    ) : CfirElementContainerRecorder(
+            container = sourceCfirFile,
+            declarationsToIgnore = sourceCfirFile.declarationsToIgnore,
+        )
 }
 
 /** @see RootStructureElement */

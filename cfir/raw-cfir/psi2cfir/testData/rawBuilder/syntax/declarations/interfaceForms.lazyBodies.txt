@@ -37,7 +37,9 @@ FILE: interfaceForms.cj
         }
     }
     internal? class BothImpl <: R|Both| {
-        private var store: R|Int64|
+        private var store: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }

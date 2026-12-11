@@ -10,11 +10,11 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirNativeConditionMatchCase
 import org.cangnova.cangjie.cfir.expressions.CfirNativeConditionMatchExpression
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -41,12 +41,18 @@ class CfirNativeConditionMatchExpressionImpl @CfirImplementationDetail construct
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNativeConditionMatchExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeConditionMatchExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCases(transformer: CfirTransformer<D>, data: D): CfirNativeConditionMatchExpressionImpl {
+    override fun <D> transformCases(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeConditionMatchExpressionImpl {
         cases.transformInplace(transformer, data)
         return this
     }

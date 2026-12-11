@@ -6,6 +6,7 @@ import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjClassLikeDeclaration
+import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjMacroDeclaration
@@ -50,6 +51,10 @@ object CangJieEmptyDeclarationProvider : CangJieDeclarationProvider {
      * 空 provider 不返回顶层宏。
      */
     override fun getTopLevelMacros(callableId: CallableId): List<CjMacroDeclaration> = emptyList()
+
+    override fun getTopLevelEnumConstructors(callableId: CallableId): List<CjEnumConstructor> = emptyList()
+
+    override fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name> = emptySet()
     /**
      * 空 provider 不返回顶层 callable 文件。
      */

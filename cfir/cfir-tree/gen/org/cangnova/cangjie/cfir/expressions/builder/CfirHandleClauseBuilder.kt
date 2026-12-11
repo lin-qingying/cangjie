@@ -7,9 +7,7 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
@@ -17,8 +15,12 @@ import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirHandleClause
 import org.cangnova.cangjie.cfir.expressions.impl.CfirHandleClauseImpl
 import org.cangnova.cangjie.cfir.patterns.CfirCommandTypePattern
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirHandleClauseBuilder {
@@ -30,8 +32,8 @@ class CfirHandleClauseBuilder {
     lateinit var commandPattern: CfirCommandTypePattern
     lateinit var body: CfirBlock
 
-    fun build(): CfirHandleClause {
-        return CfirHandleClauseImpl(
+    fun build(): CfirHandleClause =
+        CfirHandleClauseImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -40,8 +42,6 @@ class CfirHandleClauseBuilder {
             commandPattern,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -53,7 +53,10 @@ inline fun buildHandleClause(init: CfirHandleClauseBuilder.() -> Unit): CfirHand
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildHandleClauseCopy(original: CfirHandleClause, init: CfirHandleClauseBuilder.() -> Unit): CfirHandleClause {
+inline fun buildHandleClauseCopy(
+    original: CfirHandleClause,
+    init: CfirHandleClauseBuilder.() -> Unit,
+): CfirHandleClause {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -123,7 +123,8 @@ FILE: ifWhileForms.cj
             then:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 NAMED_ACCESS(xs)
             body:

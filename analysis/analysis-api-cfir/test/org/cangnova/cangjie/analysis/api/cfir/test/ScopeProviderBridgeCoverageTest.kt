@@ -30,9 +30,8 @@ class ScopeProviderBridgeCoverageTest {
         "CjFile.getFileScope" to "bridged",
         "CaPackageSymbol.packageScope" to "bridged",
         "CaDeclarationContainerSymbol.combinedDeclaredMemberScope" to "bridged",
-        "CaClassLikeSymbol.declaredMemberScope" to "bridged",
+        "CaDeclarationContainerSymbol.declaredMemberScope" to "bridged",
         "CaExtendSymbol.declaredMemberScope" to "bridged",
-        "CaClassLikeSymbol.memberScope" to "bridged",
         "CaDeclarationContainerSymbol.memberScope" to "bridged",
         "CaType.scope" to "bridged",
         // 以下七个刻意不桥接：调用方都要传位置/访问形态（scopeContext、memberScopeQueries）、

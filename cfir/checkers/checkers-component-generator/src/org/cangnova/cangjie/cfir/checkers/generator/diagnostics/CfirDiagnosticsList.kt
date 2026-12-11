@@ -41,14 +41,13 @@ import org.cangnova.cangjie.util.PrivateForInline
 
 /**
  * 诊断信息列表定义对象
- * 
+ *
  * 该对象包含了仓颉编译器中CFIR检查阶段所有可能的诊断错误定义。
  * 通过分组的方式组织不同类型的诊断，每个诊断包含错误类型、发生位置和参数信息。
  */
 @Suppress("UNUSED_VARIABLE", "LocalVariableName", "ClassName", "unused")
 @OptIn(PrivateForInline::class)
 object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
-
     /** Language-version gates shared by syntax-preserving frontend owners. */
     val LANGUAGE by object : DiagnosticGroup("Language") {
         val UNSUPPORTED_FEATURE by error<PsiElement> {
@@ -588,6 +587,17 @@ object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
 
         val USED_BEFORE_INITIALIZATION by error<PsiElement>(PositioningStrategy.REFERENCED_NAME_BY_QUALIFIED) {
             parameter<Name>("variableName")
+        }
+
+        // 已解析的包级变量早于其定义被使用，独立于名字解析失败和初始化依赖顺序。
+        val UNDEFINED_VARIABLE by error<PsiElement>(PositioningStrategy.REFERENCED_NAME_BY_QUALIFIED) {
+            parameter<Name>("variableName")
+        }
+
+        // GlobalVarChecker 的完整 def-use 关系；原生主范围由 producer 保留为引用首字符。
+        val GLOBAL_VAR_USED_BEFORE_INITIALIZATION by error<PsiElement>(PositioningStrategy.DEFAULT) {
+            parameter<Name>("variableName")
+            parameter<Name>("initializationOwner")
         }
 
         val CLASS_UNINITIALIZED_FIELD by error<PsiElement>(PositioningStrategy.ACTUAL_DECLARATION_NAME) {

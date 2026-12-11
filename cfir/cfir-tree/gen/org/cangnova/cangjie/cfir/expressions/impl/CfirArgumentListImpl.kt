@@ -29,7 +29,10 @@ internal class CfirArgumentListImpl(
         return this
     }
 
-    override fun <D> transformArguments(transformer: CfirTransformer<D>, data: D): CfirArgumentListImpl {
+    override fun <D> transformArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirArgumentListImpl {
         arguments.transformInplace(transformer, data)
         return this
     }

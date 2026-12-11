@@ -7,17 +7,19 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionArgument
 import org.cangnova.cangjie.cfir.expressions.impl.CfirFunctionArgumentImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirFunctionArgumentBuilder {
@@ -31,8 +33,8 @@ class CfirFunctionArgumentBuilder {
     var withInout: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirFunctionArgument {
-        return CfirFunctionArgumentImpl(
+    fun build(): CfirFunctionArgument =
+        CfirFunctionArgumentImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -42,8 +44,6 @@ class CfirFunctionArgumentBuilder {
             isDefaultValue,
             withInout,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -55,7 +55,10 @@ inline fun buildFunctionArgument(init: CfirFunctionArgumentBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFunctionArgumentCopy(original: CfirFunctionArgument, init: CfirFunctionArgumentBuilder.() -> Unit): CfirFunctionArgument {
+inline fun buildFunctionArgumentCopy(
+    original: CfirFunctionArgument,
+    init: CfirFunctionArgumentBuilder.() -> Unit,
+): CfirFunctionArgument {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

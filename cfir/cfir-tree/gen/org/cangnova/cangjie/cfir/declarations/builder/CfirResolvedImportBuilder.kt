@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.declarations.CfirImport
@@ -15,6 +14,9 @@ import org.cangnova.cangjie.cfir.declarations.CfirResolvedImport
 import org.cangnova.cangjie.cfir.declarations.impl.CfirResolvedImportImpl
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.name.FqName
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirResolvedImportBuilder {
@@ -23,14 +25,12 @@ class CfirResolvedImportBuilder {
     lateinit var packageFqName: FqName
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedImport {
-        return CfirResolvedImportImpl(
+    fun build(): CfirResolvedImport =
+        CfirResolvedImportImpl(
             condition,
             delegate,
             packageFqName,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -42,7 +42,10 @@ inline fun buildResolvedImport(init: CfirResolvedImportBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedImportCopy(original: CfirResolvedImport, init: CfirResolvedImportBuilder.() -> Unit): CfirResolvedImport {
+inline fun buildResolvedImportCopy(
+    original: CfirResolvedImport,
+    init: CfirResolvedImportBuilder.() -> Unit,
+): CfirResolvedImport {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

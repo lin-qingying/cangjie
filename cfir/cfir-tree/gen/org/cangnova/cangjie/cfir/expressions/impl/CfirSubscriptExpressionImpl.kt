@@ -10,11 +10,11 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -47,17 +47,26 @@ class CfirSubscriptExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirSubscriptExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSubscriptExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformReceiver(transformer: CfirTransformer<D>, data: D): CfirSubscriptExpressionImpl {
+    override fun <D> transformReceiver(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSubscriptExpressionImpl {
         receiver = receiver.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformIndices(transformer: CfirTransformer<D>, data: D): CfirSubscriptExpressionImpl {
+    override fun <D> transformIndices(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSubscriptExpressionImpl {
         indices.transformInplace(transformer, data)
         return this
     }

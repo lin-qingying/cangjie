@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.declarations.CfirPackageDirective
@@ -15,6 +14,9 @@ import org.cangnova.cangjie.cfir.declarations.impl.CfirPackageDirectiveImpl
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirPackageDirectiveBuilder {
@@ -24,15 +26,13 @@ class CfirPackageDirectiveBuilder {
     var isMacroPackage: Boolean = false
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirPackageDirective {
-        return CfirPackageDirectiveImpl(
+    fun build(): CfirPackageDirective =
+        CfirPackageDirectiveImpl(
             source,
             packageFqName,
             organizationName,
             isMacroPackage,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -44,7 +44,10 @@ inline fun buildPackageDirective(init: CfirPackageDirectiveBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPackageDirectiveCopy(original: CfirPackageDirective, init: CfirPackageDirectiveBuilder.() -> Unit): CfirPackageDirective {
+inline fun buildPackageDirectiveCopy(
+    original: CfirPackageDirective,
+    init: CfirPackageDirectiveBuilder.() -> Unit,
+): CfirPackageDirective {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

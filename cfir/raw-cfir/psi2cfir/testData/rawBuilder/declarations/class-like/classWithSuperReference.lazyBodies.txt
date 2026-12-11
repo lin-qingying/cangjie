@@ -1,13 +1,15 @@
 FILE: classWithSuperReference.cj
     internal? open class Base {
-        init()
         internal? open func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
+        init() {
+        }
     }
     internal? class Box <: R|Base| {
-        init()
         internal? override func value(): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

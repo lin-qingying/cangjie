@@ -1,89 +1,201 @@
 package org.cangnova.cangjie.cli
 
+import PackageFormat.DeclKind
+import PackageFormat.FuncInfo
 import PackageFormat.Package
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
+import org.cangnova.cangjie.arguments.description.cangjieCompilerArguments
+import org.cangnova.cangjie.arguments.dsl.base.CangJieCompilerArguments
+import org.cangnova.cangjie.arguments.dsl.base.CangJieCompilerArgumentsLevel
+import org.cangnova.cangjie.arguments.dsl.base.ExperimentalArgumentApi
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
 import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
+import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpModuleDebug
+import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpModuleOptLevel
+import org.cangnova.cangjie.cfir.resolve.providers.dependenciesSymbolProvider
 import org.cangnova.cangjie.cfir.serialization.CjoConstants
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
+import org.cangnova.cangjie.cfir.session.CfirCjmpOptimizationLevel
+import org.cangnova.cangjie.chir.cjmp.CjmpChirActualizationPlan
+import org.cangnova.cangjie.chir.cjmp.CjmpLegacyChirPackageLinker
+import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
+import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
+import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
+import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
+import org.cangnova.cangjie.chir.core.model.ChirModule
+import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.model.ChirPackageAccessLevel
+import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirSemanticPackage
+import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
+import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+import org.cangnova.cangjie.chir.core.value.ChirParameterValue
+import org.cangnova.cangjie.cli.common.CliInputPathInspection
+import org.cangnova.cangjie.cli.common.arguments.parseCommandLineArguments
+import org.cangnova.cangjie.codegen.api.ChirCodegenOutput
+import org.cangnova.cangjie.codegen.api.ChirToLlvmCodeGenerator
+import org.cangnova.cangjie.codegen.ir.LlvmModuleArtifact
+import org.cangnova.cangjie.codegen.pipeline.DefaultChirToLlvmCodeGenerator
 import org.cangnova.cangjie.config.CompilerConfiguration
+import org.cangnova.cangjie.config.PositionalArtifactInput
+import org.cangnova.cangjie.config.PositionalArtifactKind
+import org.cangnova.cangjie.config.addCangJieSourceRoots
+import org.cangnova.cangjie.config.cangjieSourceRoots
 import org.cangnova.cangjie.config.create
 import org.cangnova.cangjie.config.diagnosticsCollector
 import org.cangnova.cangjie.config.messageCollector
 import org.cangnova.cangjie.config.moduleName
 import org.cangnova.cangjie.config.packagePaths
-import org.cangnova.cangjie.config.PositionalArtifactInput
-import org.cangnova.cangjie.config.PositionalArtifactKind
 import org.cangnova.cangjie.config.positionalArtifactInputs
 import org.cangnova.cangjie.config.positionalChirInputs
-import org.cangnova.cangjie.frontend.pipeline.cjmpLegacyChirInputs
-import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpModuleDebug
-import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpModuleOptLevel
-import org.cangnova.cangjie.cfir.session.CfirCjmpOptimizationLevel
-import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
-import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
-import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
-import org.cangnova.cangjie.chir.core.model.ChirModule
-import org.cangnova.cangjie.chir.core.model.ChirPackage
-import org.cangnova.cangjie.chir.core.model.ChirPackageAccessLevel
-import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
-import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
-import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
-import org.cangnova.cangjie.chir.core.value.ChirParameterValue
-import org.cangnova.cangjie.chir.official.stdx.CHIRFormat.CHIRPackage as CurrentStdxChirPackage
-import org.cangnova.cangjie.chir.official.stdx.CHIRFormat.Phase as CurrentStdxChirPhase
-import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
-import org.cangnova.cangjie.chir.cjmp.CjmpLegacyChirPackageLinker
-import org.cangnova.cangjie.chir.cjmp.CjmpChirActualizationPlan
-import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirSemanticPackage
-import org.cangnova.cangjie.codegen.api.ChirToLlvmCodeGenerator
-import org.cangnova.cangjie.codegen.api.ChirCodegenOutput
-import org.cangnova.cangjie.codegen.ir.LlvmModuleArtifact
-import org.cangnova.cangjie.arguments.description.cangjieCompilerArguments
-import org.cangnova.cangjie.arguments.dsl.base.CangJieCompilerArguments
-import org.cangnova.cangjie.arguments.dsl.base.CangJieCompilerArgumentsLevel
-import org.cangnova.cangjie.arguments.dsl.base.ExperimentalArgumentApi
-import org.cangnova.cangjie.cli.common.arguments.parseCommandLineArguments
-import org.cangnova.cangjie.cli.common.CliInputPathInspection
-import org.cangnova.cangjie.config.addCangJieSourceRoots
-import org.cangnova.cangjie.config.cangjieSourceRoots
+import org.cangnova.cangjie.frontend.arguments.CommonCompilerArguments
+import org.cangnova.cangjie.frontend.arguments.Freezable
 import org.cangnova.cangjie.frontend.pipeline.AbstractFrontendPipeline
 import org.cangnova.cangjie.frontend.pipeline.ArgumentsPipelineArtifact
-import org.cangnova.cangjie.frontend.pipeline.CfirFrontendPipelinePhase
 import org.cangnova.cangjie.frontend.pipeline.CjmpLegacyChirInput
 import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
 import org.cangnova.cangjie.frontend.pipeline.DefaultCfirFrontendPipelineArtifact
 import org.cangnova.cangjie.frontend.pipeline.PipelineContext
 import org.cangnova.cangjie.frontend.pipeline.PipelinePhase
-import org.cangnova.cangjie.frontend.arguments.CommonCompilerArguments
-import org.cangnova.cangjie.frontend.arguments.Freezable
-import org.cangnova.cangjie.phaser.CompilerPhase
-import org.cangnova.cangjie.phaser.PhaseConfig
-import org.cangnova.cangjie.phaser.PhaserState
+import org.cangnova.cangjie.frontend.pipeline.cfirFrontendPipeline
+import org.cangnova.cangjie.frontend.pipeline.cjmpLegacyChirInputs
+import org.cangnova.cangjie.messages.CangJieParsingBundle
 import org.cangnova.cangjie.messages.CompilerMessageSeverity
 import org.cangnova.cangjie.messages.CompilerMessageSourceLocation
 import org.cangnova.cangjie.messages.MessageCollector
-import org.cangnova.cangjie.messages.CangJieParsingBundle
+import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.phaser.CompilerPhase
+import org.cangnova.cangjie.phaser.PhaseConfig
+import org.cangnova.cangjie.phaser.PhaserState
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
+import org.cangnova.cangjie.chir.official.stdx.CHIRFormat.CHIRPackage as CurrentStdxChirPackage
+import org.cangnova.cangjie.chir.official.stdx.CHIRFormat.Phase as CurrentStdxChirPhase
 
 class CangJieCLICompilerTest {
     @TempDir
     lateinit var tempDir: Path
+
+    /** 三次真实 CLI 调用保留 common 默认正文，并让独立 ordinary consumer 只加载 specific 新产物。 */
+    @Test
+    @OptIn(CompilerConfiguration.Internals::class)
+    fun `common and specific CLI CJO outputs are consumed by an independent ordinary CLI invocation`() {
+        val packageName = "cjmp_raw_chir_v113"
+        val officialRoot =
+            repositoryRoot().toPath().resolve(
+                "chir/chir-tree/testData/chirParity/official-generated-chir/cjmpRawCommon",
+            )
+        val commonSource = Files.copy(officialRoot.resolve("common.cj"), tempDir.resolve("common.cj"))
+        val commonChir = copyOfficialRawChir("common.chir")
+        val commonOutput = Files.createDirectories(tempDir.resolve("common-output"))
+        val common =
+            executeCfirCli(
+                listOf(
+                    "-Xcjmp-compile-common",
+                    "--language-version=1.2.0-alpha.20",
+                    "--output-dir=$commonOutput",
+                    commonSource.toString(),
+                ),
+            )
+        assertEquals(true, common.frontendSucceeded, common.diagnosticMessages.joinToString())
+        assertTrue(common.artifactProduced)
+        assertFalse(common.messages.any { it.first.isError }, common.messages.toString())
+        val commonCjo = commonOutput.resolve(CjoConstants.packageNameToPath(packageName))
+        assertTrue(Files.isRegularFile(commonCjo))
+
+        val specificSource =
+            Files.writeString(
+                tempDir.resolve("specific.cj"),
+                "package $packageName\npublic func Consume(): Int64 { Value(19) }",
+            )
+        val specificOutput = Files.createDirectories(tempDir.resolve("specific-output"))
+        val specific =
+            executeCfirCli(
+                listOf(
+                    "-Xcjmp-common-part=$commonCjo",
+                    "-Xcjmp-common-part-chir=$commonChir",
+                    "--language-version=1.2.0-alpha.20",
+                    "--output-dir=$specificOutput",
+                    specificSource.toString(),
+                ),
+            )
+        assertEquals(true, specific.frontendSucceeded, specific.diagnosticMessages.joinToString())
+        assertTrue(specific.artifactProduced)
+        assertFalse(specific.messages.any { it.first.isError }, specific.messages.toString())
+        val specificCjo = specificOutput.resolve(CjoConstants.packageNameToPath(packageName))
+        assertTrue(Files.isRegularFile(specificCjo))
+        val saved = Package.getRootAsPackage(ByteBuffer.wrap(Files.readAllBytes(specificCjo)))
+        assertEquals(packageName, saved.fullPkgName)
+        val declarations = (0 until saved.allDeclsLength).mapNotNull(saved::allDecls)
+        for (name in listOf("Value", "Consume")) {
+            val function = declarations.single { it.kind == DeclKind.FuncDecl && it.identifier == name }
+            val body = (function.info(FuncInfo()) as FuncInfo).funcBody
+            assertTrue(body != null && body.body != 0u, "$name 的真实 SOURCE 正文必须在新 CJO 中保留。")
+        }
+
+        val consumerSource =
+            Files.writeString(
+                tempDir.resolve("consumer.cj"),
+                "package ordinary_consumer\nimport $packageName.*\npublic func use(): Int64 { Value(37) + Consume() }",
+            )
+        var inspected = false
+        val consumer =
+            executeCfirCli(
+                arguments =
+                    listOf(
+                        "--import-path=$specificOutput",
+                        "--language-version=1.2.0-alpha.20",
+                        consumerSource.toString(),
+                    ),
+                inspectArtifact = { artifact ->
+                    inspected = true
+                    val session =
+                        artifact.frontendOutput.outputs
+                            .single()
+                            .session
+                    for (name in listOf("Value", "Consume")) {
+                        val symbol =
+                            session.dependenciesSymbolProvider
+                                .getTopLevelCallableSymbols(
+                                    FqName(packageName),
+                                    Name.identifier(name),
+                                ).single()
+                        assertEquals(CfirDeclarationOrigin.Library, symbol.cfir.origin)
+                        assertEquals(
+                            specificCjo.toAbsolutePath().normalize().toString(),
+                            requireNotNull(symbol.cfir.cjoDeclarationOrigin).packagePath,
+                            "ordinary consumer 必须读 specific 输出，不能借旧 common session 或 common 文件。",
+                        )
+                    }
+                },
+            )
+        assertEquals(true, consumer.frontendSucceeded, consumer.diagnosticMessages.joinToString())
+        assertTrue(consumer.artifactProduced)
+        assertTrue(inspected)
+        assertFalse(consumer.messages.any { it.first.isError }, consumer.messages.toString())
+    }
 
     private class ProbeArguments : CommonCompilerArguments() {
         override fun copyOf(): Freezable = ProbeArguments().also { copy ->
@@ -146,6 +258,8 @@ class CangJieCLICompilerTest {
     private class CfirCliPipeline(
         private val rootDisposable: Disposable,
     ) : AbstractFrontendPipeline<ProbeArguments>() {
+        // 与生产入口使用同一分析→SAVE_CJO 组合，测试不能把分析 phase 当成写出阶段。
+        private val frontend = cfirFrontendPipeline()
         var artifact: DefaultCfirFrontendPipelineArtifact? = null
             private set
 
@@ -158,14 +272,16 @@ class CangJieCLICompilerTest {
                     phaserState: PhaserState,
                     context: PipelineContext,
                     input: ArgumentsPipelineArtifact<ProbeArguments>,
-                ): DefaultCfirFrontendPipelineArtifact = CfirFrontendPipelinePhase.invoke(
-                    phaseConfig,
-                    phaserState,
-                    context,
-                    ConfigurationPipelineArtifact(input.configuration, rootDisposable),
-                ).also { artifact = it }
+                ): DefaultCfirFrontendPipelineArtifact =
+                    frontend
+                        .invoke(
+                            phaseConfig,
+                            phaserState,
+                            context,
+                            ConfigurationPipelineArtifact(input.configuration, rootDisposable),
+                        ).also { artifact = it }
 
-                override fun getNamedSubphases(startDepth: Int) = CfirFrontendPipelinePhase.getNamedSubphases(startDepth)
+                override fun getNamedSubphases(startDepth: Int) = frontend.getNamedSubphases(startDepth)
             }
     }
 
@@ -227,7 +343,8 @@ class CangJieCLICompilerTest {
         assertTrue(result.succeeded)
         assertTrue(pipeline.receivedArguments === arguments)
         assertTrue(artifact.arguments === arguments)
-        assertTrue(artifact.configuration === configuration)
+        assertNotSame(configuration, artifact.configuration)
+        assertSame(configuration.messageCollector, artifact.configuration.messageCollector)
     }
 
     @Test
@@ -1289,9 +1406,14 @@ class CangJieCLICompilerTest {
             "CFIR_CJMP_PARAMETER_DEFAULT_VALUE_BOTH_SIDES" in alpha66BothSidesResult.diagnosticFactories,
             "alpha.66 diagnoses defaults declared on both sides: ${alpha66BothSidesResult.diagnosticMessages}",
         )
-        assertTrue(
-            alpha66BothSidesResult.messages.none { (severity, _) -> severity.isError },
-            "alpha.66 accepts platform defaults syntactically before semantic CJMP checking: ${alpha66BothSidesResult.messages}",
+        assertEquals(false, alpha66BothSidesResult.frontendSucceeded)
+        assertEquals(
+            alpha66BothSidesResult.diagnosticMessages.map { it.substringAfter(": ") }.sorted(),
+            alpha66BothSidesResult.messages
+                .filter { (severity, _) -> severity.isError }
+                .map { it.second }
+                .sorted(),
+            "alpha.66 语法接受后，真实 CJMP 语义错误必须完整发布到 CLI 消息流",
         )
     }
 
@@ -1548,6 +1670,7 @@ class CangJieCLICompilerTest {
     private fun executeCfirCli(
         arguments: List<String>,
         legacyCjmpCompilationDriver: LegacyCjmpCompilationDriver = DefaultLegacyCjmpCompilationDriver(),
+        inspectArtifact: (DefaultCfirFrontendPipelineArtifact) -> Unit = {},
     ): CfirCliResult {
         val messageCollector = RecordingMessageCollector()
         val diagnosticsCollector = DiagnosticsCollectorImpl()
@@ -1556,6 +1679,7 @@ class CangJieCLICompilerTest {
         val pipeline = CfirCliPipeline(disposable)
         return try {
             val result = CfirCliCompiler(pipeline, legacyCjmpCompilationDriver).exec(arguments, configuration)
+            pipeline.artifact?.let(inspectArtifact)
             CfirCliResult(
                 frontendSucceeded = result.frontendSucceeded,
                 artifactProduced = pipeline.artifact != null,

@@ -264,7 +264,7 @@ class PatternBindingImplicitTypesTest : AbstractAnalysisApiExecutionTest(
             assertTrue(owner.returnTypeRef is CfirResolvedTypeRef, "显式 owner 类型必须已解析。")
             assertTrue((owner.returnTypeRef as CfirResolvedTypeRef).coneType is ConeTupleType)
             rawBindings.forEach { binding ->
-                assertTrue(binding.returnTypeRef is CfirImplicitTypeRef, "TYPES 后叶子仍须是 implicit：" + binding.name)
+                assertTrue(binding.returnTypeRef is CfirResolvedTypeRef, "TYPES 须由显式 owner 头部投影叶子类型：" + binding.name)
                 assertTrue(binding.resolvePhase < CfirResolvePhase.IMPLICIT_TYPES)
             }
         } else {

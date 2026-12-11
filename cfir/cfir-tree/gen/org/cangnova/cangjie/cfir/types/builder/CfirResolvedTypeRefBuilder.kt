@@ -7,17 +7,19 @@
 
 package org.cangnova.cangjie.cfir.types.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.impl.CfirResolvedTypeRefImpl
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirResolvedTypeRefBuilder {
@@ -29,8 +31,8 @@ class CfirResolvedTypeRefBuilder {
     var delegatedTypeRef: CfirTypeRef? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedTypeRef {
-        return CfirResolvedTypeRefImpl(
+    fun build(): CfirResolvedTypeRef =
+        CfirResolvedTypeRefImpl(
             source,
             annotations.toMutableOrEmpty(),
             customRenderer,
@@ -38,8 +40,6 @@ class CfirResolvedTypeRefBuilder {
             coneType,
             delegatedTypeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -51,7 +51,10 @@ inline fun buildResolvedTypeRef(init: CfirResolvedTypeRefBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedTypeRefCopy(original: CfirResolvedTypeRef, init: CfirResolvedTypeRefBuilder.() -> Unit): CfirResolvedTypeRef {
+inline fun buildResolvedTypeRefCopy(
+    original: CfirResolvedTypeRef,
+    init: CfirResolvedTypeRefBuilder.() -> Unit,
+): CfirResolvedTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

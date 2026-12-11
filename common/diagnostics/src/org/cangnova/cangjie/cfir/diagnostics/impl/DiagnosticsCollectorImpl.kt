@@ -26,11 +26,16 @@ package org.cangnova.cangjie.cfir.diagnostics.impl
 
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
+import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 
 /**
- * Standard implementation of [BaseDiagnosticsCollector]
+ * 实际诊断收集器：保存本轮接受的诊断与计数，可将同一最终报告交给调用者聚合接收端。
+ * 聚合接收端的历史状态不参与本 collector 的判错或文件来源查询。
  */
-class DiagnosticsCollectorImpl : BaseDiagnosticsCollector() {
+class DiagnosticsCollectorImpl(
+    /** 调用者的聚合接收端；只有本 collector 接受的最终诊断才带原 context 向其转交。 */
+    private val diagnosticSink: DiagnosticReporter? = null,
+) : BaseDiagnosticsCollector() {
     /**
      * 按文件路径存储的可变诊断列表。
      */
@@ -70,6 +75,7 @@ class DiagnosticsCollectorImpl : BaseDiagnosticsCollector() {
                 hasErrors = hasErrors || diagnostic.severity.isError
                 hasWarningsForWError = hasWarningsForWError || diagnostic.severity.isErrorWhenWError
             }
+            diagnosticSink?.report(diagnostic, context)
         }
     }
 }

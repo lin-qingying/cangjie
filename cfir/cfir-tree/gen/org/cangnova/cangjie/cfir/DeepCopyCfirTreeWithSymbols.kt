@@ -5,18 +5,148 @@
 
 package org.cangnova.cangjie.cfir
 
-import org.cangnova.cangjie.cfir.declarations.impl.*
+import org.cangnova.cangjie.cfir.declarations.impl.CfirAnonymousFunctionImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirClassImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirCodeFragmentImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirConstructedClassTypeParameterRefImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirConstructorImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirEnumConstructorImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirEnumImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirErrorFunctionImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirErrorNamedValueImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirErrorPrimaryConstructorImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirExtendImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirFieldVariableImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirFileImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirFinalizerImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirImportImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirInterfaceImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirInvalidDeclarationImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirMacroDeclarationImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirMacroExpansionDeclarationImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirMainFunctionImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirNamedFunctionImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirPackageDirectiveImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirPatternBindingVariableImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirPatternVariableImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirPrimaryConstructor
+import org.cangnova.cangjie.cfir.declarations.impl.CfirPropertyAccessorImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirPropertyImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirResolvedDeclarationStatusImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirResolvedImportImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirResourceVariableImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirStructImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirTypeAliasImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirTypeParameterImpl
+import org.cangnova.cangjie.cfir.declarations.impl.CfirValueParameterImpl
 import org.cangnova.cangjie.cfir.expressions.CfirEmptyArgumentList
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedArgumentList
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedArgumentListForErrorCall
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedArgumentListImpl
-import org.cangnova.cangjie.cfir.expressions.impl.*
+import org.cangnova.cangjie.cfir.expressions.impl.CfirAnnotationArgumentMappingImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirAnnotationCallImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirAnonymousFunctionExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirArgumentListImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirArrayCreationExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirArrayLiteralImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirAssignmentImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirAugmentedAssignmentImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirBinaryExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirBinaryOpImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirBlockImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirBreakExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirCallExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirCatchImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirComparisonExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirContinueExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirEmptyAnnotationArgumentMapping
+import org.cangnova.cangjie.cfir.expressions.impl.CfirErrorExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirErrorResolvedQualifierImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirExpressionStub
+import org.cangnova.cangjie.cfir.expressions.impl.CfirForInExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirFunctionArgumentImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirFunctionCallImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirHandleClauseImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirIfAvailableExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirIfExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirIncrementDecrementExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirInoutArgumentExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirLazyBlockImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirLazyExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirLetPatternDestructorExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirLetPatternExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirLiteralExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirLoopExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirMatchBranchImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirMatchExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirNamedAccessExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirNamedArgumentExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirNativeCatchImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirNativeConditionMatchCaseImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirNativeConditionMatchExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirNativeMatchCaseImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirNativeMatchExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirNativeTryExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirOptionalChainExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirOptionalExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirPerformExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirPointerExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirPrimitiveTypeExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirQualifiedAccessExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirQuoteExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirRangeExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirResolvedQualifierImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirResolvedSpawnExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirResumeExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirReturnExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirSpawnExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirStringInterpolationImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirSubscriptExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirSuperReceiverExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirSynchronizedExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirThrowExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirTryExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirTupleLiteralImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirTypeConversionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirTypeOperatorImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirUnaryExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirUnsafeExpressionImpl
+import org.cangnova.cangjie.cfir.expressions.impl.CfirWildcardExpressionImpl
 import org.cangnova.cangjie.cfir.impl.CfirFeaturesDirectiveImpl
 import org.cangnova.cangjie.cfir.impl.CfirQualifierPartImpl
-import org.cangnova.cangjie.cfir.patterns.impl.*
+import org.cangnova.cangjie.cfir.patterns.impl.CfirBindingPatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirCatchPatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirCommandTypePatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirConstPatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirEnumPatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirExpressionPatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirOrPatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirTuplePatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirTypePatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirVarOrEnumPatternImpl
+import org.cangnova.cangjie.cfir.patterns.impl.CfirWildcardPatternImpl
 import org.cangnova.cangjie.cfir.references.CfirStubReference
-import org.cangnova.cangjie.cfir.references.impl.*
-import org.cangnova.cangjie.cfir.types.impl.*
+import org.cangnova.cangjie.cfir.references.impl.CfirErrorNamedReferenceImpl
+import org.cangnova.cangjie.cfir.references.impl.CfirErrorReferenceImpl
+import org.cangnova.cangjie.cfir.references.impl.CfirNamedReferenceImpl
+import org.cangnova.cangjie.cfir.references.impl.CfirNamedReferenceWithCandidateBaseImpl
+import org.cangnova.cangjie.cfir.references.impl.CfirResolvedBuiltinOperatorReferenceImpl
+import org.cangnova.cangjie.cfir.references.impl.CfirResolvedErrorReferenceImpl
+import org.cangnova.cangjie.cfir.references.impl.CfirResolvedNamedReferenceImpl
+import org.cangnova.cangjie.cfir.references.impl.CfirSuperReferenceImpl
+import org.cangnova.cangjie.cfir.references.impl.CfirThisReferenceImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirBasicTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirErrorTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirFunctionTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirImplicitTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirOptionTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirParenthesizedTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirResolvedTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirTupleTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirUserTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.CfirVArrayTypeRefImpl
+import org.cangnova.cangjie.cfir.types.impl.ResolvedImplicitTypeRef
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
 
 /**
@@ -915,8 +1045,6 @@ class DeepCopyCfirTreeWithSymbols(
             origin = context.origin(source.origin),
             attributes = context.attributes(source.attributes),
             deprecationsProvider = context.deprecationsProvider(source.deprecationsProvider),
-            declarations = source.declarations.mapTo(mutableListOf()) { value -> context.state.copyOwned(value) },
-            superTypeRefs = source.superTypeRefs.mapTo(mutableListOf()) { value -> context.state.copyOwned(value) },
             scopeProvider = context.scopeProvider(source.scopeProvider),
             typeParameters = source.typeParameters.mapTo(mutableListOf()) { value -> context.state.copyOwned(value) },
             symbol = context.state.declaredSymbol(source.symbol),
@@ -939,12 +1067,6 @@ class DeepCopyCfirTreeWithSymbols(
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.ORIGIN, source.origin, ::scanOwned)
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.ATTRIBUTES, source.attributes, ::scanOwned)
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.DEPRECATIONS, source.deprecationsProvider, ::scanOwned)
-        source.declarations.forEach { value ->
-            scanOwned(value)
-        }
-        source.superTypeRefs.forEach { value ->
-            scanOwned(value)
-        }
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.SCOPE_PROVIDER, source.scopeProvider, ::scanOwned)
         source.typeParameters.forEach { value ->
             scanOwned(value)
@@ -1442,6 +1564,7 @@ class DeepCopyCfirTreeWithSymbols(
             name = context.name(source.name),
         )
         context.state.remember(source, target)
+        target.replaceControlFlowGraphReference(source.controlFlowGraphReference?.let { value -> context.state.copyOwned(value) })
         context.validateCopiedNode(source, target)
         return target
     }
@@ -1459,6 +1582,7 @@ class DeepCopyCfirTreeWithSymbols(
         scanOwned(source.status)
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.CONTENT_SOURCE, source.contentSource, ::scanOwned)
         source.initializer?.let(::scanOwned)
+        source.controlFlowGraphReference?.let(::scanOwned)
         source.typeParameters.forEach { value ->
             scanOwned(value)
         }
@@ -1536,6 +1660,7 @@ class DeepCopyCfirTreeWithSymbols(
             pattern = context.state.copyOwned(source.pattern),
         )
         context.state.remember(source, target)
+        target.replaceControlFlowGraphReference(source.controlFlowGraphReference?.let { value -> context.state.copyOwned(value) })
         context.validateCopiedNode(source, target)
         return target
     }
@@ -1553,6 +1678,7 @@ class DeepCopyCfirTreeWithSymbols(
         scanOwned(source.status)
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.CONTENT_SOURCE, source.contentSource, ::scanOwned)
         source.initializer?.let(::scanOwned)
+        source.controlFlowGraphReference?.let(::scanOwned)
         source.typeParameters.forEach { value ->
             scanOwned(value)
         }
@@ -2379,6 +2505,7 @@ class DeepCopyCfirTreeWithSymbols(
             operationName = context.name(source.operationName),
             expression = context.state.copyOwned(source.expression),
             operationSource = source.operationSource?.let { value -> context.source(value) },
+            resolvedAssignment = source.resolvedAssignment?.let { value -> context.state.copyOwned(value) },
         )
         context.state.remember(source, target)
         context.validateCopiedNode(source, target)
@@ -2395,6 +2522,7 @@ class DeepCopyCfirTreeWithSymbols(
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.NAME, source.operationName, ::scanOwned)
         scanOwned(source.expression)
         source.operationSource?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.SOURCE, it, ::scanOwned) }
+        source.resolvedAssignment?.let(::scanOwned)
     }
 
     private fun copyCfirErrorNamedReferenceImpl(source: CfirErrorNamedReferenceImpl): CfirErrorNamedReferenceImpl {
@@ -2655,6 +2783,8 @@ class DeepCopyCfirTreeWithSymbols(
             dispatchReceiver = source.dispatchReceiver?.let { value -> context.state.copyOwned(value) },
             typeArguments = source.typeArguments.mapTo(mutableListOf()) { value -> context.state.copyOwned(value) }.toMutableOrEmpty(),
             explicitReceiver = source.explicitReceiver?.let { value -> context.state.copyOwned(value) },
+            resolvedGetterCall = source.resolvedGetterCall?.let { value -> context.state.copyOwned(value) },
+            resolvedMultipleWrite = source.resolvedMultipleWrite?.let { value -> context.state.copyOwned(value) },
         )
         context.state.remember(source, target)
         context.validateCopiedNode(source, target)
@@ -2674,6 +2804,8 @@ class DeepCopyCfirTreeWithSymbols(
             scanOwned(value)
         }
         source.explicitReceiver?.let(::scanOwned)
+        source.resolvedGetterCall?.let(::scanOwned)
+        source.resolvedMultipleWrite?.let(::scanOwned)
     }
 
     private fun copyCfirQualifiedAccessExpressionImpl(source: CfirQualifiedAccessExpressionImpl): CfirQualifiedAccessExpressionImpl {
@@ -2848,6 +2980,7 @@ class DeepCopyCfirTreeWithSymbols(
             operation = source.operation,
             isCompound = source.isCompound,
             typeMismatchOutcome = source.typeMismatchOutcome?.let { value -> context.assignmentMismatch(value) },
+            resolvedSetterCall = source.resolvedSetterCall?.let { value -> context.state.copyOwned(value) },
         )
         context.state.remember(source, target)
         context.validateCopiedNode(source, target)
@@ -2865,6 +2998,7 @@ class DeepCopyCfirTreeWithSymbols(
         scanOwned(source.rValue)
         source.augmentedOperation?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.NAME, it, ::scanOwned) }
         source.typeMismatchOutcome?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.ASSIGNMENT_MISMATCH, it, ::scanOwned) }
+        source.resolvedSetterCall?.let(::scanOwned)
     }
 
     private fun copyCfirAugmentedAssignmentImpl(source: CfirAugmentedAssignmentImpl): CfirAugmentedAssignmentImpl {
@@ -3324,6 +3458,7 @@ class DeepCopyCfirTreeWithSymbols(
             coneTypeOrNull = source.coneTypeOrNull?.let { value -> context.type(value) },
             mappedExpression = source.mappedExpression?.let { value -> context.state.copyOwned(value) },
             overflowStrategy = source.overflowStrategy,
+            patternInputType = source.patternInputType?.let { value -> context.type(value) },
             pattern = context.state.copyOwned(source.pattern),
             iterable = context.state.copyOwned(source.iterable),
             patternGuard = source.patternGuard?.let { value -> context.state.copyOwned(value) },
@@ -3342,6 +3477,7 @@ class DeepCopyCfirTreeWithSymbols(
         }
         source.coneTypeOrNull?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.CONE_TYPE, it, ::scanOwned) }
         source.mappedExpression?.let(::scanOwned)
+        source.patternInputType?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.CONE_TYPE, it, ::scanOwned) }
         scanOwned(source.pattern)
         scanOwned(source.iterable)
         source.patternGuard?.let(::scanOwned)
@@ -4400,5 +4536,8 @@ class DeepCopyCfirTreeWithSymbols(
         source.source?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.SOURCE, it, ::scanOwned) }
     }
 
-    override fun visitElement(element: CfirElement, data: Nothing?): CfirElement = copyElement(element)
+    override fun visitElement(
+        element: CfirElement,
+        data: Nothing?,
+    ): CfirElement = copyElement(element)
 }

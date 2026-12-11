@@ -12,10 +12,10 @@ import std.collection.fold
 import std.collection.enumerate
 import std.convert.Formattable
 
-let NOT_PRINTABLE_PLACEHOLDER: std.core.String = COMPILED_CODE /* compiled code */
+protected const NOT_PRINTABLE_PLACEHOLDER: std.core.String = COMPILED_CODE /* compiled code */
 
 public class Configuration <: std.core.Object & std.core.ToString {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     public func get<T>(key: std.unittest.common.KeyFor<T>): std.core.Option<T> { /* compiled code */ }
 
@@ -47,7 +47,7 @@ internal class NoShrinker<T> <: std.core.Object & std.unittest.common.DataShrink
 
     internal static func instance(): std.unittest.common.DataShrinker<T> { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public interface KeyFor<T> {
@@ -63,7 +63,7 @@ public struct KeyTags <: std.unittest.common.KeyFor<std.core.Array<std.core.Stri
         get() { /* compiled code */ }
     }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public abstract open class ConfigurationKey <: std.core.Object & std.core.Equatable<std.unittest.common.ConfigurationKey> & std.core.Hashable {
@@ -77,7 +77,7 @@ public abstract open class ConfigurationKey <: std.core.Object & std.core.Equata
 
     public let name: std.core.String
 
-    ConfigurationKey(name: std.core.String) { /* compiled code */ }
+    protected ConfigurationKey(name: std.core.String) { /* compiled code */ }
 }
 
 extend std.unittest.common.ConfigurationKey {
@@ -119,9 +119,9 @@ extend std.core.Range<T> <: DataStrategy & DataProvider {
 }
 
 protected class JsonException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -133,7 +133,7 @@ protected class JsonNull <: std.unittest.common.JsonValue {
 
     public func toJsonString(): std.core.String { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 protected enum JsonKind {
@@ -175,13 +175,13 @@ protected abstract class JsonValue <: std.core.Object & std.core.ToString {
 
     public func asObject(): std.unittest.common.JsonObject { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 protected class JsonBool <: std.unittest.common.JsonValue {
     private var value: Bool
 
-    init(bv: Bool) { /* compiled code */ }
+    public init(bv: Bool) { /* compiled code */ }
 
     public func getValue(): Bool { /* compiled code */ }
 
@@ -195,7 +195,7 @@ protected class JsonBool <: std.unittest.common.JsonValue {
 protected class JsonInt <: std.unittest.common.JsonValue {
     private var value: Int64
 
-    init(iv: Int64) { /* compiled code */ }
+    public init(iv: Int64) { /* compiled code */ }
 
     public func getValue(): Int64 { /* compiled code */ }
 
@@ -209,9 +209,9 @@ protected class JsonInt <: std.unittest.common.JsonValue {
 protected class JsonFloat <: std.unittest.common.JsonValue {
     private var value: Float64
 
-    init(fv: Float64) { /* compiled code */ }
+    public init(fv: Float64) { /* compiled code */ }
 
-    init(v: Int64) { /* compiled code */ }
+    public init(v: Int64) { /* compiled code */ }
 
     public func getValue(): Float64 { /* compiled code */ }
 
@@ -225,7 +225,7 @@ protected class JsonFloat <: std.unittest.common.JsonValue {
 protected class JsonString <: std.unittest.common.JsonValue {
     internal var value: std.core.String
 
-    init(sv: std.core.String) { /* compiled code */ }
+    public init(sv: std.core.String) { /* compiled code */ }
 
     public func getValue(): std.core.String { /* compiled code */ }
 
@@ -239,11 +239,11 @@ protected class JsonString <: std.unittest.common.JsonValue {
 protected class JsonArray <: std.unittest.common.JsonValue {
     private var items: std.collection.ArrayList<std.unittest.common.JsonValue>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(list: std.collection.ArrayList<std.unittest.common.JsonValue>) { /* compiled code */ }
+    public init(list: std.collection.ArrayList<std.unittest.common.JsonValue>) { /* compiled code */ }
 
-    init(list: std.core.Array<std.unittest.common.JsonValue>) { /* compiled code */ }
+    public init(list: std.core.Array<std.unittest.common.JsonValue>) { /* compiled code */ }
 
     public func kind(): std.unittest.common.JsonKind { /* compiled code */ }
 
@@ -267,9 +267,9 @@ protected class JsonArray <: std.unittest.common.JsonValue {
 protected class JsonObject <: std.unittest.common.JsonValue {
     private var fields: std.collection.HashMap<std.core.String, std.unittest.common.JsonValue>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(map: std.collection.HashMap<std.core.String, std.unittest.common.JsonValue>) { /* compiled code */ }
+    public init(map: std.collection.HashMap<std.core.String, std.unittest.common.JsonValue>) { /* compiled code */ }
 
     public func kind(): std.unittest.common.JsonKind { /* compiled code */ }
 
@@ -299,7 +299,7 @@ protected interface ToJson {
 }
 
 protected abstract class DataModel {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 extend std.unittest.common.DataModel <: ToJson {
@@ -320,7 +320,7 @@ public enum OptionValidity {
     | ValidOption(std.unittest.common.ConfigurationKey)
 }
 
-var unittestOptionsRegistryClosed: Bool
+public var unittestOptionsRegistryClosed: Bool
 
 public struct OptionInfo {
     public let name: std.core.String
@@ -332,11 +332,11 @@ public struct OptionInfo {
     public let types: std.collection.HashMap<std.core.String, std.core.Option<std.core.String>>
 }
 
-let optionsInfo: std.collection.HashMap<std.core.String, std.unittest.common.OptionInfo>
+public let optionsInfo: std.collection.HashMap<std.core.String, std.unittest.common.OptionInfo>
 
 public func registerOptionValidator(name: std.core.String, validator: (std.core.Any) -> std.unittest.common.OptionValidity): Unit { /* compiled code */ }
 
-public func setOptionInfo(name: std.core.String, types: std.core.Array<std.core.String>, description!: std.core.Option<std.core.String> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
+public func setOptionInfo(name: std.core.String, types: std.core.Array<std.core.String>, description!: std.core.Option<std.core.String>): Unit { /* compiled code */ }
 
 public func setOrUpdateOptionInfo(name: std.core.String, description: std.core.Option<std.core.String>, ty: std.core.String, typeDescription: std.core.String): Unit { /* compiled code */ }
 
@@ -411,7 +411,7 @@ public abstract class PrettyPrinter {
 
     internal let startingIndent: UInt64
 
-    PrettyPrinter(indentationSize!: UInt64 = COMPILED_CODE /* compiled code */, startingIndent!: UInt64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public PrettyPrinter(indentationSize!: UInt64 = COMPILED_CODE /* compiled code */, startingIndent!: UInt64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 public interface PrettyPrintable {
@@ -427,9 +427,9 @@ internal enum PrettyPrintableTextChunk {
 }
 
 public class PrettyText <: std.unittest.common.PrettyPrinter & std.unittest.common.PrettyPrintable & std.core.ToString {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(string: std.core.String) { /* compiled code */ }
+    public init(string: std.core.String) { /* compiled code */ }
 
     public static func of<PP>(pp: PP): std.unittest.common.PrettyText { /* compiled code */ }
 
@@ -481,13 +481,13 @@ extend std.unittest.common.PrettyText <: Serializable {
 }
 
 protected class DataModelNull <: std.unittest.common.DataModel {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 protected class DataModelBool <: std.unittest.common.DataModel {
     private var value: Bool
 
-    init(bv: Bool) { /* compiled code */ }
+    public init(bv: Bool) { /* compiled code */ }
 
     public func getValue(): Bool { /* compiled code */ }
 }
@@ -495,7 +495,7 @@ protected class DataModelBool <: std.unittest.common.DataModel {
 protected class DataModelInt <: std.unittest.common.DataModel {
     private var value: Int64
 
-    init(iv: Int64) { /* compiled code */ }
+    public init(iv: Int64) { /* compiled code */ }
 
     public func getValue(): Int64 { /* compiled code */ }
 }
@@ -503,9 +503,9 @@ protected class DataModelInt <: std.unittest.common.DataModel {
 protected class DataModelFloat <: std.unittest.common.DataModel {
     private var value: Float64
 
-    init(fv: Float64) { /* compiled code */ }
+    public init(fv: Float64) { /* compiled code */ }
 
-    init(v: Int64) { /* compiled code */ }
+    public init(v: Int64) { /* compiled code */ }
 
     public func getValue(): Float64 { /* compiled code */ }
 }
@@ -513,7 +513,7 @@ protected class DataModelFloat <: std.unittest.common.DataModel {
 protected class DataModelString <: std.unittest.common.DataModel {
     private var value: std.core.String
 
-    init(sv: std.core.String) { /* compiled code */ }
+    public init(sv: std.core.String) { /* compiled code */ }
 
     public func getValue(): std.core.String { /* compiled code */ }
 }
@@ -521,9 +521,9 @@ protected class DataModelString <: std.unittest.common.DataModel {
 protected class DataModelSeq <: std.unittest.common.DataModel {
     private var items: std.collection.ArrayList<std.unittest.common.DataModel>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(list: std.collection.ArrayList<std.unittest.common.DataModel>) { /* compiled code */ }
+    public init(list: std.collection.ArrayList<std.unittest.common.DataModel>) { /* compiled code */ }
 
     public func getItems(): std.collection.ArrayList<std.unittest.common.DataModel> { /* compiled code */ }
 
@@ -533,9 +533,9 @@ protected class DataModelSeq <: std.unittest.common.DataModel {
 protected class DataModelStruct <: std.unittest.common.DataModel {
     private var fields: std.collection.ArrayList<std.unittest.common.Field>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(list: std.collection.ArrayList<std.unittest.common.Field>) { /* compiled code */ }
+    public init(list: std.collection.ArrayList<std.unittest.common.Field>) { /* compiled code */ }
 
     public func getFields(): std.collection.ArrayList<std.unittest.common.Field> { /* compiled code */ }
 
@@ -549,7 +549,7 @@ protected class Field {
 
     internal var data: std.unittest.common.DataModel
 
-    init(name: std.core.String, data: std.unittest.common.DataModel) { /* compiled code */ }
+    public init(name: std.core.String, data: std.unittest.common.DataModel) { /* compiled code */ }
 
     public func getName(): std.core.String { /* compiled code */ }
 
@@ -559,9 +559,9 @@ protected class Field {
 protected func field<T>(name: std.core.String, data: T): std.unittest.common.Field { /* compiled code */ }
 
 protected class DataModelException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }

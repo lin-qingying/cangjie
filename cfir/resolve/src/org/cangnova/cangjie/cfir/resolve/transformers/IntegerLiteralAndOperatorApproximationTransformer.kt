@@ -160,12 +160,29 @@ class IntegerLiteralAndOperatorApproximationTransformer(
         val signature = reference.signature
         val resultType = call.coneTypeOrNull?.approximateIntegerLiteralType(data)
         val resultKind = BuiltinPrimitiveOperators.primitiveOperandKind(resultType)
-        fun operandTarget(kind: PrimitiveTypeKind, receiver: Boolean): ConeCangJieType {
-            val resultProvidesTarget = signature.returnKind != PrimitiveTypeKind.BOOLEAN &&
-                (receiver || signature.operation !in setOf(BuiltinPrimitiveOperatorOperation.SHIFT_LEFT,
-                    BuiltinPrimitiveOperatorOperation.SHIFT_RIGHT, BuiltinPrimitiveOperatorOperation.POWER))
-            val expected = resultKind?.takeIf { kind.isIdeal && resultProvidesTarget && !it.isIdeal }?.let(::ConePrimitiveType)
-            return ConePrimitiveType(kind).approximateIntegerLiteralType(expected)
+        val sameOperandBinary = signature.operation.hasSameOperandTypes
+
+        fun operandTarget(
+            kind: PrimitiveTypeKind,
+            receiver: Boolean,
+        ): ConeCangJieType {
+            val peerKind =
+                if (sameOperandBinary) {
+                    if (receiver) signature.parameterKinds.single() else signature.receiverKind
+                } else {
+                    null
+                }
+            val resultProvidesTarget =
+                signature.returnKind != PrimitiveTypeKind.BOOLEAN &&
+                    (receiver || sameOperandBinary)
+            val expectedKind =
+                when {
+                    !kind.isIdeal -> null
+                    peerKind != null && !peerKind.isIdeal -> peerKind
+                    resultProvidesTarget && resultKind != null && !resultKind.isIdeal -> resultKind
+                    else -> null
+                }
+            return ConePrimitiveType(kind).approximateIntegerLiteralType(expectedKind?.let(::ConePrimitiveType))
         }
         val oldExplicit = call.explicitReceiver
         val oldDispatch = call.dispatchReceiver

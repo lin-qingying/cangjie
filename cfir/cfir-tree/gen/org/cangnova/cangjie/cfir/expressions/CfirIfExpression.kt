@@ -17,7 +17,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.ifExpression]
  */
-abstract class CfirIfExpression : CfirExpression(), CfirResolvable {
+abstract class CfirIfExpression :
+    CfirExpression(),
+    CfirResolvable {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val coneTypeOrNull: ConeCangJieType?
@@ -30,7 +32,10 @@ abstract class CfirIfExpression : CfirExpression(), CfirResolvable {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         calleeReference.accept(visitor, data)
         condition.accept(visitor, data)
@@ -38,12 +43,16 @@ abstract class CfirIfExpression : CfirExpression(), CfirResolvable {
         elseBranch?.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitIfExpression(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitIfExpression(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformIfExpression(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformIfExpression(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -58,13 +67,28 @@ abstract class CfirIfExpression : CfirExpression(), CfirResolvable {
 
     abstract override fun replaceCalleeReference(newCalleeReference: CfirReference)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirIfExpression
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpression
 
-    abstract override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirIfExpression
+    abstract override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpression
 
-    abstract fun <D> transformCondition(transformer: CfirTransformer<D>, data: D): CfirIfExpression
+    abstract fun <D> transformCondition(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpression
 
-    abstract fun <D> transformThenBranch(transformer: CfirTransformer<D>, data: D): CfirIfExpression
+    abstract fun <D> transformThenBranch(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpression
 
-    abstract fun <D> transformElseBranch(transformer: CfirTransformer<D>, data: D): CfirIfExpression
+    abstract fun <D> transformElseBranch(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpression
 }

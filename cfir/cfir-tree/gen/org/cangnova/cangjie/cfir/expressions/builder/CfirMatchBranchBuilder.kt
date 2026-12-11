@@ -7,10 +7,8 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
@@ -18,8 +16,12 @@ import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirMatchBranch
 import org.cangnova.cangjie.cfir.expressions.impl.CfirMatchBranchImpl
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirMatchBranchBuilder {
@@ -33,8 +35,8 @@ class CfirMatchBranchBuilder {
     lateinit var body: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirMatchBranch {
-        return CfirMatchBranchImpl(
+    fun build(): CfirMatchBranch =
+        CfirMatchBranchImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -44,8 +46,6 @@ class CfirMatchBranchBuilder {
             guard,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -57,7 +57,10 @@ inline fun buildMatchBranch(init: CfirMatchBranchBuilder.() -> Unit): CfirMatchB
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildMatchBranchCopy(original: CfirMatchBranch, init: CfirMatchBranchBuilder.() -> Unit): CfirMatchBranch {
+inline fun buildMatchBranchCopy(
+    original: CfirMatchBranch,
+    init: CfirMatchBranchBuilder.() -> Unit,
+): CfirMatchBranch {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

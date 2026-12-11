@@ -10,10 +10,10 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirAugmentedAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -46,17 +46,26 @@ internal class CfirAugmentedAssignmentImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirAugmentedAssignmentImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAugmentedAssignmentImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformLeftArgument(transformer: CfirTransformer<D>, data: D): CfirAugmentedAssignmentImpl {
+    override fun <D> transformLeftArgument(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAugmentedAssignmentImpl {
         leftArgument = leftArgument.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformRightArgument(transformer: CfirTransformer<D>, data: D): CfirAugmentedAssignmentImpl {
+    override fun <D> transformRightArgument(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAugmentedAssignmentImpl {
         rightArgument = rightArgument.transform(transformer, data)
         return this
     }

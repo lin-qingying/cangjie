@@ -14,6 +14,7 @@ import org.cangnova.cangjie.psi.CjDeclarationWithInitializer
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjImportDirective
 import org.cangnova.cangjie.psi.CjMacroAttr
+import org.cangnova.cangjie.psi.CjMacroInput
 import org.cangnova.cangjie.psi.CjPackageDirective
 import org.cangnova.cangjie.psi.CjTypeReference
 import org.cangnova.cangjie.psi.CjValueArgument
@@ -31,7 +32,7 @@ import org.cangnova.cangjie.psi.CjValueArgument
  * - `DOCUMENTATION`：文档注释由 CDoc 词法产出 `CDocImpl`，**不是 `CjElement`**，
  *   注释内最近的 CjElement 祖先是整个文件，过去一直落到 `EXPRESSION`。
  *   现已修通（`CompletionRequest.positionElement` 承载光标处的原始叶子元素）。
- * - `MACRO_TOKENS`：曾经也没有判据。现已补上（判据落在 `CjMacroAttr` 上）。
+ * - `MACRO_TOKENS`：属性方括号与括号宏输入均按 token 容器分类，声明输入保留普通 AST 分类。
  * - `PACKAGE`：曾经也没有判据，包名位置落到 `EXPRESSION`。现已补上
  *   （判据落在 `CjPackageDirective` 上，且必须排在声明名判定**之前**——
  *   `CjPackageDirective` 本身是声明，包名表达式会被 `isOnDeclarationIdentifier()` 认走）。
@@ -125,6 +126,14 @@ object CompletionPositionContexts {
     fun classify(position: PsiElement): CompletionPositionContext {
         val declaration = position.containingDeclarationOrNull()
 
+        // 官方宏解析器直接收集 [] 与 () 内的 Tokens，不建立普通表达式作用域。
+        // token 区域必须先于注释和代码片段分类；无括号声明输入仍按真实声明 AST 分类。
+        if (position.insideOf<CjMacroAttr>() != null ||
+            position.insideOf<CjMacroInput>()?.hasParenthesisDelimiters == true
+        ) {
+            return CompletionPositionContext(CompletionPositionKind.MACRO_TOKENS, declaration = declaration)
+        }
+
         // 代码片段必须**先于**块/函数体判定：片段内部也有 `CjBlockExpression`，
         // 若按块位置处理，片段就退化���普通函数体，丢掉「无所属声明、作用域来自片段上下文」
         // 这一事实——而这正是片段候选与文件候选的差别所在。
@@ -136,14 +145,6 @@ object CompletionPositionContexts {
         }
         if (position.insideOf<PsiComment>() != null) {
             return CompletionPositionContext(CompletionPositionKind.DOCUMENTATION, declaration = declaration)
-        }
-        // 属性宏的 token 输入：`@Foo[1+]` 的方括号里是 **token 序列**而不是表达式。
-        // 那里没有可解析的代码上下文（"#"、"`"、未转义的 "@" 都不是合法 token），
-        // 因此普通表达式候选在里面没有意义，必须单独登记。
-        // 判据落在 `CjMacroAttr` 上，与 `CjMacroInput`（小括号里的普通宏输入，
-        // 内容是声明或表达式）区分开——后者仍走正常分类。
-        if (position.insideOf<CjMacroAttr>() != null) {
-            return CompletionPositionContext(CompletionPositionKind.MACRO_TOKENS, declaration = declaration)
         }
         // 包声明里的包名位置。必须排在声明名判定**之前**：`CjPackageDirective` 本身是一个
         // 声明，包名表达式会被 `isOnDeclarationIdentifier()` 认走，落到 DECLARATION_NAME。

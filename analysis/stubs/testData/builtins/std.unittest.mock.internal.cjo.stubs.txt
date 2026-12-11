@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, facadeFqName=std.unittest.mock.internal, facadePartSimpleNames=[call_handler, call_info, default_values, exceptions, instrinsics, mocked, zero_value]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$DOT_QUALIFIED_EXPRESSION
         CangJieStub$DOT_QUALIFIED_EXPRESSION
@@ -25,7 +27,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=collection]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -56,11 +58,11 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
     CangJieStub$TYPE_REFERENCE
       CangJieStub$USER_TYPE
         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$INTERFACE[classId=std/unittest/mock/internal/CallHandler, fqName=std.unittest.mock.internal.CallHandler, name=CallHandler, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/CallHandler, fqName=std.unittest.mock.internal.CallHandler, name=CallHandler, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -87,7 +89,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=mock]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=OnCall]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$TYPE_PARAMETER_LIST
@@ -100,7 +102,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -118,7 +120,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=CallHandler]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -133,7 +135,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=mock]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=CallHandler]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -148,7 +150,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=mock]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=CallHandler]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -185,7 +187,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
   CangJieStub$VARIABLE[hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=true, isVar=true, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[private]
     CangJieStub$BINDING_PATTERN[fqName=std.unittest.mock.internal.staticCallHandlers, name=staticCallHandlers]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=staticCallHandlers]
     CangJieStub$TYPE_REFERENCE
@@ -208,7 +210,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=mock]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=CallHandler]
-  CangJieStub$CLASS[classId=std/unittest/mock/internal/UninitializedStaticCallHandler, fqName=std.unittest.mock.internal.UninitializedStaticCallHandler, name=UninitializedStaticCallHandler, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/UninitializedStaticCallHandler, fqName=std.unittest.mock.internal.UninitializedStaticCallHandler, name=UninitializedStaticCallHandler, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -223,9 +225,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=UninitializedStaticCallHandler]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$STRUCT[classId=std/unittest/mock/internal/Call, fqName=std.unittest.mock.internal.Call, name=Call, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/Call, fqName=std.unittest.mock.internal.Call, name=Call, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$CLASS_BODY
@@ -320,10 +322,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
             CangJieStub$REFERENCE_EXPRESSION[referencedName=FuncInfo]
       CangJieStub$PRIMARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=true, isTopLevel=false, name=Call]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -341,7 +342,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Object]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -359,7 +359,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=ToString]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -377,7 +376,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Any]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -389,14 +387,14 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=mock]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=FuncInfo]
-  CangJieStub$ENUM[classId=std/unittest/mock/internal/OnCall, fqName=std.unittest.mock.internal.OnCall, isNonExhaustive=false, name=OnCall, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/OnCall, fqName=std.unittest.mock.internal.OnCall, isNonExhaustive=false, name=OnCall, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, name=ReturnZero, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, fqName=std.unittest.mock.internal.OnCall.ReturnZero, name=ReturnZero, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, name=Return, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, fqName=std.unittest.mock.internal.OnCall.Return, name=Return, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -407,7 +405,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=Any]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, name=Throw, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, fqName=std.unittest.mock.internal.OnCall.Throw, name=Throw, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -418,13 +416,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=Exception]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, name=CallBase, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, fqName=std.unittest.mock.internal.OnCall.CallBase, name=CallBase, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, name=ReturnDefault, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.OnCall, fqName=std.unittest.mock.internal.OnCall.ReturnDefault, name=ReturnDefault, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[protected]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -437,7 +435,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
     CangJieStub$TYPE_REFERENCE
       CangJieStub$USER_TYPE
         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$STRUCT[classId=std/unittest/mock/internal/FuncInfo, fqName=std.unittest.mock.internal.FuncInfo, name=FuncInfo, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/FuncInfo, fqName=std.unittest.mock.internal.FuncInfo, name=FuncInfo, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$CLASS_BODY
@@ -577,10 +575,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DeclKind]
       CangJieStub$PRIMARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=true, isTopLevel=false, name=FuncInfo]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -593,7 +590,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DeclId]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -615,7 +611,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=ParameterInfo]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -633,7 +628,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$TUPLE_TYPE
                 CangJieStub$TYPE_REFERENCE
@@ -648,11 +642,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int64]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -674,11 +666,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=DeclId]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -687,11 +677,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -703,7 +691,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=mock]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DeclKind]
-  CangJieStub$STRUCT[classId=std/unittest/mock/internal/DeclId, fqName=std.unittest.mock.internal.DeclId, name=DeclId, superNames=[Equatable, Hashable]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/DeclId, fqName=std.unittest.mock.internal.DeclId, name=DeclId, superNames=[Equatable, Hashable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -737,7 +725,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Hashable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -755,7 +743,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DeclId]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -773,7 +761,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DeclId]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -801,10 +789,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
       CangJieStub$PRIMARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=true, isTopLevel=false, name=DeclId]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -813,7 +800,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -821,7 +807,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$STRUCT[classId=std/unittest/mock/internal/ParameterInfo, fqName=std.unittest.mock.internal.ParameterInfo, name=ParameterInfo, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/ParameterInfo, fqName=std.unittest.mock.internal.ParameterInfo, name=ParameterInfo, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$CLASS_BODY
@@ -852,10 +838,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$BASIC_TYPE[basicType=Bool]
       CangJieStub$PRIMARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=true, isTopLevel=false, name=ParameterInfo]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -864,22 +849,19 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$MODIFIER_LIST[]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$ENUM[classId=std/unittest/mock/internal/DeclKind, fqName=std.unittest.mock.internal.DeclKind, isNonExhaustive=false, name=DeclKind, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/DeclKind, fqName=std.unittest.mock.internal.DeclKind, isNonExhaustive=false, name=DeclKind, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=Method, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.Method, name=Method, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -890,31 +872,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=FieldGetter, typeCount=2]
-        CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
-        CangJieStub$TYPE_LIST
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=FieldSetter, typeCount=1]
-        CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
-        CangJieStub$TYPE_LIST
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=PropertyGetter, typeCount=2]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.FieldGetter, name=FieldGetter, typeCount=2]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -927,7 +885,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=PropertySetter, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.FieldSetter, name=FieldSetter, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -938,7 +896,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=TopLevelFunction, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.PropertyGetter, name=PropertyGetter, typeCount=2]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -949,7 +907,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=StaticMethod, typeCount=1]
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$BASIC_TYPE[basicType=Bool]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.PropertySetter, name=PropertySetter, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -960,7 +920,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=StaticPropertyGetter, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.TopLevelFunction, name=TopLevelFunction, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -971,7 +931,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=StaticPropertySetter, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.StaticMethod, name=StaticMethod, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -982,7 +942,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=StaticFieldGetter, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.StaticPropertyGetter, name=StaticPropertyGetter, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -993,7 +953,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=StaticFieldSetter, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.StaticPropertySetter, name=StaticPropertySetter, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -1004,7 +964,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=TopLevelVariableGetter, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.StaticFieldGetter, name=StaticFieldGetter, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -1015,7 +975,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, name=TopLevelVariableSetter, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.StaticFieldSetter, name=StaticFieldSetter, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -1026,20 +986,42 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$INTERFACE[classId=std/unittest/mock/internal/HasDefaultValueForStub, fqName=std.unittest.mock.internal.HasDefaultValueForStub, name=HasDefaultValueForStub, superNames=[]]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.TopLevelVariableGetter, name=TopLevelVariableGetter, typeCount=1]
+        CangJieStub$ANNOTATIONS
+        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$TYPE_LIST
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.unittest.mock.internal.DeclKind, fqName=std.unittest.mock.internal.DeclKind.TopLevelVariableSetter, name=TopLevelVariableSetter, typeCount=1]
+        CangJieStub$ANNOTATIONS
+        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$TYPE_LIST
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/HasDefaultValueForStub, fqName=std.unittest.mock.internal.HasDefaultValueForStub, name=HasDefaultValueForStub, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Unit<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Unit, name=Unit, receiverTypeName=Unit, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Unit<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Unit, name=Unit, receiverTypeName=Unit, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1050,13 +1032,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Int8<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Int8, name=Int8, receiverTypeName=Int8, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Int8<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Int8, name=Int8, receiverTypeName=Int8, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1067,13 +1049,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int8]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Int16<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Int16, name=Int16, receiverTypeName=Int16, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Int16<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Int16, name=Int16, receiverTypeName=Int16, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1084,13 +1066,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int16]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Int32<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Int32, name=Int32, receiverTypeName=Int32, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Int32<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Int32, name=Int32, receiverTypeName=Int32, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1101,13 +1083,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int32]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Int64<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Int64, name=Int64, receiverTypeName=Int64, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Int64<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Int64, name=Int64, receiverTypeName=Int64, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1118,13 +1100,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Float16<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Float16, name=Float16, receiverTypeName=Float16, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Float16<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Float16, name=Float16, receiverTypeName=Float16, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1135,13 +1117,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float16]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Float32<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Float32, name=Float32, receiverTypeName=Float32, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Float32<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Float32, name=Float32, receiverTypeName=Float32, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1152,13 +1134,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float32]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Float64<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Float64, name=Float64, receiverTypeName=Float64, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Float64<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Float64, name=Float64, receiverTypeName=Float64, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1169,13 +1151,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float64]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Bool<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Bool, name=Bool, receiverTypeName=Bool, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Bool<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Bool, name=Bool, receiverTypeName=Bool, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1186,13 +1168,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:String<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.String, name=String, receiverTypeName=String, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:String<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.String, name=String, receiverTypeName=String, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1208,7 +1190,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1219,7 +1201,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Option<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Option, name=Option, receiverTypeName=Option, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Option<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Option, name=Option, receiverTypeName=Option, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1240,7 +1222,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1256,7 +1238,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:Array<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Array, name=Array, receiverTypeName=Array, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:Array<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.Array, name=Array, receiverTypeName=Array, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1277,7 +1259,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1293,7 +1275,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:ArrayList<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.ArrayList, name=ArrayList, receiverTypeName=ArrayList, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:ArrayList<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.ArrayList, name=ArrayList, receiverTypeName=ArrayList, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1314,7 +1296,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1330,7 +1312,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:HashSet<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.HashSet, name=HashSet, receiverTypeName=HashSet, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:HashSet<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.HashSet, name=HashSet, receiverTypeName=HashSet, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1351,7 +1333,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1367,7 +1349,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$EXTEND[extendId=std.unittest.mock.internal:HashMap<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.HashMap, name=HashMap, receiverTypeName=HashMap, superNames=[HasDefaultValueForStub]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.unittest.mock.internal:HashMap<:HasDefaultValueForStub, fqName=std.unittest.mock.internal.HashMap, name=HashMap, receiverTypeName=HashMap, superNames=[HasDefaultValueForStub]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1392,7 +1374,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=HasDefaultValueForStub]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1412,7 +1394,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-  CangJieStub$CLASS[classId=std/unittest/mock/internal/IllegalMockCallException, fqName=std.unittest.mock.internal.IllegalMockCallException, name=IllegalMockCallException, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/IllegalMockCallException, fqName=std.unittest.mock.internal.IllegalMockCallException, name=IllegalMockCallException, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -1427,9 +1409,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=IllegalMockCallException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/unittest/mock/internal/NoDefaultValueForMockException, fqName=std.unittest.mock.internal.NoDefaultValueForMockException, name=NoDefaultValueForMockException, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/NoDefaultValueForMockException, fqName=std.unittest.mock.internal.NoDefaultValueForMockException, name=NoDefaultValueForMockException, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -1444,7 +1426,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=NoDefaultValueForMockException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -1462,7 +1444,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$CLASS[classId=std/unittest/mock/internal/MockReturnValueTypeMismatchException, fqName=std.unittest.mock.internal.MockReturnValueTypeMismatchException, name=MockReturnValueTypeMismatchException, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/MockReturnValueTypeMismatchException, fqName=std.unittest.mock.internal.MockReturnValueTypeMismatchException, name=MockReturnValueTypeMismatchException, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -1477,7 +1459,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=MockReturnValueTypeMismatchException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -1487,11 +1469,11 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$INTERFACE[classId=std/unittest/mock/internal/Mocked, fqName=std.unittest.mock.internal.Mocked, name=Mocked, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/Mocked, fqName=std.unittest.mock.internal.Mocked, name=Mocked, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1506,11 +1488,11 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.internal, fac
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=mock]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=internal]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=CallHandler]
-  CangJieStub$STRUCT[classId=std/unittest/mock/internal/MockZeroValue, fqName=std.unittest.mock.internal.MockZeroValue, name=MockZeroValue, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/internal/MockZeroValue, fqName=std.unittest.mock.internal.MockZeroValue, name=MockZeroValue, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=MockZeroValue]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST

@@ -1,6 +1,11 @@
+RAW_CFIR:
+TARGET:
+[ResolvedTo(RAW_CFIR)] internal? interface Marker {
+}
+
 IMPORTS:
 TARGET:
-[ResolvedTo(IMPORTS)] internal? interface Marker {
+[ResolvedTo(RAW_CFIR)] internal? interface Marker {
 }
 
 SUPER_TYPES:
@@ -23,14 +28,19 @@ TARGET:
 [ResolvedTo(EXTENSIONS)] internal? interface Marker {
 }
 
+CJMP_MATCHING:
+TARGET:
+[ResolvedTo(CJMP_MATCHING)] internal? interface Marker {
+}
+
 IMPLICIT_TYPES:
 TARGET:
 [ResolvedTo(IMPLICIT_TYPES)] internal? interface Marker {
 }
 
-CJMP_MATCHING:
+CJMP_FINAL_MATCHING:
 TARGET:
-[ResolvedTo(IMPLICIT_TYPES)] internal? interface Marker {
+[ResolvedTo(CJMP_FINAL_MATCHING)] internal? interface Marker {
 }
 
 BODY_RESOLVE:

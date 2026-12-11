@@ -192,6 +192,11 @@ class SerialCompletionRunnerTest : CjParsingTestCase(
         private val emitted: List<String>,
         private val onExecute: (() -> Unit)? = null,
     ) : CompletionSection {
+        override val supportedPositionKinds =
+            setOf(
+                org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind.EXPRESSION,
+            )
+
         val executedIds = mutableListOf<String>()
 
         override fun execute(

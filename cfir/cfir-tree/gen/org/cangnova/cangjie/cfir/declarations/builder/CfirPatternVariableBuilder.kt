@@ -7,21 +7,31 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
 import org.cangnova.cangjie.cfir.declarations.impl.CfirPatternVariableImpl
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirPatternVariableBuilder {
@@ -45,8 +55,8 @@ class CfirPatternVariableBuilder {
     lateinit var pattern: CfirPattern
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirPatternVariable {
-        return CfirPatternVariableImpl(
+    fun build(): CfirPatternVariable =
+        CfirPatternVariableImpl(
             source,
             moduleData,
             resolvePhase,
@@ -66,8 +76,6 @@ class CfirPatternVariableBuilder {
             returnTypeRef,
             pattern,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -79,7 +87,10 @@ inline fun buildPatternVariable(init: CfirPatternVariableBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPatternVariableCopy(original: CfirPatternVariable, init: CfirPatternVariableBuilder.() -> Unit): CfirPatternVariable {
+inline fun buildPatternVariableCopy(
+    original: CfirPatternVariable,
+    init: CfirPatternVariableBuilder.() -> Unit,
+): CfirPatternVariable {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

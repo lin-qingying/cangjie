@@ -142,7 +142,7 @@ class BodyResolveContext(
 
     /** 当前最内层 regular class 容器。 */
     @set:PrivateForInline
-    var containingRegularClass: CfirClass? = null
+    var containingRegularClass: CfirClassDeclaration? = null
 
     /**
      * 当前最内层 class-like 声明容器。
@@ -269,7 +269,7 @@ class BodyResolveContext(
 
     /** 当前声明路径上可用于类型解析配置的 class 容器栈。 */
     @set:PrivateForInline
-    var containingClassDeclarations: ArrayDeque<CfirClass> = ArrayDeque()
+    var containingClassDeclarations: ArrayDeque<CfirClassDeclaration> = ArrayDeque()
 
     /** 当前 designated resolve 目标中的局部 class 声明集合。 */
     @set:PrivateForInline
@@ -512,7 +512,10 @@ class BodyResolveContext(
      * 对齐 Kotlin `withContainerRegularClass`：regular class 既要入容器栈，也要更新当前 containing class。
      */
     @OptIn(PrivateForInline::class)
-    private inline fun <T> withContainerRegularClass(declaration: CfirClass, f: () -> T): T {
+    private inline fun <T> withContainerRegularClass(
+        declaration: CfirClassDeclaration,
+        f: () -> T,
+    ): T {
         val oldContainingRegularClass = containingRegularClass
         containers.addLast(declaration)
         containingRegularClass = declaration
@@ -525,7 +528,10 @@ class BodyResolveContext(
     }
 
     /** 在 containing class 栈中临时压入 [declaration] 并执行 [f]。 */
-    inline fun <T> withContainingClass(declaration: CfirClass, f: () -> T): T {
+    inline fun <T> withContainingClass(
+        declaration: CfirClassDeclaration,
+        f: () -> T,
+    ): T {
         containingClassDeclarations.addLast(declaration)
         return try {
             f()
@@ -648,12 +654,11 @@ class BodyResolveContext(
      * 该函数分别构造成员、嵌套类、静态成员、构造器头、enum constructor 和 finalizer 的上下文。
      */
     fun <T> withScopesForClass(
-        owner: CfirClassLikeDeclaration,
+        owner: CfirClassDeclaration,
         holder: SessionAndScopeSessionHolder,
         f: () -> T,
     ): T {
-        val ownerSymbol = owner.symbol as? CfirClassLikeSymbol<*>
-            ?: return f()
+        val ownerSymbol = owner.symbol
         val ownerTypeArguments = owner.typeParameters.map { typeParameter ->
             ConeTypeParameterTypeImpl(typeParameter.symbol.toLookupTag())
         }
@@ -684,7 +689,7 @@ class BodyResolveContext(
 
         val forNestedClasses = statics
 
-        val constructor = (owner as? CfirClass)?.declarations?.firstOrNull { it is CfirConstructor } as? CfirConstructor
+        val constructor = owner.declarations.firstOrNull { it is CfirConstructor } as? CfirConstructor
         val (primaryConstructorPureParametersScope, primaryConstructorAllParametersScope) =
             if (constructor?.isPrimary == true) {
                 constructor.scopesWithPrimaryConstructorParameters(holder.session)
@@ -811,7 +816,7 @@ class BodyResolveContext(
      */
     @OptIn(PrivateForInline::class)
     fun <T> forRegularClassBody(
-        regularClass: CfirClass,
+        regularClass: CfirClassDeclaration,
         holder: SessionAndScopeSessionHolder,
         f: () -> T,
     ): T {

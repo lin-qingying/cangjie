@@ -32,6 +32,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.LLCfirIdeRegis
 import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.LLCfirLibrarySessionProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.LLCfirProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.LLCfirSessionExtendProvider
+import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.LLCfirDanglingFileDependenciesExtendProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLExtendPsiMaterializer
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLPsiBackedExtendProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.LLNameConflictsTracker
@@ -951,6 +952,12 @@ internal abstract class LLCfirAbstractSessionFactory(protected val project: Proj
          */
         val ownProvider = LLCfirSessionExtendProvider(this, extendIndexStore)
         register(OWN_EXTEND_PROVIDER_QUALIFIED_KEY, ownProvider)
+        val replacedFiles =
+            if (module is CaDanglingFileModule) {
+                LLCfirDanglingFileDependenciesExtendProvider.replacedFiles(module, projectStructureProvider)
+            } else {
+                emptySet()
+            }
         val combinedProvider = CfirExtendProviderComposer.lazyCombine(ownProvider) {
             buildList {
                 if (module !is CaBuiltinsModule) {
@@ -965,7 +972,15 @@ internal abstract class LLCfirAbstractSessionFactory(protected val project: Proj
                     } else {
                         dependencySession.extendProviderOrNull
                     }
-                    provider?.let(::add)
+                    if (provider != null) {
+                        if (replacedFiles.isNotEmpty() && module is CaDanglingFileModule &&
+                            dependencySession.caModule == module.contextModule && dependencySession is LLCfirResolvableModuleSession
+                        ) {
+                            add(LLCfirDanglingFileDependenciesExtendProvider(provider, dependencySession, replacedFiles))
+                        } else {
+                            add(provider)
+                        }
+                    }
                 }
             }
         }

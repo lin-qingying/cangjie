@@ -5,7 +5,11 @@
 
 package org.cangnova.cangjie.cfir.expressions
 
-import org.cangnova.cangjie.annotations.*
+import org.cangnova.cangjie.annotations.BuiltInAnnotationKind
+import org.cangnova.cangjie.annotations.CangjieAnnotationIdentity
+import org.cangnova.cangjie.annotations.CangjieAnnotationOrigin
+import org.cangnova.cangjie.annotations.CangjieAnnotationTarget
+import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.references.CfirReference
@@ -20,7 +24,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.annotationCall]
  */
-abstract class CfirAnnotationCall : CfirAnnotation(), CfirCall, CfirResolvable {
+abstract class CfirAnnotationCall :
+    CfirAnnotation(),
+    CfirCall,
+    CfirResolvable {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val coneTypeOrNull: ConeCangJieType?
@@ -46,7 +53,10 @@ abstract class CfirAnnotationCall : CfirAnnotation(), CfirCall, CfirResolvable {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         typeRef.accept(visitor, data)
         argumentMapping.accept(visitor, data)
@@ -55,12 +65,16 @@ abstract class CfirAnnotationCall : CfirAnnotation(), CfirCall, CfirResolvable {
         argumentView?.acceptSourceChildren(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitAnnotationCall(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitAnnotationCall(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformAnnotationCall(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformAnnotationCall(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -103,9 +117,18 @@ abstract class CfirAnnotationCall : CfirAnnotation(), CfirCall, CfirResolvable {
 
     abstract fun replaceAnnotationResolveState(newAnnotationResolveState: CfirAnnotationResolveState)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirAnnotationCall
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnnotationCall
 
-    abstract override fun <D> transformTypeRef(transformer: CfirTransformer<D>, data: D): CfirAnnotationCall
+    abstract override fun <D> transformTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnnotationCall
 
-    abstract override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirAnnotationCall
+    abstract override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnnotationCall
 }

@@ -26,7 +26,7 @@ internal class ArbitraryDeriving <: std.core.Object & std.deriving.api.Deriving 
 
     public override func derive(_: std.ast.Tokens, target: std.deriving.api.DerivingTarget, logger: std.deriving.api.Logger): std.ast.Tokens { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal func commaSeparated<T>(things: std.core.Iterable<T>): std.ast.Tokens { /* compiled code */ }
@@ -48,7 +48,7 @@ internal class ComparableDeriving <: std.core.Object & std.deriving.api.Deriving
 
     public override func derive(_: std.ast.Tokens, target: std.deriving.api.DerivingTarget, _: std.deriving.api.Logger): std.ast.Tokens { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class EquatableDeriving <: std.core.Object & std.deriving.api.Deriving {
@@ -68,7 +68,7 @@ internal class EquatableDeriving <: std.core.Object & std.deriving.api.Deriving 
 
     public override func derive(_: std.ast.Tokens, target: std.deriving.api.DerivingTarget, _: std.deriving.api.Logger): std.ast.Tokens { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class HashableDeriving <: std.core.Object & std.deriving.api.Deriving {
@@ -88,7 +88,7 @@ internal class HashableDeriving <: std.core.Object & std.deriving.api.Deriving {
 
     public override func derive(_: std.ast.Tokens, target: std.deriving.api.DerivingTarget, _: std.deriving.api.Logger): std.ast.Tokens { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class ShrinkDeriving <: std.core.Object & std.deriving.api.Deriving {
@@ -108,7 +108,7 @@ internal class ShrinkDeriving <: std.core.Object & std.deriving.api.Deriving {
 
     public override func derive(_: std.ast.Tokens, target: std.deriving.api.DerivingTarget, logger: std.deriving.api.Logger): std.ast.Tokens { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class ToStringDeriving <: std.core.Object & std.deriving.api.Deriving {
@@ -128,7 +128,7 @@ internal class ToStringDeriving <: std.core.Object & std.deriving.api.Deriving {
 
     public override func derive(_: std.ast.Tokens, target: std.deriving.api.DerivingTarget, _: std.deriving.api.Logger): std.ast.Tokens { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal func destructEnumCase(enumCase: std.deriving.api.TargetEnumCase, prefix: std.core.String): std.ast.Tokens { /* compiled code */ }

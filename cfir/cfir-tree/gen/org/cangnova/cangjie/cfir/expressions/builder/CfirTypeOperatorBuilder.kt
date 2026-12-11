@@ -7,19 +7,21 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTypeOperationKind
 import org.cangnova.cangjie.cfir.expressions.CfirTypeOperator
 import org.cangnova.cangjie.cfir.expressions.impl.CfirTypeOperatorImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirTypeOperatorBuilder {
@@ -33,8 +35,8 @@ class CfirTypeOperatorBuilder {
     lateinit var typeRef: CfirTypeRef
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTypeOperator {
-        return CfirTypeOperatorImpl(
+    fun build(): CfirTypeOperator =
+        CfirTypeOperatorImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -44,8 +46,6 @@ class CfirTypeOperatorBuilder {
             argument,
             typeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -57,7 +57,10 @@ inline fun buildTypeOperator(init: CfirTypeOperatorBuilder.() -> Unit): CfirType
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTypeOperatorCopy(original: CfirTypeOperator, init: CfirTypeOperatorBuilder.() -> Unit): CfirTypeOperator {
+inline fun buildTypeOperatorCopy(
+    original: CfirTypeOperator,
+    init: CfirTypeOperatorBuilder.() -> Unit,
+): CfirTypeOperator {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

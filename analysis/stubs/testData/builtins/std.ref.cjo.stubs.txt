@@ -1,5 +1,7 @@
 CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=ref]
@@ -9,7 +11,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -20,7 +22,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ref]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=CleanupPolicy]
-  CangJieStub$ENUM[classId=std/ref/CleanupPolicy, fqName=std.ref.CleanupPolicy, isNonExhaustive=false, name=CleanupPolicy, superNames=[Equatable]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/ref/CleanupPolicy, fqName=std.ref.CleanupPolicy, isNonExhaustive=false, name=CleanupPolicy, superNames=[Equatable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -42,13 +44,13 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=ref]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=CleanupPolicy]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.ref.CleanupPolicy, name=EAGER, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.ref.CleanupPolicy, fqName=std.ref.CleanupPolicy.EAGER, name=EAGER, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.ref.CleanupPolicy, name=DEFERRED, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.ref.CleanupPolicy, fqName=std.ref.CleanupPolicy.DEFERRED, name=DEFERRED, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -62,7 +64,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=CleanupPolicy]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -76,7 +78,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=CleanupPolicy]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -87,7 +89,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ref]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=CleanupPolicy]
-  CangJieStub$CLASS[classId=std/ref/WeakRefBase, fqName=std.ref.WeakRefBase, name=WeakRefBase, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/ref/WeakRefBase, fqName=std.ref.WeakRefBase, name=WeakRefBase, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public abstract open]
     CangJieStub$CLASS_BODY
@@ -122,7 +124,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=CleanupPolicy]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=WeakRefBase]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -149,7 +151,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=ref]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=CleanupPolicy]
-  CangJieStub$CLASS[classId=std/ref/WeakRef, fqName=std.ref.WeakRef, name=WeakRef, superNames=[WeakRefBase]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/ref/WeakRef, fqName=std.ref.WeakRef, name=WeakRef, superNames=[WeakRefBase]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -166,7 +168,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=WeakRef]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -192,6 +194,8 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=CleanupPolicy]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=value]
         CangJieStub$ANNOTATIONS
@@ -210,8 +214,10 @@ CangJieFileStubImpl[Facade[packageFqName=std.ref, facadeFqName=std.ref]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST

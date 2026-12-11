@@ -30,7 +30,10 @@ abstract class CfirNativeTryExpression : CfirExpression() {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         resources.forEach { it.accept(visitor, data) }
         tryBlock.accept(visitor, data)
@@ -38,12 +41,16 @@ abstract class CfirNativeTryExpression : CfirExpression() {
         finallyBlock?.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitNativeTryExpression(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitNativeTryExpression(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformNativeTryExpression(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformNativeTryExpression(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -56,13 +63,28 @@ abstract class CfirNativeTryExpression : CfirExpression() {
 
     abstract override fun replaceOverflowStrategy(newOverflowStrategy: CangjieOverflowStrategy?)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpression
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpression
 
-    abstract fun <D> transformResources(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpression
+    abstract fun <D> transformResources(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpression
 
-    abstract fun <D> transformTryBlock(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpression
+    abstract fun <D> transformTryBlock(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpression
 
-    abstract fun <D> transformCatches(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpression
+    abstract fun <D> transformCatches(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpression
 
-    abstract fun <D> transformFinallyBlock(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpression
+    abstract fun <D> transformFinallyBlock(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpression
 }

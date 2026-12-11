@@ -5,7 +5,7 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.builder.BodyBuildingMode
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
@@ -135,7 +135,7 @@ class PatternBindingRawCfirOwnershipTest : AbstractLightTree2CfirConverterTestCa
 
     fun testClassAndStructMembersRetainFieldAndPropertyRolesInBothBuilders() {
         forEachBuilder(MEMBER_DECLARATIONS) { file, builder ->
-            val hosts = file.declarations.filterIsInstance<CfirClassLikeDeclaration>()
+            val hosts = file.declarations.filterIsInstance<CfirClassDeclaration>()
             checkAssertEquals(listOf("Holder", "Record"), hosts.map { it.name.asString() })
             checkAssertIs<CfirClass>(hosts[0])
             checkAssertIs<CfirStruct>(hosts[1])

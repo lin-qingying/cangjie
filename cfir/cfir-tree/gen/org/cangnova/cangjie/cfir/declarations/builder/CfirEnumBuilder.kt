@@ -7,44 +7,55 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirEnum
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
 import org.cangnova.cangjie.cfir.declarations.impl.CfirEnumImpl
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.scopes.CfirScopeProvider
 import org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
-class CfirEnumBuilder {
-    var source: CjSourceElement? = null
-    lateinit var moduleData: CfirModuleData
-    lateinit var resolvePhase: CfirResolvePhase
-    var contentSource: CfirContentSource = CfirContentSource.Owned
-    val annotations: MutableList<CfirAnnotation> = mutableListOf()
-    lateinit var origin: CfirDeclarationOrigin
-    lateinit var attributes: CfirDeclarationAttributes
-    var deprecationsProvider: DeprecationsProvider = UnresolvedDeprecationProvider
-    lateinit var scopeProvider: CfirScopeProvider
-    val typeParameters: MutableList<CfirTypeParameter> = mutableListOf()
-    lateinit var status: CfirDeclarationStatus
+class CfirEnumBuilder : CfirClassDeclarationBuilder {
+    override var source: CjSourceElement? = null
+    override lateinit var moduleData: CfirModuleData
+    override lateinit var resolvePhase: CfirResolvePhase
+    override var contentSource: CfirContentSource = CfirContentSource.Owned
+    override val annotations: MutableList<CfirAnnotation> = mutableListOf()
+    override lateinit var origin: CfirDeclarationOrigin
+    override lateinit var attributes: CfirDeclarationAttributes
+    override var deprecationsProvider: DeprecationsProvider = UnresolvedDeprecationProvider
+    override lateinit var scopeProvider: CfirScopeProvider
+    override val typeParameters: MutableList<CfirTypeParameter> = mutableListOf()
+    override lateinit var status: CfirDeclarationStatus
     lateinit var symbol: CfirEnumSymbol
-    val superTypeRefs: MutableList<CfirTypeRef> = mutableListOf()
-    val declarations: MutableList<CfirDeclaration> = mutableListOf()
-    lateinit var name: Name
+    override val superTypeRefs: MutableList<CfirTypeRef> = mutableListOf()
+    override val declarations: MutableList<CfirDeclaration> = mutableListOf()
+    override lateinit var name: Name
     var isRefEnum: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
     var isNonExhaustive: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirEnum {
-        return CfirEnumImpl(
+    override fun build(): CfirEnum =
+        CfirEnumImpl(
             source,
             moduleData,
             resolvePhase,
@@ -63,8 +74,6 @@ class CfirEnumBuilder {
             isRefEnum,
             isNonExhaustive,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -76,7 +85,10 @@ inline fun buildEnum(init: CfirEnumBuilder.() -> Unit): CfirEnum {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildEnumCopy(original: CfirEnum, init: CfirEnumBuilder.() -> Unit): CfirEnum {
+inline fun buildEnumCopy(
+    original: CfirEnum,
+    init: CfirEnumBuilder.() -> Unit,
+): CfirEnum {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

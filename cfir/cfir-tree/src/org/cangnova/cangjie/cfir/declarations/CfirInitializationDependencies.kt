@@ -9,7 +9,8 @@ import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
 import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
 import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 
-private object InitializationDependenciesKey : CfirDeclarationDataKey()
+/** 已冻结的初始化依赖符号边；深复制显式重绑，不扩大声明的拥有域。 */
+internal object InitializationDependenciesKey : CfirDeclarationDataKey()
 private var CfirDeclaration.initializationDependenciesAttribute: CjmpInitializationDependencies<CfirBasedSymbol<*>>?
     by CfirDeclarationDataRegistry.data(InitializationDependenciesKey)
 

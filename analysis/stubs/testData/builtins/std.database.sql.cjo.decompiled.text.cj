@@ -119,7 +119,7 @@ public class DriverManager {
 
     internal static let _drivers: std.collection.HashMap<std.core.String, std.database.sql.Driver>
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     public static func register(driverName: std.core.String, driver: std.database.sql.Driver): Unit { /* compiled code */ }
 
@@ -151,7 +151,7 @@ internal class Entry<T> {
 
     internal var isValid: Bool = COMPILED_CODE /* compiled code */
 
-    init(pool: std.database.sql.Pool<T>, value: T) { /* compiled code */ }
+    internal init(pool: std.database.sql.Pool<T>, value: T) { /* compiled code */ }
 
     internal prop value: T {
         get() { /* compiled code */ }
@@ -177,7 +177,7 @@ internal struct Options<T> {
 
     internal let destructor: (T) -> std.core.Option<Unit>
 
-    init(maxIdleSize: Int32, maxSize: Int32, idleTimeout: std.core.Duration, maxLifeTime: std.core.Duration, keepaliveTime: std.core.Duration, constructor: () -> std.core.Option<T>, destructor: (T) -> std.core.Option<Unit>) { /* compiled code */ }
+    internal init(maxIdleSize: Int32, maxSize: Int32, idleTimeout: std.core.Duration, maxLifeTime: std.core.Duration, keepaliveTime: std.core.Duration, constructor: () -> std.core.Option<T>, destructor: (T) -> std.core.Option<Unit>) { /* compiled code */ }
 }
 
 public class PooledDatasource <: std.core.Object & std.database.sql.Datasource {
@@ -187,7 +187,7 @@ public class PooledDatasource <: std.core.Object & std.database.sql.Datasource {
 
     private let isclosed: std.sync.AtomicBool
 
-    init(datasource: std.database.sql.Datasource) { /* compiled code */ }
+    public init(datasource: std.database.sql.Datasource) { /* compiled code */ }
 
     public mut prop idleTimeout: std.core.Duration {
         get() { /* compiled code */ }
@@ -245,7 +245,7 @@ internal class ResourcePool<T> <: std.core.Object & std.database.sql.Pool<T> & s
 
     internal var isclosed: std.sync.AtomicBool = COMPILED_CODE /* compiled code */
 
-    init(options: std.database.sql.Options<T>) { /* compiled code */ }
+    public init(options: std.database.sql.Options<T>) { /* compiled code */ }
 
     public mut prop maxSize: Int32 {
         get() { /* compiled code */ }
@@ -293,7 +293,7 @@ internal class ProxyConnection <: std.core.Object & std.database.sql.Connection 
 
     internal var isReleased: std.sync.AtomicBool
 
-    init(conn: std.database.sql.Connection, poolEntry: std.database.sql.Entry<std.database.sql.Connection>) { /* compiled code */ }
+    internal init(conn: std.database.sql.Connection, poolEntry: std.database.sql.Entry<std.database.sql.Connection>) { /* compiled code */ }
 
     public prop state: std.database.sql.ConnectionState {
         get() { /* compiled code */ }
@@ -336,7 +336,7 @@ public interface SqlNullableDbType <: std.database.sql.SqlDbType {
 public class SqlChar <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.core.String
 
-    init(v: std.core.String) { /* compiled code */ }
+    public init(v: std.core.String) { /* compiled code */ }
 
     public mut prop value: std.core.String {
         get() { /* compiled code */ }
@@ -352,7 +352,7 @@ public class SqlChar <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableChar <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.core.String>
 
-    init(v: std.core.Option<std.core.String>) { /* compiled code */ }
+    public init(v: std.core.Option<std.core.String>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.core.String> {
         get() { /* compiled code */ }
@@ -368,7 +368,7 @@ public class SqlNullableChar <: std.core.Object & std.database.sql.SqlNullableDb
 public class SqlVarchar <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.core.String
 
-    init(v: std.core.String) { /* compiled code */ }
+    public init(v: std.core.String) { /* compiled code */ }
 
     public mut prop value: std.core.String {
         get() { /* compiled code */ }
@@ -384,7 +384,7 @@ public class SqlVarchar <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableVarchar <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.core.String>
 
-    init(v: std.core.Option<std.core.String>) { /* compiled code */ }
+    public init(v: std.core.Option<std.core.String>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.core.String> {
         get() { /* compiled code */ }
@@ -400,7 +400,7 @@ public class SqlNullableVarchar <: std.core.Object & std.database.sql.SqlNullabl
 public class SqlBinary <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.core.Array<UInt8>
 
-    init(v: std.core.Array<UInt8>) { /* compiled code */ }
+    public init(v: std.core.Array<UInt8>) { /* compiled code */ }
 
     public mut prop value: std.core.Array<UInt8> {
         get() { /* compiled code */ }
@@ -416,7 +416,7 @@ public class SqlBinary <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableBinary <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.core.Array<UInt8>>
 
-    init(v: std.core.Option<std.core.Array<UInt8>>) { /* compiled code */ }
+    public init(v: std.core.Option<std.core.Array<UInt8>>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.core.Array<UInt8>> {
         get() { /* compiled code */ }
@@ -432,7 +432,7 @@ public class SqlNullableBinary <: std.core.Object & std.database.sql.SqlNullable
 public class SqlVarBinary <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.core.Array<UInt8>
 
-    init(v: std.core.Array<UInt8>) { /* compiled code */ }
+    public init(v: std.core.Array<UInt8>) { /* compiled code */ }
 
     public mut prop value: std.core.Array<UInt8> {
         get() { /* compiled code */ }
@@ -448,7 +448,7 @@ public class SqlVarBinary <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableVarBinary <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.core.Array<UInt8>>
 
-    init(v: std.core.Option<std.core.Array<UInt8>>) { /* compiled code */ }
+    public init(v: std.core.Option<std.core.Array<UInt8>>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.core.Array<UInt8>> {
         get() { /* compiled code */ }
@@ -464,7 +464,7 @@ public class SqlNullableVarBinary <: std.core.Object & std.database.sql.SqlNulla
 public class SqlClob <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.io.InputStream
 
-    init(v: std.io.InputStream) { /* compiled code */ }
+    public init(v: std.io.InputStream) { /* compiled code */ }
 
     public mut prop value: std.io.InputStream {
         get() { /* compiled code */ }
@@ -480,7 +480,7 @@ public class SqlClob <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableClob <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.io.InputStream>
 
-    init(v: std.core.Option<std.io.InputStream>) { /* compiled code */ }
+    public init(v: std.core.Option<std.io.InputStream>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.io.InputStream> {
         get() { /* compiled code */ }
@@ -496,7 +496,7 @@ public class SqlNullableClob <: std.core.Object & std.database.sql.SqlNullableDb
 public class SqlBlob <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.io.InputStream
 
-    init(v: std.io.InputStream) { /* compiled code */ }
+    public init(v: std.io.InputStream) { /* compiled code */ }
 
     public mut prop value: std.io.InputStream {
         get() { /* compiled code */ }
@@ -512,7 +512,7 @@ public class SqlBlob <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableBlob <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.io.InputStream>
 
-    init(v: std.core.Option<std.io.InputStream>) { /* compiled code */ }
+    public init(v: std.core.Option<std.io.InputStream>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.io.InputStream> {
         get() { /* compiled code */ }
@@ -528,7 +528,7 @@ public class SqlNullableBlob <: std.core.Object & std.database.sql.SqlNullableDb
 public class SqlBool <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: Bool
 
-    init(v: Bool) { /* compiled code */ }
+    public init(v: Bool) { /* compiled code */ }
 
     public mut prop value: Bool {
         get() { /* compiled code */ }
@@ -544,7 +544,7 @@ public class SqlBool <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableBool <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<Bool>
 
-    init(v: std.core.Option<Bool>) { /* compiled code */ }
+    public init(v: std.core.Option<Bool>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<Bool> {
         get() { /* compiled code */ }
@@ -560,7 +560,7 @@ public class SqlNullableBool <: std.core.Object & std.database.sql.SqlNullableDb
 public class SqlByte <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: Int8
 
-    init(v: Int8) { /* compiled code */ }
+    public init(v: Int8) { /* compiled code */ }
 
     public mut prop value: Int8 {
         get() { /* compiled code */ }
@@ -576,7 +576,7 @@ public class SqlByte <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableByte <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<Int8>
 
-    init(v: std.core.Option<Int8>) { /* compiled code */ }
+    public init(v: std.core.Option<Int8>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<Int8> {
         get() { /* compiled code */ }
@@ -592,7 +592,7 @@ public class SqlNullableByte <: std.core.Object & std.database.sql.SqlNullableDb
 public class SqlSmallInt <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: Int16
 
-    init(v: Int16) { /* compiled code */ }
+    public init(v: Int16) { /* compiled code */ }
 
     public mut prop value: Int16 {
         get() { /* compiled code */ }
@@ -608,7 +608,7 @@ public class SqlSmallInt <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableSmallInt <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<Int16>
 
-    init(v: std.core.Option<Int16>) { /* compiled code */ }
+    public init(v: std.core.Option<Int16>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<Int16> {
         get() { /* compiled code */ }
@@ -624,7 +624,7 @@ public class SqlNullableSmallInt <: std.core.Object & std.database.sql.SqlNullab
 public class SqlInteger <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: Int32
 
-    init(v: Int32) { /* compiled code */ }
+    public init(v: Int32) { /* compiled code */ }
 
     public mut prop value: Int32 {
         get() { /* compiled code */ }
@@ -640,7 +640,7 @@ public class SqlInteger <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableInteger <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<Int32>
 
-    init(v: std.core.Option<Int32>) { /* compiled code */ }
+    public init(v: std.core.Option<Int32>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<Int32> {
         get() { /* compiled code */ }
@@ -656,7 +656,7 @@ public class SqlNullableInteger <: std.core.Object & std.database.sql.SqlNullabl
 public class SqlBigInt <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: Int64
 
-    init(v: Int64) { /* compiled code */ }
+    public init(v: Int64) { /* compiled code */ }
 
     public mut prop value: Int64 {
         get() { /* compiled code */ }
@@ -672,7 +672,7 @@ public class SqlBigInt <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableBigInt <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<Int64>
 
-    init(v: std.core.Option<Int64>) { /* compiled code */ }
+    public init(v: std.core.Option<Int64>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<Int64> {
         get() { /* compiled code */ }
@@ -688,7 +688,7 @@ public class SqlNullableBigInt <: std.core.Object & std.database.sql.SqlNullable
 public class SqlReal <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: Float32
 
-    init(v: Float32) { /* compiled code */ }
+    public init(v: Float32) { /* compiled code */ }
 
     public mut prop value: Float32 {
         get() { /* compiled code */ }
@@ -704,7 +704,7 @@ public class SqlReal <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableReal <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<Float32>
 
-    init(v: std.core.Option<Float32>) { /* compiled code */ }
+    public init(v: std.core.Option<Float32>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<Float32> {
         get() { /* compiled code */ }
@@ -720,7 +720,7 @@ public class SqlNullableReal <: std.core.Object & std.database.sql.SqlNullableDb
 public class SqlDouble <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: Float64
 
-    init(v: Float64) { /* compiled code */ }
+    public init(v: Float64) { /* compiled code */ }
 
     public mut prop value: Float64 {
         get() { /* compiled code */ }
@@ -736,7 +736,7 @@ public class SqlDouble <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableDouble <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<Float64>
 
-    init(v: std.core.Option<Float64>) { /* compiled code */ }
+    public init(v: std.core.Option<Float64>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<Float64> {
         get() { /* compiled code */ }
@@ -752,7 +752,7 @@ public class SqlNullableDouble <: std.core.Object & std.database.sql.SqlNullable
 public class SqlDate <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.time.DateTime
 
-    init(v: std.time.DateTime) { /* compiled code */ }
+    public init(v: std.time.DateTime) { /* compiled code */ }
 
     public mut prop value: std.time.DateTime {
         get() { /* compiled code */ }
@@ -768,7 +768,7 @@ public class SqlDate <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableDate <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.time.DateTime>
 
-    init(v: std.core.Option<std.time.DateTime>) { /* compiled code */ }
+    public init(v: std.core.Option<std.time.DateTime>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.time.DateTime> {
         get() { /* compiled code */ }
@@ -784,7 +784,7 @@ public class SqlNullableDate <: std.core.Object & std.database.sql.SqlNullableDb
 public class SqlTime <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.time.DateTime
 
-    init(v: std.time.DateTime) { /* compiled code */ }
+    public init(v: std.time.DateTime) { /* compiled code */ }
 
     public mut prop value: std.time.DateTime {
         get() { /* compiled code */ }
@@ -800,7 +800,7 @@ public class SqlTime <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableTime <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.time.DateTime>
 
-    init(v: std.core.Option<std.time.DateTime>) { /* compiled code */ }
+    public init(v: std.core.Option<std.time.DateTime>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.time.DateTime> {
         get() { /* compiled code */ }
@@ -816,7 +816,7 @@ public class SqlNullableTime <: std.core.Object & std.database.sql.SqlNullableDb
 public class SqlTimeTz <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.time.DateTime
 
-    init(v: std.time.DateTime) { /* compiled code */ }
+    public init(v: std.time.DateTime) { /* compiled code */ }
 
     public mut prop value: std.time.DateTime {
         get() { /* compiled code */ }
@@ -832,7 +832,7 @@ public class SqlTimeTz <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableTimeTz <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.time.DateTime>
 
-    init(v: std.core.Option<std.time.DateTime>) { /* compiled code */ }
+    public init(v: std.core.Option<std.time.DateTime>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.time.DateTime> {
         get() { /* compiled code */ }
@@ -848,7 +848,7 @@ public class SqlNullableTimeTz <: std.core.Object & std.database.sql.SqlNullable
 public class SqlTimestamp <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.time.DateTime
 
-    init(v: std.time.DateTime) { /* compiled code */ }
+    public init(v: std.time.DateTime) { /* compiled code */ }
 
     public mut prop value: std.time.DateTime {
         get() { /* compiled code */ }
@@ -864,7 +864,7 @@ public class SqlTimestamp <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableTimestamp <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.time.DateTime>
 
-    init(v: std.core.Option<std.time.DateTime>) { /* compiled code */ }
+    public init(v: std.core.Option<std.time.DateTime>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.time.DateTime> {
         get() { /* compiled code */ }
@@ -880,7 +880,7 @@ public class SqlNullableTimestamp <: std.core.Object & std.database.sql.SqlNulla
 public class SqlInterval <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.core.Duration
 
-    init(v: std.core.Duration) { /* compiled code */ }
+    public init(v: std.core.Duration) { /* compiled code */ }
 
     public mut prop value: std.core.Duration {
         get() { /* compiled code */ }
@@ -896,7 +896,7 @@ public class SqlInterval <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableInterval <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.core.Duration>
 
-    init(v: std.core.Option<std.core.Duration>) { /* compiled code */ }
+    public init(v: std.core.Option<std.core.Duration>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
@@ -912,7 +912,7 @@ public class SqlNullableInterval <: std.core.Object & std.database.sql.SqlNullab
 public class SqlDecimal <: std.core.Object & std.database.sql.SqlDbType {
     internal var _value: std.math.numeric.Decimal
 
-    init(v: std.math.numeric.Decimal) { /* compiled code */ }
+    public init(v: std.math.numeric.Decimal) { /* compiled code */ }
 
     public mut prop value: std.math.numeric.Decimal {
         get() { /* compiled code */ }
@@ -928,7 +928,7 @@ public class SqlDecimal <: std.core.Object & std.database.sql.SqlDbType {
 public class SqlNullableDecimal <: std.core.Object & std.database.sql.SqlNullableDbType {
     internal var _value: std.core.Option<std.math.numeric.Decimal>
 
-    init(v: std.core.Option<std.math.numeric.Decimal>) { /* compiled code */ }
+    public init(v: std.core.Option<std.math.numeric.Decimal>) { /* compiled code */ }
 
     public mut prop value: std.core.Option<std.math.numeric.Decimal> {
         get() { /* compiled code */ }
@@ -957,11 +957,11 @@ public open class SqlException <: std.core.Exception {
         get() { /* compiled code */ }
     }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String, sqlState: std.core.String, errorCode: Int64) { /* compiled code */ }
+    public init(message: std.core.String, sqlState: std.core.String, errorCode: Int64) { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -1017,7 +1017,7 @@ public class SqlOption {
 
     public static const TlsVersion: std.core.String = COMPILED_CODE /* compiled code */
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public interface UpdateResult {

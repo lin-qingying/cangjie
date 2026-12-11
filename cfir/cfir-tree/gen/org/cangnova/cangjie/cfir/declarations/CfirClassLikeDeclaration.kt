@@ -12,7 +12,6 @@ import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.scopes.CfirScopeProvider
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
-import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
 import org.cangnova.cangjie.name.Name
@@ -30,29 +29,32 @@ sealed class CfirClassLikeDeclaration : CfirMemberDeclaration() {
     abstract override val attributes: CfirDeclarationAttributes
     abstract override val typeParameters: List<CfirTypeParameterRef>
     abstract override val status: CfirDeclarationStatus
-    abstract override val symbol: CfirClassLikeSymbol<*>
+    abstract override val symbol: CfirClassLikeSymbol<CfirClassLikeDeclaration>
     abstract val deprecationsProvider: DeprecationsProvider
-    abstract val declarations: List<CfirDeclaration>
     abstract val name: Name
-    abstract val superTypeRefs: List<CfirTypeRef>
     abstract val scopeProvider: CfirScopeProvider
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         typeParameters.forEach { it.accept(visitor, data) }
         status.accept(visitor, data)
-        declarations.forEach { it.accept(visitor, data) }
-        superTypeRefs.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitClassLikeDeclaration(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitClassLikeDeclaration(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformClassLikeDeclaration(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformClassLikeDeclaration(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -63,13 +65,18 @@ sealed class CfirClassLikeDeclaration : CfirMemberDeclaration() {
 
     abstract fun replaceDeprecationsProvider(newDeprecationsProvider: DeprecationsProvider)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirClassLikeDeclaration
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirClassLikeDeclaration
 
-    abstract override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirClassLikeDeclaration
+    abstract override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirClassLikeDeclaration
 
-    abstract override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirClassLikeDeclaration
-
-    abstract fun <D> transformDeclarations(transformer: CfirTransformer<D>, data: D): CfirClassLikeDeclaration
-
-    abstract fun <D> transformSuperTypeRefs(transformer: CfirTransformer<D>, data: D): CfirClassLikeDeclaration
+    abstract override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirClassLikeDeclaration
 }

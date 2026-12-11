@@ -63,12 +63,18 @@ internal class CfirOrPatternImpl(
         return this
     }
 
-    override fun <D> transformSemanticTypeRef(transformer: CfirTransformer<D>, data: D): CfirOrPatternImpl {
+    override fun <D> transformSemanticTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirOrPatternImpl {
         semanticTypeRef = semanticTypeRef?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformAlternatives(transformer: CfirTransformer<D>, data: D): CfirOrPatternImpl {
+    override fun <D> transformAlternatives(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirOrPatternImpl {
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {

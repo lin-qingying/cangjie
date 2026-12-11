@@ -7,16 +7,18 @@
 
 package org.cangnova.cangjie.cfir.types.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTupleTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.impl.CfirTupleTypeRefImpl
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirTupleTypeRefBuilder {
@@ -27,16 +29,14 @@ class CfirTupleTypeRefBuilder {
     val elementTypeRefs: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTupleTypeRef {
-        return CfirTupleTypeRefImpl(
+    fun build(): CfirTupleTypeRef =
+        CfirTupleTypeRefImpl(
             source,
             annotations.toMutableOrEmpty(),
             customRenderer,
             typeUseOrigin,
             elementTypeRefs,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -48,7 +48,10 @@ inline fun buildTupleTypeRef(init: CfirTupleTypeRefBuilder.() -> Unit = {}): Cfi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTupleTypeRefCopy(original: CfirTupleTypeRef, init: CfirTupleTypeRefBuilder.() -> Unit = {}): CfirTupleTypeRef {
+inline fun buildTupleTypeRefCopy(
+    original: CfirTupleTypeRef,
+    init: CfirTupleTypeRefBuilder.() -> Unit = {},
+): CfirTupleTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

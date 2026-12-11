@@ -27,6 +27,20 @@ import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 import java.util.Collections
 import java.util.IdentityHashMap
 
+/** Omits fallback error types, whose getters allocate a new ConeErrorType on each read. */
+internal fun CfirExpression.exportAnalysisConeTypeOrNull(): ConeCangJieType? =
+    when (this) {
+        is CfirErrorExpression -> expression?.exportAnalysisConeTypeOrNull()
+        else -> coneTypeOrNull
+    }
+
+/** True only when an error expression's type comes solely from its synthetic fallback. */
+internal fun CfirExpression.hasOnlySyntheticExportAnalysisConeType(): Boolean =
+    when (this) {
+        is CfirErrorExpression -> expression?.hasOnlySyntheticExportAnalysisConeType() ?: true
+        else -> false
+    }
+
 /**
  * 解析/header owner 先完成导出实际读取的依赖闭包，冻结端只消费此产品。
  * 与 Kotlin 的 resolver/deserializer → serializer 分工一致；仓颉另有 SOURCE 图和
@@ -118,7 +132,7 @@ object CfirExportAnalysisInputPreparation {
             files.forEach { put(it, it.declarations.toList()) }
         }
         private val memberInputs = IdentityHashMap<CfirDeclaration, List<CfirDeclaration>>().apply {
-            declarations.filter { it is CfirClassLikeDeclaration || it is CfirExtend }.forEach {
+            declarations.filter { it is CfirClassDeclaration || it is CfirExtend }.forEach {
                 put(it, members(it).toList())
             }
         }
@@ -171,7 +185,7 @@ object CfirExportAnalysisInputPreparation {
             (files + declarationFiles.values.filterNotNull()).forEach { put(it, it.declarations.toList()) }
         }
         private val memberInputs = IdentityHashMap<CfirDeclaration, List<CfirDeclaration>>().apply {
-            declarations.filter { it is CfirClassLikeDeclaration || it is CfirExtend }.forEach { put(it, members(it).toList()) }
+            declarations.filter { it is CfirClassDeclaration || it is CfirExtend }.forEach { put(it, members(it).toList()) }
         }
         fun validate() {
             memberInputs.forEach { (owner, input) ->
@@ -435,7 +449,9 @@ object CfirExportAnalysisInputPreparation {
                 } }
                 if (pendingDeclarations.isNotEmpty() || pendingTypes.isNotEmpty()) continue
                 implemented.clear()
-                orderedDeclarations.toList().filter { it is CfirClassLikeDeclaration || it is CfirExtend }
+                orderedDeclarations
+                    .toList()
+                    .filter { it is CfirClassDeclaration || it is CfirExtend }
                     .forEach(::interfaceImplementations)
                 if (pendingDeclarations.isNotEmpty() || pendingTypes.isNotEmpty()) continue
                 // 复合类型依赖也属于生产工作集；发现新 header 后继续排空，freeze 不展开类型。
@@ -539,7 +555,11 @@ object CfirExportAnalysisInputPreparation {
                 (declaration.bounds + declaration.explicitUpperBounds).forEach { element(it, declaration) }
             }
             when (declaration) {
-                is CfirClassLikeDeclaration -> {
+                is CfirTypeAlias -> {
+                    declaration.typeParameters.forEach(::reference)
+                }
+
+                is CfirClassDeclaration -> {
                     declaration.typeParameters.filterIsInstance<CfirTypeParameter>().forEach(::reference)
                     declaration.superTypeRefs.forEach { element(it, declaration) }
                     declaration.declarations.forEach(::reference)
@@ -588,7 +608,8 @@ object CfirExportAnalysisInputPreparation {
             when (declaration) {
                 is CfirFunction -> declaration.valueParameters.forEach(::reference)
                 is CfirEnumConstructor -> declaration.valueParameters.forEach(::reference)
-                is CfirClassLikeDeclaration -> {
+
+                is CfirClassDeclaration -> {
                     declaration.superTypeRefs.forEach { element(it, declaration) }
                     declaration.declarations.forEach(::reference)
                     members(declaration).forEach(::reference)
@@ -615,7 +636,9 @@ object CfirExportAnalysisInputPreparation {
         }
 
         private fun elementFields(element: CfirElement, context: CfirDeclaration) {
-            addType((element as? CfirExpression)?.coneTypeOrNull, context.moduleData.session)
+            val expression = element as? CfirExpression
+            val expressionType = expression?.exportAnalysisConeTypeOrNull()
+            addType(expressionType, context.moduleData.session)
             addType((element as? CfirResolvedTypeRef)?.coneType, context.moduleData.session)
             (element as? CfirResolvedNamedReference)?.resolvedSymbol?.takeIf { it.isBound }?.cfir?.let(::reference)
             if (element is CfirResolvedAppliedCallableReference) {
@@ -703,28 +726,45 @@ object CfirExportAnalysisInputPreparation {
                 }
             }
             val body = when (owner) {
-                is CfirClassLikeDeclaration -> owner.declarations
+                is CfirClassDeclaration -> owner.declarations
                 is CfirExtend -> owner.declarations
                 else -> error("Only nominal and extend owners have interface implementation products")
             }.flatMap { if (it is CfirPatternVariable) it.pattern.bindingVariables() else listOf(it) }
             when (owner) {
                 is CfirInterface -> body.filterIsInstance<CfirFunction>().filter { it.status.isDefault }.forEach(::add)
-                is CfirClassLikeDeclaration -> if (owner.superTypeRefs.isNotEmpty()) {
-                    val session = owner.moduleData.session
-                    val scope = owner.unsubstitutedScope(session, scopeSessions.getOrPut(session) { ScopeSession() }, false, CfirResolvePhase.BODY_RESOLVE)
-                    body.forEach { member ->
-                        when (member) {
-                            is CfirNamedFunction -> scope.processOverriddenFunctions(member.symbol) { parent ->
-                                reference(parent.cfir.unwrapSubstitutionOverrides())
-                                if (parent.getContainingClass()?.cfir is CfirInterface) add(member)
-                                ProcessorAction.NEXT
+
+                is CfirClassDeclaration -> {
+                    if (owner.superTypeRefs.isNotEmpty()) {
+                        val session = owner.moduleData.session
+                        val scope =
+                            owner.unsubstitutedScope(
+                                session,
+                                scopeSessions.getOrPut(session) { ScopeSession() },
+                                false,
+                                CfirResolvePhase.BODY_RESOLVE,
+                            )
+                        body.forEach { member ->
+                            when (member) {
+                                is CfirNamedFunction -> {
+                                    scope.processOverriddenFunctions(member.symbol) { parent ->
+                                        reference(parent.cfir.unwrapSubstitutionOverrides())
+                                        if (parent.getContainingClass()?.cfir is CfirInterface) add(member)
+                                        ProcessorAction.NEXT
+                                    }
+                                }
+
+                                is CfirProperty -> {
+                                    scope.processOverriddenProperties(member.symbol) { parent ->
+                                        reference(parent.cfir.unwrapSubstitutionOverrides())
+                                        if (parent.getContainingClass()?.cfir is CfirInterface) add(member)
+                                        ProcessorAction.NEXT
+                                    }
+                                }
+
+                                else -> {
+                                    Unit
+                                }
                             }
-                            is CfirProperty -> scope.processOverriddenProperties(member.symbol) { parent ->
-                                reference(parent.cfir.unwrapSubstitutionOverrides())
-                                if (parent.getContainingClass()?.cfir is CfirInterface) add(member)
-                                ProcessorAction.NEXT
-                            }
-                            else -> Unit
                         }
                     }
                 }

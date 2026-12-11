@@ -690,8 +690,17 @@ class CjoUnifiedSourceExportLifecycleTest : CjParsingTestCase("", "cj", CangJieF
         fun variable(name: String): CfirPatternVariable = assertIs<CfirPatternVariable>(binding(name).patternTreeOwner)
         private fun callable(name: String): CfirDeclaration = provider.getTopLevelCallableSymbols(
             FqName(metadata.fullPackageName), Name.identifier(name)).single().cfir
-        fun classifier(name: String): CfirClassLikeDeclaration = kotlin.test.assertNotNull(provider.getClassLikeSymbolByClassId(
-            ClassId.topLevel(FqName("${metadata.fullPackageName}.$name")))).cfir
+
+        fun classifier(name: String): CfirClassDeclaration =
+            assertIs<CfirClassDeclaration>(
+                kotlin.test
+                    .assertNotNull(
+                        provider.getClassLikeSymbolByClassId(
+                            ClassId.topLevel(FqName("${metadata.fullPackageName}.$name")),
+                        ),
+                    ).cfir,
+            )
+
         fun graph(): CfirSourceGraph = kotlin.test.assertNotNull(provider.packageSourceGraphOf(roots.first()))
         fun value(name: String): CfirConstantValue = assertIs<CfirConstantValueExpression>(
             assertIs<CfirEvaluatorResult.Evaluated>(binding(name).evaluatedInitializer).result).constantValue
@@ -741,7 +750,7 @@ class CjoUnifiedSourceExportLifecycleTest : CjParsingTestCase("", "cj", CangJieF
 
     /** family 仅使用已绑定对象；enum 的 FuncInfo/VarInfo 不按参数数目改写。 */
     private fun family(input: Fixture, actualSession: CfirSession): CfirCjmpFamilySnapshot {
-        val nominals = input.roots.filterIsInstance<CfirClassLikeDeclaration>()
+        val nominals = input.roots.filterIsInstance<CfirClassLikeDeclaration>().map { assertIs<CfirClassDeclaration>(it) }
         val containers: List<CjmpMergeContainer<CfirBasedSymbol<*>, CfirTypeParameterSymbol>> = nominals.map { owner ->
             CjmpMergeContainer(owner.symbol, owner.name.asString(), when (owner) {
                 is CfirClass -> CjmpContainerKind.CLASS
@@ -806,6 +815,7 @@ class CjoUnifiedSourceExportLifecycleTest : CjParsingTestCase("", "cj", CangJieF
         val session = files.first().moduleData.session
         assertTrue(files.all { it.moduleData.session === session })
         val originalHeaders = files.flatMap { it.declarations }.filterIsInstance<CfirClassLikeDeclaration>()
+            .map { assertIs<CfirClassDeclaration>(it) }
             .map { Triple(it, it.symbol, it.source) }
         val provider = session.cfirProvider as CfirProviderImpl
         val pre = buildPreMacroRawFiles(session, files.map {

@@ -2,6 +2,7 @@ package org.cangnova.cangjie.analysis.api.cfir.components.resolver
 
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CJ_DIAGNOSTIC_CONVERTER
+import org.cangnova.cangjie.analysis.api.cfir.findPsi
 import org.cangnova.cangjie.analysis.api.cfir.references.getCaCandidateSymbols
 import org.cangnova.cangjie.analysis.api.cfir.references.toCaTargetSymbol
 import org.cangnova.cangjie.analysis.api.cfir.references.toCaTargetSymbolOrNull
@@ -104,9 +105,10 @@ private fun CaCfirSession.resolveAnnotationValueArgument(
     valueArgumentName: CjValueArgumentName,
 ): CaSymbolResolutionAttempt? {
     val annotationCall = resolveAnnotationCall(annotation) ?: return null
-    val argument = annotationCall.argumentView?.entries?.singleOrNull { entry ->
-        entry.source?.psi === valueArgument.asElement()
-    } ?: return null
+    val argument =
+        annotationCall.argumentView?.entries?.singleOrNull { entry ->
+            entry.source?.psi?.restoreCurrentCompiledPsi(project) === valueArgument.asElement()
+        } ?: return null
     if (argument.explicitName != valueArgumentName.asName) return null
 
     val parameter = argument.resolvedParameter?.takeIf { it.isNamed } ?: return null
@@ -189,5 +191,5 @@ internal fun CaCfirSession.resolveAnnotationCall(annotation: CjAnnotation): Cfir
     val annotationContainer = declaration.getOrBuildCfir(resolutionFacade) as? CfirAnnotationContainer ?: return null
     return annotationContainer.annotations
         .filterIsInstance<CfirAnnotationCall>()
-        .firstOrNull { it.psi === annotation }
+        .firstOrNull { it.findPsi(project) === annotation }
 }

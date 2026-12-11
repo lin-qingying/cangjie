@@ -89,17 +89,26 @@ class CfirBindingPatternImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformSemanticTypeRef(transformer: CfirTransformer<D>, data: D): CfirBindingPatternImpl {
+    override fun <D> transformSemanticTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBindingPatternImpl {
         semanticTypeRef = semanticTypeRef?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeRef(transformer: CfirTransformer<D>, data: D): CfirBindingPatternImpl {
+    override fun <D> transformTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBindingPatternImpl {
         typeRef = typeRef?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBindingVariable(transformer: CfirTransformer<D>, data: D): CfirBindingPatternImpl {
+    override fun <D> transformBindingVariable(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBindingPatternImpl {
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {
@@ -114,7 +123,10 @@ class CfirBindingPatternImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformNestedPattern(transformer: CfirTransformer<D>, data: D): CfirBindingPatternImpl {
+    override fun <D> transformNestedPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBindingPatternImpl {
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {

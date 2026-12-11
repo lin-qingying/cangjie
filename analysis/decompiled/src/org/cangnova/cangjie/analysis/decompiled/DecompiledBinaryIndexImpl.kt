@@ -94,9 +94,16 @@ class DecompiledBinaryIndexImpl(
      */
     override fun getBuiltinsPackages(searchScope: GlobalSearchScope): Map<FqName, VirtualFile> {
         refreshIfNeeded()
-        val targetPlatforms = knownBuiltinsModules(CaModuleProvider.getInstance(project))
-            .map { module -> module.targetPlatform }
-            .toList()
+        val projectStructure = CaModuleProvider.getInstance(project)
+        val targetPlatforms =
+            knownBuiltinsModules(projectStructure)
+                .map { module -> module.targetPlatform }
+                .toList()
+                .ifEmpty {
+                    projectStructure.snapshot.allModules
+                        .map { it.targetPlatform }
+                        .distinct()
+                }
 
         return buildMap {
             targetPlatforms.forEach { targetPlatform ->

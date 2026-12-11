@@ -11,6 +11,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.LLEagerEl
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.applyMacroSemanticSnapshotMappings
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
@@ -45,10 +46,10 @@ class CfirMacroExpressionElementMapperTest : AbstractAnalysisApiExecutionTest(
         )
 
         val eagerPsi = function(mainFile, "eagerTarget")
-        val eagerLiteralPsi = literal(eagerPsi)
         val eagerMacroPsi = macro(function(macroFile, "eagerTarget"))
         val eagerDeclaration = eagerPsi.resolveToCfirSymbol(facade, CfirResolvePhase.BODY_RESOLVE)
             .cfir as CfirNamedFunction
+        val eagerLiteralPsi = literal(eagerDeclaration.psi as CjNamedFunction)
         val eagerStaleReplacement = unresolvedReplacement(eagerDeclaration, eagerLiteralPsi)
         val resolvedMappings = CfirElementsRecorder.recordElementsFrom(
             eagerDeclaration,
@@ -98,10 +99,16 @@ class CfirMacroExpressionElementMapperTest : AbstractAnalysisApiExecutionTest(
         function: CfirNamedFunction,
         sourcePsi: CjConstantExpression,
     ): CfirLiteralExpression {
-        val rawExpression = CfirElementsRecorder.recordElementsFrom(
-            function,
-            DeclarationStructureElement.Recorder,
-        )[sourcePsi] as CfirLiteralExpression
+        val rawExpression =
+            CfirElementsRecorder
+                .recordElementsFrom(
+                    function,
+                    DeclarationStructureElement.Recorder,
+                ).entries
+                .first { (psi, element) ->
+                    element is CfirLiteralExpression &&
+                        (psi === sourcePsi || psi.textRange == sourcePsi.textRange)
+                }.value as CfirLiteralExpression
 
         return buildLiteralExpression {
             source = rawExpression.source

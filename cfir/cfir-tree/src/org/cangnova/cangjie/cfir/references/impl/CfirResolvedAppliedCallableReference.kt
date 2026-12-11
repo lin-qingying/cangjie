@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.references.impl
 
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
+import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirCallableCandidateDiscovery
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.references.CfirReferenceParentType
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
@@ -56,7 +57,16 @@ class CfirResolvedAppliedCallableReference @CfirImplementationDetail constructor
     val matchedParentType: CfirReferenceParentType,
     /** 引用所在表达式的完成类型；GetCallTy结果/函数值与callee签名返回各自保存。 */
     val callSiteType: ConeCangJieType?,
+    /** 已选属性的不可变结构来源，不携带候选 CS 或可写完成权限。 */
+    callableDiscovery: CfirCallableCandidateDiscovery? = null,
 ) : CfirResolvedNamedReference {
+    var callableDiscovery: CfirCallableCandidateDiscovery? = callableDiscovery
+        private set
+
+    /** 复制事务完成声明绑定后写回新 discovery；该引用壳此前不能发布。 */
+    internal fun replaceCallableDiscovery(discovery: CfirCallableCandidateDiscovery) {
+        callableDiscovery = discovery
+    }
     /** 保留已解析符号和替换类型，仅迁移实际源关联。 */
     @org.cangnova.cangjie.cfir.CfirImplementationDetail
     override fun replaceSource(newSource: CjSourceElement?) {

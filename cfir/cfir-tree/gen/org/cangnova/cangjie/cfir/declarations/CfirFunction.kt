@@ -24,7 +24,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.function]
  */
-sealed class CfirFunction : CfirCallableDeclaration(), CfirFunctionBodyOwner, CfirStatement {
+sealed class CfirFunction :
+    CfirCallableDeclaration(),
+    CfirFunctionBodyOwner,
+    CfirStatement {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val contentSource: CfirContentSource
@@ -45,7 +48,10 @@ sealed class CfirFunction : CfirCallableDeclaration(), CfirFunctionBodyOwner, Cf
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         typeParameters.forEach { it.accept(visitor, data) }
         returnTypeRef.accept(visitor, data)
@@ -55,12 +61,16 @@ sealed class CfirFunction : CfirCallableDeclaration(), CfirFunctionBodyOwner, Cf
         valueParameters.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitFunction(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitFunction(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformFunction(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformFunction(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -81,15 +91,33 @@ sealed class CfirFunction : CfirCallableDeclaration(), CfirFunctionBodyOwner, Cf
 
     abstract override fun replaceValueParameters(newValueParameters: List<CfirValueParameter>)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirFunction
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunction
 
-    abstract override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirFunction
+    abstract override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunction
 
-    abstract override fun <D> transformReturnTypeRef(transformer: CfirTransformer<D>, data: D): CfirFunction
+    abstract override fun <D> transformReturnTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunction
 
-    abstract override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirFunction
+    abstract override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunction
 
-    abstract override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirFunction
+    abstract override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunction
 
-    abstract override fun <D> transformValueParameters(transformer: CfirTransformer<D>, data: D): CfirFunction
+    abstract override fun <D> transformValueParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunction
 }

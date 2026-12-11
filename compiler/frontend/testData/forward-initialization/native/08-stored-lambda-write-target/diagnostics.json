@@ -1,0 +1,70 @@
+{
+    "Diags":[
+            {
+                "DiagKind": "sema_undefined_variable",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "variable 'later' is used before being defined",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                    "Line": 3,
+                    "Column": 32
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                            "Line": 3,
+                            "Column": 32
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                            "Line": 3,
+                            "Column": 37
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            },
+            {
+                "DiagKind": "sema_used_before_initialization",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "variable 'later' is used before initialization",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                    "Line": 20,
+                    "Column": 50
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                            "Line": 20,
+                            "Column": 50
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                            "Line": 20,
+                            "Column": 51
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            }
+    ],
+    "Num":{
+        "Errors": 2,
+        "PrintedErrors": 2,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+    }
+}

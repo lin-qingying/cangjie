@@ -27,6 +27,12 @@ private class CjPsiSourceViewImpl(
     override val sourceContext: CjParserSourceContext,
     override val lexicalInput: CjLexicalSourceInput,
 ) : CjPsiSourceView {
+    init {
+        // 本代视图安装时完整核验一次冻结输入；后续 AST adoption 与 reload 都会撤销原子视图状态。
+        sourceContext.requireInput(root.chars)
+        check(lexicalInput.source === sourceContext.snapshot)
+    }
+
     fun belongsTo(node: ASTNode, modificationStamp: Long): Boolean =
         root === node && stamp == modificationStamp && fileName == file.name && filePath == file.virtualFile?.path
 
@@ -34,7 +40,7 @@ private class CjPsiSourceViewImpl(
         check(file.isValid && file.sourceViewState().get() === this && belongsTo(file.node, file.modificationStamp)) {
             "A PSI source view belongs to one actual AST and file generation."
         }
-        sourceContext.requireInput(root.chars)
+        // 读路径只核验实际代次，不能为每次 PSI 名称查询重新拼接和扫描整个文件。
         check(lexicalInput.source === sourceContext.snapshot)
     }
 }

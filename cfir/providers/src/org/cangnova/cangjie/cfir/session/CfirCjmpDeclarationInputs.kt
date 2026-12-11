@@ -46,7 +46,7 @@ fun CfirDeclaration.cjmpOriginalContainerInput(): CfirCjmpContainerInput? {
     }
     val declaration = this as CfirMemberDeclaration
     val members = when (this) {
-        is CfirClassLikeDeclaration -> declarations
+        is CfirClassDeclaration -> declarations
         is CfirExtend -> declarations
         else -> error("A CJMP container must have a declaration body")
     }

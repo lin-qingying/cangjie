@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.cfir.scopes
 
 import org.cangnova.cangjie.cfir.ScopeSession
-import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -20,7 +20,7 @@ abstract class CfirScopeProvider {
      * use-site scope 用于调用解析和普通成员查询，允许包含从继承、扩展或替换规则引入的可见成员。
      */
     abstract fun getUseSiteMemberScope(
-        klass: CfirClass,
+        klass: CfirClassDeclaration,
         useSiteSession: CfirSession,
         scopeSession: ScopeSession,
         memberRequiredPhase: CfirResolvePhase?,
@@ -46,7 +46,7 @@ abstract class CfirScopeProvider {
      * 防止 declaration checker 把“外部扩展语义”误判成“类本体义务”。
      */
     abstract fun getDeclarationSiteMemberScope(
-        klass: CfirClass,
+        klass: CfirClassDeclaration,
         useSiteSession: CfirSession,
         scopeSession: ScopeSession,
     ): CfirTypeScope

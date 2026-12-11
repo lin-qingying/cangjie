@@ -1,2 +1,4 @@
 FILE: missingNameInFunc.cj
-    internal? func <no name provided>(): <implicit>
+    internal? func <no name provided>(a: R|Int64|): R|Int64| {
+        <element: CfirLazyBlock>
+    }

@@ -40,12 +40,12 @@ class CfirDeclarationPreCheckCandidateProviderImpl(private val session: CfirSess
         val snapshot = snapshotFor(owner, view)
         val scope = when (owner) {
             is CfirFile -> CfirDeclarationPreCheckScopeIdentity.Package(session, owner.packageDirective.packageFqName)
-            is CfirClassLikeDeclaration, is CfirExtend -> CfirDeclarationPreCheckScopeIdentity.Member(owner.symbol)
+            is CfirClassDeclaration, is CfirExtend -> CfirDeclarationPreCheckScopeIdentity.Member(owner.symbol)
             else -> error("Declaration PreCheck requires a file, nominal declaration or extend owner")
         }
         val declarations = when (owner) {
             is CfirFile -> packageDeclarations(owner)
-            is CfirClassLikeDeclaration -> snapshot?.mergedDeclarationsFor(owner) ?: owner.declarations
+            is CfirClassDeclaration -> snapshot?.mergedDeclarationsFor(owner) ?: owner.declarations
             is CfirExtend -> snapshot?.mergedDeclarationsFor(owner) ?: owner.declarations
             else -> error("Declaration PreCheck requires a declaration scope")
         }.distinctBy { it.symbol }
@@ -102,11 +102,20 @@ class CfirDeclarationPreCheckCandidateProviderImpl(private val session: CfirSess
                 addAll(provider.getClassLikeSymbolsByClassId(ClassId(packageName, name)).map { it.cfir })
             }
         }
-        return (source + peers).distinctBy { it.symbol }.sortedWith(compareBy(
-            { it.cjmpSourcePosition()?.fileName },
-            { it.cjmpSourcePosition()?.line },
-            { it.cjmpSourcePosition()?.column },
-        ))
+        // provider 按 binding 名返回具体符号；包级 PreCheck 先回到其真实模式声明，
+        // 再统一展开一次。root 与 binding 的双重表示不能构成声明与自身的冲突。
+        val declarations =
+            (source + peers).map { declaration ->
+                val owner = (declaration as? CfirPatternBindingVariable)?.patternTreeOwner
+                if (owner is CfirPatternVariable) owner else declaration
+            }
+        return declarations.distinctBy { it.symbol }.sortedWith(
+            compareBy(
+                { it.cjmpSourcePosition()?.fileName },
+                { it.cjmpSourcePosition()?.line },
+                { it.cjmpSourcePosition()?.column },
+            ),
+        )
     }
 
     private fun candidateFor(

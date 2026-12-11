@@ -1,6 +1,7 @@
 FILE: forTuplePattern.cj
     internal? func useForTuple(arr: R|Array<R|(R|Int64|, R|String|)|>|): R|Unit| {
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirTuplePattern>
+        : ) {
             iterable:
                 NAMED_ACCESS(arr)
             body:

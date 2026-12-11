@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.resolve.providers
 
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.CfirCjmpCommonPartPreloadResult
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
@@ -105,10 +106,27 @@ class CfirCompositeSymbolProvider(
     override fun hasPackage(fqName: FqName): Boolean =
         providers.any { it.hasPackage(fqName) }
 
+    override fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> =
+        providers.flatMapTo(linkedSetOf()) { it.getImportedPackageDependencies(packageFqName) }
+
     /** 汇总各反序列化来源的加载诊断，供消费侧文件 checker 统一报告。 */
     override fun getCjmpLoadDiagnostics(packageFqName: FqName) =
         providers.flatMap { it.getCjmpLoadDiagnostics(packageFqName) }.distinct()
 
     override fun getCjmpLoadDiagnostics(packageFqName: FqName, consumerSession: CfirSession) =
         providers.flatMap { it.getCjmpLoadDiagnostics(packageFqName, consumerSession) }.distinct()
+
+    override fun getCjmpCommonPartDiagnostics(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+        specificFeatures: Set<String>,
+    ) = providers.flatMap { it.getCjmpCommonPartDiagnostics(packageFqName, consumerSession, specificFeatures) }.distinct()
+
+    override fun preloadCjmpCommonPart(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+    ): CfirCjmpCommonPartPreloadResult =
+        CfirCjmpCommonPartPreloadResult.combine(
+            providers.map { it.preloadCjmpCommonPart(packageFqName, consumerSession) },
+        )
 }

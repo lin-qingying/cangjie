@@ -85,6 +85,7 @@ class CjoDeserializationBinding(
         val owner = checkNotNull(moduleDataProvider.getModuleData(snapshot.sourcePath)) {
             "No module owner for CJO " + snapshot.sourcePath
         }
+        dependencyManager.deserializedSymbolLookups.cachedContext(this, owner, snapshot, mode)?.let { return it }
         val authority = dependencyManager.deserializedSymbolLookups.forBinding(this, owner, mode)
         return CfirDeserializationContext(
             pkg = snapshot.pkg, header = snapshot.header, moduleData = owner,

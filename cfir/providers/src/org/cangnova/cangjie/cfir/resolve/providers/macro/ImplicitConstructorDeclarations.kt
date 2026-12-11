@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.cfir.resolve.providers.macro
 
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -72,7 +72,10 @@ fun finalizeImplicitConstructorDeclarations(file: CfirFile, annotationMetadata: 
  * 显式 primary 的语法位置不在这里改变，其 Native 输出顺序归保存计划。
  * construction owner 必须在成员/字段快照封闭及 provider 注册之前调用。
  */
-internal fun appendPreparedConstructor(owner: CfirClassLikeDeclaration, constructor: CfirConstructor) {
+internal fun appendPreparedConstructor(
+    owner: CfirClassDeclaration,
+    constructor: CfirConstructor,
+) {
     val members = owner.declarations as MutableList<CfirDeclaration>
     val index = members.indexOfFirst { it === constructor }
     check(index >= 0 && members.count { it === constructor } == 1) { "Prepared constructor must have one nominal owner" }

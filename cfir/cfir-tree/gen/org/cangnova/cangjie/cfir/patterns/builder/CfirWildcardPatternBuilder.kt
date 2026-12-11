@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.patterns.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
@@ -16,6 +15,9 @@ import org.cangnova.cangjie.cfir.patterns.CfirWildcardPattern
 import org.cangnova.cangjie.cfir.patterns.impl.CfirWildcardPatternImpl
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirWildcardPatternBuilder {
@@ -25,15 +27,13 @@ class CfirWildcardPatternBuilder {
     var contextExpression: CfirExpression? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirWildcardPattern {
-        return CfirWildcardPatternImpl(
+    fun build(): CfirWildcardPattern =
+        CfirWildcardPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
             contextExpression,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -45,7 +45,10 @@ inline fun buildWildcardPattern(init: CfirWildcardPatternBuilder.() -> Unit = {}
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildWildcardPatternCopy(original: CfirWildcardPattern, init: CfirWildcardPatternBuilder.() -> Unit = {}): CfirWildcardPattern {
+inline fun buildWildcardPatternCopy(
+    original: CfirWildcardPattern,
+    init: CfirWildcardPatternBuilder.() -> Unit = {},
+): CfirWildcardPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

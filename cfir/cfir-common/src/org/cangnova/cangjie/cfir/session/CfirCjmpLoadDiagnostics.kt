@@ -1,6 +1,28 @@
 package org.cangnova.cangjie.cfir.session
 
 import java.util.concurrent.CopyOnWriteArraySet
+import java.nio.file.Path
+import java.util.Collections
+
+/** 预加载实际处理的输入路径与诊断；处理了无效文件不表示该文件已被加载或发表。 */
+public class CfirCjmpCommonPartPreloadResult(
+    processedPaths: Set<Path>,
+    diagnostics: List<CfirCjmpLoadDiagnostic>,
+) {
+    public val processedPaths: Set<Path> = Collections.unmodifiableSet(LinkedHashSet(processedPaths))
+    public val diagnostics: List<CfirCjmpLoadDiagnostic> = Collections.unmodifiableList(ArrayList(diagnostics))
+
+    public companion object {
+        public val EMPTY: CfirCjmpCommonPartPreloadResult = CfirCjmpCommonPartPreloadResult(emptySet(), emptyList())
+
+        /** 组合来源仍保留实际输入覆盖，不能把所有来源未处理任何输入当作预加载成功。 */
+        public fun combine(results: List<CfirCjmpCommonPartPreloadResult>): CfirCjmpCommonPartPreloadResult =
+            CfirCjmpCommonPartPreloadResult(
+                results.flatMapTo(linkedSetOf()) { it.processedPaths },
+                results.flatMap { it.diagnostics }.distinct(),
+            )
+    }
+}
 
 /** CJMP common-part CJO 加载阶段产生的语义诊断类别。 */
 public enum class CfirCjmpLoadDiagnosticKind {

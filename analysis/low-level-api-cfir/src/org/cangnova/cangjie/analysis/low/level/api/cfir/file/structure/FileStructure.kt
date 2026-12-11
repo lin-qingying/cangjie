@@ -31,6 +31,8 @@ import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 import org.cangnova.cangjie.psi.*
 import org.cangnova.cangjie.psi.CjVisitorUnit
 import org.cangnova.cangjie.psi.psiUtil.isAncestorOf
+import org.cangnova.cangjie.source.psi
+import org.cangnova.cangjie.source.toCjPsiSourceElement
 import org.cangnova.cangjie.utils.exceptions.errorWithAttachment
 import org.cangnova.cangjie.utils.exceptions.withPsiEntry
 import org.cangnova.cangjie.utils.exceptions.withCfirEntry
@@ -86,9 +88,8 @@ internal class FileStructure private constructor(
          *
          * @see getNonLocalContainingOrThisElement
          */
-        private fun findNonLocalContainer(element: CjElement): CjElement? {
-            return element.getNonLocalContainingOrThisElement(predicate = CjElement::isAutonomousElement)
-        }
+        private fun findNonLocalContainer(element: PsiElement): CjElement? =
+            element.getNonLocalContainingOrThisElement(predicate = CjElement::isAutonomousElement)
     }
 
     /**
@@ -146,8 +147,57 @@ internal class FileStructure private constructor(
             checkNotNull(moduleComponents.cache.compilationElement(it) as? CjElement) { "The non-local container has no current grammar correspondence." }
         }
         val container = getContainerCjElement(targetElement, targetContainer)
+        return getStructureElementForContainer(container)
+    }
+
+    /** 已经定位的祖先容器不再应用当前元素的 super-call 重定向。 */
+    private fun getStructureElementForContainer(container: CjElement): FileStructureElement {
+        sourceGeneration.requireCurrent()
         return structureElements.getOrPut(container) { createStructureElement(container) }
     }
+
+    /**
+     * 最近容器及其全部语法祖先，文件是最外层；宏 carrier 沿已有唯一语义 owner 关系提升。
+     * 容器中的 checker 可以把诊断报告在子声明内部，因此元素查询不能停在最近声明。
+     */
+    private fun containersOf(closestContainer: CjElement): Sequence<CjElement> =
+        generateSequence(closestContainer) { container ->
+            sourceGeneration.requireCurrent()
+            if (container is CjFile) {
+                null
+            } else {
+                val parent = findNonLocalContainer(checkNotNull(container.parent)) ?: container.containingCjFile
+                if (parent is CjDeclaration && !hasSemanticStructure(parent)) nearestSemanticStructureOwner(parent) else parent
+            }
+        }
+
+    /**
+     * 查询仅挂在原始请求 PSI 上的诊断；按最近声明到文件的次序惰性收集祖先结构。
+     * 编译目标用于结构定位，诊断索引仍使用公开原始 PSI，不能按相同文本或偏移认领另一代。
+     */
+    fun directDiagnostics(
+        element: CjElement,
+        filter: DiagnosticCheckerFilter,
+        platformCheckerComponents: LLCfirModuleResolveComponents? = null,
+    ): Sequence<CjPsiDiagnostic> =
+        sequence {
+            sourceGeneration.requireCurrent()
+            val targetElement =
+                checkNotNull(moduleComponents.cache.compilationElement(element) as? CjElement) {
+                    "A diagnostic query must identify syntax in the current target product."
+                }
+            // reporter 与查询使用同一代 source 映射；target 请求也以原始编辑对象索引诊断。
+            val diagnosticElement =
+                checkNotNull(moduleComponents.cache.originalSource(targetElement.toCjPsiSourceElement())?.psi as? CjElement) {
+                    "A diagnostic query must identify its original syntax in the current source generation."
+                }
+            val closestContainer = getContainerCjElement(targetElement, findNonLocalContainer(targetElement))
+            for (container in containersOf(closestContainer)) {
+                ProgressManager.checkCanceled()
+                val structureElement = getStructureElementForContainer(container)
+                yieldAll(structureElement.diagnostics.diagnosticsFor(filter, diagnosticElement, platformCheckerComponents))
+            }
+        }
 
     /**
      * 为指定 PSI 元素创建或取得 structure element，并加入结果集合。
@@ -318,23 +368,6 @@ internal class FileStructure private constructor(
             declarationsWithOwnStructure = declarationsWithOwnStructure,
             moduleComponents = moduleComponents,
         )
-    }
-
-    /**
-     * 返回该语义声明在本文件中拥有独立结构单元的物理来源声明。
-     *
-     * 与 [createDeclarationStructure] 使用同一对 source→declaration 映射（快照优先，
-     * 否则按 PSI 在 raw CFIR 中定位），因此「根跳过哪些声明」与「哪些声明有自己的结构单元」
-     * 由同一份关系决定，不会各自漂移。
-     */
-    private fun CfirDeclaration.sourceDeclarationIn(
-        physicalFile: CjFile,
-        snapshot: LLCfirMacroSemanticSnapshot?,
-    ): CjDeclaration? {
-        if (snapshot?.isDeclarationReplacementOutput(this, physicalFile) == true) {
-            return snapshot.physicalSourceForDeclaration(this, physicalFile)
-        }
-        return (realPsi as? CjDeclaration)?.takeIf { it.containingFile === physicalFile }
     }
 
     /**

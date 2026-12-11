@@ -55,6 +55,7 @@ internal object OwnedGraphCopyPrinter {
                     if (visit != null) println("                " + visit)
                 }
                 println("            }")
+                println()
             }
             println("            else -> original.acceptSourceChildren(collector, Unit)")
             println("        }")
@@ -81,10 +82,11 @@ internal object OwnedGraphCopyPrinter {
                     val secondary = variants.single { it.typeName == "CfirConstructorImpl" }
                     println("        if (!data) return if (original.isPrimary) " + shell(primary, intermediateBuilderNames) + " else " + shell(secondary, intermediateBuilderNames))
                     println("        when (val copied = context.copyOwned(original)) {")
-                    variants.forEach { implementation ->
+                    variants.forEachIndexed { index, implementation ->
                         println("            is " + implementation.typeName + " -> {")
                         println(fill(implementation))
                         println("            }")
+                        if (index != variants.lastIndex) println()
                     }
                     println("        }")
                     println("        val copied = context.copyOwned(original)")

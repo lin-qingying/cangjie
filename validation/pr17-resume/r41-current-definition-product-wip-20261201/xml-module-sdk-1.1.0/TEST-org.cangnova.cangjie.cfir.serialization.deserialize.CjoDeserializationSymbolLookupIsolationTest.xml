@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationSymbolLookupIsolationTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:15:44.219Z" hostname="fe66f76f080c" time="1.817">
-  <properties/>
-  <testcase name="testStdCoreDeserializesWithoutSessionSymbolProvider()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationSymbolLookupIsolationTest" time="0.945"/>
-  <testcase name="testStdUnittestDeserializesWithoutSessionSymbolProvider()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationSymbolLookupIsolationTest" time="0.869"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

@@ -8,6 +8,7 @@ import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjClassLikeDeclaration
+import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjMacroDeclaration
@@ -79,6 +80,12 @@ class CangJieCompositeDeclarationProvider private constructor(
     override fun getTopLevelMacros(callableId: CallableId): Collection<CjMacroDeclaration> {
         return providers.flatMapTo(mutableListOf()) { it.getTopLevelMacros(callableId) }
     }
+
+    override fun getTopLevelEnumConstructors(callableId: CallableId): Collection<CjEnumConstructor> =
+        providers.flatMap { it.getTopLevelEnumConstructors(callableId) }.distinct()
+
+    override fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name> =
+        providers.flatMapTo(linkedSetOf()) { it.getTopLevelEnumConstructorNamesInPackage(packageFqName) }
 
     /**
      * 汇总指定 callable id 的顶层 callable 文件。

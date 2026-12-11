@@ -155,7 +155,9 @@ internal class CfirConstDeserializer(private val context: CfirDeserializationCon
                 return shell
             }
             check(type is ConeClassLikeType && !type.isInterface) { "CompositeValue requires a stored tuple or nominal object type" }
-            val classifier = classifier(type)
+            val classifier =
+                classifier(type) as? org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+                    ?: error("CompositeValue requires a real member-owning declaration")
             check(classifier.typeParameters.size == type.typeArguments.size) { "CompositeValue has invalid classifier type argument count" }
             val substitutor = substitutorByMap(classifier.typeParameters.zip(type.typeArguments).associate { (parameter, argument) ->
                 parameter.symbol to argument.type

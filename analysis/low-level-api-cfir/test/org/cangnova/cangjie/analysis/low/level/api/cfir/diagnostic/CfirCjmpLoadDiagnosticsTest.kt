@@ -10,6 +10,8 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.test.configurators.analy
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacadeForTest
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.cfir.common.CfirBinaryDependenciesModuleData
+import org.cangnova.cangjie.cfir.deserialization.LibraryPathFilter
+import org.cangnova.cangjie.cfir.deserialization.MultipleModuleDataProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoFormatVersionPolicy
@@ -77,6 +79,18 @@ class CfirCjmpLoadDiagnosticsTest : AbstractAnalysisApiExecutionTest(
                 ),
                 cangjieScopeProvider = CfirCangJieScopeProvider(),
                 libraryModuleData = libraryModule,
+                moduleDataProvider =
+                    MultipleModuleDataProvider(
+                        moduleDataWithFilters =
+                            mapOf(
+                                libraryModule to
+                                    LibraryPathFilter.LibraryPathsAndRoots(
+                                        paths = listOf(cjoPath),
+                                        roots = emptyList(),
+                                    ),
+                            ),
+                        regularDependenciesModuleData = libraryModule,
+                    ),
             )
 
             // 通过生产反序列化 provider 触发真实包名加载门，再由 LL 模块 provider 暴露该事实。

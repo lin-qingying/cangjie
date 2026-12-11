@@ -37,9 +37,13 @@ import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
+import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
+import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedTypeUsingAbbreviation
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeDescriptor
@@ -54,6 +58,11 @@ import org.cangnova.cangjie.cfir.resolve.providers.getDeclarationPackage
 import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
 import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenanceScope
+import org.cangnova.cangjie.cfir.scopes.CfirCompilerFieldLookupCandidate
+import org.cangnova.cangjie.cfir.scopes.CfirCompilerFieldLookupScope
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessContext
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult
 import org.cangnova.cangjie.cfir.scopes.CfirCallableWithLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationScope
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationTable
@@ -120,7 +129,7 @@ class CfirClassUseSiteMemberScope internal constructor(
     /**
      * 被查询成员的 class-like symbol。
      */
-    private val classSymbol: CfirClassLikeSymbol<*>,
+    private val classSymbol: CfirClassDeclarationSymbol<*>,
     /** 当前查找与全部父 scope 共用的缓存会话。 */
     private val scopeSession: ScopeSession,
     /**
@@ -170,8 +179,15 @@ class CfirClassUseSiteMemberScope internal constructor(
     internal val cacheOwner: ScopeSessionCacheOwner,
     internal val cacheGeneration: Long,
     internal val cacheDependencies: Set<org.cangnova.cangjie.cfir.scopes.CfirScopeCacheEpoch>,
-) : CfirTypeScope(), CfirFunctionInheritanceScope, CfirFunctionInstantiationScope, CfirPropertyInheritanceScope, CfirCallableLookupProvenanceScope,
-    CfirPotentialDirectExtendCallableScope, CfirMemberLookupCompletenessScope, CfirCjmpMemberSubstitutorProvider {
+) : CfirTypeScope(),
+    CfirFunctionInheritanceScope,
+    CfirFunctionInstantiationScope,
+    CfirPropertyInheritanceScope,
+    CfirCallableLookupProvenanceScope,
+    CfirCompilerFieldLookupScope,
+    CfirPotentialDirectExtendCallableScope,
+    CfirMemberLookupCompletenessScope,
+    CfirCjmpMemberSubstitutorProvider {
     companion object {
         /**
          * 为具体接收者取得共享结构成员图；来源、阶段和缓存生命周期统一由 provider 负责。
@@ -963,6 +979,130 @@ class CfirClassUseSiteMemberScope internal constructor(
             baseScope = this@CfirClassUseSiteMemberScope,
             lookupProvenance = localCallableLookupProvenance(),
         )
+    }
+
+    /**
+     * 官方编译器字段查找：沿已准备父图收集完整声明，不经过普通继承的 private 过滤。
+     * 类函数按参数签名/static/this mode 遮蔽；直接 extend 保持独立，先按文件导入权限过滤。
+     */
+    override fun processCompilerFieldsByName(
+        name: Name,
+        useSiteFile: CfirFile,
+        processor: (CfirCompilerFieldLookupCandidate) -> Unit,
+    ) {
+        check(scopeOwner == CfirMemberScopeOwner.CompilerFieldLookup)
+        val results = mutableListOf<CfirCompilerFieldLookupCandidate>()
+        val access = CfirAccessContext(useSiteFile, kind = CfirAccessKind.CALLABLE)
+
+        fun add(candidate: CfirCompilerFieldLookupCandidate) {
+            val currentOwner = candidate.ownerType
+            val extend = candidate.provenance.sourceExtend
+            if (extend != null &&
+                session.accessibilityChecker.checkExtend(extend, access) !is CfirAccessibilityResult.Accessible
+            ) {
+                return
+            }
+            val property = candidate.symbol.cfir as? CfirProperty
+            val interfaceMember = currentOwner?.toSymbol(session)?.cfir is CfirInterface
+            if (property != null && !interfaceMember && extend == null &&
+                !property.status.isAbstract && property.getter == null
+            ) {
+                return
+            }
+            if (property != null && interfaceMember) {
+                if (!property.status.isAbstract) {
+                    results.removeAll {
+                        val previous = it.symbol.cfir as? CfirMemberDeclaration ?: return@removeAll false
+                        previous.status.isAbstract &&
+                            (previous !is CfirProperty || previous.status.isMut == property.status.isMut)
+                    }
+                }
+                val existing =
+                    results.indexOfFirst {
+                        val previousOwner = it.ownerType
+                        val previous = it.symbol.cfir as? CfirProperty ?: return@indexOfFirst false
+                        previous.status.isStatic == property.status.isStatic && previous.status.isMut == property.status.isMut &&
+                            AbstractTypeChecker.equalTypes(
+                                session.typeContext,
+                                previous.returnTypeRef.coneType,
+                                property.returnTypeRef.coneType,
+                            ) && previousOwner != null && currentOwner != null && (
+                                AbstractTypeChecker.isSubtypeOf(session.typeContext, currentOwner, previousOwner) == true ||
+                                    AbstractTypeChecker.isSubtypeOf(session.typeContext, previousOwner, currentOwner) == true ||
+                                    previous.status.isAbstract != property.status.isAbstract
+                            )
+                    }
+                if (existing >= 0) {
+                    val previous = results[existing].symbol.cfir as CfirProperty
+                    val previousOwner = checkNotNull(results[existing].ownerType)
+                    if (AbstractTypeChecker.isSubtypeOf(session.typeContext, checkNotNull(candidate.ownerType), previousOwner) == true ||
+                        (previous.status.isAbstract && !property.status.isAbstract)
+                    ) {
+                        results[existing] = candidate
+                    }
+                    return
+                }
+            }
+            val function = candidate.symbol as? CfirNamedFunctionSymbol
+            val directExtend = function?.unwrapSubstitutionOverrides()?.getContainingExtend() != null
+            if (function != null && !directExtend) {
+                val existing =
+                    results.indexOfFirst {
+                        val previousOwner = it.ownerType
+                        val other = it.symbol as? CfirNamedFunctionSymbol ?: return@indexOfFirst false
+                        other.isStaticMemberForOverride() == function.isStaticMemberForOverride() &&
+                            other.cfir.status.isMut == function.cfir.status.isMut &&
+                            other.overrideSignatureKey() == function.overrideSignatureKey() && (
+                                !interfaceMember || (
+                                    previousOwner != null && currentOwner != null && (
+                                        AbstractTypeChecker.isSubtypeOf(session.typeContext, currentOwner, previousOwner) == true ||
+                                            AbstractTypeChecker.isSubtypeOf(session.typeContext, previousOwner, currentOwner) == true ||
+                                            other.cfir.status.isAbstract != function.cfir.status.isAbstract
+                                    )
+                                )
+                            )
+                    }
+                if (existing >= 0) {
+                    val previous = results[existing].symbol as CfirNamedFunctionSymbol
+                    val previousOwner = results[existing].ownerType
+                    val moreSpecificInterface =
+                        currentOwner?.toSymbol(session)?.cfir is CfirInterface &&
+                            previousOwner != null &&
+                            AbstractTypeChecker.isSubtypeOf(session.typeContext, currentOwner, previousOwner) == true
+                    if (moreSpecificInterface || (previous.cfir.status.isAbstract && !function.cfir.status.isAbstract)) {
+                        results[existing] = candidate
+                    }
+                    return
+                }
+            }
+            if (candidate !in results) results += candidate
+        }
+        declaredScope.processClassifiersByName(name) {
+            add(CfirCompilerFieldLookupCandidate(it, ownerType, inheritedLookupProvenance))
+        }
+        declaredScope.processCallablesByName(name) {
+            if (it !is CfirConstructorSymbol) add(CfirCompilerFieldLookupCandidate(it, ownerType, inheritedLookupProvenance))
+        }
+
+        fun collectParent(parent: CfirTypeScope) {
+            val lookup =
+                parent as? CfirCompilerFieldLookupScope
+                    ?: error("Prepared compiler field parent must preserve its lookup contract")
+            lookup.processCompilerFieldsByName(name, useSiteFile, ::add)
+        }
+        parentScopeInputs
+            .filter { it.first.origin is CfirInstantiatedSupertypeOrigin.Declared }
+            .forEach { collectParent(it.second) }
+        extendScope?.processCallablesByNameWithLookupProvenance(name) { candidate ->
+            val extend = checkNotNull(candidate.provenance.sourceExtend)
+            if (session.accessibilityChecker.checkExtend(extend, access) is CfirAccessibilityResult.Accessible) {
+                add(CfirCompilerFieldLookupCandidate(candidate.symbol, ownerType, candidate.provenance))
+            }
+        }
+        parentScopeInputs
+            .filter { it.first.origin is CfirInstantiatedSupertypeOrigin.Extend }
+            .forEach { collectParent(it.second) }
+        results.forEach(processor)
     }
 
     /** 返回当前 scope 中直接 callable 的结构来源。 */

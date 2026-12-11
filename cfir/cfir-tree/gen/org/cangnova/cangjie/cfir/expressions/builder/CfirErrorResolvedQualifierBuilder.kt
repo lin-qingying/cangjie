@@ -7,10 +7,8 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirErrorResolvedQualifier
@@ -18,12 +16,16 @@ import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
 import org.cangnova.cangjie.cfir.expressions.impl.CfirErrorResolvedQualifierImpl
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeDiagnostic
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirErrorResolvedQualifierBuilder {
@@ -43,8 +45,8 @@ class CfirErrorResolvedQualifierBuilder {
     lateinit var diagnostic: ConeDiagnostic
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirErrorResolvedQualifier {
-        return CfirErrorResolvedQualifierImpl(
+    fun build(): CfirErrorResolvedQualifier =
+        CfirErrorResolvedQualifierImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -60,8 +62,6 @@ class CfirErrorResolvedQualifierBuilder {
             referenceName,
             diagnostic,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -73,7 +73,10 @@ inline fun buildErrorResolvedQualifier(init: CfirErrorResolvedQualifierBuilder.(
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildErrorResolvedQualifierCopy(original: CfirErrorResolvedQualifier, init: CfirErrorResolvedQualifierBuilder.() -> Unit): CfirErrorResolvedQualifier {
+inline fun buildErrorResolvedQualifierCopy(
+    original: CfirErrorResolvedQualifier,
+    init: CfirErrorResolvedQualifierBuilder.() -> Unit,
+): CfirErrorResolvedQualifier {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

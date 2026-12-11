@@ -12,7 +12,7 @@ class B {
 
 class C {
     ~init() {
-        return <!RETURN_TYPE_MISMATCH!>0<!>
+        return <!CANNOT_CONVERT_LITERAL!>0<!>
     }
 }
 

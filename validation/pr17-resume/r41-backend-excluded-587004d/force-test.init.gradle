@@ -1,8 +1,0 @@
-gradle.projectsEvaluated {
-    def targetProject = gradle.rootProject.findProject(':cfir:cfir-serialization')
-    if (targetProject != null) {
-        targetProject.tasks.named('test') {
-            outputs.upToDateWhen { false }
-        }
-    }
-}

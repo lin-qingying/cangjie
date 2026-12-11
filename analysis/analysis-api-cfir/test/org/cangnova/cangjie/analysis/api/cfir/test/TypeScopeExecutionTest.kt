@@ -22,7 +22,8 @@ import org.junit.jupiter.api.Test
  * 具体类型的类型作用域执行回归（任务 4.1/4.5）。
  *
  * 验的是**替换**：`Box<Int64>` 的成员签名必须是 `Int64`，`Box<Shaped>` 的必须是 `Shaped`，
- * 而声明仍是同一个 `Box.unwrap` 符号；`declarationScope` 给出未替换的对照视图。
+ * 而声明仍是同一个 `Box.unwrap` 符号。`declarationScope` 包装同一个类型作用域，
+ * 通过公开符号 builder 恢复原声明身份，不另行查询未经替换的 owner 作用域。
  * 只比名字的断言在这里没有意义——名字在两种视图里都一样，正是「看起来对但其实没替换」的失效形态。
  */
 @OptIn(CaExperimentalApi::class)
@@ -62,7 +63,7 @@ class TypeScopeExecutionTest : AbstractAnalysisApiExecutionTest(
                 "替换不得换掉声明身份：签名仍指向 Box.unwrap 这个符号",
             )
 
-            // ② 对照：声明视图仍是未替换的（符号侧参数类型是 T）。
+            // ② 同一作用域的符号视图：builder 解开 use-site substitution，原声明参数类型仍是 T。
             val declarationUnwrap = intBoxScope.declarationScope
                 .callables(Name.identifier("unwrap"))
                 .single()
@@ -135,11 +136,8 @@ class TypeScopeExecutionTest : AbstractAnalysisApiExecutionTest(
     /**
      * 非 class-like 接收者的声明视图：基本类型与 `CPointer`。
      *
-     * 两类类型都取不到 lookup-tag 形式的 class-like 符号，声明视图的 owner 还原因此
-     * 分两条路：基本类型经合成 `ClassId` 拿到 `CfirPrimitiveTypeSymbol`，而
-     * `CPointer` / `CString` 没有 nominal 声明，声明视图退化为 use-site 视图。
-     * 两条路都**不得**撞上「类型作用域缺少声明视图」的兜底失败——那是本测试要锁的行为，
-     * 因为它此前正是让基本类型整体变红的形态。
+     * 声明符号视图复用已经建立的类型作用域，不重新按 ClassId 查找 owner。
+     * 基本类型和 `CPointer` 的成员及适用 extend 都来自原作用域，包装后保持相同查找结果。
      */
     @Test
     fun typeScopePrimitiveDeclarationScope(mainFile: CjFile) {
@@ -147,7 +145,7 @@ class TypeScopeExecutionTest : AbstractAnalysisApiExecutionTest(
             fun typeOfParameter(functionName: String): CaType =
                 mainFile.function(functionName).symbol.valueParameters.single().returnType
 
-            // ① 基本类型：owner 经合成 ClassId 还原，声明视图可用且 extend 成员在其中。
+            // ① 基本类型：原类型作用域中的 extend 成员在声明符号视图中仍可查到。
             val int64Type = typeOfParameter("takesInt64")
             val int64Scope = requireNotNull(int64Type.typeScope) { "Int64 必须有类型作用域" }
             assertTrue(
@@ -155,12 +153,12 @@ class TypeScopeExecutionTest : AbstractAnalysisApiExecutionTest(
                 "基本类型的声明视图必须能查到 extend 成员 doubled，而不是抛出缺少声明视图",
             )
 
-            // ② CPointer：没有 nominal 声明，声明视图退化为 use-site 视图，成员仍可见。
+            // ② CPointer：声明符号视图保留同一个类型作用域中选出的 extend 成员。
             val pointerType = typeOfParameter("takesPointer")
             val pointerScope = requireNotNull(pointerType.typeScope) { "CPointer<Int64> 必须有类型作用域" }
             assertTrue(
                 pointerScope.declarationScope.callables(Name.identifier("pointeeTag")).toList().isNotEmpty(),
-                "CPointer 的声明视图必须退化为 use-site 视图并保留 extend 成员 pointeeTag",
+                "CPointer 的声明符号视图必须保留 extend 成员 pointeeTag",
             )
         }
     }

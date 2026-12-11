@@ -2,13 +2,12 @@ package org.cangnova.cangjie.ide.completion.impl.cfir.sections
 
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.CaSession
-import org.cangnova.cangjie.analysis.api.symbols.symbol
-import org.cangnova.cangjie.psi.CjTypeStatement
 import org.cangnova.cangjie.analysis.api.analyze
 import org.cangnova.cangjie.analysis.api.components.CaScopeKind
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassifierSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolUnavailableException
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaNamedSymbol
@@ -34,19 +33,30 @@ import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositio
  * 成员访问位置不使用本区段：那里的候选必须来自接收者类型。
  */
 @OptIn(CaExperimentalApi::class)
-class CfirTopLevelCompletionSection : CfirCompletionSection(
-    id = ID,
-    executionPriority = PRIORITY,
-) {
+class CfirTopLevelCompletionSection :
+    CfirCompletionSection(
+        id = ID,
+        executionPriority = PRIORITY,
+        supportedPositionKinds =
+            setOf(
+                CompletionPositionKind.EXPRESSION,
+                CompletionPositionKind.TYPE,
+                CompletionPositionKind.FUNCTION_BODY,
+                CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
+                CompletionPositionKind.CODE_FRAGMENT_BLOCK,
+                CompletionPositionKind.IMPORT,
+                CompletionPositionKind.PACKAGE,
+                CompletionPositionKind.DECLARATION_NAME,
+                CompletionPositionKind.NAMED_ARGUMENT,
+                CompletionPositionKind.OPERATOR,
+            ),
+    ) {
     /**
      * 计算当前位置的顶层与导入候选。
      */
     override fun compute(request: CompletionRequest): List<CompletionSnapshot> {
         val position = request.completionPosition
         val context = request.positionContext.kind
-        // 成员访问只补接收者成员；import 位置由导入区段负责。
-        if (context == CompletionPositionKind.MEMBER_ACCESS) return emptyList()
-
         val file = position.containingCjFile ?: return emptyList()
         val prefix = request.prefix
         return analyze(file) {
@@ -85,20 +95,12 @@ class CfirTopLevelCompletionSection : CfirCompletionSection(
     /**
      * 枚举一个类的全部构造器。
      *
-     * **不能走 `declaredMemberScope.callables`**：那个通道里没有构造器（实测返回空），
-     * 结果是调用位置上永远给不出构造器候选，且不报任何错。
-     *
-     * 这里走 PSI → 符号的**标准恢复路径**（`CjConstructor.symbol`）：
-     * 类头的 `class Widget(alpha: Int64)` 是 primary constructor，
-     * 类体里的 `init(...)` 是 secondary，两者都要收；两者都没有时
-     * `hasPrimaryConstructor()` 仍为真，`primaryConstructor` 给出无参形态。
+     * 构造器由 declared-member scope 的专用通道返回，包含源码声明、生成的默认构造器和 CJO 符号。
+     * 不能经 callables 通道，也不能逐个恢复反编译 PSI 后再将构造器解析回同一批符号。
      */
     private fun CaSession.constructorsOf(classLike: CaClassLikeSymbol): List<CaConstructorSymbol> {
-        val statement = classLike.psi as? CjTypeStatement ?: return emptyList()
-        return buildList {
-            statement.primaryConstructor?.let(::add)
-            addAll(statement.secondaryConstructors)
-        }.map { it.symbol }
+        val classSymbol = classLike as? CaClassSymbol ?: return emptyList()
+        return classSymbol.declaredMemberScope.constructors.toList()
     }
 
     /**

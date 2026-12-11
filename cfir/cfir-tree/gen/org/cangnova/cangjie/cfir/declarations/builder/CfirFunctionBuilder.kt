@@ -11,7 +11,13 @@ import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.builder.CfirAnnotationContainerBuilder
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirFunction
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
@@ -19,7 +25,9 @@ import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
 
 @CfirBuilderDsl
-interface CfirFunctionBuilder : CfirDeclarationBuilder, CfirAnnotationContainerBuilder {
+interface CfirFunctionBuilder :
+    CfirDeclarationBuilder,
+    CfirAnnotationContainerBuilder {
     abstract override var source: CjSourceElement?
     abstract override var moduleData: CfirModuleData
     abstract override var resolvePhase: CfirResolvePhase

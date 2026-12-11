@@ -10,11 +10,11 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLetPatternDestructorExpression
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -44,17 +44,26 @@ class CfirLetPatternDestructorExpressionImpl @CfirImplementationDetail construct
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirLetPatternDestructorExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLetPatternDestructorExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformInitializer(transformer: CfirTransformer<D>, data: D): CfirLetPatternDestructorExpressionImpl {
+    override fun <D> transformInitializer(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLetPatternDestructorExpressionImpl {
         initializer = initializer.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformPatterns(transformer: CfirTransformer<D>, data: D): CfirLetPatternDestructorExpressionImpl {
+    override fun <D> transformPatterns(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLetPatternDestructorExpressionImpl {
         patterns.transformInplace(transformer, data)
         return this
     }

@@ -16,7 +16,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.errorTypeRef]
  */
-abstract class CfirErrorTypeRef : CfirResolvedTypeRef(), CfirDiagnosticHolder {
+abstract class CfirErrorTypeRef :
+    CfirResolvedTypeRef(),
+    CfirDiagnosticHolder {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val customRenderer: Boolean
@@ -28,18 +30,25 @@ abstract class CfirErrorTypeRef : CfirResolvedTypeRef(), CfirDiagnosticHolder {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         delegatedTypeRef?.accept(visitor, data)
         partiallyResolvedTypeRef?.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitErrorTypeRef(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitErrorTypeRef(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformErrorTypeRef(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformErrorTypeRef(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -48,7 +57,13 @@ abstract class CfirErrorTypeRef : CfirResolvedTypeRef(), CfirDiagnosticHolder {
 
     abstract override fun replaceTypeUseOrigin(newTypeUseOrigin: CfirTypeRefOrigin)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirErrorTypeRef
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorTypeRef
 
-    abstract fun <D> transformPartiallyResolvedTypeRef(transformer: CfirTransformer<D>, data: D): CfirErrorTypeRef
+    abstract fun <D> transformPartiallyResolvedTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorTypeRef
 }

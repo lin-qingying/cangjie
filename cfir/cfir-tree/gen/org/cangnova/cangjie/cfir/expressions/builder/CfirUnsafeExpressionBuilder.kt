@@ -7,17 +7,19 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirUnsafeExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirUnsafeExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirUnsafeExpressionBuilder {
@@ -29,8 +31,8 @@ class CfirUnsafeExpressionBuilder {
     lateinit var body: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirUnsafeExpression {
-        return CfirUnsafeExpressionImpl(
+    fun build(): CfirUnsafeExpression =
+        CfirUnsafeExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -38,8 +40,6 @@ class CfirUnsafeExpressionBuilder {
             overflowStrategy,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -51,7 +51,10 @@ inline fun buildUnsafeExpression(init: CfirUnsafeExpressionBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildUnsafeExpressionCopy(original: CfirUnsafeExpression, init: CfirUnsafeExpressionBuilder.() -> Unit): CfirUnsafeExpression {
+inline fun buildUnsafeExpressionCopy(
+    original: CfirUnsafeExpression,
+    init: CfirUnsafeExpressionBuilder.() -> Unit,
+): CfirUnsafeExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

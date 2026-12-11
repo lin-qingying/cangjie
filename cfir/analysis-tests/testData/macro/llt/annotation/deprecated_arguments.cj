@@ -17,7 +17,7 @@ func makeMessage(): String {
     return "message"
 }
 
-@Deprecated[<!DEPRECATED_ARGUMENTS_MUST_BE_LITERAL_CONST!>message: <!UNRESOLVED_REFERENCE!>makeMessage<!>()<!>]
+@Deprecated[<!DEPRECATED_ARGUMENTS_MUST_BE_LITERAL_CONST!>message: makeMessage()<!>]
 func nonLiteralMessage(): Unit {}
 
 func invalidParameters(<!DEPRECATED_INVALID_TARGET!>@Deprecated<!> parameter: Int64, @Deprecated namedParameter!: Int64 = 0): Unit {}

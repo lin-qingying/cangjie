@@ -193,7 +193,7 @@ class CfirCjmpBatchFamilyAggregate(
         fun collect(declaration: CfirDeclaration) {
             declarations += declaration
             val nested: List<CfirDeclaration> = when (declaration) {
-                is CfirClassLikeDeclaration -> declaration.declarations
+                is CfirClassDeclaration -> declaration.declarations
                 is CfirExtend -> declaration.declarations
                 is CfirProperty -> listOfNotNull(declaration.getter, declaration.setter)
                 is CfirPatternVariable -> declaration.pattern.bindingVariables()
@@ -289,7 +289,7 @@ fun CfirSession.cjmpSpecificDeclarationsInPackage(packageFqName: FqName): List<C
     fun collect(declaration: CfirDeclaration) {
         if (declaration.isCjmpMatchingCandidate(CfirCjmpDeclarationRole.SPECIFIC)) add(declaration)
         when (declaration) {
-            is CfirClassLikeDeclaration -> declaration.declarations.forEach(::collect)
+            is CfirClassDeclaration -> declaration.declarations.forEach(::collect)
             is CfirExtend -> declaration.declarations.forEach(::collect)
             else -> Unit
         }

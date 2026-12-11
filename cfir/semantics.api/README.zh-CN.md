@@ -23,7 +23,7 @@
 
 树模块拥有正式生成的声明 builder、状态值和 expression stub 实现。SOURCE 导出分析及其冻结输入仍由 [providers](../providers/README.md) 拥有；CJO 编码与二进制包快照属于 `:cfir:cfir-serialization`。
 
-构造器身份映射通过 `createTypeSubstitutorByTypeConstructor` 使用实际类型上下文，声明符号映射通过 `substitutorByMap` 使用实际会话。两个工厂统一位于 `cfir.resolve.substitution`，共用递归替换与属性处理；原 `cfir.types.CfirTypeSubstitutorByMap` 已删除。完整 SOURCE payload、默认 helper 生命周期及其余 LL／Analysis API 验收继续记录在 [CJMP 审计](../../docs/cjmp-progress-audit-20261008.md) 中。
+构造器身份映射通过 `createTypeSubstitutorByTypeConstructor` 使用实际类型上下文，声明符号映射通过 `substitutorByMap` 使用实际会话。两个工厂统一位于 `cfir.resolve.substitution`，共用递归替换与属性处理；原 `cfir.types.CfirTypeSubstitutorByMap` 已删除。当前 CJMP 范围与收口清单见 [CJMP 精简实施方案](../../docs/cjmp-active-plan.md)。
 
 Windows 使用全局排队入口：
 

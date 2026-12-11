@@ -18,23 +18,25 @@ import kotlin.test.assertTrue
 @ObsoleteTestInfrastructure
 class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
     fun testExpressionMacroSurfaceCapturesOnlyBracketContentsAndPreservesHostOffsets() {
-        val file = createCjFile(
-            "macroExpressionPayload",
-            """
-            package nestedmacros
+        val file =
+            createCjFile(
+                "macroExpressionPayload",
+                """
+                package nestedmacros
 
-            func payloadProbe(): Int64 {
-                let value: Int64 = @Echo[  tag  ]( 1 + 2 )
-                return value
-            }
-            """.trimIndent(),
-        )
+                func payloadProbe(): Int64 {
+                    let value: Int64 = @Echo[  tag  ]( 1 + 2 )
+                    return value
+                }
+                """.trimIndent(),
+            )
         val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
         val product = builder.buildPreMacroCfirFile(file)
 
-        val surface = product.surfaces
-            .filterIsInstance<MacroSurfaceExpr>()
-            .single()
+        val surface =
+            product.surfaces
+                .filterIsInstance<MacroSurfaceExpr>()
+                .single()
 
         assertTrue(surface.hasAttr)
         assertTrue(surface.hasParenthesis)
@@ -50,24 +52,27 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
     }
 
     fun testExpressionMacroSurfaceDistinguishesEmptyPayloadsAndIncompleteParentheses() {
-        val file = createCjFile(
-            "macroExpressionPayloadShapes",
-            """
-            package nestedmacros
+        val file =
+            createCjFile(
+                "macroExpressionPayloadShapes",
+                """
+                package nestedmacros
 
-            func payloadProbe(): Int64 {
-                let emptyInput: Int64 = @EmptyInput()
-                let emptyAttribute: Int64 = @EmptyAttribute[]()
-                let incomplete: Int64 = @Incomplete( 1 + 2
-                return emptyInput
-            }
-            """.trimIndent(),
-        )
+                func payloadProbe(): Int64 {
+                    let emptyInput: Int64 = @EmptyInput()
+                    let emptyAttribute: Int64 = @EmptyAttribute[]()
+                    let incomplete: Int64 = @Incomplete( 1 + 2
+                    return emptyInput
+                }
+                """.trimIndent(),
+            )
         val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
         val product = builder.buildPreMacroCfirFile(file)
 
-        val surfaces = product.surfaces.filterIsInstance<MacroSurfaceExpr>()
-            .associateBy { it.qualifiedName?.shortName()?.asString() }
+        val surfaces =
+            product.surfaces
+                .filterIsInstance<MacroSurfaceExpr>()
+                .associateBy { it.qualifiedName?.shortName()?.asString() }
         val emptyInput = surfaces.getValue("EmptyInput")
         val emptyAttribute = surfaces.getValue("EmptyAttribute")
         val incomplete = surfaces.getValue("Incomplete")
@@ -83,41 +88,71 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
     }
 
     fun testExpressionMacroSurfaceRejectsInvalidEscapeAndKeepsOnlyAcceptedInputPrefix() {
-        val file = createCjFile(
-            "macroExpressionInvalidEscape",
-            """
-            package nestedmacros
+        val attrFile =
+            createCjFile(
+                "macroExpressionInvalidAttrEscape",
+                """
+                package nestedmacros
 
-            func payloadProbe(): Int64 {
-                let value: Int64 = @InvalidEscape[  tag \( 2 ]( 1 + \[ 2 )
-                return value
-            }
-            """.trimIndent(),
+                func payloadProbe(): Int64 {
+                    let value: Int64 = @InvalidEscape[  tag \( 2 ]( 1 + \[ 2 )
+                    return value
+                }
+                """.trimIndent(),
+            )
+        val inputFile =
+            createCjFile(
+                "macroExpressionInvalidInputEscape",
+                """
+                package nestedmacros
+
+                func inputProbe(): Int64 {
+                    let inputOnly: Int64 = @InvalidInput[ ok ]( 1 + \[ 2 )
+                    return inputOnly
+                }
+                """.trimIndent(),
+            )
+        val session = createTestSession()
+        val attrEscape =
+            PsiRawCfirBuilder(session, bodyBuildingMode = BodyBuildingMode.NORMAL)
+                .buildPreMacroCfirFile(attrFile)
+                .surfaces
+                .filterIsInstance<MacroSurfaceExpr>()
+                .single()
+        val inputEscape =
+            PsiRawCfirBuilder(session, bodyBuildingMode = BodyBuildingMode.NORMAL)
+                .buildPreMacroCfirFile(inputFile)
+                .surfaces
+                .filterIsInstance<MacroSurfaceExpr>()
+                .single()
+
+        assertTrue(attrEscape.hasAttr)
+        assertEquals("  tag ", attrEscape.attrTokens.joinToString(separator = "") { it.text })
+        assertFalse(attrEscape.hasParenthesis)
+        assertTrue(attrEscape.inputTokens.isEmpty())
+
+        assertTrue(inputEscape.hasAttr)
+        assertEquals(" ok ", inputEscape.attrTokens.joinToString(separator = "") { it.text })
+        assertFalse(inputEscape.hasParenthesis)
+        assertEquals(" 1 + ", inputEscape.inputTokens.joinToString(separator = "") { it.text })
+        assertTrue(
+            inputEscape.inputTokens.all { token ->
+                inputFile.text.substring(token.startOffset, token.endOffset) == token.text
+            },
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
-        val product = builder.buildPreMacroCfirFile(file)
-
-        val surface = product.surfaces.filterIsInstance<MacroSurfaceExpr>().single()
-
-        assertTrue(surface.hasAttr)
-        assertEquals("  tag ", surface.attrTokens.joinToString(separator = "") { it.text })
-        assertFalse(surface.hasParenthesis)
-        assertEquals(" 1 + ", surface.inputTokens.joinToString(separator = "") { it.text })
-        assertTrue(surface.inputTokens.all { token ->
-            file.text.substring(token.startOffset, token.endOffset) == token.text
-        })
     }
 
     fun testDeclarationMacroSurfaceCapturesPayloadWithoutWrapperDelimiters() {
-        val file = createCjFile(
-            "macroDeclarationPayload",
-            """
-            package nestedmacros
+        val file =
+            createCjFile(
+                "macroDeclarationPayload",
+                """
+                package nestedmacros
 
-            @Outer[  tag  ]
-            class OuterType {}
-            """.trimIndent(),
-        )
+                @Outer[  tag  ]
+                class OuterType {}
+                """.trimIndent(),
+            )
         val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
         val product = builder.buildPreMacroCfirFile(file)
 
@@ -144,15 +179,16 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
         // `parse_expected_character: expected (, found [`）。恢复形态仍必须归入
         // builtin non-macro surface：否则它会按声明宏进入 stable splice，
         // 把 carrier 替换成重新解析出来的声明副本。
-        val file = createCjFile(
-            "ifAvailableDeclarationWrapper",
-            """
-            package nestedmacros
+        val file =
+            createCjFile(
+                "ifAvailableDeclarationWrapper",
+                """
+                package nestedmacros
 
-            @IfAvailable[level: 19]
-            func gated(): Unit { }
-            """.trimIndent(),
-        )
+                @IfAvailable[level: 19]
+                func gated(): Unit { }
+                """.trimIndent(),
+            )
         val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
         val product = builder.buildPreMacroCfirFile(file)
 
@@ -169,15 +205,16 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
     }
 
     fun testForcedAnnotationMacroSurfaceCapturesBracketArgumentContentsOnly() {
-        val file = createCjFile(
-            "forcedAnnotationMacroPayload",
-            """
-            package nestedmacros
+        val file =
+            createCjFile(
+                "forcedAnnotationMacroPayload",
+                """
+                package nestedmacros
 
-            @!Outer[  tag  ]
-            class OuterType {}
-            """.trimIndent(),
-        )
+                @!Outer[  tag  ]
+                class OuterType {}
+                """.trimIndent(),
+            )
         val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
         val product = builder.buildPreMacroCfirFile(file)
 
@@ -193,15 +230,16 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
     }
 
     fun testForcedAnnotationMacroSurfaceStopsAtInvalidArgumentSyntax() {
-        val file = createCjFile(
-            "forcedAnnotationMacroInvalidPayload",
-            """
-            package nestedmacros
+        val file =
+            createCjFile(
+                "forcedAnnotationMacroInvalidPayload",
+                """
+                package nestedmacros
 
-            @!Outer[ 1 /* keep */ 2 ]
-            class OuterType {}
-            """.trimIndent(),
-        )
+                @!Outer[ 1 /* keep */ 2 ]
+                class OuterType {}
+                """.trimIndent(),
+            )
         val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
         val product = builder.buildPreMacroCfirFile(file)
 
@@ -213,28 +251,30 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
     }
 
     fun testNestedCustomAnnotationSurfaceUsesPhysicalAttrPayloadEdge() {
-        val file = createCjFile(
-            "nestedCustomAnnotationPayload",
-            """
-            package nestedmacros
+        val file =
+            createCjFile(
+                "nestedCustomAnnotationPayload",
+                """
+                package nestedmacros
 
-            @Annotation
-            public class A { const init(_: Int64) {} }
+                @Annotation
+                public class A { const init(_: Int64) {} }
 
-            @A[{ =>
-                @A[0] let x = 0
-                x
-            }()]
-            class B {}
-            """.trimIndent(),
-        )
+                @A[{ =>
+                    @A[0] let x = 0
+                    x
+                }()]
+                class B {}
+                """.trimIndent(),
+            )
         val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
         val product = builder.buildPreMacroCfirFile(file)
 
-        val annotationSurfaces = product.surfaces
-            .filterIsInstance<MacroSurfaceDecl>()
-            .filter { it.qualifiedName?.shortName()?.asString() == "A" }
-            .sortedBy { it.sourceRange?.startOffset }
+        val annotationSurfaces =
+            product.surfaces
+                .filterIsInstance<MacroSurfaceDecl>()
+                .filter { it.qualifiedName?.shortName()?.asString() == "A" }
+                .sortedBy { it.sourceRange?.startOffset }
         assertEquals(2, annotationSurfaces.size)
 
         val (outer, inner) = annotationSurfaces
@@ -245,10 +285,10 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
         assertTrue(
             innerRange.startOffset >= attrStart && innerRange.endOffset <= attrEnd,
             "The nested annotation range must be inside the outer attr tokens in physical file coordinates: " +
-                    "inner=${innerRange.startOffset}..${innerRange.endOffset} " +
-                    "outerAttr=$attrStart..$attrEnd " +
-                    "innerText=${inner.capturedRawSyntax} " +
-                    "outerAttrText=${file.text.substring(attrStart, attrEnd)}",
+                "inner=${innerRange.startOffset}..${innerRange.endOffset} " +
+                "outerAttr=$attrStart..$attrEnd " +
+                "innerText=${inner.capturedRawSyntax} " +
+                "outerAttrText=${file.text.substring(attrStart, attrEnd)}",
         )
         assertTrue(
             outer.attrTokens.all { token ->
@@ -279,21 +319,22 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
     }
 
     fun testNestedClassMemberMacrosBuildOneClassAndAllMacroSurfaces() {
-        val file = createCjFile(
-            "nestedClassMemberMacros",
-            """
-            package nestedmacros
+        val file =
+            createCjFile(
+                "nestedClassMemberMacros",
+                """
+                package nestedmacros
 
-            @ContextOuter
-            class ContextMacroProbe {
-                @ContextInner
-                var firstCount: Int64 = 40
+                @ContextOuter
+                class ContextMacroProbe {
+                    @ContextInner
+                    var firstCount: Int64 = 40
 
-                @ContextInner
-                var secondCount: Int64 = 2
-            }
-            """.trimIndent(),
-        )
+                    @ContextInner
+                    var secondCount: Int64 = 2
+                }
+                """.trimIndent(),
+            )
         val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
 
         val product = builder.buildPreMacroCfirFile(file)

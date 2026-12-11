@@ -555,6 +555,17 @@ sealed interface CaCfirDiagnostic<PSI : PsiElement> : CaDiagnosticWithPsi<PSI> {
         val variableName: Name
     }
 
+    interface UndefinedVariable : CaCfirDiagnostic<PsiElement> {
+        override val diagnosticClass get() = UndefinedVariable::class
+        val variableName: Name
+    }
+
+    interface GlobalVarUsedBeforeInitialization : CaCfirDiagnostic<PsiElement> {
+        override val diagnosticClass get() = GlobalVarUsedBeforeInitialization::class
+        val variableName: Name
+        val initializationOwner: Name
+    }
+
     interface ClassUninitializedField : CaCfirDiagnostic<PsiElement> {
         override val diagnosticClass get() = ClassUninitializedField::class
         val fieldName: Name

@@ -1,6 +1,5 @@
 FILE: publicVisibilityDisplay.cj
     public class ExplicitPublic {
-        init()
         public func explicitPublic(): R|Unit| {
             <element: CfirLazyBlock>
         }
@@ -13,10 +12,13 @@ FILE: publicVisibilityDisplay.cj
         internal? let implicitInternalValue: R|Int64| = ...
             initializer:
                 <element: CfirLazyExpression>
+        init() {
+        }
     }
     internal? class ImplicitInternalFromClassDefault {
-        init()
         public func publicMember(): R|Unit| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

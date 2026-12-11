@@ -2,6 +2,7 @@ package org.cangnova.cangjie.analysis.api.cfir.diagnostics
 
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
+import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnosticWithPsi
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnosticRelatedInformation
 import org.cangnova.cangjie.analysis.api.diagnostics.CaSeverity
@@ -102,7 +103,8 @@ internal abstract class CaAbstractCfirDiagnostic<PSI : PsiElement>(
                     is CjLightSourceElement -> source.unwrapToCjPsiSourceElement()
                     else -> null
                 }
-                val psi = psiSource?.psi
+                // 公共导航使用当前产品的一对一源码对应，CFIR 内部仍保留真实编译目标。
+                val psi = psiSource?.psi?.restoreCurrentCompiledPsi()
                 RelatedInformationImpl(
                     relatedPsi = psi,
                     relatedTextRange = psi?.let { TextRange(0, it.textLength) },

@@ -1,8 +1,11 @@
 FILE: structStaticConst.cj
     internal? struct S {
-        init()
-        public static let k: R|Int64|
+        public static let k: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? static func get(): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

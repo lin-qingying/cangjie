@@ -7,18 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirStatement
 import org.cangnova.cangjie.cfir.expressions.impl.CfirBlockImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirBlockBuilder {
@@ -31,8 +33,8 @@ class CfirBlockBuilder {
     var isUnsafe: Boolean = false
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirBlock {
-        return CfirBlockImpl(
+    fun build(): CfirBlock =
+        CfirBlockImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -41,8 +43,6 @@ class CfirBlockBuilder {
             statements,
             isUnsafe,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -54,7 +54,10 @@ inline fun buildBlock(init: CfirBlockBuilder.() -> Unit = {}): CfirBlock {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildBlockCopy(original: CfirBlock, init: CfirBlockBuilder.() -> Unit = {}): CfirBlock {
+inline fun buildBlockCopy(
+    original: CfirBlock,
+    init: CfirBlockBuilder.() -> Unit = {},
+): CfirBlock {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

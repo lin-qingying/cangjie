@@ -1,18 +1,24 @@
 FILE: memberAccessForms.cj
     internal? class B {
-        internal? var c: R|Int64|
+        internal? var c: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
     }
     internal? class A {
-        internal? var b: R|B|
+        internal? var b: R|B| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
     }
     internal? class C {
-        internal? static var v: R|Int64|
+        internal? static var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? static prop p: R|Int64|
         init() {
             <element: CfirLazyBlock>
@@ -21,7 +27,6 @@ FILE: memberAccessForms.cj
     internal? enum E {
         A
         B
-        init()
         public static func make(): R|E| {
             <element: CfirLazyBlock>
         }

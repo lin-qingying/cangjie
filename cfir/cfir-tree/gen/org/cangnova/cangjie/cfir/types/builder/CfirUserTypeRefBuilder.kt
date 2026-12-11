@@ -7,16 +7,18 @@
 
 package org.cangnova.cangjie.cfir.types.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.CfirQualifierPart
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.CfirUserTypeRef
 import org.cangnova.cangjie.cfir.types.impl.CfirUserTypeRefImpl
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirUserTypeRefBuilder {
@@ -27,15 +29,14 @@ class CfirUserTypeRefBuilder {
     val qualifier: MutableList<CfirQualifierPart> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirUserTypeRef {
-        return CfirUserTypeRefImpl(
+    fun build(): CfirUserTypeRef =
+        CfirUserTypeRefImpl(
             annotations.toMutableOrEmpty(),
             customRenderer,
             typeUseOrigin,
             source,
             qualifier.toMutableOrEmpty(),
         )
-    }
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -47,7 +48,10 @@ inline fun buildUserTypeRef(init: CfirUserTypeRefBuilder.() -> Unit): CfirUserTy
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildUserTypeRefCopy(original: CfirUserTypeRef, init: CfirUserTypeRefBuilder.() -> Unit): CfirUserTypeRef {
+inline fun buildUserTypeRefCopy(
+    original: CfirUserTypeRef,
+    init: CfirUserTypeRefBuilder.() -> Unit,
+): CfirUserTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

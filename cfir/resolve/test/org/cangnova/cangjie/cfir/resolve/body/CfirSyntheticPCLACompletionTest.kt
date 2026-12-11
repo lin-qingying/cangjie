@@ -650,10 +650,12 @@ class CfirSyntheticPCLACompletionTest {
         }
 
         init {
-            session.registerHierarchyProviders(listOf<CfirClassLikeDeclaration>(
-                ExtendTestFixtures.newInterface(session.moduleData, "Resource", StdlibClassIds.Resource),
-                ExtendTestFixtures.newClass(session.moduleData, "R", implementationId, listOf(resourceType.toCfirResolvedTypeRef())),
-            ))
+            session.registerHierarchyProviders(
+                listOf<CfirClassDeclaration>(
+                    ExtendTestFixtures.newInterface(session.moduleData, "Resource", StdlibClassIds.Resource),
+                    ExtendTestFixtures.newClass(session.moduleData, "R", implementationId, listOf(resourceType.toCfirResolvedTypeRef())),
+                ),
+            )
             context.file = CallResolutionTestFixtures.buildCallInfo(session, "makeResource").containingFile
             context.implicitTypeComputationScope = scope
             transformer = CfirBodyResolveTransformer(session, ScopeSession(), outerBodyResolveContext = context)

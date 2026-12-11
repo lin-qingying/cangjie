@@ -7,15 +7,17 @@
 
 package org.cangnova.cangjie.cfir.types.builder
 
-import kotlin.contracts.*
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirOptionTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.impl.CfirOptionTypeRefImpl
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirOptionTypeRefBuilder {
@@ -25,15 +27,14 @@ class CfirOptionTypeRefBuilder {
     lateinit var source: CjSourceElement
     lateinit var componentTypeRef: CfirTypeRef
 
-    fun build(): CfirOptionTypeRef {
-        return CfirOptionTypeRefImpl(
+    fun build(): CfirOptionTypeRef =
+        CfirOptionTypeRefImpl(
             annotations.toMutableOrEmpty(),
             customRenderer,
             typeUseOrigin,
             source,
             componentTypeRef,
         )
-    }
 }
 
 @OptIn(ExperimentalContracts::class)

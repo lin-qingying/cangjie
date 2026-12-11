@@ -7,18 +7,20 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirArrayLiteral
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirArrayLiteralImpl
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirArrayLiteralBuilder {
@@ -31,8 +33,8 @@ class CfirArrayLiteralBuilder {
     var initializerSymbol: CfirFunctionSymbol<*>? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirArrayLiteral {
-        return CfirArrayLiteralImpl(
+    fun build(): CfirArrayLiteral =
+        CfirArrayLiteralImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -41,8 +43,6 @@ class CfirArrayLiteralBuilder {
             elements,
             initializerSymbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -54,7 +54,10 @@ inline fun buildArrayLiteral(init: CfirArrayLiteralBuilder.() -> Unit = {}): Cfi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildArrayLiteralCopy(original: CfirArrayLiteral, init: CfirArrayLiteralBuilder.() -> Unit = {}): CfirArrayLiteral {
+inline fun buildArrayLiteralCopy(
+    original: CfirArrayLiteral,
+    init: CfirArrayLiteralBuilder.() -> Unit = {},
+): CfirArrayLiteral {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -3,6 +3,11 @@ package org.cangnova.cangjie.cfir.resolve.providers
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.CfirSessionComponent
 import org.cangnova.cangjie.cfir.session.CfirCjmpLoadDiagnostic
+import org.cangnova.cangjie.cfir.session.CfirCjmpCommonPartPreloadResult
+import org.cangnova.cangjie.cfir.session.CfirCjmpMode
+import org.cangnova.cangjie.cfir.session.cjmpSettings
+import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
+import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
@@ -10,6 +15,7 @@ import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
+import java.nio.file.Path
 
 /**
  * 标记 provider 内部的批量填充式符号查询 API。
@@ -150,14 +156,61 @@ abstract class CfirSymbolProvider(val session: CfirSession) : CfirSessionCompone
     open fun getCjmpLoadDiagnostics(packageFqName: FqName): List<CfirCjmpLoadDiagnostic> = emptyList()
 
     /**
+     * 在当前源码包的 raw 产品完成后，预加载实际消费 session 选择的显式 common 输入。
+     * 普通 import 使用自身名称查询；没有 common 输入的符号源不产生预加载事实。
+     */
+    open fun preloadCjmpCommonPart(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+    ): CfirCjmpCommonPartPreloadResult = CfirCjmpCommonPartPreloadResult.EMPTY
+
+    /**
      * 返回指定消费 session 请求该包时适用的 CJMP 加载诊断。
      *
      * 组合 provider 将消费 session 透传到实际二进制来源，使 depends-on 模块图上的设置不会被库 session 丢失。
+     * 此查询只消费二进制加载和格式事实，不构建源码文件。
      */
     open fun getCjmpLoadDiagnostics(
         packageFqName: FqName,
         consumerSession: CfirSession,
     ): List<CfirCjmpLoadDiagnostic> = getCjmpLoadDiagnostics(packageFqName)
+
+    /**
+     * 检查实际源码包消费的显式 common 输入。
+     *
+     * [specificFeatures] 由源码包首文件提供；二进制来源只核对所选路径、模块归属和包头，
+     * 不通过源码枚举反推消费包。非 CJO 符号源没有此类加载事实。
+     */
+    open fun getCjmpCommonPartDiagnostics(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+        specificFeatures: Set<String>,
+    ): List<CfirCjmpLoadDiagnostic> = emptyList()
+
+    /**
+     * 返回 [packageFqName] 声明的直接依赖包集合（对应官方 `ImportManager::GetCurImportedPackages`）。
+     *
+     * 源码包由文件已解析导入边推导，二进制 `.cjo` 包由包头 `imports` 表直接提供，
+     * 不要求提前反序列化完整包体声明。
+     */
+    open fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> = emptySet()
+}
+
+/** 原文件 raw 产品的 common 输入准入边界；只使用真实 package/session，不枚举或重建源码文件。 */
+fun CfirFile.preloadCjmpCommonPartInputs() {
+    if (declarations.any { it is CfirCodeFragment }) return
+    val consumer = moduleData.session
+    val settings = consumer.cjmpSettings
+    if (settings.mode != CfirCjmpMode.SPECIFIC) return
+    val requiredPaths =
+        settings.commonPartInputs.commonPartCjoPaths
+            .map { Path.of(it).toAbsolutePath().normalize() }
+    if (requiredPaths.isEmpty()) return
+    val provider = consumer.symbolProviderOrNull ?: return
+    val result = provider.preloadCjmpCommonPart(packageDirective.packageFqName, consumer)
+    check(requiredPaths.all { it in result.processedPaths }) {
+        "Every normalized common input requires its actual binary provider and depends-on owner"
+    }
 }
 
 /**
@@ -178,6 +231,9 @@ fun CfirSymbolProvider.hasPackageOrSubpackages(fqName: FqName): Boolean {
 
 /** 当前 session 的统一符号 provider。 */
 val CfirSession.symbolProvider: CfirSymbolProvider by CfirSession.sessionComponentAccessor()
+
+/** 当前 session 的可选符号 provider；纯解析/宏前构造 session 可能尚未装配。 */
+val CfirSession.symbolProviderOrNull: CfirSymbolProvider? by CfirSession.nullableSessionComponentAccessor()
 
 /** 仅包含依赖（不含源码）的符号提供器的注册 key。 */
 const val DEPENDENCIES_SYMBOL_PROVIDER_QUALIFIED_KEY: String =

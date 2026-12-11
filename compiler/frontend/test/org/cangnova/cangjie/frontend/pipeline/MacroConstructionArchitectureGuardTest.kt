@@ -3,21 +3,21 @@ package org.cangnova.cangjie.frontend.pipeline
 import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProviderImpl
-import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirReplaceHandle
 import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
+import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirReplaceHandle
 import org.cangnova.cangjie.cfir.resolve.providers.macro.FinalMacroSurfaceDecision
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroCallSite
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroCallForestBuilder
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroCallNode
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroCallSite
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFailurePolicy
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroForestEvaluator
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentInput
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentParser
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentResult
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFailurePolicy
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroReplaceSlot
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroStableSpliceResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroReplacementSlotType
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroResolution
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroStableSpliceResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroStableSplicer
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurface
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceContainerContext
@@ -36,9 +36,14 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.charset.StandardCharsets.UTF_8
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 宏 construction 架构边界守卫。
@@ -753,17 +758,30 @@ class MacroConstructionArchitectureGuardTest {
             val start = root.resolve(dir)
             if (!Files.exists(start)) return@flatMap emptyList()
 
-            val stream = Files.walk(start)
-            try {
-                stream
-                    .filter { Files.isRegularFile(it) }
-                    .filter { it.toString().endsWith(".kt") }
-                    .filter { path -> root.relativize(path).any { it.toString() == "src" || it.toString() == "testFixtures" } }
-                    .filter { !isGeneratedOrBuildOutput(it) }
-                    .filter { !isTestSource(it) }
-                    .toList()
-            } finally {
-                stream.close()
+            sourceFileInventory.computeIfAbsent(start) { directory ->
+                val files = mutableListOf<Path>()
+                Files.walkFileTree(
+                    directory,
+                    object : SimpleFileVisitor<Path>() {
+                        override fun preVisitDirectory(
+                            path: Path,
+                            attrs: BasicFileAttributes,
+                        ): FileVisitResult = if (isGeneratedOrBuildOutput(path)) FileVisitResult.SKIP_SUBTREE else FileVisitResult.CONTINUE
+
+                        override fun visitFile(
+                            path: Path,
+                            attrs: BasicFileAttributes,
+                        ): FileVisitResult {
+                            val isSourceFile =
+                                (attrs.isRegularFile || (attrs.isSymbolicLink && Files.isRegularFile(path))) &&
+                                    path.toString().endsWith(".kt") &&
+                                    root.relativize(path).any { it.toString() == "src" || it.toString() == "testFixtures" }
+                            if (isSourceFile && !isTestSource(path)) files.add(path)
+                            return FileVisitResult.CONTINUE
+                        }
+                    },
+                )
+                Collections.unmodifiableList(files)
             }
         }
 
@@ -925,6 +943,9 @@ class MacroConstructionArchitectureGuardTest {
      * 测试类共享的仓库根。
      */
     private companion object {
+        /** 本次固定源码验证只枚举一次各顶层目录；排除规则与此前逐文件过滤完全相同。 */
+        val sourceFileInventory = ConcurrentHashMap<Path, List<Path>>()
+
         /**
          * 当前 checkout 根目录。
          */

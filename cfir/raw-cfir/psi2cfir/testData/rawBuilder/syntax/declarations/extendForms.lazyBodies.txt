@@ -10,9 +10,14 @@ FILE: extendForms.cj
         }
     }
     internal? struct Vec {
-        init()
-        internal? var x: R|Int64|
-        internal? var y: R|Int64|
+        internal? var x: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var y: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        init() {
+        }
     }
     extend R|Vec| {
         public func len(): R|Int64| {
@@ -55,7 +60,6 @@ FILE: extendForms.cj
     internal? enum Flag {
         On
         Off
-        init()
     }
     extend R|Flag| {
         public func flipped(): R|Flag| {

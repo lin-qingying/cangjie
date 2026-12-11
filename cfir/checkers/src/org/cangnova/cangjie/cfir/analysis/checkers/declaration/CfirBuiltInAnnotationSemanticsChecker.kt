@@ -15,6 +15,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAvailabilityProvide
 import org.cangnova.cangjie.cfir.declarations.CfirHideAnnotationState
 import org.cangnova.cangjie.cfir.declarations.CfirPlatformAnnotationClassIds
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -42,6 +43,7 @@ import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.CfirObjCTypeSemantics
 import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
@@ -91,14 +93,14 @@ object CfirBuiltInAnnotationDeclarationChecker : CfirBasicDeclarationChecker(Mpp
  *
  * 这组规则依赖 class-like 声明的父类型关系与成员签名，因此集中放在 classLike checker。
  */
-object CfirInteropAnnotationChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirInteropAnnotationChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 对 class-like 声明执行 Java/Objective-C 互操作注解语义检查。
      *
      * 该入口会分别处理基础继承约束、类型级成员签名约束和额外互操作平台规则。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (hasUnsupportedPlatformAnnotationVersion(declaration)) return
         checkJavaInteropSemantics(declaration)
         checkJavaTypeDeclarationSemantics(declaration)
@@ -492,7 +494,7 @@ private fun CfirNamedFunctionSymbol.directOverriddenFunctions(): List<CfirNamedF
  * JavaMirror 成员签名类型约束。
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
-private fun checkJavaInteropSemantics(declaration: CfirClassLikeDeclaration) {
+private fun checkJavaInteropSemantics(declaration: CfirClassDeclaration) {
     val hasJavaMirror = declaration.hasInteropAnnotation(CangjiePlatformAnnotationKind.JAVA_MIRROR)
     val hasJavaImpl = declaration.hasInteropAnnotation(CangjiePlatformAnnotationKind.JAVA_IMPL)
     val superDeclarations = declaration.superDeclarations()
@@ -585,7 +587,7 @@ private fun checkJavaInteropSemantics(declaration: CfirClassLikeDeclaration) {
  * `@JavaHasDefault` 在接口默认方法上的使用位置和参数限制。
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
-private fun checkJavaMirrorMemberTypes(declaration: CfirClassLikeDeclaration) {
+private fun checkJavaMirrorMemberTypes(declaration: CfirClassDeclaration) {
     for (member in declaration.declarations) {
         when (member) {
             is CfirConstructor -> {
@@ -659,7 +661,7 @@ private fun checkJavaMirrorMemberTypes(declaration: CfirClassLikeDeclaration) {
  * 的早期分支；参数数量由统一平台 annotation argument owner 检查。
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
-private fun checkJavaHasDefaultSemantics(declaration: CfirClassLikeDeclaration) {
+private fun checkJavaHasDefaultSemantics(declaration: CfirClassDeclaration) {
     for (member in declaration.declarations) {
         if (member !is CfirNamedFunction) continue
         if (!member.hasInteropAnnotation(CangjiePlatformAnnotationKind.JAVA_HAS_DEFAULT)) continue
@@ -703,7 +705,7 @@ private fun checkJavaHasDefaultSemantics(declaration: CfirClassLikeDeclaration) 
  * - MISSING_JAVA_INTEROP_ANNOTATION: 缺少 @Java 注解
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
-private fun checkJavaTypeDeclarationSemantics(declaration: CfirClassLikeDeclaration) {
+private fun checkJavaTypeDeclarationSemantics(declaration: CfirClassDeclaration) {
     val hasJava = declaration.hasSupportedBuiltinAnnotation(
         context.languageVersionSettings,
         BuiltInAnnotationKind.JAVA,
@@ -835,7 +837,7 @@ private fun isJTypeCompatible(type: org.cangnova.cangjie.cfir.types.ConeCangJieT
  * 成员参数/返回值/属性/字段的 ObjC 类型兼容性，以及 setter 名称在不可变属性上的限制。
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
-private fun checkObjCInteropSemantics(declaration: CfirClassLikeDeclaration) {
+private fun checkObjCInteropSemantics(declaration: CfirClassDeclaration) {
     val hasObjCMirror = declaration.hasInteropAnnotation(CangjiePlatformAnnotationKind.OBJ_C_MIRROR)
     val hasObjCImpl = declaration.hasInteropAnnotation(CangjiePlatformAnnotationKind.OBJ_C_IMPL)
     val superDeclarations = declaration.superDeclarations()
@@ -1022,13 +1024,14 @@ private fun isObjCTypeCompatible(type: org.cangnova.cangjie.cfir.types.ConeCangJ
  * 返回空列表，避免用 PSI 文本重新实现父类型解析。
  */
 context(context: CheckerContext)
-private fun CfirClassLikeDeclaration.superDeclarations(): List<CfirClassLikeDeclaration> {
+private fun CfirClassDeclaration.superDeclarations(): List<CfirClassDeclaration> {
     val typeStatement = source?.psi as? CjTypeStatement
     val superEntries = typeStatement?.superTypeListEntries.orEmpty()
-    val resolved = mutableListOf<CfirClassLikeDeclaration>()
+    val resolved = mutableListOf<CfirClassDeclaration>()
     for (superTypeRef in superTypeRefs) {
+        if (superTypeRef.typeUseOrigin == CfirTypeRefOrigin.COMPILER_ADDED) continue
         val classId = CfirExtendSemantics.run { superTypeRef.toClassIdOrNull() } ?: continue
-        val target = CfirExtendSemantics.resolveDeclaration(context, classId) ?: continue
+        val target = CfirExtendSemantics.resolveDeclaration(context, classId) as? CfirClassDeclaration ?: continue
         resolved += target
     }
     // superTypeRefs 更可信；只有在 CFIR 还未绑定齐时才退回 PSI 数量。
@@ -1077,7 +1080,7 @@ private val FOREIGN_NAME = Name.identifier("ForeignName")
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
 private fun checkObjCInitMethodReturnType(
-    declaration: CfirClassLikeDeclaration,
+    declaration: CfirClassDeclaration,
     member: CfirNamedFunction,
 ) {
     if (!member.hasInteropAnnotation(CangjiePlatformAnnotationKind.OBJ_C_INIT)) return
@@ -1208,7 +1211,7 @@ private fun checkForeignNameRules(
  * - JAVA_INTEROP_NOT_SUPPORTED: 不支持的 Java 互操作特性
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
-private fun checkJavaInteropExtraSemantics(declaration: CfirClassLikeDeclaration) {
+private fun checkJavaInteropExtraSemantics(declaration: CfirClassDeclaration) {
     val hasJava = declaration.hasSupportedBuiltinAnnotation(
         context.languageVersionSettings,
         BuiltInAnnotationKind.JAVA,

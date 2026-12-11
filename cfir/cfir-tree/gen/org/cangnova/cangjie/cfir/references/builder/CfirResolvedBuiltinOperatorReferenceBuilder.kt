@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.references.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.references.CfirResolvedBuiltinOperatorReference
@@ -15,6 +14,9 @@ import org.cangnova.cangjie.cfir.references.impl.CfirResolvedBuiltinOperatorRefe
 import org.cangnova.cangjie.cfir.types.BuiltinPrimitiveOperatorSignature
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirResolvedBuiltinOperatorReferenceBuilder {
@@ -23,14 +25,12 @@ class CfirResolvedBuiltinOperatorReferenceBuilder {
     lateinit var signature: BuiltinPrimitiveOperatorSignature
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedBuiltinOperatorReference {
-        return CfirResolvedBuiltinOperatorReferenceImpl(
+    fun build(): CfirResolvedBuiltinOperatorReference =
+        CfirResolvedBuiltinOperatorReferenceImpl(
             source,
             name,
             signature,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -42,7 +42,10 @@ inline fun buildResolvedBuiltinOperatorReference(init: CfirResolvedBuiltinOperat
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedBuiltinOperatorReferenceCopy(original: CfirResolvedBuiltinOperatorReference, init: CfirResolvedBuiltinOperatorReferenceBuilder.() -> Unit): CfirResolvedBuiltinOperatorReference {
+inline fun buildResolvedBuiltinOperatorReferenceCopy(
+    original: CfirResolvedBuiltinOperatorReference,
+    init: CfirResolvedBuiltinOperatorReferenceBuilder.() -> Unit,
+): CfirResolvedBuiltinOperatorReference {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

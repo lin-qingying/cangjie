@@ -1,6 +1,7 @@
 FILE: throwExpression.cj
     internal? class MyError <: R|Exception| {
-        init()
+        init() {
+        }
     }
     internal? func mayThrow(flag: R|Bool|): R|Int64| {
         <element: CfirLazyBlock>

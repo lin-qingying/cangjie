@@ -341,7 +341,11 @@ sealed class CfirConstructor {
 
             is ConeEnumType -> {
                 val classSymbol = session.symbolProvider.getClassLikeSymbolByClassId(patternType.classId)
-                val klass = classSymbol?.takeIf { it.isBound }?.cfir ?: return emptyList()
+                    val klass =
+                        classSymbol
+                            ?.takeIf { it.isBound }
+                            ?.cfir as? org.cangnova.cangjie.cfir.declarations.CfirEnum
+                            ?: return emptyList()
                 klass.declarations
                     .filterIsInstance<CfirEnumConstructor>()
                     .map { Enum(patternType.classId, it.name.asString(), arityHint = it.payloadArity()) }
@@ -522,7 +526,10 @@ private fun ConeClassLikeType.stdlibOptionConstructorSubTypes(entryName: String)
 
 /** 收集 enum 类型声明中的 constructor 名称，用于诊断和缺失分支展示。 */
 fun collectEnumConstructorNames(type: ConeEnumType, context: CheckerContext): List<String> {
-    val classSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(type.classId) ?: return emptyList()
+    val classSymbol =
+        context.session.symbolProvider.getClassLikeSymbolByClassId(type.classId)
+            as? org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol
+            ?: return emptyList()
     if (!classSymbol.isBound) return emptyList()
     return classSymbol.cfir.declarations
         .filterIsInstance<CfirEnumConstructor>()

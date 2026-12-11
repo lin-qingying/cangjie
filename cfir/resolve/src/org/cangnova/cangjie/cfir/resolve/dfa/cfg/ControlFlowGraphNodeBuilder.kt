@@ -16,7 +16,6 @@ import org.cangnova.cangjie.cfir.CfirIterationOwner
 import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
-import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
@@ -118,12 +117,12 @@ fun ControlFlowGraphBuilder.createLocalFunctionDeclarationNode(fir: CfirFunction
     LocalFunctionDeclarationNode(currentGraph, fir, levelCounter)
 
 /** 创建字段初始化器入口节点。 */
-fun ControlFlowGraphBuilder.createFieldInitializerEnterNode(fir: CfirFieldVariable): FieldInitializerEnterNode =
-    FieldInitializerEnterNode(currentGraph, fir, levelCounter)
+fun ControlFlowGraphBuilder.createVariableInitializerEnterNode(fir: CfirVariable): VariableInitializerEnterNode =
+    VariableInitializerEnterNode(currentGraph, fir, levelCounter)
 
 /** 创建字段初始化器出口节点。 */
-fun ControlFlowGraphBuilder.createFieldInitializerExitNode(fir: CfirFieldVariable): FieldInitializerExitNode =
-    FieldInitializerExitNode(currentGraph, fir, levelCounter)
+fun ControlFlowGraphBuilder.createVariableInitializerExitNode(fir: CfirVariable): VariableInitializerExitNode =
+    VariableInitializerExitNode(currentGraph, fir, levelCounter)
 /** 创建 retained 资源 initializer 的实际根节点。 */
 fun ControlFlowGraphBuilder.createResourceInitializerEnterNode(fir: org.cangnova.cangjie.cfir.declarations.CfirResourceVariable): ResourceInitializerEnterNode =
     ResourceInitializerEnterNode(currentGraph, fir, levelCounter)
@@ -406,6 +405,40 @@ fun ControlFlowGraphBuilder.createBooleanOperatorExitNode(
     rightOperandNode: CFGNode<*>,
 ): BooleanOperatorExitNode =
     BooleanOperatorExitNode(currentGraph, fir, leftOperandNode, rightOperandNode, levelCounter)
+
+// ----------------------------------- Coalescing (`??`) -----------------------------------
+
+fun ControlFlowGraphBuilder.createCoalescingEnterNode(fir: CfirExpression): CoalescingEnterNode =
+    CoalescingEnterNode(currentGraph, fir, levelCounter)
+
+fun ControlFlowGraphBuilder.createCoalescingLeftOperandExitNode(fir: CfirExpression): CoalescingLeftOperandExitNode =
+    CoalescingLeftOperandExitNode(currentGraph, fir, levelCounter)
+
+fun ControlFlowGraphBuilder.createCoalescingRightOperandEnterNode(fir: CfirExpression): CoalescingRightOperandEnterNode =
+    CoalescingRightOperandEnterNode(currentGraph, fir, levelCounter)
+
+fun ControlFlowGraphBuilder.createCoalescingExitNode(
+    fir: CfirExpression,
+    leftOperandNode: CoalescingLeftOperandExitNode,
+    rightOperandNode: CFGNode<*>,
+    leftOperand: CfirExpression,
+    rightOperand: CfirExpression,
+    someConstructor: org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol?,
+    payloadType: org.cangnova.cangjie.cfir.types.ConeCangJieType?,
+    resultType: org.cangnova.cangjie.cfir.types.ConeCangJieType?,
+): CoalescingExitNode =
+    CoalescingExitNode(
+        currentGraph,
+        fir,
+        leftOperandNode,
+        rightOperandNode,
+        leftOperand,
+        rightOperand,
+        someConstructor,
+        payloadType,
+        resultType,
+        levelCounter,
+    )
 
 // ----------------------------------- Operator calls / expressions -----------------------------------
 

@@ -11,8 +11,8 @@ import org.cangnova.cangjie.name.Name
 /**
  * **具体类型**的成员作用域：其中的成员签名已按该类型的实际类型实参替换。
  *
- * 与 [CaScope] 的分工：`CaScope` 给出声明本身（未替换、保留原声明身份），
- * 本接口给出 use-site 视图——`Box<Int64>` 的 `value(x: T): T` 在这里是
+ * 与 [CaScope] 的分工：`CaScope` 提供声明符号，本接口提供应用签名——
+ * `Box<Int64>` 的 `value(x: T): T` 在这里是
  * `value(x: Int64): Int64`，而声明仍是 `Box.value` 同一个符号。
  * 需要「比较参数与返回类型」的消费方（补全签名渲染、适用性检查）必须走这里，
  * 只比较名字的消费方可以用 [declarationScope][org.cangnova.cangjie.analysis.api.components.CaTypeScopeProvider.declarationScope]。
@@ -44,7 +44,7 @@ interface CaTypeScope : CaScopeLike {
     }
 
     /**
-     * 本作用域中的 classifier 序列（嵌套类、内部类、嵌套 typealias 等）。
+     * 本作用域中的 classifier 序列，声明种类由仓颉语言规则决定。
      */
     fun classifiers(nameFilter: (Name) -> Boolean = { true }): Sequence<CaClassifierSymbol>
 

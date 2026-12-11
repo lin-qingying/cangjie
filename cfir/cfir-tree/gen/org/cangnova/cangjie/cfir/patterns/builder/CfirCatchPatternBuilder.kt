@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.patterns.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
@@ -17,6 +16,9 @@ import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.impl.CfirCatchPatternImpl
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirCatchPatternBuilder {
@@ -28,8 +30,8 @@ class CfirCatchPatternBuilder {
     val typeRefs: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCatchPattern {
-        return CfirCatchPatternImpl(
+    fun build(): CfirCatchPattern =
+        CfirCatchPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -37,8 +39,6 @@ class CfirCatchPatternBuilder {
             nestedPattern,
             typeRefs,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -50,7 +50,10 @@ inline fun buildCatchPattern(init: CfirCatchPatternBuilder.() -> Unit): CfirCatc
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCatchPatternCopy(original: CfirCatchPattern, init: CfirCatchPatternBuilder.() -> Unit): CfirCatchPattern {
+inline fun buildCatchPatternCopy(
+    original: CfirCatchPattern,
+    init: CfirCatchPatternBuilder.() -> Unit,
+): CfirCatchPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

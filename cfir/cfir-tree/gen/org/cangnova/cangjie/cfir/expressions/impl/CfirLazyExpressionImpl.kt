@@ -33,9 +33,10 @@ class CfirLazyExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirLazyExpressionImpl {
-        return this
-    }
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLazyExpressionImpl = this
 
     @CfirImplementationDetail
     override fun replaceSource(newSource: CjSourceElement?) {

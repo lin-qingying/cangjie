@@ -17,6 +17,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
@@ -27,8 +28,10 @@ import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
@@ -56,6 +59,7 @@ import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.CfirImplicitTypeRef
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.containsErrorType
@@ -260,8 +264,10 @@ class CfirCjmpMatchingContext(
         if (matchingMode == CfirCjmpMatchingMode.DEFAULT_PARAMETER_BOOTSTRAP) {
             return CjmpTypeCompatibility.COMPATIBLE
         }
-        val specificRef = (specific.declaration() as CfirCallableDeclaration).returnTypeRef
-        val commonRef = (common.declaration() as CfirCallableDeclaration).returnTypeRef
+        val specificDeclaration = specific.declaration() as CfirCallableDeclaration
+        val commonDeclaration = common.declaration() as CfirCallableDeclaration
+        val specificRef = specificDeclaration.returnTypeRef
+        val commonRef = commonDeclaration.returnTypeRef
         val specificType = CfirCjmpMatcher.typeOf(specificRef)
         val commonType = CfirCjmpMatcher.typeOf(commonRef)
         // 错误必须先于 Quest 判断，否则一侧的错误会被另一侧的待推断状态掩盖。
@@ -271,8 +277,26 @@ class CfirCjmpMatchingContext(
         if (specificType == null && specificRef !is CfirImplicitTypeRef ||
             commonType == null && commonRef !is CfirImplicitTypeRef
         ) return CjmpTypeCompatibility.UNRESOLVED
+        // 两个 raw builder 用无源码、无委托引用的 Unit 表示省略返回类型的空块。
+        // 初配保留其隐式签名身份；正文完成后的匹配仍比较实际 Unit，不能丢失返回类型不兼容诊断。
+        val specificImplicitEmptyUnit =
+            specificDeclaration is CfirNamedFunction &&
+                specificDeclaration.resolvePhase < CfirResolvePhase.BODY_RESOLVE &&
+                specificRef is CfirResolvedTypeRef &&
+                specificRef.source == null &&
+                specificRef.delegatedTypeRef == null &&
+                specificType == ConePrimitiveType.UNIT
+        val commonImplicitEmptyUnit =
+            commonDeclaration is CfirNamedFunction &&
+                commonDeclaration.resolvePhase < CfirResolvePhase.BODY_RESOLVE &&
+                commonRef is CfirResolvedTypeRef &&
+                commonRef.source == null &&
+                commonRef.delegatedTypeRef == null &&
+                commonType == ConePrimitiveType.UNIT
         if (specificType == null && specificRef is CfirImplicitTypeRef ||
-            commonType == null && commonRef is CfirImplicitTypeRef
+            commonType == null && commonRef is CfirImplicitTypeRef ||
+            specificImplicitEmptyUnit ||
+            commonImplicitEmptyUnit
         ) {
             return CjmpTypeCompatibility.COMPATIBLE
         }
@@ -327,7 +351,7 @@ class CfirCjmpMatchingContext(
 
     // 官方 nominal 均比较接口集合，只有 class 另比较超类；非法继承目标不进入这个语义集合。
     override fun superTypes(declaration: CfirBasedSymbol<*>): List<ConeCangJieType> {
-        val owner = declaration.declaration() as CfirClassLikeDeclaration
+        val owner = declaration.declaration() as CfirClassDeclaration
         return buildList {
             var hasSuperclass = false
             for (typeRef in owner.superTypeRefs) {

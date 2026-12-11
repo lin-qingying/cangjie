@@ -1,6 +1,10 @@
 FILE: constAndForeign.cj
-    internal? let MAX: R|Int64|
-    internal? let NAME: R|String|
+    internal? let MAX: R|Int64| = ...
+        initializer:
+            <element: CfirLazyExpression>
+    internal? let NAME: R|String| = ...
+        initializer:
+            <element: CfirLazyExpression>
     public func doubled(x: R|Int64|): R|Int64| {
         <element: CfirLazyBlock>
     }

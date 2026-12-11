@@ -1081,6 +1081,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export")
             }
 
+            @TestMetadata("compoundAssignments.cj")
+            @Test
+            fun testCompoundAssignments() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/compoundAssignments.cj")
+            }
+
             @TestMetadata("controlFlow.cj")
             @Test
             fun testControlFlow() {
@@ -1099,16 +1105,46 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/defaultFacts.cj")
             }
 
+            @TestMetadata("descendingRangeForIn.cj")
+            @Test
+            fun testDescendingRangeForIn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/descendingRangeForIn.cj")
+            }
+
             @TestMetadata("exceptionsResources.cj")
             @Test
             fun testExceptionsResources() {
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/exceptionsResources.cj")
             }
 
+            @TestMetadata("inclusiveForIn.cj")
+            @Test
+            fun testInclusiveForIn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/inclusiveForIn.cj")
+            }
+
+            @TestMetadata("nothingTypeOperations.cj")
+            @Test
+            fun testNothingTypeOperations() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/nothingTypeOperations.cj")
+            }
+
+            @TestMetadata("openRangeSlices.cj")
+            @Test
+            fun testOpenRangeSlices() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/openRangeSlices.cj")
+            }
+
             @TestMetadata("operatorsConversions.cj")
             @Test
             fun testOperatorsConversions() {
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/operatorsConversions.cj")
+            }
+
+            @TestMetadata("perf.cj")
+            @Test
+            fun testPerf() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/perf.cj")
             }
 
             @TestMetadata("referenceDerivedInstantiation.cj")
@@ -1123,6 +1159,24 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             @Test
             fun testReferenceInstantiation() {
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/referenceInstantiation.cj")
+            }
+
+            @TestMetadata("spawn.cj")
+            @Test
+            fun testSpawn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/spawn.cj")
+            }
+
+            @TestMetadata("spawnScheduled.cj")
+            @Test
+            fun testSpawnScheduled() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/spawnScheduled.cj")
+            }
+
+            @TestMetadata("stringForIn.cj")
+            @Test
+            fun testStringForIn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/stringForIn.cj")
             }
         }
 
@@ -1249,6 +1303,62 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
                 runTest(
                     "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedNominalStringCollision.cj",
                 )
+            }
+        }
+    }
+
+    @TestMetadata("concurrency")
+    @TestDataPath("${'$'}PROJECT_ROOT")
+    @Nested
+    inner class Concurrency : AbstractCfirLightTreeDiagnosticsWithoutAliasExpansionTest() {
+        @Test
+        fun testAllFilesPresent() {
+            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/concurrency")
+        }
+
+        @TestMetadata("spawnScheduler")
+        @TestDataPath("${'$'}PROJECT_ROOT")
+        @Nested
+        inner class SpawnScheduler : AbstractCfirLightTreeDiagnosticsWithoutAliasExpansionTest() {
+            @Test
+            fun testAllFilesPresent() {
+                assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler")
+            }
+
+            @TestMetadata("getSchedulerHandleOverload.cj")
+            @Test
+            fun testGetSchedulerHandleOverload() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/getSchedulerHandleOverload.cj")
+            }
+
+            @TestMetadata("getSchedulerHandleWrongReturnType.cj")
+            @Test
+            fun testGetSchedulerHandleWrongReturnType() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/getSchedulerHandleWrongReturnType.cj")
+            }
+
+            @TestMetadata("missingSchedulerHandle.cj")
+            @Test
+            fun testMissingSchedulerHandle() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/missingSchedulerHandle.cj")
+            }
+
+            @TestMetadata("nonThreadContextScheduler.cj")
+            @Test
+            fun testNonThreadContextScheduler() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/nonThreadContextScheduler.cj")
+            }
+
+            @TestMetadata("nothingScheduler.cj")
+            @Test
+            fun testNothingScheduler() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/nothingScheduler.cj")
+            }
+
+            @TestMetadata("schedulerHandleNonFunction.cj")
+            @Test
+            fun testSchedulerHandleNonFunction() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/schedulerHandleNonFunction.cj")
             }
         }
     }
@@ -1974,6 +2084,18 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
         @Test
         fun testIllegalSuperInStructAndEnum() {
             runTest("cfir/analysis-tests/testData/diagnostics2/inheritance/illegalSuperInStructAndEnum.cj")
+        }
+
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+        @TestMetadata("inheritanceCycleInitialization.cj")
+        @Test
+        fun testInheritanceCycleInitialization() {
+            runTest("cfir/analysis-tests/testData/diagnostics2/inheritance/inheritanceCycleInitialization.cj")
         }
 
         @org.junit.jupiter.api.Tag("sdkComponent-cjc")

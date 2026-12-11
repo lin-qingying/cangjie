@@ -24,8 +24,6 @@
 
 package org.cangnova.cangjie.cfir.scopes.impl
 
-import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
-
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.originalForSubstitutionOverride
@@ -33,8 +31,9 @@ import org.cangnova.cangjie.cfir.resolve.providers.createCallableOwnerUseSiteSub
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingClass
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingExtend
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
 import org.cangnova.cangjie.cfir.resolve.substitution.ChainedSubstitutor
+import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
+import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
 import org.cangnova.cangjie.cfir.scopes.*
 import org.cangnova.cangjie.cfir.session.*
 import org.cangnova.cangjie.cfir.symbols.*
@@ -71,13 +70,21 @@ class CfirClassSubstitutionScope(
      * 可选的替换 owner 类型；父类型替换时与 dispatch receiver 区分。
      */
     private val substitutionOwnerType: ConeCangJieType? = null,
-) : CfirTypeScope(), CfirFunctionInheritanceScope, CfirFunctionInstantiationScope, CfirPropertyInheritanceScope, CfirCallableLookupProvenanceScope,
-    CfirPotentialDirectExtendCallableScope, CfirMemberLookupCompletenessScope, CfirCjmpMemberSubstitutorProvider {
+) : CfirTypeScope(),
+    CfirFunctionInheritanceScope,
+    CfirFunctionInstantiationScope,
+    CfirPropertyInheritanceScope,
+    CfirCallableLookupProvenanceScope,
+    CfirCompilerFieldLookupScope,
+    CfirPotentialDirectExtendCallableScope,
+    CfirMemberLookupCompletenessScope,
+    CfirCjmpMemberSubstitutorProvider {
     /** substitution 只改变成员签名，lookup completeness 来源保持不变。 */
     override val memberLookupBlockers: List<CfirMemberLookupBlocker>
-        get() = (useSiteMemberScope as? CfirMemberLookupCompletenessScope)
-            ?.memberLookupBlockers
-            .orEmpty()
+        get() =
+            (useSiteMemberScope as? CfirMemberLookupCompletenessScope)
+                ?.memberLookupBlockers
+                .orEmpty()
 
     /** 让继承图的声明级 override 比较沿 use-site 包装层读取 CJMP owner 映射。 */
     override fun cjmpMemberOwnerFor(symbol: CfirCallableSymbol<*>): CfirCjmpMemberOwnerProjection? =
@@ -100,8 +107,9 @@ class CfirClassSubstitutionScope(
     val substitutor: ConeSubstitutor by lazy(LazyThreadSafetyMode.PUBLICATION) {
         val ownerClassId = dispatchReceiverType.classIdOrPrimitiveClassId
         val concreteOwnerType = ownerClassId?.let(::concreteTypeForOwner)
-        val ownerDeclaration = ownerClassId
-            ?.let { session.symbolProvider.getClassLikeSymbolByClassId(it)?.cfir }
+        val ownerDeclaration =
+            ownerClassId
+                ?.let { session.symbolProvider.getClassLikeSymbolByClassId(it)?.cfir }
         if (ownerDeclaration != null && concreteOwnerType != null) {
             createClassLikeDeclarationSubstitutor(ownerDeclaration, concreteOwnerType) ?: ConeSubstitutor.Empty
         } else {
@@ -128,33 +136,40 @@ class CfirClassSubstitutionScope(
     fun substitutedCallableOwnerTypeParameterOrNull(
         callableSymbol: CfirCallableSymbol<*>,
         typeParameterSymbol: CfirTypeParameterSymbol,
-    ): ConeCangJieType? = computeCallableSubstitutor(callableSymbol)
-        ?.substituteOrNull(typeParameterSymbol.constructType())
+    ): ConeCangJieType? =
+        computeCallableSubstitutor(callableSymbol)
+            ?.substituteOrNull(typeParameterSymbol.constructType())
 
     /**
      * 函数 substitution override 缓存。
      */
     private val functionOverrideCache = mutableMapOf<CfirNamedFunctionSymbol, CfirNamedFunctionSymbol>()
+
     /**
      * 属性 substitution override 缓存。
      */
     private val propertyOverrideCache = mutableMapOf<CfirPropertySymbol, CfirPropertySymbol>()
+
     /**
      * 字段变量 substitution override 缓存。
      */
     private val fieldOverrideCache = mutableMapOf<CfirFieldVariableSymbol, CfirFieldVariableSymbol>()
+
     /**
      * 构造器 substitution override 缓存。
      */
     private val constructorOverrideCache = mutableMapOf<CfirConstructorSymbol, CfirConstructorSymbol>()
+
     /**
      * enum constructor substitution override 缓存。
      */
     private val enumConstructorOverrideCache = mutableMapOf<CfirEnumConstructorSymbol, CfirEnumConstructorSymbol>()
+
     /**
      * base scope 替换 wrapper 缓存。
      */
     private val wrappedBaseScopeCache = mutableMapOf<CfirTypeScope, CfirTypeScope>()
+
     /**
      * owner ClassId 到具体 supertype 的缓存。
      */
@@ -173,7 +188,10 @@ class CfirClassSubstitutionScope(
     /**
      * 按名称处理替换后的函数。
      */
-    override fun processFunctionsByName(name: Name, processor: (CfirNamedFunctionSymbol) -> Unit) {
+    override fun processFunctionsByName(
+        name: Name,
+        processor: (CfirNamedFunctionSymbol) -> Unit,
+    ) {
         useSiteMemberScope.processFunctionsByName(name) { original ->
             processor(substituteFunctionSymbol(original))
         }
@@ -194,7 +212,7 @@ class CfirClassSubstitutionScope(
                 provenance.copy(
                     member = substituteFunctionSymbol(provenance.member),
                     baseScope = this@CfirClassSubstitutionScope,
-                )
+                ),
             )
         }
     }
@@ -203,8 +221,10 @@ class CfirClassSubstitutionScope(
     override fun publishedFunctionMemberTable(name: Name): CfirFunctionInstantiationTable =
         projectInstantiationTable(instantiationDelegate().publishedFunctionMemberTable(name))
 
-    override fun inheritedFunctionMemberTable(name: Name, useSiteOwner: CfirDeclaration): CfirFunctionInstantiationTable =
-        projectInstantiationTable(instantiationDelegate().inheritedFunctionMemberTable(name, useSiteOwner))
+    override fun inheritedFunctionMemberTable(
+        name: Name,
+        useSiteOwner: CfirDeclaration,
+    ): CfirFunctionInstantiationTable = projectInstantiationTable(instantiationDelegate().inheritedFunctionMemberTable(name, useSiteOwner))
 
     override fun functionInstantiationTable(name: Name): CfirFunctionInstantiationTable =
         projectInstantiationTable(instantiationDelegate().functionInstantiationTable(name))
@@ -227,13 +247,12 @@ class CfirClassSubstitutionScope(
         name: Name,
         processor: (CfirFunctionInheritanceProvenance) -> Unit,
     ) {
-        functionInheritanceDelegate().processUnmergedInheritedFunctionsByNameWithProvenance(name) {
-            provenance ->
+        functionInheritanceDelegate().processUnmergedInheritedFunctionsByNameWithProvenance(name) { provenance ->
             processor(
                 provenance.copy(
                     member = substituteFunctionSymbol(provenance.member),
                     baseScope = this@CfirClassSubstitutionScope,
-                )
+                ),
             )
         }
     }
@@ -241,7 +260,10 @@ class CfirClassSubstitutionScope(
     /**
      * 按名称处理替换后的属性。
      */
-    override fun processPropertiesByName(name: Name, processor: (CfirPropertySymbol) -> Unit) {
+    override fun processPropertiesByName(
+        name: Name,
+        processor: (CfirPropertySymbol) -> Unit,
+    ) {
         useSiteMemberScope.processPropertiesByName(name) { original ->
             processor(substitutePropertySymbol(original))
         }
@@ -258,7 +280,7 @@ class CfirClassSubstitutionScope(
                 original.copy(
                     member = substitutePropertySymbol(original.member),
                     baseScope = this@CfirClassSubstitutionScope,
-                )
+                ),
             )
         }
     }
@@ -270,7 +292,10 @@ class CfirClassSubstitutionScope(
      * 与 `processPropertiesByName` 会让按变量族查询的调用方（Analysis 的
      * `getCallableSymbols` 走本入口）在成员补全里完全拿不到字段与成员变量。
      */
-    override fun processVariablesByName(name: Name, processor: (CfirVariableSymbol<*>) -> Unit) {
+    override fun processVariablesByName(
+        name: Name,
+        processor: (CfirVariableSymbol<*>) -> Unit,
+    ) {
         useSiteMemberScope.processVariablesByName(name) { original ->
             // `CfirVariableSymbol` 在字段形态下是 `CfirFieldVariableSymbol`，替换后类型不变。
             processor(substituteCallableSymbol(original) as CfirVariableSymbol<*>)
@@ -280,7 +305,10 @@ class CfirClassSubstitutionScope(
     /**
      * classifier 不需要 substitution override，直接透传。
      */
-    override fun processClassifiersByName(name: Name, processor: (CfirClassLikeSymbol<*>) -> Unit) {
+    override fun processClassifiersByName(
+        name: Name,
+        processor: (CfirClassLikeSymbol<*>) -> Unit,
+    ) {
         useSiteMemberScope.processClassifiersByName(name, processor)
     }
 
@@ -292,11 +320,12 @@ class CfirClassSubstitutionScope(
         processor: (CfirClassifierSymbol<*>, ConeSubstitutor) -> Unit,
     ) {
         useSiteMemberScope.processClassifiersByNameWithSubstitution(name) { classifier, delegateSubstitutor ->
-            val effectiveSubstitutor = when {
-                delegateSubstitutor === ConeSubstitutor.Empty -> substitutor
-                substitutor === ConeSubstitutor.Empty -> delegateSubstitutor
-                else -> ChainedSubstitutor(delegateSubstitutor, substitutor)
-            }
+            val effectiveSubstitutor =
+                when {
+                    delegateSubstitutor === ConeSubstitutor.Empty -> substitutor
+                    substitutor === ConeSubstitutor.Empty -> delegateSubstitutor
+                    else -> ChainedSubstitutor(delegateSubstitutor, substitutor)
+                }
             processor(classifier, effectiveSubstitutor)
         }
     }
@@ -313,7 +342,10 @@ class CfirClassSubstitutionScope(
     /**
      * 按名称处理替换后的 callable。
      */
-    override fun processCallablesByName(name: Name, processor: (CfirCallableSymbol<*>) -> Unit) {
+    override fun processCallablesByName(
+        name: Name,
+        processor: (CfirCallableSymbol<*>) -> Unit,
+    ) {
         useSiteMemberScope.processCallablesByName(name) { original ->
             processor(substituteCallableSymbol(original))
         }
@@ -329,6 +361,26 @@ class CfirClassSubstitutionScope(
         useSiteMemberScope.processOwnNonTypeBindingsByName(name, processor)
     }
 
+    /** 编译器字段查找在同一替换层保留实际 owner 与声明来源，不重新构造父图。 */
+    override fun processCompilerFieldsByName(
+        name: Name,
+        useSiteFile: CfirFile,
+        processor: (CfirCompilerFieldLookupCandidate) -> Unit,
+    ) {
+        val lookup =
+            useSiteMemberScope as? CfirCompilerFieldLookupScope
+                ?: error("Compiler field substitution requires the prepared lookup scope")
+        lookup.processCompilerFieldsByName(name, useSiteFile) { candidate ->
+            val callable = candidate.symbol as? CfirCallableSymbol<*>
+            processor(
+                candidate.copy(
+                    symbol = if (callable == null) candidate.symbol else substituteCallableSymbol(callable),
+                    ownerType = candidate.ownerType?.let(substitutor::substituteOrSelf),
+                ),
+            )
+        }
+    }
+
     /** 替换 callable 后保留底层 effective member graph 的来源身份。 */
     override fun processCallablesByNameWithLookupProvenance(
         name: Name,
@@ -338,10 +390,11 @@ class CfirClassSubstitutionScope(
             processor(
                 candidate.copy(
                     symbol = substituteCallableSymbol(candidate.symbol),
-                    provenance = candidate.provenance.copy(
-                        referenceContextType = substitutionOwnerType ?: dispatchReceiverType,
-                    ),
-                )
+                    provenance =
+                        candidate.provenance.copy(
+                            referenceContextType = substitutionOwnerType ?: dispatchReceiverType,
+                        ),
+                ),
             )
         }
     }
@@ -360,15 +413,21 @@ class CfirClassSubstitutionScope(
      */
     override fun processDirectOverriddenFunctionsWithBaseScope(
         functionSymbol: CfirNamedFunctionSymbol,
-        processor: (CfirNamedFunctionSymbol, CfirTypeScope) -> ProcessorAction
+        processor: (CfirNamedFunctionSymbol, CfirTypeScope) -> ProcessorAction,
     ): ProcessorAction {
         val original = functionSymbol.originalForSubstitutionOverride as? CfirNamedFunctionSymbol
         return when {
             original == null || original !in functionOverrideCache -> {
                 useSiteMemberScope.processDirectOverriddenFunctionsWithBaseScope(functionSymbol, processor)
             }
-            processor(original, useSiteMemberScope) == ProcessorAction.STOP -> ProcessorAction.STOP
-            else -> ProcessorAction.NONE
+
+            processor(original, useSiteMemberScope) == ProcessorAction.STOP -> {
+                ProcessorAction.STOP
+            }
+
+            else -> {
+                ProcessorAction.NONE
+            }
         }
     }
 
@@ -405,15 +464,24 @@ class CfirClassSubstitutionScope(
             original == null || original !in propertyOverrideCache -> {
                 useSiteMemberScope.processDirectOverriddenPropertiesWithBaseScope(propertySymbol, processor)
             }
-            processor(original, useSiteMemberScope) == ProcessorAction.STOP -> ProcessorAction.STOP
-            else -> ProcessorAction.NONE
+
+            processor(original, useSiteMemberScope) == ProcessorAction.STOP -> {
+                ProcessorAction.STOP
+            }
+
+            else -> {
+                ProcessorAction.NONE
+            }
         }
     }
 
     /**
      * 替换委托 scope 的 session 后重建 substitution scope。
      */
-    override fun withReplacedSessionOrNull(newSession: CfirSession, newScopeSession: ScopeSession): CfirTypeScope? {
+    override fun withReplacedSessionOrNull(
+        newSession: CfirSession,
+        newScopeSession: ScopeSession,
+    ): CfirTypeScope? {
         val replacedScope = useSiteMemberScope.withReplacedSessionOrNull(newSession, newScopeSession) ?: return null
         return CfirClassSubstitutionScope(newSession, replacedScope, dispatchReceiverType, substitutionOwnerType)
     }
@@ -441,9 +509,7 @@ class CfirClassSubstitutionScope(
     /**
      * 在底层最终可见函数中查找 [functionSymbol] 的来源结果。
      */
-    private fun findVisibleFunctionProvenance(
-        functionSymbol: CfirNamedFunctionSymbol,
-    ): CfirFunctionInheritanceProvenance {
+    private fun findVisibleFunctionProvenance(functionSymbol: CfirNamedFunctionSymbol): CfirFunctionInheritanceProvenance {
         var result: CfirFunctionInheritanceProvenance? = null
         functionInheritanceDelegate().processFunctionsByNameWithProvenance(functionSymbol.name) { provenance ->
             if (provenance.member == functionSymbol) {
@@ -461,70 +527,64 @@ class CfirClassSubstitutionScope(
     /**
      * 根据 callable symbol 具体类型创建或返回 substitution override。
      */
-    private fun substituteCallableSymbol(symbol: CfirCallableSymbol<*>): CfirCallableSymbol<*> {
-        return when (symbol) {
+    private fun substituteCallableSymbol(symbol: CfirCallableSymbol<*>): CfirCallableSymbol<*> =
+        when (symbol) {
             is CfirNamedFunctionSymbol -> substituteFunctionSymbol(symbol)
             is CfirPropertySymbol -> substitutePropertySymbol(symbol)
             is CfirFieldVariableSymbol -> substituteFieldSymbol(symbol)
             is CfirEnumConstructorSymbol -> substituteEnumConstructorSymbol(symbol)
             else -> symbol
         }
-    }
 
     /**
      * 替换函数 symbol。
      */
-    private fun substituteFunctionSymbol(symbol: CfirNamedFunctionSymbol): CfirNamedFunctionSymbol {
-        return synchronized(functionOverrideCache) {
+    private fun substituteFunctionSymbol(symbol: CfirNamedFunctionSymbol): CfirNamedFunctionSymbol =
+        synchronized(functionOverrideCache) {
             functionOverrideCache.getOrPut(symbol) {
                 createSubstitutedFunctionSymbol(symbol)
             }
         }
-    }
 
     /**
      * 替换属性 symbol。
      */
-    private fun substitutePropertySymbol(symbol: CfirPropertySymbol): CfirPropertySymbol {
-        return synchronized(propertyOverrideCache) {
+    private fun substitutePropertySymbol(symbol: CfirPropertySymbol): CfirPropertySymbol =
+        synchronized(propertyOverrideCache) {
             propertyOverrideCache.getOrPut(symbol) {
                 createSubstitutedPropertySymbol(symbol)
             }
         }
-    }
 
     /**
      * 替换字段变量 symbol。
      */
-    private fun substituteFieldSymbol(symbol: CfirFieldVariableSymbol): CfirFieldVariableSymbol {
-        return synchronized(fieldOverrideCache) {
+    private fun substituteFieldSymbol(symbol: CfirFieldVariableSymbol): CfirFieldVariableSymbol =
+        synchronized(fieldOverrideCache) {
             fieldOverrideCache.getOrPut(symbol) {
                 createSubstitutedFieldSymbol(symbol)
             }
         }
-    }
 
     /**
      * 替换构造器 symbol。
      */
-    private fun substituteConstructorSymbol(symbol: CfirConstructorSymbol): CfirConstructorSymbol {
-        return synchronized(constructorOverrideCache) {
+    private fun substituteConstructorSymbol(symbol: CfirConstructorSymbol): CfirConstructorSymbol =
+        synchronized(constructorOverrideCache) {
             constructorOverrideCache.getOrPut(symbol) {
                 createSubstitutedConstructorSymbol(symbol)
             }
         }
-    }
 
     /**
      * 替换 enum constructor symbol。
      */
-    private fun substituteEnumConstructorSymbol(symbol: CfirEnumConstructorSymbol): CfirEnumConstructorSymbol {
-        return synchronized(enumConstructorOverrideCache) {
+    private fun substituteEnumConstructorSymbol(symbol: CfirEnumConstructorSymbol): CfirEnumConstructorSymbol =
+        synchronized(enumConstructorOverrideCache) {
             enumConstructorOverrideCache.getOrPut(symbol) {
                 createSubstitutedEnumConstructorSymbol(symbol)
             }
         }
-    }
 
     /** 创建函数 substitution override；参数、默认值和正文所有权由共同工厂决定。 */
     private fun createSubstitutedFunctionSymbol(symbol: CfirNamedFunctionSymbol): CfirNamedFunctionSymbol {
@@ -537,7 +597,10 @@ class CfirClassSubstitutionScope(
         val data = declaration.createSubstitutedTypeParameters(copiedSymbol, ownerSubstitutor)
         val returnTypeData = declaration.substitutedReturnTypeData(symbol, data.substitutor)
         return CfirFakeOverrideGenerator.createSubstitutionOverrideFunction(
-            session, copiedSymbol, declaration, derivedClassLookupTag(),
+            session,
+            copiedSymbol,
+            declaration,
+            derivedClassLookupTag(),
             substituteDispatchReceiverType(declaration.dispatchReceiverType, data.substitutor),
             substitutionOverrideOrigin(symbol),
             newReturnType = returnTypeData.typeRef.coneTypeOrNull,
@@ -558,7 +621,10 @@ class CfirClassSubstitutionScope(
         val data = declaration.createSubstitutedTypeParameters(copiedSymbol, ownerSubstitutor)
         val returnTypeData = declaration.substitutedReturnTypeData(symbol, data.substitutor)
         return CfirFakeOverrideGenerator.createSubstitutionOverrideProperty(
-            session, copiedSymbol, declaration, derivedClassLookupTag(),
+            session,
+            copiedSymbol,
+            declaration,
+            derivedClassLookupTag(),
             substituteDispatchReceiverType(declaration.dispatchReceiverType, data.substitutor),
             substitutionOverrideOrigin(symbol),
             newReturnType = returnTypeData.typeRef.coneTypeOrNull,
@@ -578,7 +644,11 @@ class CfirClassSubstitutionScope(
         val data = declaration.createSubstitutedTypeParameters(copiedSymbol, ownerSubstitutor)
         val returnTypeData = declaration.substitutedReturnTypeData(symbol, data.substitutor)
         CfirFakeOverrideGenerator.createCopyForCfirField(
-            copiedSymbol, declaration, derivedClassLookupTag(), session, substitutionOverrideOrigin(symbol),
+            copiedSymbol,
+            declaration,
+            derivedClassLookupTag(),
+            session,
+            substitutionOverrideOrigin(symbol),
             substituteDispatchReceiverType(declaration.dispatchReceiverType, data.substitutor),
             newTypeParameters = data.typeParameters.filterIsInstance<CfirTypeParameter>(),
             newReturnType = returnTypeData.typeRef.coneTypeOrNull,
@@ -598,11 +668,16 @@ class CfirClassSubstitutionScope(
         val data = declaration.createSubstitutedTypeParameters(copiedSymbol, ownerSubstitutor)
         val returnTypeData = declaration.substitutedReturnTypeData(symbol, data.substitutor)
         CfirFakeOverrideGenerator.createCopyForCfirConstructor(
-            copiedSymbol, session, declaration, derivedClassLookupTag(), substitutionOverrideOrigin(symbol),
+            copiedSymbol,
+            session,
+            declaration,
+            derivedClassLookupTag(),
+            substitutionOverrideOrigin(symbol),
             substituteDispatchReceiverType(declaration.dispatchReceiverType, data.substitutor),
             returnTypeData.typeRef.coneTypeOrNull,
             substitutedParameterTypes(declaration.valueParameters, data.substitutor),
-            data.typeParameters, returnTypeData.deferredReturnType,
+            data.typeParameters,
+            returnTypeData.deferredReturnType,
         )
         return copiedSymbol
     }
@@ -618,10 +693,14 @@ class CfirClassSubstitutionScope(
         // enum constructor 的类型参数引用归实际 enum 声明。复制签名时只应用 owner 替换。
         val returnTypeData = declaration.substitutedReturnTypeData(symbol, ownerSubstitutor)
         CfirFakeOverrideGenerator.createCopyForCfirEnumConstructor(
-            copiedSymbol, declaration, session, substitutionOverrideOrigin(symbol),
+            copiedSymbol,
+            declaration,
+            session,
+            substitutionOverrideOrigin(symbol),
             substituteDispatchReceiverType(declaration.dispatchReceiverType, ownerSubstitutor),
             returnTypeData.typeRef.coneTypeOrNull,
-            substitutedParameterTypes(declaration.valueParameters, ownerSubstitutor), declaration.typeParameters,
+            substitutedParameterTypes(declaration.valueParameters, ownerSubstitutor),
+            declaration.typeParameters,
             returnTypeData.deferredReturnType,
         )
         return copiedSymbol
@@ -630,8 +709,10 @@ class CfirClassSubstitutionScope(
     private fun derivedClassLookupTag(): ConeClassLikeLookupTag? =
         dispatchReceiverType.classIdOrPrimitiveClassId?.let(::ConeClassLikeLookupTagImpl)
 
-    private fun substitutedParameterTypes(parameters: List<CfirValueParameter>, substitutor: ConeSubstitutor): List<ConeCangJieType?> =
-        parameters.map { substitutor.substituteOrNull(checkNotNull(it.returnTypeRef.coneTypeOrNull)) }
+    private fun substitutedParameterTypes(
+        parameters: List<CfirValueParameter>,
+        substitutor: ConeSubstitutor,
+    ): List<ConeCangJieType?> = parameters.map { substitutor.substituteOrNull(checkNotNull(it.returnTypeRef.coneTypeOrNull)) }
 
     /**
      * 返回类型替换结果。
@@ -676,9 +757,14 @@ class CfirClassSubstitutionScope(
         copiedSymbol: CfirBasedSymbol<*>,
         ownerSubstitutor: ConeSubstitutor,
     ): TypeParameterSubstitutionData {
-        val (newTypeParameters, substitutor) = CfirFakeOverrideGenerator.createNewTypeParametersAndSubstitutor(
-            session, this, copiedSymbol, ownerSubstitutor, substitutionOverrideOrigin(symbol),
-        )
+        val (newTypeParameters, substitutor) =
+            CfirFakeOverrideGenerator.createNewTypeParametersAndSubstitutor(
+                session,
+                this,
+                copiedSymbol,
+                ownerSubstitutor,
+                substitutionOverrideOrigin(symbol),
+            )
         return TypeParameterSubstitutionData(newTypeParameters, substitutor)
     }
 
@@ -728,9 +814,10 @@ class CfirClassSubstitutionScope(
     private fun substitutionOverrideOrigin(symbol: CfirCallableSymbol<*>): CfirDeclarationOrigin.SubstitutionOverride {
         val ownerExtend = symbol.getContainingExtend()
         if (ownerExtend != null) {
-            val ownerClassId = (ownerExtend.extendedTypeRef as? CfirResolvedTypeRef)
-                ?.coneType
-                ?.classIdOrPrimitiveClassId
+            val ownerClassId =
+                (ownerExtend.extendedTypeRef as? CfirResolvedTypeRef)
+                    ?.coneType
+                    ?.classIdOrPrimitiveClassId
             return if (ownerClassId != null && ownerClassId == dispatchReceiverType.classIdOrPrimitiveClassId) {
                 CfirDeclarationOrigin.SubstitutionOverride.CallSite
             } else {
@@ -759,12 +846,11 @@ class CfirClassSubstitutionScope(
     /**
      * 返回 callable 所属 owner class id。
      */
-    private fun ownerClassIdForCallable(symbol: CfirCallableSymbol<*>): ClassId? {
-        return symbol.getContainingClass()?.classId
+    private fun ownerClassIdForCallable(symbol: CfirCallableSymbol<*>): ClassId? =
+        symbol.getContainingClass()?.classId
             ?: (symbol as? CfirEnumConstructorSymbol)?.let {
                 dispatchReceiverType.expandedClassIdOrPrimitiveClassId
             }
-    }
 
     /**
      * 返回 [ownerClassId] 在当前 receiver 继承链中的具体类型。
@@ -787,7 +873,10 @@ class CfirClassSubstitutionScope(
     /**
      * 在继承链中查找目标 class id 对应的具体类型。
      */
-    private fun findConcreteTypeInHierarchy(rootType: ConeCangJieType, targetClassId: ClassId): ConeCangJieType? {
+    private fun findConcreteTypeInHierarchy(
+        rootType: ConeCangJieType,
+        targetClassId: ClassId,
+    ): ConeCangJieType? {
         if (rootType.classIdOrPrimitiveClassId == targetClassId) return rootType
 
         val queue = ArrayDeque<ConeCangJieType>()
@@ -820,15 +909,14 @@ class CfirClassSubstitutionScope(
             declaration.typeParameters.zip(arguments).associate { (typeParameter, argument) ->
                 typeParameter.symbol.toLookupTag() to argument.type
             }
-        return replacements.takeIf { it.isNotEmpty() }?.let { createTypeSubstitutorByTypeConstructor(it, session.typeContext, false) } ?: ConeSubstitutor.Empty
+        return replacements.takeIf { it.isNotEmpty() }?.let { createTypeSubstitutorByTypeConstructor(it, session.typeContext, false) }
+            ?: ConeSubstitutor.Empty
     }
 
     /**
      * 返回调试文本。
      */
-    override fun toString(): String {
-        return "Substitution scope for [$useSiteMemberScope] on $dispatchReceiverType"
-    }
+    override fun toString(): String = "Substitution scope for [$useSiteMemberScope] on $dispatchReceiverType"
 }
 
 /**
@@ -868,7 +956,5 @@ internal class DeferredReturnTypeOfSubstitution(
     /**
      * 返回调试文本。
      */
-    override fun toString(): String {
-        return "DeferredReturnTypeOfSubstitution(substitutor=$substitutor, baseSymbol=$baseSymbol)"
-    }
+    override fun toString(): String = "DeferredReturnTypeOfSubstitution(substitutor=$substitutor, baseSymbol=$baseSymbol)"
 }

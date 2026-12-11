@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.declarations.CfirImport
@@ -17,6 +16,9 @@ import org.cangnova.cangjie.descriptors.Visibility
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirImportBuilder {
@@ -30,8 +32,8 @@ class CfirImportBuilder {
     var condition: CfirExpression? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirImport {
-        return CfirImportImpl(
+    fun build(): CfirImport =
+        CfirImportImpl(
             source,
             importedFqName,
             organizationName,
@@ -41,8 +43,6 @@ class CfirImportBuilder {
             aliasSource,
             condition,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

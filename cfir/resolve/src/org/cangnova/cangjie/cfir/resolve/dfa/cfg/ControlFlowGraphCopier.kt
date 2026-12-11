@@ -388,6 +388,42 @@ internal class ControlFlowGraphCopier : ControlFlowGraphVisitor<CFGNode<*>, Unit
     override fun visitBooleanOperatorExitNode(node: BooleanOperatorExitNode, data: Unit): CFGNode<*> =
         BooleanOperatorExitNode(get(node.owner), node.fir, get(node.leftOperandNode), get(node.rightOperandNode), node.level)
 
+    /** 复制 coalescing 入口节点。 */
+    override fun visitCoalescingEnterNode(
+        node: CoalescingEnterNode,
+        data: Unit,
+    ): CFGNode<*> = CoalescingEnterNode(get(node.owner), node.fir, node.level)
+
+    /** 复制 coalescing 左操作数出口节点。 */
+    override fun visitCoalescingLeftOperandExitNode(
+        node: CoalescingLeftOperandExitNode,
+        data: Unit,
+    ): CFGNode<*> = CoalescingLeftOperandExitNode(get(node.owner), node.fir, node.level)
+
+    /** 复制 coalescing fallback 操作数入口节点。 */
+    override fun visitCoalescingRightOperandEnterNode(
+        node: CoalescingRightOperandEnterNode,
+        data: Unit,
+    ): CFGNode<*> = CoalescingRightOperandEnterNode(get(node.owner), node.fir, node.level)
+
+    /** 复制 coalescing 结果及其真实操作数、payload 符号和类型。 */
+    override fun visitCoalescingExitNode(
+        node: CoalescingExitNode,
+        data: Unit,
+    ): CFGNode<*> =
+        CoalescingExitNode(
+            get(node.owner),
+            node.fir,
+            get(node.leftOperandNode),
+            get(node.rightOperandNode),
+            node.leftOperand,
+            node.rightOperand,
+            node.someConstructor,
+            node.payloadType,
+            node.resultType,
+            node.level,
+        )
+
     /** 复制类型操作调用节点。 */
     override fun visitLetPatternExpressionExitNode(node: LetPatternExpressionExitNode, data: Unit): CFGNode<*> =
         LetPatternExpressionExitNode(get(node.owner), node.fir, node.level)
@@ -469,12 +505,16 @@ internal class ControlFlowGraphCopier : ControlFlowGraphVisitor<CFGNode<*>, Unit
         WrappedExpressionNode(get(node.owner), node.fir, node.level)
 
     /** 复制字段初始化器入口节点。 */
-    override fun visitFieldInitializerEnterNode(node: FieldInitializerEnterNode, data: Unit): CFGNode<*> =
-        FieldInitializerEnterNode(get(node.owner), node.fir, node.level)
+    override fun visitVariableInitializerEnterNode(
+        node: VariableInitializerEnterNode,
+        data: Unit,
+    ): CFGNode<*> = VariableInitializerEnterNode(get(node.owner), node.fir, node.level)
 
     /** 复制字段初始化器出口节点。 */
-    override fun visitFieldInitializerExitNode(node: FieldInitializerExitNode, data: Unit): CFGNode<*> =
-        FieldInitializerExitNode(get(node.owner), node.fir, node.level)
+    override fun visitVariableInitializerExitNode(
+        node: VariableInitializerExitNode,
+        data: Unit,
+    ): CFGNode<*> = VariableInitializerExitNode(get(node.owner), node.fir, node.level)
     override fun visitResourceInitializerEnterNode(node: ResourceInitializerEnterNode, data: Unit): CFGNode<*> =
         ResourceInitializerEnterNode(get(node.owner), node.fir, node.level)
     override fun visitResourceInitializerExitNode(node: ResourceInitializerExitNode, data: Unit): CFGNode<*> =

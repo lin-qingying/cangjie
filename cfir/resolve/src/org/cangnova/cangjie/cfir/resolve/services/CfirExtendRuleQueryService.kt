@@ -346,6 +346,11 @@ class CfirExtendRuleQueryServiceImpl(
         val owner = declaration as? CfirExtend ?: return emptyList()
         val targetKey = indexStore.targetKeyOf(owner) ?: return emptyList()
         val ownerPackage = session.extendProvider.getPackageFqName(owner)
+        if (ownerPackage != null) {
+            session.extendProvider.getExtendsForTarget(targetKey, ownerPackage)
+        } else {
+            session.extendProvider.getExtendsForTarget(targetKey)
+        }
         return indexStore.modelsForTarget(targetKey).mapNotNull { model ->
             val peer = model.declaration
             if (peer === owner) return@mapNotNull null

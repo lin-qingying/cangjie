@@ -42,19 +42,19 @@ public class ArrayList<T> <: std.core.Object & std.collection.List<T> {
     }
 
     @Frozen
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @Frozen
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
     @Frozen
-    init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
+    public init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
 
     @Frozen
-    init(elements: std.core.Array<T>) { /* compiled code */ }
+    private init(elements: std.core.Array<T>) { /* compiled code */ }
 
     @Frozen
-    init(elements: std.core.Collection<T>) { /* compiled code */ }
+    public init(elements: std.core.Collection<T>) { /* compiled code */ }
 
     @Frozen
     public static func of(elements: std.core.Array<T>): std.collection.ArrayList<T> { /* compiled code */ }
@@ -167,19 +167,19 @@ public class HashSet<T> <: std.core.Object & std.collection.Set<T> {
     private var map: std.collection.HashMap<T, Unit>
 
     @Frozen
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @Frozen
-    init(elements: std.core.Collection<T>) { /* compiled code */ }
+    public init(elements: std.core.Collection<T>) { /* compiled code */ }
 
     @Frozen
-    init(elements: std.core.Array<T>) { /* compiled code */ }
+    public init(elements: std.core.Array<T>) { /* compiled code */ }
 
     @Frozen
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
     @Frozen
-    init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
+    public init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
 
     @Frozen
     public func contains(element: T): Bool { /* compiled code */ }
@@ -269,22 +269,22 @@ public class HashMap<K, V> <: std.core.Object & std.collection.Map<K, V> {
     internal var entries: std.core.Array<std.collection.HashMapEntry<K, V>>
 
     @Frozen
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @Frozen
-    init(elements: std.core.Collection<(K, V)>) { /* compiled code */ }
+    public init(elements: std.core.Collection<(K, V)>) { /* compiled code */ }
 
     @Frozen
-    init(elements: std.core.Array<(K, V)>) { /* compiled code */ }
+    public init(elements: std.core.Array<(K, V)>) { /* compiled code */ }
 
     @Frozen
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
     @Frozen
-    init(size: Int64, initElement: (Int64) -> (K, V)) { /* compiled code */ }
+    public init(size: Int64, initElement: (Int64) -> (K, V)) { /* compiled code */ }
 
     @Frozen
-    init(other: std.collection.HashMap<K, V>) { /* compiled code */ }
+    private init(other: std.collection.HashMap<K, V>) { /* compiled code */ }
 
     @Frozen
     public func get(key: K): std.core.Option<V> { /* compiled code */ }
@@ -378,15 +378,15 @@ public class HashMap<K, V> <: std.core.Object & std.collection.Map<K, V> {
     internal func removePosition(hash: Int64, pos: Int64): Unit { /* compiled code */ }
 }
 
-let DEGREE: Int64 = COMPILED_CODE /* compiled code */
+internal const DEGREE: Int64 = COMPILED_CODE /* compiled code */
 
-let MIN_ENTRY_SIZE: Int64 = COMPILED_CODE /* compiled code */
+internal const MIN_ENTRY_SIZE: Int64 = COMPILED_CODE /* compiled code */
 
-let MAX_ENTRY_SIZE: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_ENTRY_SIZE: Int64 = COMPILED_CODE /* compiled code */
 
-let MIN_CHILD_SIZE: Int64 = COMPILED_CODE /* compiled code */
+internal const MIN_CHILD_SIZE: Int64 = COMPILED_CODE /* compiled code */
 
-let MAX_CHILD_SIZE: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_CHILD_SIZE: Int64 = COMPILED_CODE /* compiled code */
 
 private class ArrayDequeIterator<T> <: std.core.Iterator<T> {
     private var myData: std.collection.ArrayDeque<T>
@@ -395,7 +395,7 @@ private class ArrayDequeIterator<T> <: std.core.Iterator<T> {
 
     private let lockVersion: Int64
 
-    init(data: std.collection.ArrayDeque<T>) { /* compiled code */ }
+    internal init(data: std.collection.ArrayDeque<T>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<T> { /* compiled code */ }
@@ -410,9 +410,9 @@ public class ArrayDeque<T> <: std.core.Object & std.collection.Deque<T> {
 
     internal var _tail: Int64 = COMPILED_CODE /* compiled code */
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
     public prop size: Int64 {
         get() { /* compiled code */ }
@@ -451,9 +451,9 @@ public class ArrayDeque<T> <: std.core.Object & std.collection.Deque<T> {
 }
 
 public class ConcurrentModificationException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -466,7 +466,7 @@ internal class ArrayListIterator<T> <: std.core.Iterator<T> {
     private let initVersion: Int64
 
     @Frozen
-    init(data: std.collection.ArrayList<T>) { /* compiled code */ }
+    internal init(data: std.collection.ArrayList<T>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<T> { /* compiled code */ }
@@ -483,7 +483,7 @@ internal class ArrayStackIterator<T> <: std.core.Iterator<T> {
 
     private let _lockVersion: Int64
 
-    init(data: std.collection.ArrayStack<T>) { /* compiled code */ }
+    internal init(data: std.collection.ArrayStack<T>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<T> { /* compiled code */ }
@@ -496,9 +496,9 @@ public class ArrayStack<T> <: std.core.Object & std.collection.Stack<T> {
 
     internal var _version: Int64 = COMPILED_CODE /* compiled code */
 
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     public func peek(): std.core.Option<T> { /* compiled code */ }
 
@@ -536,17 +536,17 @@ internal struct HashMapEntry<K, V> {
     public let value: V
 
     @Frozen
-    init(h: Int64, n: Int64, k: K, v: V) { /* compiled code */ }
+    internal init(h: Int64, n: Int64, k: K, v: V) { /* compiled code */ }
 
     @Frozen
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 }
 
 internal class HashMapKeys<K, V> <: std.core.Object & std.collection.EquatableCollection<K> {
     private let map: std.collection.HashMap<K, V>
 
     @Frozen
-    init(m: std.collection.HashMap<K, V>) { /* compiled code */ }
+    internal init(m: std.collection.HashMap<K, V>) { /* compiled code */ }
 
     @Frozen
     public prop size: Int64 {
@@ -579,7 +579,7 @@ public class HashMapIterator<K, V> <: std.core.Iterator<(K, V)> {
     private var isRemoved: Bool
 
     @Frozen
-    init(map: std.collection.HashMap<K, V>) { /* compiled code */ }
+    public init(map: std.collection.HashMap<K, V>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<(K, V)> { /* compiled code */ }
@@ -592,7 +592,7 @@ internal class HashMapValues<K, V> <: std.core.Object & std.core.Collection<V> {
     private let map: std.collection.HashMap<K, V>
 
     @Frozen
-    init(m: std.collection.HashMap<K, V>) { /* compiled code */ }
+    internal init(m: std.collection.HashMap<K, V>) { /* compiled code */ }
 
     @Frozen
     public prop size: Int64 {
@@ -623,7 +623,7 @@ internal class HashMapEntryView<K, V> <: std.core.Object & std.collection.MapEnt
     private var lockVersion: Int64
 
     @Frozen
-    init(isAbsent: Bool, key: K, hash: Int64, index: Int64, map: std.collection.HashMap<K, V>) { /* compiled code */ }
+    internal init(isAbsent: Bool, key: K, hash: Int64, index: Int64, map: std.collection.HashMap<K, V>) { /* compiled code */ }
 
     @Frozen
     public prop key: K {
@@ -691,12 +691,12 @@ public class LinkedListNode<T> {
 
     protected var _list: std.core.Option<std.collection.LinkedList<T>>
 
-    init(element: T, prev: std.core.Option<std.collection.LinkedListNode<T>>, next: std.core.Option<std.collection.LinkedListNode<T>>, belongs: std.core.Option<std.collection.LinkedList<T>>) { /* compiled code */ }
+    internal init(element: T, prev: std.core.Option<std.collection.LinkedListNode<T>>, next: std.core.Option<std.collection.LinkedListNode<T>>, belongs: std.core.Option<std.collection.LinkedList<T>>) { /* compiled code */ }
 
     @Frozen
     public mut prop value: T {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     @Frozen
@@ -732,13 +732,13 @@ public class LinkedList<T> <: std.core.Object & std.core.Collection<T> {
 
     internal var _version: Int64 = COMPILED_CODE /* compiled code */
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(elements: std.core.Collection<T>) { /* compiled code */ }
+    public init(elements: std.core.Collection<T>) { /* compiled code */ }
 
-    init(elements: std.core.Array<T>) { /* compiled code */ }
+    public init(elements: std.core.Array<T>) { /* compiled code */ }
 
-    init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
+    public init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
 
     public prop size: Int64 {
         get() { /* compiled code */ }
@@ -814,7 +814,7 @@ internal class LinkedListIterator<T> <: std.core.Iterator<T> {
 
     private let _backward: Bool
 
-    init(data: std.collection.LinkedList<T>, node: std.core.Option<std.collection.LinkedListNode<T>>, backward: Bool) { /* compiled code */ }
+    internal init(data: std.collection.LinkedList<T>, node: std.core.Option<std.collection.LinkedListNode<T>>, backward: Bool) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<T> { /* compiled code */ }
@@ -853,7 +853,7 @@ internal struct TreeMapEntryView<K, V> <: std.collection.MapEntryView<K, V> {
 
     internal var _key: std.core.Option<K>
 
-    init(map: std.collection.TreeMap<K, V>, curNode: std.collection.SearchResult<K, V>, key!: std.core.Option<K> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    internal init(map: std.collection.TreeMap<K, V>, curNode: std.collection.SearchResult<K, V>, key!: std.core.Option<K>) { /* compiled code */ }
 
     public prop key: K {
         get() { /* compiled code */ }
@@ -861,7 +861,7 @@ internal struct TreeMapEntryView<K, V> <: std.collection.MapEntryView<K, V> {
 
     public mut prop value: std.core.Option<V> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     internal func nextNode(): std.collection.TreeMapEntryView<K, V> { /* compiled code */ }
@@ -878,13 +878,13 @@ public class TreeMap<K, V> <: std.core.Object & std.collection.OrderedMap<K, V> 
 
     private var root: std.collection.Node<K, V>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(elements: std.core.Collection<(K, V)>) { /* compiled code */ }
+    public init(elements: std.core.Collection<(K, V)>) { /* compiled code */ }
 
-    init(elements: std.core.Array<(K, V)>) { /* compiled code */ }
+    public init(elements: std.core.Array<(K, V)>) { /* compiled code */ }
 
-    init(size: Int64, initElement: (Int64) -> (K, V)) { /* compiled code */ }
+    public init(size: Int64, initElement: (Int64) -> (K, V)) { /* compiled code */ }
 
     public func get(key: K): std.core.Option<V> { /* compiled code */ }
 
@@ -971,7 +971,7 @@ internal struct SearchResult<K, V> {
 
     private var _replaceNode: std.core.Option<std.collection.Node<K, V>>
 
-    init(index: Int64, node: std.core.Option<std.collection.Node<K, V>>) { /* compiled code */ }
+    internal init(index: Int64, node: std.core.Option<std.collection.Node<K, V>>) { /* compiled code */ }
 
     internal prop index: Int64 {
         get() { /* compiled code */ }
@@ -985,7 +985,7 @@ internal struct SearchResult<K, V> {
 internal class TreeMapIterator<K, V> <: std.core.Iterator<(K, V)> {
     private var curNode: std.collection.TreeMapEntryView<K, V>
 
-    init(node: std.collection.TreeMapEntryView<K, V>) { /* compiled code */ }
+    public init(node: std.collection.TreeMapEntryView<K, V>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<(K, V)> { /* compiled code */ }
@@ -1008,11 +1008,11 @@ public class TreeSet<T> <: std.core.Object & std.collection.OrderedSet<T> {
         get() { /* compiled code */ }
     }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(elements: std.core.Collection<T>) { /* compiled code */ }
+    public init(elements: std.core.Collection<T>) { /* compiled code */ }
 
-    init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
+    public init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
 
     public static func of(elements: std.core.Array<T>): std.collection.TreeSet<T> { /* compiled code */ }
 
@@ -1139,7 +1139,7 @@ internal class TempArray<T> {
 
     private let max: Int64
 
-    init(n: Int64, z: T) { /* compiled code */ }
+    internal init(n: Int64, z: T) { /* compiled code */ }
 
     internal func getArray(n: Int64): std.core.Array<T> { /* compiled code */ }
 }
@@ -1147,9 +1147,9 @@ internal class TempArray<T> {
 public class ArrayQueue<T> <: std.core.Object & std.collection.Queue<T> {
     internal let _data: std.collection.ArrayDeque<T>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
     public func peek(): std.core.Option<T> { /* compiled code */ }
 
@@ -1324,7 +1324,7 @@ internal class FlattenIterator<T, R> <: std.core.Iterator<R> {
 
     private let it: std.core.Iterator<T>
 
-    init(it: std.core.Iterable<T>) { /* compiled code */ }
+    internal init(it: std.core.Iterable<T>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<R> { /* compiled code */ }
@@ -1337,7 +1337,7 @@ internal class FlatMapIterator<T, R> <: std.core.Iterator<R> {
 
     private let it: std.core.Iterator<T>
 
-    init(it: std.core.Iterable<T>, transform: (T) -> std.core.Iterable<R>) { /* compiled code */ }
+    internal init(it: std.core.Iterable<T>, transform: (T) -> std.core.Iterable<R>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<R> { /* compiled code */ }
@@ -1368,7 +1368,7 @@ internal class Node<K, V> {
 
     internal static func nullNode(): std.core.Option<std.collection.Node<K, V>> { /* compiled code */ }
 
-    init(parent: std.core.Option<std.collection.Node<K, V>>) { /* compiled code */ }
+    internal init(parent: std.core.Option<std.collection.Node<K, V>>) { /* compiled code */ }
 
     internal func isLeaf(): Bool { /* compiled code */ }
 
@@ -1406,7 +1406,7 @@ internal class TreeMapEntry<K, V> {
 
     private var _value: V
 
-    init(key: K, value: V) { /* compiled code */ }
+    internal init(key: K, value: V) { /* compiled code */ }
 
     internal prop key: K {
         get() { /* compiled code */ }
@@ -1414,7 +1414,7 @@ internal class TreeMapEntry<K, V> {
 
     internal mut prop value: V {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     internal func reset(key: K, value: V): Unit { /* compiled code */ }
@@ -1437,7 +1437,7 @@ internal class ForwardIterator<K, V> <: std.core.Iterator<(K, V)> {
 
     private var inclusive: Bool
 
-    init(node: std.collection.TreeMapEntryView<K, V>, key: K, inclusive: Bool) { /* compiled code */ }
+    internal init(node: std.collection.TreeMapEntryView<K, V>, key: K, inclusive: Bool) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<(K, V)> { /* compiled code */ }
@@ -1450,7 +1450,7 @@ internal class BackwardIterator<K, V> <: std.core.Iterator<(K, V)> {
 
     private var inclusive: Bool
 
-    init(node: std.collection.TreeMapEntryView<K, V>, key: K, inclusive: Bool) { /* compiled code */ }
+    internal init(node: std.collection.TreeMapEntryView<K, V>, key: K, inclusive: Bool) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<(K, V)> { /* compiled code */ }
@@ -1459,7 +1459,7 @@ internal class BackwardIterator<K, V> <: std.core.Iterator<(K, V)> {
 internal class TreeMapKeys<K, V> <: std.core.Object & std.collection.EquatableCollection<K> {
     private let map: std.collection.TreeMap<K, V>
 
-    init(m: std.collection.TreeMap<K, V>) { /* compiled code */ }
+    public init(m: std.collection.TreeMap<K, V>) { /* compiled code */ }
 
     public prop size: Int64 {
         get() { /* compiled code */ }
@@ -1478,7 +1478,7 @@ internal class TreeMapKeys<K, V> <: std.core.Object & std.collection.EquatableCo
 internal class TreeMapValues<K, V> <: std.core.Object & std.core.Collection<V> {
     private let map: std.collection.TreeMap<K, V>
 
-    init(m: std.collection.TreeMap<K, V>) { /* compiled code */ }
+    public init(m: std.collection.TreeMap<K, V>) { /* compiled code */ }
 
     public prop size: Int64 {
         get() { /* compiled code */ }
@@ -1493,7 +1493,7 @@ internal class TreeMapValues<K, V> <: std.core.Object & std.core.Collection<V> {
 internal class IteratorForSet<T> <: std.core.Iterator<T> {
     private let it: std.core.Iterator<(T, Unit)>
 
-    init(it: std.core.Iterator<(T, Unit)>) { /* compiled code */ }
+    internal init(it: std.core.Iterator<(T, Unit)>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<T> { /* compiled code */ }

@@ -2,7 +2,7 @@ FILE: thisTypeAsParameter.cj
     internal? class Param {
         init() {
         }
-        public func f(o: R|This|): R|This| {
+        public func f(o: R|<ERROR:Invalid type>|): R|This| {
             RETURN {
                 NAMED_ACCESS(o)
             }

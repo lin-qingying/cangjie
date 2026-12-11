@@ -7,15 +7,17 @@
 
 package org.cangnova.cangjie.cfir.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.CfirQualifierPart
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.impl.CfirQualifierPartImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirQualifierPartBuilder {
@@ -25,15 +27,13 @@ class CfirQualifierPartBuilder {
     val typeArguments: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirQualifierPart {
-        return CfirQualifierPartImpl(
+    fun build(): CfirQualifierPart =
+        CfirQualifierPartImpl(
             source,
             name,
             typeUseOrigin,
             typeArguments.toMutableOrEmpty(),
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -45,7 +45,10 @@ inline fun buildQualifierPart(init: CfirQualifierPartBuilder.() -> Unit): CfirQu
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildQualifierPartCopy(original: CfirQualifierPart, init: CfirQualifierPartBuilder.() -> Unit): CfirQualifierPart {
+inline fun buildQualifierPartCopy(
+    original: CfirQualifierPart,
+    init: CfirQualifierPartBuilder.() -> Unit,
+): CfirQualifierPart {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

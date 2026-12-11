@@ -189,15 +189,21 @@ class CfirDeclDeserializer private constructor(
     fun deserializeDecl(declIndex: Int): CfirDeclaration? = context.materialize {
         if (declIndex !in 0 until context.pkg.allDeclsLength) return@materialize null
         context.headerRecordOrNull(declIndex) // 重复查询保留首次 wire failure 和真实索引。
-        check(!context.isNormalReferenceInitializerPending(declIndex)) {
-            "CJO declaration still has a pending normal initializer: $declIndex"
-        }
+        context.completeNormalReferenceInitializer(declIndex)
         val declaration = normalHeader(declIndex)
         ensureNormalHeaderFamily((declIndex + 1).toUInt(), loadFieldVariableInitializers)
         if (context.currentSourceSelection == null && loadFieldVariableInitializers) {
             lambdaOwner(declaration)?.let(::completeLambdaBody)
         }
         declaration
+    }
+
+    /** 按输入顺序读取真实声明列表；每个语义根独立完成，包工作集在同一共同读取中复用。 */
+    fun deserializeDecls(declarationIndices: List<Int>): List<CfirDeclaration> {
+        if (declarationIndices.isEmpty()) return emptyList()
+        return context.materialization.read {
+            declarationIndices.mapNotNull(::deserializeDecl)
+        }
     }
 
     fun deserializeSymbol(declIndex: Int): CfirBasedSymbol<*>? =
@@ -216,7 +222,7 @@ class CfirDeclDeserializer private constructor(
         }
         if (sourceSelection == null && loadFieldVariableInitializers && declaration is CfirPatternVariable &&
             context.pkg.allDecls(declIndex)?.kind == DeclKind.VarDecl && declaration.hasSerializedInitializer &&
-            context.publishedContentSource.snapshot().initializer(declaration) == null
+            context.completedInitializer(declaration) == null
         ) {
             context.enqueueNormalReferenceInitializer(declIndex) {
                 context.materialize {
@@ -257,7 +263,7 @@ class CfirDeclDeserializer private constructor(
 
     /** 正常header按真实owning槽选择自己的参数、TP、成员及helper；引用的classifier不获得内容授权。 */
     internal fun deserializeHeaderContents(declaration: CfirDeclaration) = context.materialize {
-        check(context.isPublishedDeclaration(declaration))
+        check(context.isCompletedDeclaration(declaration))
         withSourceDeclarationHeaders {
             val index = context.declarations.entries.singleOrNull { it.value === declaration }?.key
             if (index != null) ensureNormalHeaderFamily((index + 1).toUInt())
@@ -296,16 +302,26 @@ class CfirDeclDeserializer private constructor(
                 declaration !is CfirValueParameter && wire.infoType == DeclInfo.VarInfo &&
                 (wire.info(VarInfo()) as VarInfo).initializer.isSavedInitializer() &&
                 declaration !in context.bodyState.initializers
-            if (needsDefault || needsInitializer || declaration !in context.bodyState.annotationContents) {
-                val roots = buildList {
-                    add(CjoSourceContentRoot.DeclarationHeader(reference))
-                    if (needsDefault) add(CjoSourceContentRoot.ParameterDefault(reference))
-                    if (needsInitializer) add(CjoSourceContentRoot.Initializer(reference))
-                    if (declaration !in context.bodyState.annotationContents) add(CjoSourceContentRoot.DeclarationAnnotations(reference))
-                }
+            val needsAnnotationMetadata =
+                declaration !in context.bodyState.annotationContents &&
+                    declaration !in context.bodyState.annotationDrafts
+            // 空 wire 向量没有内容槽；仍通过共同 metadata 完成阶段合并 sidecar、弃用和 ABI 信息。
+            if (needsAnnotationMetadata && wire.annotationsLength == 0) {
+                context.stageAnnotations(declaration, emptyList())
+                context.enqueueDeclarationMetadata(declaration) { completeDeclarationMetadata(index, declaration) }
+            }
+            val needsAnnotationContent = needsAnnotationMetadata && wire.annotationsLength != 0
+            if (needsDefault || needsInitializer || needsAnnotationContent) {
+                val roots =
+                    buildList {
+                        add(CjoSourceContentRoot.DeclarationHeader(reference))
+                        if (needsDefault) add(CjoSourceContentRoot.ParameterDefault(reference))
+                        if (needsInitializer) add(CjoSourceContentRoot.Initializer(reference))
+                        if (needsAnnotationContent) add(CjoSourceContentRoot.DeclarationAnnotations(reference))
+                    }
                 context.enqueueHeaderContents(declaration, needsInitializer, roots) { includeInitializers ->
                     materializeSavedDeclarationContent(wire, declaration, includeInitializers)
-                    if (declaration !in context.bodyState.annotationContents) {
+                    if (declaration !in context.bodyState.annotationContents && declaration !in context.bodyState.annotationDrafts) {
                         val annotationOwner = declaration.wireSymbol(index)
                         context.stageAnnotations(declaration, materializeAnnotations(wire, reference, annotationOwner))
                         context.enqueueDeclarationMetadata(declaration) { completeDeclarationMetadata(index, declaration) }
@@ -340,7 +356,7 @@ class CfirDeclDeserializer private constructor(
 
     /** 已发表的真实 F 可没有 d 下标（匿名函数）；请求仍由原包的配套正文 helper 完成。 */
     internal fun deserializeFunctionBody(function: CfirCallableDeclaration): CfirBlock? = context.materialize {
-        check((function is CfirFunction || function is CfirEnumConstructor) && context.isPublishedDeclaration(function))
+        check((function is CfirFunction || function is CfirEnumConstructor) && context.isCompletedDeclaration(function))
         bodyDeserializer.deserializeBody(function)
     }
 
@@ -425,7 +441,7 @@ class CfirDeclDeserializer private constructor(
                 this.body = null
             }
             // 实际 F 先登记，参数/default 的合法重入只能取得这一真实 owner；根事务不发布未完成 header。
-            check(context.sourceFunctions.putIfAbsent(identity, function) == null)
+            check(context.cacheWorkSourceFunctionIfAbsent(identity, function) == null)
             context.recordAnonymousFunction(expressionIndex, function)
             withSourceDeclarationContext(lexicalOwner, isLocal = true) {
                 function.replaceValueParameters(deserializeFunctionParameters(body, symbol))
@@ -468,20 +484,22 @@ class CfirDeclDeserializer private constructor(
             if (owner == null) return action()
             return withContainingDeclarationSymbol(owner.symbol) {
                 when (owner) {
-                    is CfirClassLikeDeclaration -> {
+                    is CfirClassDeclaration -> {
                         val index = context.declarations.entries.single { it.value === owner }.key
                         val wire = checkNotNull(context.pkg.allDecls(index))
                         withClassLikeOwner(
                             ClassLikeOwnerContext(
-                                owner.symbol.classId, owner.typeParameters,
-                                typeDeserializer.deserializeTypeFromField(wire.type)
-                            )
+                                owner.symbol.classId,
+                                owner.typeParameters,
+                                typeDeserializer.deserializeTypeFromField(wire.type),
+                            ),
                         ) {
                             if (owner is CfirEnum) withEnumOwner(
                                 EnumOwnerContext(
                                     owner.symbol.classId,
-                                    owner.typeParameters, owner.isRefEnum
-                                )
+                                    owner.typeParameters,
+                                    owner.isRefEnum,
+                                ),
                             ) { action() }
                             else action()
                         }
@@ -510,8 +528,9 @@ class CfirDeclDeserializer private constructor(
         ownerDeclarationIndex: Int,
         declarationIndex: Int,
     ): CfirDeclaration? = context.materialize {
-        val owner = deserializeDecl(ownerDeclarationIndex, parameterDefaults = null) as? CfirClassLikeDeclaration
-            ?: return@materialize null
+        val owner =
+            deserializeDecl(ownerDeclarationIndex, parameterDefaults = null) as? CfirClassDeclaration
+                ?: return@materialize null
         check(owner.declarations.any { context.declarations[declarationIndex] === it }) {
             "FullId target index $declarationIndex is not a direct member of owner index $ownerDeclarationIndex"
         }
@@ -540,7 +559,7 @@ class CfirDeclDeserializer private constructor(
                 // attributes/FuncInfo instead of `Anno`.  Attach those facts
                 // before publishing the canonical declaration snapshot so
                 // binary consumers follow the same producer as source CFIR.
-                check(context.declarations.putIfAbsent(declIndex, result).let { it == null || it === result }) {
+                check(context.cacheWorkDeclarationIfAbsent(declIndex, result).let { it == null || it === result }) {
                     "A canonical declaration cannot be rebound while completing its header"
                 }
                 publishDeserializedDeclaration(declIndex, decl, result)
@@ -603,7 +622,7 @@ class CfirDeclDeserializer private constructor(
             if (decl.kind == DeclKind.FuncDecl) {
                 (decl.info(FuncInfo()) as FuncInfo).funcBody?.let { body ->
                     val identity = CjoSourceFunctionIdentity((decl.info(CjoSourceTable()) as CjoSourceTable).tablePosition(4))
-                    check(context.sourceFunctions.putIfAbsent(identity, callable).let { it == null || it === callable }) {
+                    check(context.cacheWorkSourceFunctionIfAbsent(identity, callable).let { it == null || it === callable }) {
                         "A saved FuncBody must retain its first bound callable owner"
                     }
                     CfirSourceGraphLoader(context, this).header(callable, body)
@@ -1672,7 +1691,7 @@ class CfirDeclDeserializer private constructor(
                 context.genericBounds[parameter.symbol]?.let(parameter::replaceBounds)
                 if (decl.kind == DeclKind.ExtendDecl) parameter.addDefaultBoundIfNecessary()
                 parameter.markResolved()
-                context.declarations[index] = parameter
+                context.cacheWorkDeclaration(index, parameter)
                 publishDeserializedDeclaration(index, checkNotNull(context.pkg.allDecls(index)), parameter)
                 context.reservedTypeParameters.remove(index)
             }
@@ -2321,6 +2340,7 @@ class CfirDeclDeserializer private constructor(
                 this.symbol = symbol
             }
         }
+        constructor.initContainingClassAttr()
         constructor.markResolved()
         return constructor
     }
@@ -2420,7 +2440,7 @@ class CfirDeclDeserializer private constructor(
         }.also { accessor ->
             accessor.initContainingClassAttr()
             accessor.markResolved()
-            check(context.declarations.putIfAbsent(declIndex, accessor) == null)
+            check(context.cacheWorkDeclarationIfAbsent(declIndex, accessor) == null)
             publishDeserializedDeclaration(declIndex, decl, accessor)
         }
     }
@@ -2736,7 +2756,7 @@ class CfirDeclDeserializer private constructor(
             name = bindingName,
         ).also {
             it.hasSerializedInitializer = bindingInfo.initializer.isSavedInitializer()
-            check(context.declarations.putIfAbsent(bindingIndex, it) == null) {
+            check(context.cacheWorkDeclarationIfAbsent(bindingIndex, it) == null) {
                 "A pattern binding declaration was materialized twice"
             }
             publishDeserializedDeclaration(bindingIndex, bindingDecl, it)
@@ -2830,8 +2850,6 @@ class CfirDeclDeserializer private constructor(
             origin = CfirDeclarationOrigin.Library,
             attributes = CfirDeclarationAttributes.EMPTY,
             deprecationsProvider = UnresolvedDeprecationProvider,
-            declarations = mutableListOf(),
-            superTypeRefs = mutableListOf(),
             status = status,
             typeParameters = typeParams,
             name = name,

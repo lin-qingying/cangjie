@@ -9,6 +9,7 @@ import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.symbols.CfirExtendSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 
 /**
  * 检查类型使用处的泛型实参是否满足声明侧 upper bounds。
@@ -20,6 +21,7 @@ object CfirUpperBoundViolatedTypeChecker : CfirResolvedTypeRefChecker(MppChecker
     /** 对一个已解析类型引用执行 use-site 泛型上界检查，并跳过类型别名本体等特殊上下文。 */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(typeRef: CfirResolvedTypeRef) {
+        if (typeRef.typeUseOrigin == CfirTypeRefOrigin.SEMANTIC) return
         if (context.containingDeclarations.lastOrNull() is CfirTypeAliasSymbol) return
         val containingExtend = context.containingDeclarations.asReversed()
             .filterIsInstance<CfirExtendSymbol>()

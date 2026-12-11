@@ -1,7 +1,8 @@
 FILE: extendGenericStdlibType.cj
     extend<T> R|Array<R|T|>| {
         internal? func dumpAll(): R|Unit| {
-            FOR_IN(<anonymous>: <implicit>) {
+            FOR_IN(<element: CfirVarOrEnumPattern>
+            : ) {
                 iterable:
                     <element: CfirThisReceiverExpression>
                 body:

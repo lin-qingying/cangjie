@@ -24,11 +24,11 @@ public abstract open class WeakRefBase {
 
     internal let _cleanupPolicy: std.ref.CleanupPolicy
 
-    init(value: std.core.Option<std.core.Object>, cleanupPolicy: std.ref.CleanupPolicy) { /* compiled code */ }
+    internal init(value: std.core.Option<std.core.Object>, cleanupPolicy: std.ref.CleanupPolicy) { /* compiled code */ }
 }
 
 public class WeakRef<T> <: std.ref.WeakRefBase {
-    init(value: T, cleanupPolicy: std.ref.CleanupPolicy) { /* compiled code */ }
+    public init(value: T, cleanupPolicy: std.ref.CleanupPolicy) { /* compiled code */ }
 
     public prop cleanupPolicy: std.ref.CleanupPolicy {
         get() { /* compiled code */ }

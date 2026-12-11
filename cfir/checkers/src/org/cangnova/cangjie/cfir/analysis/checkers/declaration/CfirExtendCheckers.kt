@@ -23,6 +23,8 @@ import org.cangnova.cangjie.cfir.diagnostics.reportOnWithRelatedInformation
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedTypeUsingAbbreviation
 import org.cangnova.cangjie.cfir.resolve.providers.createExtendDeclarationSubstitutionForConstraintDerivation
 import org.cangnova.cangjie.cfir.resolve.providers.semanticExtendType
+import org.cangnova.cangjie.cfir.resolve.providers.DeclaredSupertypeClassification
+import org.cangnova.cangjie.cfir.resolve.providers.classifyDeclaredSupertype
 import org.cangnova.cangjie.cfir.resolve.providers.semanticExtendedType
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.extendRuleQueryServiceOrNull
@@ -129,6 +131,8 @@ object CfirExtendInterfaceKindChecker : CfirExtendChecker(MppCheckerKind.Common)
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: CfirExtend) {
         for (superTypeRef in declaration.superTypeRefs) {
+            // 断环引用仍指向原来的接口，不能把继承环错误重新解释为“非接口”。
+            if (superTypeRef.classifyDeclaredSupertype(context.session) is DeclaredSupertypeClassification.LoopError) continue
             val superClassId = CfirExtendSemantics.run { superTypeRef.toClassIdOrNull() }
             if (CfirExtendSemantics.isProtectedInterface(superClassId)) {
                 reporter.reportOn(

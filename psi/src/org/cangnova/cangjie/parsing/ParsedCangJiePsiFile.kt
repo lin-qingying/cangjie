@@ -47,6 +47,7 @@ class ParsedCangJiePsiFile internal constructor(
     val diagnosticScope: CjParsingDiagnosticScope = checkNotNull(file.parsingDiagnosticScopeOrNull())
     private val originRoot: ASTNode = originFile.node
     private val targetRoot: ASTNode = file.node
+    private val targetSourceView: CjPsiSourceView = file.currentPsiSourceView()
     private val targetStamp: Long = file.modificationStamp
     private val targetRegion: CjmpParsedRoleRegion = checkNotNull(file.parsedRoleRegion)
     private val originFragmentInputs = (originFile as? CjCodeFragment)?.let(::CjCodeFragmentInputs)
@@ -57,6 +58,9 @@ class ParsedCangJiePsiFile internal constructor(
 
     init {
         check(targetRegion.entrySeed === entrySeed)
+        // 完整输入在产品创建时核验；原生 AST adoption 会撤销 source view，后续读取按实际代次验证。
+        check(originRoot.chars.toString() == originText && targetRoot.chars.toString() == originText)
+        checkNotNull(actualInputSeed.sourceContext).requireInput(targetRoot.chars)
         requireConsistentInput()
     }
 
@@ -92,6 +96,7 @@ class ParsedCangJiePsiFile internal constructor(
     /** 原始 Document 或目标树发生修改后，本代产品整体失效，不重解析兜底或回贴属性。 */
     fun requireConsistentInput() {
         originSourceView.requireCurrent()
+        targetSourceView.requireCurrent()
         check(originFile.isValid && file.isValid)
         check(originFile.node === originRoot && file.node === targetRoot) {
             "A PSI correspondence belongs to its actual source and target AST root objects."
@@ -99,7 +104,7 @@ class ParsedCangJiePsiFile internal constructor(
         check(originFile.modificationStamp == originStamp && file.modificationStamp == targetStamp) {
             "A PSI compilation product requires the same immutable source and target generations."
         }
-        check(originFile.node.chars.toString() == originText && file.node.chars.toString() == originText)
+        // Document 可以先于 PSI 提交发生修改，实时内容检查必须保留，不能只依赖 AST 的 stamp。
         check(originFile.viewProvider.contents.toString() == originText && file.viewProvider.contents.toString() == originText) {
             "An uncommitted Document change invalidates the source compilation input generation."
         }
@@ -107,7 +112,6 @@ class ParsedCangJiePsiFile internal constructor(
         check(file.parsingDiagnosticScopeOrNull() === diagnosticScope)
         check(file.parsedRoleRegion === targetRegion && targetRegion.entrySeed === entrySeed)
         check(targetRegion.lexicalInput === lexicalInput && file.cjmpParsingContext == entrySeed.cjmpContext)
-        checkNotNull(actualInputSeed.sourceContext).requireInput(file.node.chars)
         originFragmentInputs?.requireUnchanged()
         targetFragmentInputs?.requireUnchanged()
     }

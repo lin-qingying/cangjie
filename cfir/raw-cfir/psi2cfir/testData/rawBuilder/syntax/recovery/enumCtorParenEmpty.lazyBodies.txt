@@ -2,5 +2,4 @@ FILE: enumCtorParenEmpty.cj
     internal? enum EmptyCtor {
         A
         B(R|<ERROR:Invalid type>|)
-        init()
     }

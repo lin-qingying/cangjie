@@ -3,6 +3,7 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.combined
 
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.CfirCjmpCommonPartPreloadResult
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeCachedSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
@@ -50,6 +51,9 @@ internal abstract class LLCombinedSymbolProvider<P : CfirSymbolProvider>(session
     override fun getImportNamespace(context: CfirImportNamespaceContext): CfirImportNamespace =
         compositeImportNamespace(providers, context)
 
+    override fun getImportedPackageDependencies(packageFqName: org.cangnova.cangjie.name.FqName): Set<org.cangnova.cangjie.name.FqName> =
+        providers.flatMapTo(linkedSetOf()) { it.getImportedPackageDependencies(packageFqName) }
+
     /** 候选枚举保持各 provider 的全部结果，单结果查询继续维持 classpath 优先级。 */
     override fun getClassLikeSymbolsByClassId(classId: ClassId): List<CfirClassLikeSymbol<*>> =
         selectCompositeClassifierCandidates(providers.flatMap { it.getClassLikeSymbolsByClassId(classId) })
@@ -62,6 +66,19 @@ internal abstract class LLCombinedSymbolProvider<P : CfirSymbolProvider>(session
         consumerSession: CfirSession,
     ): List<CfirCjmpLoadDiagnostic> =
         providers.flatMap { it.getCjmpLoadDiagnostics(packageFqName, consumerSession) }.distinct()
+
+    override fun preloadCjmpCommonPart(
+        packageFqName: org.cangnova.cangjie.name.FqName,
+        consumerSession: CfirSession,
+    ): CfirCjmpCommonPartPreloadResult =
+        CfirCjmpCommonPartPreloadResult.combine(providers.map { it.preloadCjmpCommonPart(packageFqName, consumerSession) })
+
+    override fun getCjmpCommonPartDiagnostics(
+        packageFqName: org.cangnova.cangjie.name.FqName,
+        consumerSession: CfirSession,
+        specificFeatures: Set<String>,
+    ): List<CfirCjmpLoadDiagnostic> =
+        providers.flatMap { it.getCjmpCommonPartDiagnostics(packageFqName, consumerSession, specificFeatures) }.distinct()
 
     /**
      * Estimates the number of symbols contained in the combined symbol provider's own caches. The metric does not include the cache sizes

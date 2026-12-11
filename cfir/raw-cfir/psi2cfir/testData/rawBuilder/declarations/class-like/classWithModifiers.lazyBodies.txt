@@ -1,17 +1,20 @@
 FILE: classWithModifiers.cj
     internal? abstract class Shape {
-        init()
         internal? abstract func area(): R|Float64|
+        init() {
+        }
     }
     internal? sealed class Color {
-        init()
+        init() {
+        }
     }
     internal? class Counter {
-        init()
         internal? static var count: R|Int64| = ...
             initializer:
                 <element: CfirLazyExpression>
         internal? static func getCount(): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

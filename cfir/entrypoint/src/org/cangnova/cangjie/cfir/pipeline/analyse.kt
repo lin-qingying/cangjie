@@ -87,8 +87,11 @@ import java.util.IdentityHashMap
  * 3. **不**写入 [CfirProviderImpl]；返回 [PreMacroRawBuildResult]，
  *    由上层经 [MacroConstructionService] 与 [recordExpandedRawFilesOnce] 完成注册。
  */
-fun CfirSession.buildPreMacroRawCfirFromCjFiles(cjFiles: Collection<CjFile>,
-    parserSettings: CjParserSettings = CjParserSettings(languageVersionSettings.languageVersion)): PreMacroRawBuildResult {
+fun CfirSession.buildPreMacroRawCfirFromCjFiles(
+    cjFiles: Collection<CjFile>,
+    parserSettings: CjParserSettings = CjParserSettings(languageVersionSettings.languageVersion),
+    onFileBuilt: ((CfirFile) -> Unit)? = null,
+): PreMacroRawBuildResult {
     val firProvider = cfirProvider as CfirProviderImpl
     val files = cjFiles.map { cjFile ->
         val builder = PsiRawCfirBuilder(this, firProvider.cangjieScopeProvider,
@@ -100,6 +103,7 @@ fun CfirSession.buildPreMacroRawCfirFromCjFiles(cjFiles: Collection<CjFile>,
         parsed.withTargetFile(builder::buildPreMacroCfirFile).also { pre ->
             pre.cfirFile.replaceSourceFile(parsed.sourceFile)
             pre.cfirFile.replaceSourceFileLinesMapping(parsed.sourceFileLinesMapping)
+            onFileBuilt?.invoke(pre.cfirFile)
         }
     }
     return buildPreMacroRawFiles(
@@ -117,6 +121,7 @@ fun CfirSession.buildPreMacroRawCfirViaLightTree(
     reportFilesAndLines: ((String, Int) -> Unit)? = null,
     messageCollector: MessageCollector? = null,
     parserSettings: CjParserSettings = CjParserSettings(languageVersionSettings.languageVersion),
+    onFileBuilt: ((CfirFile) -> Unit)? = null,
 ): PreMacroRawBuildResult {
     val firProvider = cfirProvider as CfirProviderImpl
     val builder = LightTree2Cfir(
@@ -129,6 +134,7 @@ fun CfirSession.buildPreMacroRawCfirViaLightTree(
             it.readSourceFileWithMapping()
         }
         val preFile = builder.buildPreMacroCfirFile(code, sourceFile, linesMapping)
+        onFileBuilt?.invoke(preFile.cfirFile)
         reportFilesAndLines?.invoke(sourceFile.path ?: sourceFile.name, linesMapping.linesCount)
         preFile
     }

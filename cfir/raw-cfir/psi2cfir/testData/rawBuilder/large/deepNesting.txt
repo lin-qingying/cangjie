@@ -3,7 +3,8 @@ FILE: deepNesting.cj
         local? let seed: <implicit> = ...
             initializer:
                 INT(1)
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(0)
@@ -18,7 +19,8 @@ FILE: deepNesting.cj
                             arguments:
                                 NAMED_ACCESS(seed)
                         }
-                FOR_IN(<anonymous>: <implicit>) {
+                FOR_IN(<element: CfirVarOrEnumPattern>
+                : ) {
                     iterable:
                         RANGE(..) {
                             INT(0)
@@ -177,7 +179,8 @@ FILE: deepNesting.cj
                                                 INT(0)
                                 }
                             else:
-                                FOR_IN(<anonymous>: <implicit>) {
+                                FOR_IN(<element: CfirVarOrEnumPattern>
+                                : ) {
                                     iterable:
                                         RANGE(..) {
                                             INT(0)

@@ -20,10 +20,24 @@ fun createMacroFragmentParserSeed(
 )
 
 internal fun ParsingContext.forMacroFragment(entry: CjMacroFragmentContext): ParsingContext {
-    val scope = when (entry) {
-        is CjMacroFragmentContext.Nodes -> (entry.scope as? MacroParsingScope.Declaration)?.kind
-        is CjMacroFragmentContext.ParameterSlice, is CjMacroFragmentContext.Annotation -> null
-    }
+    val scope =
+        when (entry) {
+            is CjMacroFragmentContext.Nodes -> {
+                (entry.scope as? MacroParsingScope.Declaration)?.kind
+            }
+
+            is CjMacroFragmentContext.ParameterSlice -> {
+                when (entry.grammar) {
+                    CjParameterGrammar.CLASS_PRIMARY -> CjScopeKind.PRIMARY_CONSTRUCTOR_BODY_FOR_CLASS
+                    CjParameterGrammar.STRUCT_PRIMARY -> CjScopeKind.PRIMARY_CONSTRUCTOR_BODY_FOR_STRUCT
+                    CjParameterGrammar.REGULAR_TYPED, CjParameterGrammar.ACCESSOR_NAME_ONLY -> null
+                }
+            }
+
+            is CjMacroFragmentContext.Annotation -> {
+                null
+            }
+        }
     val nominalKind = when (scope) {
         CjScopeKind.CLASS_BODY -> CjMemberParsingContext.Kind.CLASS
         CjScopeKind.STRUCT_BODY -> CjMemberParsingContext.Kind.STRUCT

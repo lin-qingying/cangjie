@@ -116,8 +116,9 @@ FILE: builtinTypeRefs.cj
         }
     }
     internal? struct UnitHolder {
-        init()
         internal? var u: R|Unit| = ...
             initializer:
                 UNIT(())
+        init() {
+        }
     }

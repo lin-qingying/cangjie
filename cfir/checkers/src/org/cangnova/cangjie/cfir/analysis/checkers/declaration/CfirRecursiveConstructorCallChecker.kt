@@ -53,12 +53,12 @@ import org.cangnova.cangjie.name.ClassId
  * - 一旦构造依赖回到当前类型，报告闭环上的构造调用；
  * - 同一个 cycle 只由源文件中最早的类型声明报告，保持官方全局 DFS 的单报语义。
  */
-object CfirRecursiveConstructorCallChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirRecursiveConstructorCallChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 检查 class/struct 声明是否存在递归构造调用闭环。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (declaration !is CfirClass && declaration !is CfirStruct) return
         val cycle = RecursiveConstructorGraph(context).findCycleOrNull(declaration) ?: return
         val reportingDeclaration =
@@ -125,7 +125,7 @@ private class RecursiveConstructorGraph(
      * 最后才会走主构造器。CFIR 的 declarations 存储顺序可能把合成主构造器放在最前，
      * 因此这里必须显式恢复语义顺序，否则同一个环会选择错误的主诊断节点。
      */
-    fun findCycleOrNull(declaration: CfirClassLikeDeclaration): RecursiveConstructorCycle? {
+    fun findCycleOrNull(declaration: CfirClassDeclaration): RecursiveConstructorCycle? {
         declaration.declarations
             .filterIsInstance<CfirFieldVariable>()
             .filterNot { field -> field.status.isStatic }
@@ -261,7 +261,7 @@ private class RecursiveConstructorGraph(
     /**
      * 收集类型字段初始化器中的构造调用依赖。
      */
-    private fun CfirClassLikeDeclaration.initializerConstructorCalls(): List<CfirFunctionCall> {
+    private fun CfirClassDeclaration.initializerConstructorCalls(): List<CfirFunctionCall> {
         val classId = classIdOrNull() ?: return emptyList()
         return initializerCallsByClassId.getOrPut(classId) {
             declarations
@@ -323,16 +323,20 @@ private class RecursiveConstructorGraph(
     /**
      * 查找构造器所属 class-like 声明。
      */
-    private fun CfirConstructor.ownerClassLikeDeclarationOrNull(): CfirClassLikeDeclaration? {
+    private fun CfirConstructor.ownerClassLikeDeclarationOrNull(): CfirClassDeclaration? {
         val classId = symbol.callableId.classId ?: return null
-        return context.session.cfirProvider.getCfirClassifierByFqName(classId)
-            ?: context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir as? CfirClassLikeDeclaration
+        return (
+            context.session.cfirProvider.getCfirClassifierByFqName(classId)
+                ?: context.session.symbolProvider
+                    .getClassLikeSymbolByClassId(classId)
+                    ?.cfir
+        ) as? CfirClassDeclaration
     }
 
     /**
      * 返回 class/struct 声明的 ClassId。
      */
-    private fun CfirClassLikeDeclaration.classIdOrNull(): ClassId? =
+    private fun CfirClassDeclaration.classIdOrNull(): ClassId? =
         when (this) {
             is CfirClass -> symbol.classId
             is CfirStruct -> symbol.classId
@@ -342,7 +346,7 @@ private class RecursiveConstructorGraph(
     /**
      * 从 DFS 路径中提取参与递归环的 owner 声明列表。
      */
-    private fun List<RecursiveConstructorNode>.ownerDeclarations(): List<CfirClassLikeDeclaration> =
+    private fun List<RecursiveConstructorNode>.ownerDeclarations(): List<CfirClassDeclaration> =
         mapNotNullTo(mutableListOf()) { node ->
             when (node) {
                 is RecursiveConstructorNode.Constructor -> node.declaration.ownerClassLikeDeclarationOrNull()
@@ -383,7 +387,7 @@ private data class RecursiveConstructorCycle(
     /**
      * 参与环的 class-like 声明集合。
      */
-    val declarations: List<CfirClassLikeDeclaration>,
+    val declarations: List<CfirClassDeclaration>,
 )
 
 /**
@@ -404,7 +408,7 @@ private fun CfirConstructor.recursiveConstructorDiagnosticSource(context: Checke
 /**
  * 判断构造器是否是隐式主构造器，并返回其 owner。
  */
-private fun CfirConstructor.implicitPrimaryConstructorOwner(context: CheckerContext): CfirClassLikeDeclaration? {
+private fun CfirConstructor.implicitPrimaryConstructorOwner(context: CheckerContext): CfirClassDeclaration? {
     val owner = ownerClassLikeDeclarationOrNull(context) ?: return null
     val constructorSource = source ?: return null
     val ownerSource = owner.source ?: return null
@@ -417,16 +421,20 @@ private fun CfirConstructor.implicitPrimaryConstructorOwner(context: CheckerCont
 /**
  * 查找构造器所属 class-like 声明。
  */
-private fun CfirConstructor.ownerClassLikeDeclarationOrNull(context: CheckerContext): CfirClassLikeDeclaration? {
+private fun CfirConstructor.ownerClassLikeDeclarationOrNull(context: CheckerContext): CfirClassDeclaration? {
     val classId = symbol.callableId.classId ?: return null
-    return context.session.cfirProvider.getCfirClassifierByFqName(classId)
-        ?: context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir as? CfirClassLikeDeclaration
+    return (
+        context.session.cfirProvider.getCfirClassifierByFqName(classId)
+            ?: context.session.symbolProvider
+                .getClassLikeSymbolByClassId(classId)
+                ?.cfir
+    ) as? CfirClassDeclaration
 }
 
 /**
  * 返回 class/struct 声明的 ClassId。
  */
-private fun CfirClassLikeDeclaration.classIdOrNull(): ClassId? =
+private fun CfirClassDeclaration.classIdOrNull(): ClassId? =
     when (this) {
         is CfirClass -> symbol.classId
         is CfirStruct -> symbol.classId

@@ -33,6 +33,7 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.scopes.CfirDeclarationInheritanceInput
 import org.cangnova.cangjie.cfir.scopes.CfirMappedInheritedMember
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.compileCjd
 import org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind
 import org.cangnova.cangjie.cfir.declarations.*
@@ -103,9 +104,9 @@ import org.cangnova.cangjie.type.model.TypeConstructorMarker
  * - INHERIT_ABSTRACT_CLASS_STATIC_UNIMPLEMENT_FUNC: 抽象类 static 成员未实现
  * - INVALID_MEMBER_VISIBILITY_IN_CLASS: abstract/open 成员必须是 public 或 protected
  *
- * 注册为 classLikeCheckers
+ * 注册为 classCheckers，只检查真实名义声明的继承与成员。
  */
-object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 对 class-like 声明执行继承深层语义检查。
      *
@@ -114,7 +115,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      * 以及可继承成员可见性约束。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (declaration is CfirClass) {
             checkSealedInheritanceScope(declaration)
             checkAbstractClassStaticUnimplemented(declaration)
@@ -186,20 +187,41 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
             if (ownerStatus?.isForeign == true || member.flags.isAbstract &&
                 (ownerStatus?.isAbstract == true || !member.isInheritedInterface)) continue
             when {
-                member.flags.isAbstract -> unimplemented += member
-                member.shouldBeImplemented -> reporter.reportOn(input.owner.source,
-                    CfirErrors.INTERFACE_MEMBER_MUST_BE_IMPLEMENTED, info.kind, member.name, input.owner.targetDisplayName())
-                member.logicalOwner !== input.owner && member.inconsistentTypes.isNotEmpty() -> reporter.reportOn(input.owner.source,
-                    CfirErrors.INHERIT_MEMBER_TYPE_INCONSISTENT,
-                    if (member.kind == CfirInheritanceMemberKind.FUNCTION) "return types" else "types", info.kind, member.name)
+                member.flags.isAbstract -> {
+                    unimplemented += member
+                }
+
+                member.shouldBeImplemented -> {
+                    reporter.reportOn(
+                        input.owner.extendKeywordDiagnosticSource() ?: input.owner.source,
+                        CfirErrors.INTERFACE_MEMBER_MUST_BE_IMPLEMENTED,
+                        info.kind,
+                        member.name,
+                        input.owner.targetDisplayName(),
+                    )
+                }
+
+                member.logicalOwner !== input.owner && member.inconsistentTypes.isNotEmpty() -> {
+                    reporter.reportOn(
+                        input.owner.source,
+                        CfirErrors.INHERIT_MEMBER_TYPE_INCONSISTENT,
+                        if (member.kind == CfirInheritanceMemberKind.FUNCTION) "return types" else "types",
+                        info.kind,
+                        member.name,
+                    )
+                }
             }
         }
         if (unimplemented.isNotEmpty()) {
             val notes = unimplemented.map { member ->
                 member.declaration.cfir.relatedInformationAtDeclarationBegin("unimplemented interface ${member.inheritanceInfo(context).kind} '${member.name.asString()}'")
             }
-            reporter.reportOn(input.owner.source?.firstCharacterDiagnosticSource(), CfirErrors.NEED_MEMBER_IMPLEMENTATION,
-                input.owner.targetDisplayName(), context = context.withRelatedInformation(notes))
+            reporter.reportOn(
+                input.owner.source?.firstCharacterDiagnosticSource(),
+                CfirErrors.NEED_MEMBER_IMPLEMENTATION,
+                input.owner.targetDisplayName(),
+                context = context.withRelatedInformation(notes),
+            )
         }
     }
 
@@ -214,12 +236,15 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun checkIncompleteSuperExtendMemberCompatibility(declaration: CfirClass) {
         val receiverType = declaration.declarationSelfTypeOrNull() ?: return
-        val targetScope = CfirClassUseSiteMemberScope.createForUseSiteType(
-            session = context.session,
-            scopeSession = context.scopeSession,
-            ownerType = receiverType,
-            memberRequiredPhase = CfirResolvePhase.STATUS,
-        ) ?: return
+        val targetScope =
+            context.session.cangjieScopeProvider.getUseSiteMemberScope(
+                classSymbol = declaration.symbol,
+                useSiteSession = context.session,
+                scopeSession = context.scopeSession,
+                ownerType = receiverType,
+                scopeKind = CfirClassMemberScopeKind.USE_SITE,
+                memberRequiredPhase = CfirResolvePhase.STATUS,
+            )
         val memberAccessContext = context.accessContext(CfirAccessKind.CALLABLE).copy(
             receiverType = receiverType,
             qualifierSymbol = declaration.symbol,
@@ -651,9 +676,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      * 官方 `GetInheritedSuperMembers` 会把 super interface 的成员一并放入待实现集合。
      */
     context(context: CheckerContext)
-    private fun CfirTypeRef.collectInterfaceRequirementMemberInfos(
-        superDecl: CfirClassLikeDeclaration,
-    ): List<InheritedMemberInfo> =
+    private fun CfirTypeRef.collectInterfaceRequirementMemberInfos(superDecl: CfirClassDeclaration): List<InheritedMemberInfo> =
         buildMap {
             val superScope = resolvedUseSiteMemberScope() ?: context.createUseSiteMemberScope(superDecl)
             for (info in superScope.collectInheritedMemberInfos(context)) {
@@ -688,7 +711,8 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
             if (type is ConeErrorType) continue
             val classId = (type as? ConeClassLikeType)?.classId ?: continue
             val superDecl = context.session.symbolProvider
-                .getClassLikeSymbolByClassId(classId)?.cfir as? CfirClassLikeDeclaration ?: continue
+                .getClassLikeSymbolByClassId(classId)
+                ?.cfir as? CfirClassDeclaration ?: continue
             val superScope = context.createUseSiteMemberScope(superDecl)
             for (name in superScope.getCallableNames()) {
                 superScope.processCallablesByName(name) { symbol ->
@@ -1331,7 +1355,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
             if (superType.containsErrorType()) continue
             val superClassId = (superType as? ConeClassLikeType)?.classId ?: continue
             val superSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(superClassId) ?: continue
-            val superDecl = superSymbol.cfir as? CfirClassLikeDeclaration ?: continue
+            val superDecl = superSymbol.cfir as? CfirClassDeclaration ?: continue
             val superScope = inheritedSource.typeRef.resolvedUseSiteMemberScope(excludingExtend)
                 ?: context.createUseSiteMemberScope(superDecl)
 
@@ -1670,9 +1694,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      * 接口中没有函数体或访问器体的默认成员在继承检查中等价于 abstract requirement。
      * 泛型代换生成的声明只保存签名，函数体和访问器体由原声明持有。
      */
-    private fun CfirCallableDeclaration.requiresInterfaceImplementation(
-        ownerDeclaration: CfirClassLikeDeclaration?,
-    ): Boolean {
+    private fun CfirCallableDeclaration.requiresInterfaceImplementation(ownerDeclaration: CfirClassDeclaration?): Boolean {
         if (status.isAbstract) return true
         if (ownerDeclaration !is CfirInterface) return false
         return !unwrapSubstitutionOverrides().hasOwnBodyOrAccessorBody()
@@ -1881,7 +1903,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      */
     private fun InheritedMemberInfo.canNotOverride(
         superInfo: InheritedMemberInfo,
-        classDecl: CfirClassLikeDeclaration,
+        classDecl: CfirClassDeclaration,
         context: CheckerContext,
     ): Boolean {
         if (isRedef) return false
@@ -1904,7 +1926,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      */
     private fun InheritedMemberInfo.invalidAbstractOverrideInClass(
         superInfo: InheritedMemberInfo,
-        classDecl: CfirClassLikeDeclaration,
+        classDecl: CfirClassDeclaration,
         context: CheckerContext,
     ): Boolean {
         if (classDecl !is CfirClass) return false
@@ -2137,7 +2159,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
     private fun ConeCangJieType.declaredNonInterfaceSupertypes(context: CheckerContext): List<ConeCangJieType> {
         val classId = classIdOrPrimitiveClassId ?: return emptyList()
         val symbol = context.session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return emptyList()
-        val declaration = symbol.cfir as? CfirClassLikeDeclaration ?: return emptyList()
+        val declaration = symbol.cfir as? CfirClassDeclaration ?: return emptyList()
         val substitutor = declaration.createDeclarationSubstitutor(this)
         return declaration.superTypeRefs.mapNotNull { superTypeRef ->
             val supertype = (superTypeRef as? CfirResolvedTypeRef)?.coneType ?: return@mapNotNull null
@@ -2158,7 +2180,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
     /**
      * 构造 class-like 声明在自身类型参数空间中的 receiver 类型。
      */
-    private fun CfirClassLikeDeclaration.declarationSelfTypeOrNull(): ConeCangJieType? {
+    private fun CfirClassDeclaration.declarationSelfTypeOrNull(): ConeCangJieType? {
         val classLikeSymbol = symbol as? CfirClassLikeSymbol<*> ?: return null
         val typeArguments = typeParameters.map { typeParameter -> typeParameter.symbol.constructType() }
         return classLikeSymbol.constructType(typeArguments)
@@ -2167,7 +2189,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
     /**
      * 根据 class-like 声明的类型形参和当前实际类型实参创建声明替换器。
      */
-    private fun CfirClassLikeDeclaration.createDeclarationSubstitutor(type: ConeCangJieType): ConeSubstitutor? {
+    private fun CfirClassDeclaration.createDeclarationSubstitutor(type: ConeCangJieType): ConeSubstitutor? {
         if (type !is ConeLookupTagBasedType) return null
         if (typeParameters.isEmpty()) return ConeSubstitutor.Empty
         if (typeParameters.size != type.typeArguments.size) return null
@@ -2574,7 +2596,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
         /** 实际引入继承关系的声明名称或 extend 关键字。 */
         val nameSource: AbstractCjSourceElement?,
         /** class-like 主体；extend 主体为 null。 */
-        val classLikeDeclaration: CfirClassLikeDeclaration?,
+        val classLikeDeclaration: CfirClassDeclaration?,
     ) {
         /**
          * 当前主体是否来自 extend 声明。
@@ -2601,7 +2623,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
     /**
      * 将 class-like 声明适配为继承成员一致性检查主体。
      */
-    private fun CfirClassLikeDeclaration.memberInheritanceSubject(): MemberInheritanceSubject =
+    private fun CfirClassDeclaration.memberInheritanceSubject(): MemberInheritanceSubject =
         MemberInheritanceSubject(
             declarations = declarations,
             inheritedSources = superTypeRefs.map {
@@ -2636,10 +2658,10 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      * 解析类型引用指向的 class-like 声明。
      */
     context(context: CheckerContext)
-    private fun CfirTypeRef.resolvedClassLikeDeclaration(): CfirClassLikeDeclaration? {
+    private fun CfirTypeRef.resolvedClassLikeDeclaration(): CfirClassDeclaration? {
         val classId = (this as? CfirResolvedTypeRef)?.coneType?.expandedClassIdOrPrimitiveClassId ?: return null
         val symbol = context.session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return null
-        return symbol.cfir as? CfirClassLikeDeclaration
+        return symbol.cfir as? CfirClassDeclaration
     }
 
     /**

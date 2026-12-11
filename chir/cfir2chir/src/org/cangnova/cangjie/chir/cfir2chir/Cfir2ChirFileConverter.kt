@@ -2,7 +2,7 @@ package org.cangnova.cangjie.chir.cfir2chir
 
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
@@ -186,7 +186,7 @@ internal class Cfir2ChirFileConverter(
                 Unit
             }
 
-            is CfirClassLikeDeclaration -> {
+            is CfirClassDeclaration -> {
                 val ownerId = components.declarationId(declaration.symbol)
                 if (declaration is CfirClass || declaration is CfirStruct) {
                     storage.registerConstructibleType(declaration)
@@ -468,7 +468,7 @@ internal class Cfir2ChirFileConverter(
      * Instance storage is declared without a static constant. Its initializer is
      * executable code at the start of each non-delegating constructor.
      */
-    private fun convertConstructibleMembers(owner: CfirClassLikeDeclaration): List<ChirDeclaration> {
+    private fun convertConstructibleMembers(owner: CfirClassDeclaration): List<ChirDeclaration> {
         val ownerId = components.declarationId(owner.symbol)
         val fields = owner.declarations.filterIsInstance<CfirFieldVariable>()
             .filter { !it.status.isStatic && !it.isLocal }
