@@ -34,6 +34,7 @@ import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirCStringType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirNamedType
+import org.cangnova.cangjie.chir.core.type.ChirEnumType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
@@ -371,6 +372,17 @@ object ChirConstantValidator {
                                     return
                                 }
                                 declared ?: type.fieldTypes
+                            }
+
+                            is ChirEnumType -> {
+                                // 无载荷枚举的聚合常量只保存一个有效的 Int32 构造器序号。
+                                val tag = constant.elements.singleOrNull()?.constant as? ChirConstant.Integer
+                                if (type.typeArguments.isNotEmpty() || type.cases.any { it.payloadTypes.isNotEmpty() } ||
+                                    tag == null || tag.value.signum() < 0 || tag.value >= type.cases.size.toBigInteger()) {
+                                    invalid("invalid payload-free enum tag")
+                                    return
+                                }
+                                listOf(ChirResolvedTypeRef(ChirPrimitiveType.INT32))
                             }
 
                             is ChirBoxType -> {

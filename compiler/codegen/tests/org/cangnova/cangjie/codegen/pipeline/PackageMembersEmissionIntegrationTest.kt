@@ -45,8 +45,9 @@ class PackageMembersEmissionIntegrationTest {
         val ir = output.single().ir
 
         assertTrue(ir.contains("@pkg_value = global i32 1"), ir)
-        assertTrue(ir.contains("@cangjie.package.init = internal constant ptr @pkg_init"), ir)
-        assertTrue(ir.contains("define i32 @pkg_init()"), ir)
+        assertTrue(ir.contains("@llvm.global_ctors = appending global"), ir)
+        assertTrue(ir.contains("call void @pkg_init()"), ir)
+        assertTrue(ir.contains("define internal void @pkg_init()"), ir)
         assertTrue(ir.contains("define i32 @widget_member(ptr"), ir)
         assertTrue(ir.contains("define i32 @module_main()"), ir)
     }
@@ -63,10 +64,10 @@ class PackageMembersEmissionIntegrationTest {
         val chirModule = modules.first { it.name == "pkg.main" }
 
         assertTrue(packageModule.ir.contains("@pkg_value = global i32 1"), packageModule.ir)
-        assertTrue(packageModule.ir.contains("define i32 @pkg_init()"), packageModule.ir)
+        assertTrue(packageModule.ir.contains("define internal void @pkg_init()"), packageModule.ir)
         assertTrue(packageModule.ir.contains("define i32 @widget_member(ptr"), packageModule.ir)
         assertFalse(chirModule.ir.contains("@pkg_value = global i32 1"), chirModule.ir)
-        assertFalse(chirModule.ir.contains("define i32 @pkg_init()"), chirModule.ir)
+        assertFalse(chirModule.ir.contains("define internal void @pkg_init()"), chirModule.ir)
         assertFalse(chirModule.ir.contains("define i32 @widget_member"), chirModule.ir)
         assertTrue(chirModule.ir.contains("define i32 @module_main()"), chirModule.ir)
     }
@@ -185,7 +186,7 @@ class PackageMembersEmissionIntegrationTest {
         )
 
         val ir = output.modules.single().ir
-        val symbol = "@\"_CNat5ArrayIG_E6\\3Cinit\\3EHv\""
+        val symbol = "@\"_CNat5ArrayIG_E6<init>Hv\""
         assertTrue(ir.contains("declare void $symbol(ptr)"), ir)
     }
 
@@ -258,7 +259,7 @@ class PackageMembersEmissionIntegrationTest {
         )
 
         val ir = output.modules.single().ir
-        val symbol = "@\"_CNat5ArrayIG_E6\\3Cinit\\3EHv\""
+        val symbol = "@\"_CNat5ArrayIG_E6<init>Hv\""
         assertTrue(ir.contains("declare void $symbol(ptr, ptr)"), ir)
         assertTrue(ir.contains("call void $symbol(ptr null, ptr @\"std.core:Array<UInt8>.ti\")"), ir)
         assertTrue(ir.contains("@\"std.core:Array<UInt8>.ti\" = external global %TypeInfo"), ir)
@@ -449,7 +450,17 @@ class PackageMembersEmissionIntegrationTest {
                         initializer = ChirTypedConstant(intType, ChirConstant.Integer(java.math.BigInteger.ONE)),
                     ),
                 ),
-                globalFunctions = listOf(simpleFunction("pkg_init", "7", intType, initId)),
+                globalFunctions = listOf(
+                    DefaultChirFunctionDeclaration(
+                        semanticId = initId,
+                        name = "pkg_init",
+                        returnType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT),
+                        parameters = emptyList(),
+                        blocks = listOf(ChirBlock(ChirSemanticId("block:pkg_init"), "entry", emptyList(),
+                            ChirReturnTerminator(ChirSemanticId("term:pkg_init")))),
+                        entryBlockId = ChirSemanticId("block:pkg_init"),
+                    ),
+                ),
             ),
             typeDefinitions = listOf(
                 DefaultChirClassDeclaration(

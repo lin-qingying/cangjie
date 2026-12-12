@@ -174,6 +174,11 @@ object LlvmModulePlanValidator {
                     ) { "short GC bitmap requires a tagged 64-bit native pointer and explicit target layout" }
                 }
 
+                PlanConstantKind.MANAGED_GLOBAL_ADDRESS -> {
+                    require(type.kind == PlanTypeKind.POINTER && type.addressSpace == 1 && constant.bits == 0L &&
+                        constant.references.singleOrNull() in plan.globals.indices) { "invalid managed global address" }
+                }
+
                 PlanConstantKind.FUNCTION_ADDRESS, PlanConstantKind.GLOBAL_ADDRESS -> {
                     val count = if (constant.kind == PlanConstantKind.FUNCTION_ADDRESS) plan.functions.size else plan.globals.size
                     require(
@@ -264,7 +269,12 @@ object LlvmModulePlanValidator {
                 "function ${function.name} references unknown return type ${function.returnType.value}"
             }
             val valueTypes = linkedMapOf<PlanValueId, PlanTypeId>()
+            require(!function.internalLinkage || function.blocks.isNotEmpty()) { "internal function requires a body" }
             for (parameter in function.parameters) {
+                if (parameter.alignment != 0) {
+                    require(parameter.alignment > 0 && parameter.alignment.countOneBits() == 1 &&
+                        types[parameter.type]?.kind == PlanTypeKind.POINTER) { "alignment requires a pointer and a power of two" }
+                }
                 require(parameter.name.isNotBlank()) {
                     "parameter name must not be blank"
                 }
@@ -310,6 +320,8 @@ object LlvmModulePlanValidator {
                 }
                 var seenNonPhi = false
                 for ((index, instruction) in block.instructions.withIndex()) {
+                    require(instruction.opcode == PlanOpcode.CALL ||
+                        (!instruction.tailCall && instruction.noUndefArguments.isEmpty())) { "unexpected call attributes" }
                     if (instruction.opcode == PlanOpcode.PHI) {
                         require(!seenNonPhi) { "PHI must precede other instructions" }
                         val result = requireNotNull(instruction.result)
@@ -354,13 +366,13 @@ object LlvmModulePlanValidator {
                             PlanOpcode.PTRTOINT, PlanOpcode.INTTOPTR, PlanOpcode.ADDRSPACECAST,
                             -> 1
 
-                            PlanOpcode.LOAD -> 2
+                            PlanOpcode.LOAD, PlanOpcode.BYTE_COMPARE_32, PlanOpcode.BYTE_INDEX_32 -> 2
 
                             PlanOpcode.CONDITIONAL_BRANCH, PlanOpcode.SELECT, PlanOpcode.ALLOCA,
                             PlanOpcode.STORE,
                             -> 3
 
-                            PlanOpcode.RETURN_VOID, PlanOpcode.NULL_POINTER, PlanOpcode.ZERO_AGGREGATE -> 0
+                            PlanOpcode.RETURN_VOID, PlanOpcode.UNREACHABLE, PlanOpcode.NULL_POINTER, PlanOpcode.ZERO_AGGREGATE -> 0
 
                             PlanOpcode.CALL, PlanOpcode.INDIRECT_CALL, PlanOpcode.EXTRACT_VALUE, PlanOpcode.INSERT_VALUE,
                             PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP,
@@ -492,6 +504,8 @@ object LlvmModulePlanValidator {
                                 plan.functions.getOrNull(callee.index)
                                     ?: throw IllegalArgumentException("unknown function reference")
                             require(instruction.operands.size == target.parameters.size + 1) { "call argument count mismatch" }
+                            require(instruction.noUndefArguments.all { it in target.parameters.indices } &&
+                                instruction.noUndefArguments.distinct().size == instruction.noUndefArguments.size) { "invalid noundef arguments" }
                             for ((argument, parameter) in instruction.operands.drop(1).zip(target.parameters)) {
                                 require(argument is PlanOperand.Value && valueTypes[argument.id] == parameter.type) {
                                     "call argument type mismatch"
@@ -539,6 +553,8 @@ object LlvmModulePlanValidator {
                             }
                         }
 
+                        PlanOpcode.UNREACHABLE -> require(instruction.result == null && instruction.resultType == null)
+
                         PlanOpcode.RETURN_VOID -> {
                             require(instruction.result == null && instruction.resultType == null) {
                                 "return void cannot define a result"
@@ -581,7 +597,16 @@ object LlvmModulePlanValidator {
                                     "instruction $index references undefined value ${operand.id.value}"
                                 }
                             }
-                            if (instruction.opcode == PlanOpcode.CONSTANT) {
+                            if (instruction.opcode == PlanOpcode.BYTE_COMPARE_32 || instruction.opcode == PlanOpcode.BYTE_INDEX_32) {
+                                val (left, right) = instruction.operands.map {
+                                    require(it is PlanOperand.Value)
+                                    types.getValue(valueTypes.getValue(it.id))
+                                }
+                                require(left.kind == PlanTypeKind.POINTER && left.addressSpace == 0)
+                                require(if (instruction.opcode == PlanOpcode.BYTE_COMPARE_32) right == left
+                                    else right.kind == PlanTypeKind.INTEGER && right.bitWidth == 8)
+                                require(types.getValue(resultType).let { it.kind == PlanTypeKind.INTEGER && it.bitWidth == 64 })
+                            } else if (instruction.opcode == PlanOpcode.CONSTANT) {
                                 val constant =
                                     instruction.operands.single() as? PlanOperand.Constant
                                         ?: throw IllegalArgumentException("missing constant reference")
@@ -627,9 +652,9 @@ object LlvmModulePlanValidator {
                                         require(resultType == operandType) { "floating result type mismatch" }
                                     }
                                 } else if (instruction.opcode == PlanOpcode.IDENTITY &&
-                                    (source.kind == PlanTypeKind.FLOAT || source.kind == PlanTypeKind.DOUBLE)
+                                    source.kind in setOf(PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE, PlanTypeKind.POINTER)
                                 ) {
-                                    require(resultType == operandType) { "floating identity type mismatch" }
+                                    require(resultType == operandType) { "identity type mismatch" }
                                 } else if (instruction.opcode == PlanOpcode.ADDRSPACECAST) {
                                     require(
                                         source.kind == PlanTypeKind.POINTER && target.kind == PlanTypeKind.POINTER &&

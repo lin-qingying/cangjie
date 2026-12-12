@@ -82,8 +82,10 @@ class StructuredAggregateTypeTest {
     }
 
     @Test
-    fun `rejects dynamic arrays recursive by-value structs and forward by-value plan dependencies`() {
-        assertThrows(CodegenLoweringException::class.java) { lower(createPackage(length = null)) }
+    fun `raw arrays use pointer storage while recursive and forward by-value dependencies are rejected`() {
+        val dynamic = lower(createPackage(length = null))
+        val field = dynamic.types.single { it.name == "struct.sample_Node" }.elements.last()
+        assertEquals(PlanTypeKind.POINTER, dynamic.types.single { it.id == field }.kind)
         assertThrows(CodegenLoweringException::class.java) { lower(createPackage(byValue = true)) }
         val plan = lower(createPackage())
         assertThrows(IllegalArgumentException::class.java) { plan.copy(types = plan.types.reversed()).validate() }

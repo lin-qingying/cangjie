@@ -124,10 +124,10 @@ class MemoryDataLayoutIntegrationTest {
         )
 
         val ir = output.modules.single().ir
-        assertTrue(ir.contains("%expr_alloca = alloca i32, i64 1, align 16"), ir)
-        assertTrue(ir.contains("store i32 42, ptr %expr_alloca, align 8"), ir)
-        assertTrue(ir.contains("%expr_load = load i32, ptr %expr_alloca, align 8"), ir)
-        assertTrue(ir.contains("%expr_gep = getelementptr inbounds i32, ptr %expr_alloca, i32 0"), ir)
-        assertTrue(ir.contains("ret i32 %expr_load"), ir)
+        assertTrue(ir.contains("%v0 = alloca i32, i64 1, align 16"), ir)
+        assertTrue(ir.contains("store i32 42, ptr %v0, align 8"), ir)
+        assertTrue(ir.contains("%v1 = load i32, ptr %v0, align 8"), ir)
+        assertTrue(ir.contains("%v2 = getelementptr inbounds i32, ptr %v0, i32 0"), ir)
+        assertTrue(ir.contains("ret i32 %v1"), ir)
     }
 }

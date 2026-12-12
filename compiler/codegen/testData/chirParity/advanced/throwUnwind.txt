@@ -1,3 +1,4 @@
+declare void @cangjie.throw(ptr)
 define i32 @main() {
 entry:
   call void @cangjie.throw(ptr null)

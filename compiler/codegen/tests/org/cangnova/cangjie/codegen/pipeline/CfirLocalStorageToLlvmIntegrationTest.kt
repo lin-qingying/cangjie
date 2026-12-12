@@ -62,6 +62,7 @@ import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
@@ -255,7 +256,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
         )
         val llvm = lowered.modules.single().ir
         val llvmLines = llvm.lineSequence().map(String::trim).toList()
-        val allocation = llvmLines.single { " = alloca i32, i32 1" in it }
+        val allocation = llvmLines.single { " = alloca i32, align 4" in it }
         val pointer = allocation.substringBefore(" = alloca")
         val loadResult = llvmLines.single { " = load i32, ptr $pointer" in it }.substringBefore(" = load")
         assertTrue(llvm.contains("store i32 1, ptr $pointer"), llvm)
@@ -347,8 +348,8 @@ class CfirLocalStorageToLlvmIntegrationTest {
         assertEquals(3, chirTuple.elements.size)
         assertTrue(chirTuple.elements[0] is ChirConstantValue)
         assertTrue(chirTuple.elements[1] is ChirConstantValue)
-        assertEquals("unit", (chirTuple.elements[0] as ChirConstantValue).literal)
-        assertEquals("unit", (chirTuple.elements[1] as ChirConstantValue).literal)
+        assertEquals(ChirConstant.Zero, (chirTuple.elements[0] as ChirConstantValue).constant)
+        assertEquals(ChirConstant.Zero, (chirTuple.elements[1] as ChirConstantValue).constant)
 
         val lowered = DefaultChirToLlvmCodeGenerator().generate(
             ChirCodegenInput(
@@ -470,7 +471,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
 
         assertEquals(2, calls.size, "both Unit-returning calls must remain in CHIR")
         assertEquals(2, stores.size)
-        assertTrue(stores.all { (it.value as? ChirConstantValue)?.literal == "unit" })
+        assertTrue(stores.all { (it.value as? ChirConstantValue)?.constant == ChirConstant.Zero })
         assertTrue(callIndexes[0] < allocaIndex)
         assertTrue(allocaIndex < storeIndexes[0])
         assertTrue(storeIndexes[0] < callIndexes[1])
@@ -492,7 +493,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
         )
         val llvm = lowered.modules.single().ir
         assertEquals(2, llvm.lineSequence().count { "call void @unitLocalEffect()" in it }, llvm)
-        assertTrue(llvm.contains("alloca %cangjie.unit, i32 1"), llvm)
+        assertTrue(llvm.contains("alloca %cangjie.unit, align 8"), llvm)
         assertTrue(llvm.contains("store %cangjie.unit zeroinitializer"), llvm)
         assertTrue(llvm.contains("load %cangjie.unit"), llvm)
         assertTrue(llvm.contains("ret { %cangjie.unit, i32 }"), llvm)
@@ -606,7 +607,10 @@ class CfirLocalStorageToLlvmIntegrationTest {
         val llvm = lowered.modules.single().ir
         assertTrue(llvm.contains("extractvalue { %cangjie.unit, { i32, %cangjie.unit } }"), llvm)
         assertTrue(llvm.contains("extractvalue { %cangjie.unit, i32 }"), llvm)
-        assertTrue(llvm.contains("store %cangjie.unit %cfir_callable_readPatternUnit_pattern_field_"), llvm)
+        val projected = llvm.lineSequence().filter { " = extractvalue " in it && it.endsWith(", 0") && !it.endsWith(", 1, 0") }
+            .map { it.trim().substringBefore(" =") }.toList()
+        assertEquals(2, projected.size, llvm)
+        projected.forEach { assertTrue("store %cangjie.unit $it, ptr " in llvm, llvm) }
         assertTrue(llvm.contains("load %cangjie.unit"), llvm)
         assertTrue(llvm.contains("ret void"), llvm)
     }

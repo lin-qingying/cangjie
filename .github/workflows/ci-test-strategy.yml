@@ -63,7 +63,16 @@ jobs:
           retention-days: 1
 
   build_llvm_jni:
-    runs-on: ubuntu-22.04
+    # 原生接口保留 LLVM 14 兼容性测试，CHIR 发射使用 CodegenOptions 要求的 LLVM 19。
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - llvm: 14
+            runner: ubuntu-22.04
+          - llvm: 19
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -78,28 +87,17 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends llvm-14-dev
-          mkdir -p /tmp/llvm-jni/lib
-          ln -s /usr/lib/llvm-14/include /tmp/llvm-jni/include
-          ln -s /usr/lib/llvm-14/bin /tmp/llvm-jni/bin
-          ln -s /usr/lib/llvm-14/lib/libLLVM-14.so /tmp/llvm-jni/lib/libLLVM-14.so
+          sudo apt-get install --yes --no-install-recommends llvm-${{ matrix.llvm }}-dev
       - name: Build LLVM JNI native library
         shell: bash
         env:
-          LLVM_DIR: /tmp/llvm-jni
+          LLVM_DIR: /usr/lib/llvm-${{ matrix.llvm }}
         run: |
           llvm_config="$LLVM_DIR/bin/llvm-config"
           llvm_lib_dir="$("$llvm_config" --libdir)"
-          llvm_link_flags="$("$llvm_config" --link-shared --ldflags --libs all --system-libs all | tr '\n' ' ')"
-          read -r -a llvm_link_args <<< "$llvm_link_flags"
-          ./gradlew :llvm-interop:llvm-interop-jni:aggregateNativeArtifacts --no-daemon
-          if command -v clang++ >/dev/null 2>&1; then native_compiler=clang++; else native_compiler=g++; fi
-          "$native_compiler" -std=c++17 -fPIC -shared \
-            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" -I"$LLVM_DIR/include" \
-            llvm-interop/llvm-interop-jni/native/*.cpp -Wl,--no-as-needed \
-            "${llvm_link_args[@]}" -o llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so
-          cp llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so \
-            llvm-interop/llvm-interop-jni/build/native/linux-x86_64/libcangjie_llvm_jni.so
+          test "$("$llvm_config" --version | cut -d. -f1)" = "${{ matrix.llvm }}"
+          # 显式覆盖 gradle.properties 中优先于 LLVM_DIR 的本地 SDK 路径。
+          ./gradlew :llvm-interop:llvm-interop-jni:aggregateNativeArtifacts --no-daemon -Pllvm.dir="$LLVM_DIR"
           test -s llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so
           test -s llvm-interop/llvm-interop-jni/build/native/linux-x86_64/libcangjie_llvm_jni.so
           LD_LIBRARY_PATH="$llvm_lib_dir" ldd -r llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so \
@@ -110,7 +108,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: llvm-jni-linux-x86_64
+          name: llvm-jni-${{ matrix.llvm }}-linux-x86_64
           path: llvm-interop/llvm-interop-jni/build/native/
           if-no-files-found: error
           retention-days: 1
@@ -340,12 +338,6 @@ jobs:
           - id: frontend-support
             task: ciFrontendSupportTest
             timeout_minutes: 60
-          - id: backend-ir
-            task: ciBackendIrTest
-            timeout_minutes: 60
-          - id: backend-codegen
-            task: ciBackendCodegenTest
-            timeout_minutes: 60
           - id: middleware
             task: ciMiddlewareTest
             timeout_minutes: 90
@@ -408,10 +400,29 @@ jobs:
             **/build/reports/tests/**
             !intellij-ide/**
 
-  backend_native:
+  backend_tests:
     needs: [build_llvm_jni, prepare_flatc]
-    runs-on: ubuntu-22.04
-    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: backend-ir
+            task: ciBackendIrTest
+            llvm: 19
+            runner: ubuntu-24.04
+            timeout_minutes: 60
+          - id: backend-codegen
+            task: ciBackendCodegenTest
+            llvm: 19
+            runner: ubuntu-24.04
+            timeout_minutes: 60
+          - id: backend-native
+            task: ciBackendNativeTest
+            llvm: 14
+            runner: ubuntu-22.04
+            timeout_minutes: 75
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout_minutes }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -433,30 +444,32 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: Install LLVM runtime libraries
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libllvm14 llvm-14
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends llvm-${{ matrix.llvm }}
       - uses: actions/download-artifact@v4
         with:
-          name: llvm-jni-linux-x86_64
+          name: llvm-jni-${{ matrix.llvm }}-linux-x86_64
           path: llvm-interop/llvm-interop-jni/build/prebuilt-native
-      - name: Run backend native tests once
+      - name: Run ${{ matrix.id }} tests
         shell: bash
+        env:
+          CANGJIE_LLVM_JNI_INTEGRATION: "true"
+          CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION: ${{ matrix.llvm }}
+          CANGJIE_LLVM_JNI_TOOLCHAIN_HOME: /usr/lib/llvm-${{ matrix.llvm }}
+          LLVM_DIR: /usr/lib/llvm-${{ matrix.llvm }}
+          CANGJIE_LLVM_JNI_LIBRARY_PATH: ${{ github.workspace }}/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so
         run: |
           chmod +x ./gradlew
-          export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"
-          export CANGJIE_LLVM_JNI_INTEGRATION=true
-          export CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION=14
-          export CANGJIE_LLVM_JNI_TOOLCHAIN_HOME=/usr/lib/llvm-14
-          export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
+          export LD_LIBRARY_PATH="$CANGJIE_LLVM_JNI_TOOLCHAIN_HOME/lib:${LD_LIBRARY_PATH:-}"
           test -s "$CANGJIE_LLVM_JNI_LIBRARY_PATH"
-          ./gradlew ciBackendNativeTest --continue --no-daemon --stacktrace \
+          ./gradlew "${{ matrix.task }}" --continue --no-daemon --stacktrace \
             -PciTestProfile=ordinary \
             -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
             -Pcangjie.wasm.node="$(command -v node)"
-      - name: Upload backend native test reports
+      - name: Upload ${{ matrix.id }} test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tests-backend-native-${{ github.run_attempt }}
+          name: tests-${{ matrix.id }}-${{ github.run_attempt }}
           if-no-files-found: warn
           retention-days: 14
           path: |
@@ -687,7 +700,7 @@ jobs:
             !intellij-ide/**
 
   complete:
-    needs: [prepare_flatc, build_llvm_jni, prepare_sdk_matrix, prepare_pinned_matrix, prepare_sdk_required_matrix, sdk_test_inventory, domain_tests, backend_native, sdk_compatibility, pinned_sdk, sdk_required]
+    needs: [prepare_flatc, build_llvm_jni, prepare_sdk_matrix, prepare_pinned_matrix, prepare_sdk_required_matrix, sdk_test_inventory, domain_tests, backend_tests, sdk_compatibility, pinned_sdk, sdk_required]
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     outputs:

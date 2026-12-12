@@ -39,7 +39,12 @@ data class PlanParameter(
     val name: String,
     val type: PlanTypeId,
     val value: PlanValueId,
+    val noUndef: Boolean = false,
+    val alignment: Int = 0,
 )
+
+/** 模块内的直接调用从目标函数继承调用约定。 */
+enum class PlanCallingConvention { C, FAST, COLD }
 
 data class PlanFunction(
     val name: String,
@@ -47,6 +52,10 @@ data class PlanFunction(
     val parameters: List<PlanParameter>,
     val blocks: List<PlanBlock>,
     val metadata: List<PlanMetadataAttachment> = emptyList(),
+    val callingConvention: PlanCallingConvention = PlanCallingConvention.C,
+    val noUnwind: Boolean = false,
+    val dsoLocal: Boolean = false,
+    val internalLinkage: Boolean = false,
 )
 
 data class PlanBlock(
@@ -104,6 +113,8 @@ enum class PlanConstantKind {
 
     /** 原生指针数组中某个元素的常量地址，bits 为元素索引，references 为全局符号索引。 */
     GLOBAL_ARRAY_ELEMENT_ADDRESS,
+    /** 将静态全局对象的原生地址显式转换为托管地址空间。 */
+    MANAGED_GLOBAL_ADDRESS,
 }
 
 data class PlanConstant(
@@ -199,6 +210,10 @@ enum class PlanOpcode {
 
     /** Convert between LLVM pointer address spaces without changing the pointee. */
     ADDRSPACECAST,
+    /** 两个字节窗口的首个差异位置，或窗口中指定字节的首次出现位置。未命中时返回 32。 */
+    BYTE_COMPARE_32,
+    BYTE_INDEX_32,
+    UNREACHABLE,
     ;
 
     val isIntegerComparison: Boolean
@@ -208,7 +223,7 @@ enum class PlanOpcode {
         get() = this in FCMP_OEQ..FCMP_OGE
 
     val isTerminator: Boolean
-        get() = this == RETURN || this == RETURN_VOID || this == BRANCH || this == CONDITIONAL_BRANCH
+        get() = this == RETURN || this == RETURN_VOID || this == BRANCH || this == CONDITIONAL_BRANCH || this == UNREACHABLE
 }
 
 sealed interface PlanOperand {
@@ -248,6 +263,9 @@ data class PlanInstruction(
     val resultType: PlanTypeId?,
     val opcode: PlanOpcode,
     val operands: List<PlanOperand>,
+    /** 仅直接调用使用，参数序号从零开始。 */
+    val tailCall: Boolean = false,
+    val noUndefArguments: List<Int> = emptyList(),
 )
 
 data class LlvmModulePlan(

@@ -17,6 +17,30 @@ class LlvmModulePlanCodecTest {
     }
 
     @Test
+    fun `function ABI and call site flags survive encoding and reject invalid indices or alignment`() {
+        val ptr = PlanType(PlanTypeId(1), PlanTypeKind.POINTER)
+        val parameter = PlanParameter("p", ptr.id, PlanValueId(0), noUndef = true, alignment = 8)
+        val target = PlanFunction("target", PlanTypeId(0), listOf(parameter), emptyList(),
+            callingConvention = PlanCallingConvention.FAST, noUnwind = true)
+        val call = PlanInstruction(PlanValueId(1), PlanTypeId(0), PlanOpcode.CALL,
+            listOf(PlanOperand.Function(0), PlanOperand.Value(parameter.value)), tailCall = true, noUndefArguments = listOf(0))
+        val ret = PlanInstruction(null, null, PlanOpcode.RETURN, listOf(PlanOperand.Value(PlanValueId(1))))
+        fun module(declaration: PlanFunction, instruction: PlanInstruction): LlvmModulePlan {
+            val caller = target.copy(name = "caller", internalLinkage = true, dsoLocal = true,
+                blocks = listOf(PlanBlock(PlanBlockId(0), "entry", listOf(instruction, ret))))
+            return plan.copy(types = plan.types + ptr, functions = listOf(declaration, caller))
+        }
+        val valid = module(target, call)
+        assertEquals(valid, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(valid)))
+        for (indices in listOf(listOf(-1), listOf(1), listOf(0, 0))) {
+            assertThrows(IllegalArgumentException::class.java) { module(target, call.copy(noUndefArguments = indices)).validate() }
+        }
+        for (invalid in listOf(parameter.copy(type = PlanTypeId(0)), parameter.copy(alignment = 3))) {
+            assertThrows(IllegalArgumentException::class.java) { module(target.copy(parameters = listOf(invalid)), call).validate() }
+        }
+    }
+
+    @Test
     fun `decoder rejects unknown protocol version`() {
         val encoded = LlvmModulePlanCodec.encode(plan).copyOf()
         encoded[7] = 127

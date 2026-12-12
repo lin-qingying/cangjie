@@ -35,6 +35,12 @@ class PlanReader {
 public:
     PlanReader(const jbyte* data, jsize size) : current_(reinterpret_cast<const uint8_t*>(data)), end_(current_ + size) {}
 
+    bool readAbiFlag() {
+        const auto flag = readByte();
+        if (flag > 1) throw std::runtime_error("invalid ABI flag");
+        return flag != 0;
+    }
+
     uint8_t readByte() {
         requireAvailable(1);
         return *current_++;
@@ -110,6 +116,8 @@ struct PlanInstructionRecord {
     int32_t resultType;
     uint32_t opcode;
     std::vector<PlanOperandRecord> operands;
+    bool tailCall = false;
+    std::vector<uint32_t> noUndefArguments;
 };
 
 struct PlanBlockRecord {
@@ -122,11 +130,17 @@ struct PlanParameterRecord {
     std::string name;
     uint32_t type;
     uint32_t value;
+    bool noUndef;
+    uint32_t alignment;
 };
 
 struct PlanFunctionRecord {
     std::string name;
     uint32_t returnType;
+    llvm::CallingConv::ID convention;
+    bool noUnwind;
+    bool dsoLocal;
+    bool internalLinkage;
     std::vector<PlanParameterRecord> parameters;
     std::vector<PlanBlockRecord> blocks;
     std::vector<std::pair<std::string, uint32_t>> metadata;
@@ -192,7 +206,7 @@ std::vector<std::pair<std::string, uint32_t>> readAttachments(PlanReader& reader
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 26U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 27U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -282,9 +296,18 @@ PlanRecord readPlan(PlanReader& reader) {
         PlanFunctionRecord function;
         function.name = reader.readString();
         function.returnType = reader.readU32();
+        switch (reader.readU32()) {
+            case 0: function.convention = llvm::CallingConv::C; break;
+            case 1: function.convention = llvm::CallingConv::Fast; break;
+            case 2: function.convention = llvm::CallingConv::Cold; break;
+            default: throw std::runtime_error("unknown calling convention");
+        }
+        function.noUnwind = reader.readAbiFlag();
+        function.dsoLocal = reader.readAbiFlag();
+        function.internalLinkage = reader.readAbiFlag();
         const uint32_t parameterCount = reader.readCount("parameters");
         for (uint32_t index = 0; index < parameterCount; ++index) {
-            function.parameters.push_back({reader.readString(), reader.readU32(), reader.readU32()});
+            function.parameters.push_back({reader.readString(), reader.readU32(), reader.readU32(), reader.readAbiFlag(), reader.readU32()});
         }
         const uint32_t blockCount = reader.readCount("blocks");
         for (uint32_t blockIndex = 0; blockIndex < blockCount; ++blockIndex) {
@@ -298,6 +321,11 @@ PlanRecord readPlan(PlanReader& reader) {
                 instruction.resultType = reader.readI32();
                 if (instruction.result < -1 || instruction.resultType < -1) throw std::runtime_error("invalid optional instruction identity");
                 instruction.opcode = reader.readU32();
+                if (instruction.opcode == 65) {
+                    instruction.tailCall = reader.readAbiFlag();
+                    const auto count = reader.readCount("noundef arguments");
+                    for (uint32_t i = 0; i < count; ++i) instruction.noUndefArguments.push_back(reader.readU32());
+                }
                 const uint32_t operandCount = reader.readCount("operands");
                 for (uint32_t operandIndex = 0; operandIndex < operandCount; ++operandIndex) {
                     const uint8_t kind = reader.readByte();
@@ -442,10 +470,25 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
         }
         auto* functionType = llvm::FunctionType::get(returnType, parameterTypes, false);
         if (functionRecord.name.empty() || module->getNamedValue(functionRecord.name)) throw std::runtime_error("duplicate or empty function name");
-        const auto linkage = moduleInitializerIndices.count(static_cast<uint32_t>(functionIndex)) && !functionRecord.blocks.empty()
+        if (functionRecord.internalLinkage && functionRecord.blocks.empty()) throw std::runtime_error("internal function requires a body");
+        const auto linkage = (functionRecord.internalLinkage || moduleInitializerIndices.count(static_cast<uint32_t>(functionIndex))) && !functionRecord.blocks.empty()
             ? llvm::GlobalValue::InternalLinkage
             : llvm::GlobalValue::ExternalLinkage;
         functions.push_back(llvm::Function::Create(functionType, linkage, functionRecord.name, module.get()));
+        auto* target = functions.back();
+        target->setCallingConv(functionRecord.convention);
+        if (functionRecord.noUnwind) target->setDoesNotThrow();
+        if (functionRecord.dsoLocal) target->setDSOLocal(true);
+        for (unsigned i = 0; i < functionRecord.parameters.size(); ++i) {
+            const auto& parameter = functionRecord.parameters[i];
+            if (parameter.noUndef) target->addParamAttr(i, llvm::Attribute::NoUndef);
+            const auto alignment = parameter.alignment;
+            if (alignment != 0) {
+                if (!parameterTypes[i]->isPointerTy() || (alignment & (alignment - 1)) || alignment > INT32_MAX)
+                    throw std::runtime_error("invalid parameter alignment");
+                target->addParamAttr(i, llvm::Attribute::getWithAlignment(context, llvm::Align(alignment)));
+            }
+        }
     }
     std::vector<llvm::GlobalVariable*> globals;
     std::vector<llvm::StructType*> relatedLayouts;
@@ -556,6 +599,11 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
                 llvm::ConstantInt::get(llvm::Type::getInt32Ty(context), record.bits),
             };
             constant = llvm::ConstantExpr::getInBoundsGetElementPtr(array, global, indices);
+        } else if (record.kind == 6) {
+            if (!type->isPointerTy() || type->getPointerAddressSpace() != 1 || record.bits != 0 ||
+                record.references.size() != 1 || record.references[0] >= globals.size())
+                throw std::runtime_error("invalid managed global address");
+            constant = llvm::ConstantExpr::getAddrSpaceCast(globals[record.references[0]], type);
         } else if (record.kind == 2 || record.kind == 3) {
             if (!type->isPointerTy() || record.bits != 0 || record.references.size() != 1) throw std::runtime_error("invalid address constant");
             auto index = record.references[0];
@@ -847,7 +895,7 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
                         if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0) throw std::runtime_error("invalid unary operand");
                         auto* value = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
                         auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
-                        if ((!type->isIntegerTy() && !(instruction.opcode == 37 && type->isFloatingPointTy())) || value->getType() != type ||
+                        if ((!type->isIntegerTy() && !(instruction.opcode == 37 && (type->isFloatingPointTy() || type->isPointerTy()))) || value->getType() != type ||
                             (instruction.opcode == 36 && !type->isIntegerTy(1))) throw std::runtime_error("invalid unary type");
                         const auto name = "v" + std::to_string(instruction.result);
                         if (instruction.opcode == 34) result = builder.CreateNeg(value, name);
@@ -1042,14 +1090,25 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
                             if (argument->getType() != signature->getParamType(i - 1)) throw std::runtime_error("call argument type mismatch");
                             args.push_back(argument);
                         }
+                        llvm::CallInst* call;
                         if (signature->getReturnType()->isVoidTy()) {
                             if (instruction.result != -1 || instruction.resultType != -1) throw std::runtime_error("invalid void call result");
-                            builder.CreateCall(callee, args);
+                            call = builder.CreateCall(callee, args);
                         } else {
                             if (instruction.result < 0 || resolveType(static_cast<uint32_t>(instruction.resultType), types) != signature->getReturnType()) {
                                 throw std::runtime_error("invalid call result type");
                             }
-                            result = builder.CreateCall(callee, args, "v" + std::to_string(instruction.result));
+                            call = builder.CreateCall(callee, args, "v" + std::to_string(instruction.result));
+                            result = call;
+                        }
+                        // 调用约定必须与函数原型一致，否则 LLVM 执行时会使用错误的 ABI。
+                        call->setCallingConv(callee->getCallingConv());
+                        if (instruction.tailCall) call->setTailCallKind(llvm::CallInst::TCK_Tail);
+                        std::unordered_set<uint32_t> seenArguments;
+                        for (auto index : instruction.noUndefArguments) {
+                            if (index >= args.size() || !seenArguments.insert(index).second)
+                                throw std::runtime_error("invalid noundef argument");
+                            call->addParamAttr(index, llvm::Attribute::NoUndef);
                         }
                         break;
                     }
@@ -1178,6 +1237,35 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
                         result = builder.CreateCall(callee, {value}, "v" + std::to_string(instruction.result));
                         break;
                     }
+                    case 76: case 77: {
+                        const auto& operands = instruction.operands;
+                        if (operands.size() != 2 || operands[0].kind || operands[1].kind ||
+                            !resolveType(instruction.resultType, types)->isIntegerTy(64))
+                            throw std::runtime_error("invalid byte vector operands");
+                        auto* first = resolveValue(operands[0].value, values);
+                        auto* second = resolveValue(operands[1].value, values);
+                        const bool compare = instruction.opcode == 76;
+                        if (!first->getType()->isPointerTy() || first->getType()->getPointerAddressSpace() != 0 ||
+                            (compare ? second->getType() != first->getType() : !second->getType()->isIntegerTy(8)))
+                            throw std::runtime_error("invalid byte vector types");
+                        auto* vector = llvm::FixedVectorType::get(builder.getInt8Ty(), 32);
+                        auto* left = builder.CreateAlignedLoad(vector, first, llvm::Align(1));
+                        auto* right = compare ? static_cast<llvm::Value*>(builder.CreateAlignedLoad(vector, second, llvm::Align(1)))
+                                              : builder.CreateVectorSplat(32, second);
+                        auto* lanes = compare ? builder.CreateICmpNE(left, right) : builder.CreateICmpEQ(left, right);
+                        auto* mask = builder.CreateBitCast(lanes, builder.getInt32Ty());
+                        // 大端目标的首字节位于掩码高位。零掩码也有定义，计数结果为 32。
+                        auto intrinsic = module->getDataLayout().isBigEndian() ? llvm::Intrinsic::ctlz : llvm::Intrinsic::cttz;
+                        auto* count = llvm::Intrinsic::getDeclaration(module.get(), intrinsic, {builder.getInt32Ty()});
+                        auto* index = builder.CreateCall(count, {mask, builder.getFalse()});
+                        result = builder.CreateZExt(index, builder.getInt64Ty(), "v" + std::to_string(instruction.result));
+                        break;
+                    }
+                    case 78:
+                        if (!instruction.operands.empty() || instruction.result != -1 || instruction.resultType != -1)
+                            throw std::runtime_error("invalid unreachable terminator");
+                        builder.CreateUnreachable();
+                        continue;
                     default: throw std::runtime_error("unknown LLVM plan opcode");
                 }
                 if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23 && instruction.opcode != 62 && !((instruction.opcode == 65 || instruction.opcode == 67) && instruction.result == -1)) {
