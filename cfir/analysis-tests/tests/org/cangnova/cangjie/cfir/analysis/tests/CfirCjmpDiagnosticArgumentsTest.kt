@@ -23,7 +23,6 @@ import org.cangnova.cangjie.cfir.diagnostics.SourceElementPositioningStrategies
 import org.cangnova.cangjie.cfir.diagnostics.impl.BaseDiagnosticsCollector
 import org.cangnova.cangjie.cfir.diagnostics.Severity
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
-import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
 import org.cangnova.cangjie.source.toCjPsiSourceElement
@@ -243,8 +242,7 @@ class CfirCjmpDiagnosticArgumentsTest : AbstractCfirAnalysisResolveTest() {
         )
 
         val cfirFile = createCjFile("cjmpDiagnosticArguments", source).toCfirFile(session = session)
-        val resolveCollector = CfirDiagnosticCollector()
-        resolveToPhase(cfirFile, session, targetPhase, resolveCollector)
+        val resolveCollector = resolveToPhase(cfirFile, session, targetPhase)
 
         val checkerCollector = RecordingDiagnosticsCollector()
         for (mppCheckerKind in MppCheckerKind.entries) {

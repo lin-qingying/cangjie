@@ -15,11 +15,12 @@ import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.serialization.cjo.CfirCjoPackageMetadataProducer
-import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageMetadata
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriter
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
+import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
+import org.cangnova.cangjie.cfir.source.importedSourceGraphProvider
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
@@ -182,11 +183,16 @@ class TypeAliasCjoRoundTripTest : AbstractCfirAnalysisResolveTest() {
         return cfirFile
     }
 
+    @OptIn(org.cangnova.cangjie.cfir.CfirImplementationDetail::class)
     private fun loadMetadata(metadata: CjoPackageMetadata, moduleData: org.cangnova.cangjie.cfir.common.CfirModuleData): LoadedCjoPackage {
         val bytes = CjoPackageWriter.toByteArray(metadata)
         val pkg = CjoPackage.getRootAsPackage(ByteBuffer.wrap(bytes))
-        val manager = CjoManager(CjoSearchPath { null })
-        bindCjoFixture(moduleData, manager, emptySet())
+        val imports =
+            moduleData.dependencies
+                .single()
+                .session.importedSourceGraphProvider as CfirDeserializedSymbolProvider
+        val manager = imports.deserializationBinding.dependencyManager.withSearchPath(CjoSearchPath { null })
+        bindCjoFixture(moduleData, manager, emptySet(), imports)
         return LoadedCjoPackage(
             binaryFile = LightVirtualFile("roundtrip.cjo"),
             packageFqName = FqName("roundtrip"),

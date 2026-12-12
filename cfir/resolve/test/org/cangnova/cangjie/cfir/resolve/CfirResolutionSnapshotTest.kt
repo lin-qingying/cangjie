@@ -32,6 +32,9 @@ import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.initializationDependencies
+import org.cangnova.cangjie.cfir.declarations.publishInitializationDependencies
+import org.cangnova.cangjie.cfir.declarations.builder.buildFieldVariable
 import org.cangnova.cangjie.cfir.declarations.builder.buildPatternBindingVariable
 import org.cangnova.cangjie.cfir.declarations.builder.buildPatternVariable
 import org.cangnova.cangjie.cfir.declarations.builder.buildResourceVariable
@@ -43,8 +46,11 @@ import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirResourceVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 import org.cangnova.cangjie.cfir.patterns.builder.buildCatchPattern
 import org.cangnova.cangjie.cfir.patterns.builder.buildBindingPattern
 import org.cangnova.cangjie.cfir.patterns.builder.buildCommandTypePattern
@@ -59,10 +65,42 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** 快照恢复真实可变类型状态，不向错误表达式的派生类型 getter 写回。 */
 class CfirResolutionSnapshotTest {
+    /** 失败试跑发布的字段依赖随正文或类型重放撤销，不把上一轮符号边留给下一候选。 */
+    @Test
+    fun `restoration restores field initialization dependency publication`() {
+        val session = CallResolutionTestFixtures.newTestSession()
+        for (typesOnly in listOf(false, true)) {
+            val field =
+                buildFieldVariable {
+                    moduleData = session.moduleData
+                    resolvePhase = CfirResolvePhase.STATUS
+                    origin = CfirDeclarationOrigin.Library
+                    attributes = CfirDeclarationAttributes.EMPTY
+                    status = CfirDeclarationStatusImpl()
+                    isLocal = false
+                    isVar = false
+                    name = Name.identifier("value")
+                    symbol = CfirFieldVariableSymbol(CallableId(FqName("snapshot"), FqName("Owner"), name))
+                    returnTypeRef = ConePrimitiveType.INT64.toCfirResolvedTypeRef()
+                    initializer = buildLazyExpression()
+                }
+            val originalInitializer = field.initializer
+            val snapshot = CfirResolutionSnapshot.capture(field)
+            field.replaceInitializer(createIntLiteral(1))
+            field.publishInitializationDependencies(listOf(field.symbol))
+            if (typesOnly) snapshot.restoreTypeResolutionState() else snapshot.restore()
+            assertSame(CjmpInitializationDependencies.NotCollected, field.initializationDependencies)
+            if (!typesOnly) assertSame(originalInitializer, field.initializer)
+            field.publishInitializationDependencies(emptyList())
+            assertTrue(field.initializationDependencies is CjmpInitializationDependencies.Collected)
+        }
+    }
+
     /** context 独占节点与原始列表同属调用事务；别名映射也必须恢复到原对象。 */
     @Test
     fun `restore preserves resolved mapping identities and context only expression types`() {

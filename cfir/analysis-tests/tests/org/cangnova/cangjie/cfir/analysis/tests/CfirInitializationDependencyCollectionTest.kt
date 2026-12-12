@@ -4,9 +4,6 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.CfirExceptionHandler
 import org.cangnova.cangjie.cfir.ScopeSession
-import org.cangnova.cangjie.cfir.analysis.CheckersComponent
-import org.cangnova.cangjie.cfir.analysis.checkers.CommonDeclarationCheckers
-import org.cangnova.cangjie.cfir.analysis.checkers.CommonExpressionCheckers
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -17,20 +14,10 @@ import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
 import org.cangnova.cangjie.cfir.diagnostics.impl.BaseDiagnosticsCollector
 import org.cangnova.cangjie.cfir.pipeline.CfirTotalResolveProcessor
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
-import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
-import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
-import org.cangnova.cangjie.cfir.resolve.providers.CfirSessionExtendProvider
-import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
-import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
-import org.cangnova.cangjie.cfir.session.extendIndexStore
-import org.cangnova.cangjie.cfir.session.registerDiagnosticReporter
-import org.cangnova.cangjie.cfir.session.registerResolveComponents
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirCjmpBatchFamilyAggregate
 import org.cangnova.cangjie.cfir.session.CfirCjmpFamilyAggregate
 import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
-import org.cangnova.cangjie.cfir.resolve.providers.DEPENDENCIES_SYMBOL_PROVIDER_QUALIFIED_KEY
-import org.cangnova.cangjie.cfir.diagnostics.CjRegisteredDiagnosticFactoriesStorage
 import org.cangnova.cangjie.cfir.resolve.cjmp.CfirCjmpMatchRunner
 import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 import org.junit.jupiter.api.AfterEach
@@ -55,7 +42,7 @@ class CfirInitializationDependencyCollectionTest : AbstractCfirAnalysisResolveTe
     fun initializedInstanceFieldsCollectResolvedTargetsAcrossReferencesMembersAndLambdas() {
         val session = cjmpSession()
         val cfirFile = createCjFile("initializationDependencies", SOURCE).toCfirFile(session)
-        resolveToPhase(cfirFile, session, CfirResolvePhase.BODY_RESOLVE, CfirDiagnosticCollector())
+        resolveToPhase(cfirFile, session, CfirResolvePhase.BODY_RESOLVE)
         for (mppCheckerKind in MppCheckerKind.entries) {
             session.runCheckers(ScopeSession(), listOf(cfirFile), RecordingDiagnosticsCollector(), mppCheckerKind)
         }
@@ -103,10 +90,12 @@ class CfirInitializationDependencyCollectionTest : AbstractCfirAnalysisResolveTe
 
     private fun cjmpSession() = createTestSession().apply {
         register(CfirCjmpSettingsComponent::class, CfirCjmpSettingsComponent(explicitMode = CfirCjmpMode.COMMON))
-        register(CfirCjmpFamilyAggregate::class, CfirCjmpBatchFamilyAggregate(this) { declaration, ownerFacts, matchingMode ->
-            CfirCjmpMatchRunner.prepareDeclaration(declaration, this, ownerFacts, matchingMode = matchingMode)
-        })
-        register(DEPENDENCIES_SYMBOL_PROVIDER_QUALIFIED_KEY, CfirCompositeSymbolProvider(this, emptyList()))
+        register(
+            CfirCjmpFamilyAggregate::class,
+            CfirCjmpBatchFamilyAggregate(this) { declaration, ownerFacts, matchingMode ->
+                CfirCjmpMatchRunner.prepareDeclaration(declaration, this, ownerFacts, matchingMode = matchingMode)
+            },
+        )
         register(
             CfirExceptionHandler::class,
             object : CfirExceptionHandler() {
@@ -119,18 +108,10 @@ class CfirInitializationDependencyCollectionTest : AbstractCfirAnalysisResolveTe
         )
     }
 
-    private fun resolveFiles(files: List<CfirFile>, session: org.cangnova.cangjie.cfir.session.CfirSession) {
-        session.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
-        session.register(
-            CheckersComponent::class,
-            CheckersComponent().apply {
-                register(CommonDeclarationCheckers)
-                register(CommonExpressionCheckers)
-            },
-        )
-        session.registerDiagnosticReporter(CfirDiagnosticCollector())
-        session.registerResolveComponents(CjRegisteredDiagnosticFactoriesStorage())
-        session.register(CfirExtendProvider::class, CfirSessionExtendProvider(session, session.extendIndexStore))
+    private fun resolveFiles(
+        files: List<CfirFile>,
+        session: org.cangnova.cangjie.cfir.session.CfirSession,
+    ) {
         CfirTotalResolveProcessor(session).process(files)
     }
 

@@ -8,7 +8,6 @@ import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
 import org.cangnova.cangjie.cfir.diagnostics.impl.BaseDiagnosticsCollector
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
-import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.cfir.resolve.providers.CfirBuiltinSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
@@ -146,8 +145,7 @@ class CjdSidecarAvailabilityDiagnosticTest : AbstractCfirAnalysisResolveTest() {
         val cfirFile = cjFile.toCfirFile(session = session)
 
         // 对齐 analyse.kt 的 resolveAndCheckCfir 两段式。
-        val resolveCollector = CfirDiagnosticCollector()
-        resolveToPhase(cfirFile, session, targetPhase, resolveCollector)
+        val resolveCollector = resolveToPhase(cfirFile, session, targetPhase)
         val checkerCollector = RecordingDiagnosticsCollector()
         for (mppCheckerKind in MppCheckerKind.entries) {
             session.runCheckers(ScopeSession(), listOf(cfirFile), checkerCollector, mppCheckerKind)

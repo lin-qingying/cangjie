@@ -6,7 +6,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.diagnostic.ConeMemberNotImportedError
-import org.cangnova.cangjie.cfir.diagnostics.CjRegisteredDiagnosticFactoriesStorage
 import org.cangnova.cangjie.cfir.resolve.cjmp.CfirCjmpMatchRunner
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
@@ -16,11 +15,9 @@ import org.cangnova.cangjie.cfir.resolve.providers.DEPENDENCIES_SYMBOL_PROVIDER_
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirTransformerBasedResolveProcessor
 import org.cangnova.cangjie.cfir.resolve.transformers.runSupertypeResolvePhaseForNonLocalClassLikeDeclaration
-import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.session.CfirCjmpBatchFamilyAggregate
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.phaseResolverRegistry
-import org.cangnova.cangjie.cfir.session.registerResolveComponents
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
@@ -62,8 +59,6 @@ class CfirCompilerRequiredAnnotationsTest : AbstractCfirAnalysisResolveTest() {
                 public class Derived <: Explicit { public init() }
                 """.trimIndent(),
             ).toCfirFile(session)
-        session.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
-        session.registerResolveComponents(diagnosticFactoriesStorage = CjRegisteredDiagnosticFactoriesStorage())
         for (phase in listOf(CfirResolvePhase.IMPORTS, CfirResolvePhase.SUPER_TYPES)) {
             val processor = session.phaseResolverRegistry.getProcessor(phase) as CfirTransformerBasedResolveProcessor
             processor.beforePhase()

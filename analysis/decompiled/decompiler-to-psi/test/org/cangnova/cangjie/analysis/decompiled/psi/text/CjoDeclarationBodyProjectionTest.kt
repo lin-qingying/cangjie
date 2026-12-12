@@ -1,19 +1,17 @@
 package org.cangnova.cangjie.analysis.decompiled.psi.text
 
-import org.cangnova.cangjie.test.bindCjoFixture
-import PackageFormat.Package as CjoPackage
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.testFramework.LightVirtualFile
-import org.cangnova.cangjie.annotations.CangjieAnnotationIdentity
 import org.cangnova.cangjie.analysis.decompiler.stub.CjoDeclarationLoader
 import org.cangnova.cangjie.analysis.decompiler.stub.CjoFileStubBuilder
 import org.cangnova.cangjie.analysis.decompiler.stub.LoadedCjoPackage
-import org.cangnova.cangjie.cfir.ScopeSession
+import org.cangnova.cangjie.annotations.CangjieAnnotationIdentity
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirExceptionHandler
-import org.cangnova.cangjie.cfir.analysis.tests.AbstractCfirAnalysisResolveTest
+import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
+import org.cangnova.cangjie.cfir.analysis.tests.AbstractCfirAnalysisResolveTest
 import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -30,7 +28,6 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.builder.buildArgumentList
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
-import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.cfir.resolve.source.CfirSourceGraphProducer
 import org.cangnova.cangjie.cfir.serialization.cjo.CfirCjoPackageMetadataProducer
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoExportOptions
@@ -39,19 +36,22 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageMetadata
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriter
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
-import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
+import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.source.importedSourceGraphProvider
 import org.cangnova.cangjie.cfir.types.builder.buildImplicitTypeRef
 import org.cangnova.cangjie.descriptors.Modality
 import org.cangnova.cangjie.lang.declarations.CangJieDeclarationFileType
 import org.cangnova.cangjie.lexer.CjTokens
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
-import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjProperty
+import org.cangnova.cangjie.test.bindCjoFixture
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -59,6 +59,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
+import PackageFormat.Package as CjoPackage
 
 /** 声明文件的有效状态经过 CJO、stub 和普通源码重解析后仍具有相同的成员语义。 */
 class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
@@ -122,10 +123,15 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
             }
         """.trimIndent()
         val (cfirFile, loaded) = serializeAndLoad(createCjFile("abstractHost", source))
+        assertTrue(
+            "pending" in cfirFile.functionsByName(),
+            "Abstract SOURCE member disappeared:\n${dumpCfirFile(cfirFile)}",
+        )
         assertEquals(Modality.ABSTRACT, cfirFile.functionsByName().getValue("pending").status.modality)
 
         val text = buildDecompiledText(CjoFileStubBuilder.buildFileStub(loaded, cfirFile.moduleData))
         val parsed = createCjFile("decompiledAbstract", text)
+        assertTrue("pending" in parsed.functionsByName(), "Abstract CJO member disappeared:\n$text")
         val function = parsed.functionsByName().getValue("pending")
         assertFalse(function.hasBody(), text)
         assertFalse(function.hasModifier(CjTokens.ABSTRACT_KEYWORD), text)
@@ -466,11 +472,17 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         return cfirFile
     }
 
+    @OptIn(org.cangnova.cangjie.cfir.CfirImplementationDetail::class)
     private fun loadMetadata(metadata: CjoPackageMetadata, moduleData: org.cangnova.cangjie.cfir.common.CfirModuleData): LoadedCjoPackage {
         val bytes = CjoPackageWriter.toByteArray(metadata)
         val pkg = CjoPackage.getRootAsPackage(ByteBuffer.wrap(bytes))
-        val manager = CjoManager(CjoSearchPath { null })
-        bindCjoFixture(moduleData, manager, emptySet())
+        // 内存包只拥有自身声明池；外部名义类型复用真实依赖会话的原始 CJO 上下文。
+        val dependencyContexts =
+            moduleData.dependencies
+                .single()
+                .session.importedSourceGraphProvider as CfirDeserializedSymbolProvider
+        val manager = dependencyContexts.deserializationBinding.dependencyManager.withSearchPath(CjoSearchPath { null })
+        bindCjoFixture(moduleData, manager, emptySet(), dependencyContexts)
         return LoadedCjoPackage(
             binaryFile = LightVirtualFile("sample.projection.cjo"),
             packageFqName = FqName("sample.projection"),
@@ -494,8 +506,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         assertTrue(errors.isEmpty(), "反编译文本应可解析：$errors\n${file.text}")
         val session = createStrictSession()
         val cfirFile = file.toCfirFile(session)
-        val resolveCollector = CfirDiagnosticCollector()
-        resolveToPhase(cfirFile, session, targetPhase, resolveCollector)
+        val resolveCollector = resolveToPhase(cfirFile, session, targetPhase)
         val checkerCollector = RecordingDiagnosticsCollector()
         session.runCheckers(ScopeSession(), listOf(cfirFile), checkerCollector, MppCheckerKind.Common)
         val diagnostics = (resolveCollector.rawDiagnostics + checkerCollector.diagnostics)

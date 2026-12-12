@@ -442,9 +442,6 @@ private class CfirInitializationFlowAnalyzer(
             val fieldSymbol = symbol as? CfirFieldVariableSymbol
                 ?: error("An instance-variable merge member must be a field symbol")
             val field = fieldSymbol.cfir
-            if (field.moduleData == context.session.moduleData) {
-                field.collectAndPublishInitializationDependencies()
-            }
             rawDependencies[symbol] = field.initializationDependencies
         }
         val merge = family.merge.withInitializationDependencies(rawDependencies)

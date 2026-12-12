@@ -1,6 +1,5 @@
 package org.cangnova.cangjie.cfir.analysis.tests
 
-import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
 import org.cangnova.cangjie.test.sdk.VersionedDiagnosticDocument
 import java.io.File
@@ -29,8 +28,7 @@ abstract class AbstractCfirAnalysisDiagnosticsTest : AbstractCfirAnalysisResolve
 
         val session = createTestSession()
         val cfirFile = cjFile.toCfirFile(session = session)
-        val diagnosticCollector = CfirDiagnosticCollector()
-        resolveToPhase(cfirFile, session, targetPhase, diagnosticCollector)
+        val diagnosticCollector = resolveToPhase(cfirFile, session, targetPhase)
 
         val actual =
             diagnosticCollector.rawDiagnostics.map { diagnostic ->

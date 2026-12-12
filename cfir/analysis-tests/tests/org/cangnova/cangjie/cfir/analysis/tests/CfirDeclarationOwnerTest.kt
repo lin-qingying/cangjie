@@ -106,6 +106,7 @@ import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.parsing.CangJieLightParser
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
 import org.cangnova.cangjie.source.toSourceLinesMapping
+import org.cangnova.cangjie.test.services.addStdlibClasspathRoots
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -297,6 +298,7 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
                 diagnosticsCollector = diagnostics
                 this.useLightTree = useLightTree
                 addCangJieSourceRoot(source.toString())
+                addStdlibClasspathRoots(this)
                 configure()
             }
         val result = cfirFrontendPipeline().executePhase(ConfigurationPipelineArtifact(configuration, disposable))
