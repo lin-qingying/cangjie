@@ -12,7 +12,6 @@ import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
 import org.cangnova.cangjie.cfir.diagnostics.impl.BaseDiagnosticsCollector
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
-import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.cfir.lightTree.LightTree2Cfir
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProviderImpl
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionResult
@@ -383,8 +382,7 @@ class CfirDeclarationModeCheckersTest : AbstractCfirAnalysisResolveTest() {
 
         // 对齐 analyse.kt 的 resolveAndCheckCfir 两段式：resolve 与 checkers 是两个独立步骤，
         // checker 诊断只在 runCheckers 阶段收集，resolve 阶段诊断走 session 注册的 reporter。
-        val resolveCollector = CfirDiagnosticCollector()
-        resolveToPhase(cfirFile, session, targetPhase, resolveCollector)
+        val resolveCollector = resolveToPhase(cfirFile, session, targetPhase)
 
         val checkerCollector = RecordingDiagnosticsCollector()
         for (mppCheckerKind in MppCheckerKind.entries) {

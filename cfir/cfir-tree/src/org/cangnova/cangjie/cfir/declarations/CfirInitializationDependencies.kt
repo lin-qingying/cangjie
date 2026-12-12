@@ -14,7 +14,7 @@ internal object InitializationDependenciesKey : CfirDeclarationDataKey()
 private var CfirDeclaration.initializationDependenciesAttribute: CjmpInitializationDependencies<CfirBasedSymbol<*>>?
     by CfirDeclarationDataRegistry.data(InitializationDependenciesKey)
 
-/** 初始化检查与 binary reference completion 独立发布的原始依赖，不属于 CJMP 阶段根属性。 */
+/** 字段 BODY 与 binary reference completion 独立发布的原始依赖，不属于 CJMP 阶段根属性。 */
 val CfirDeclaration.initializationDependencies: CjmpInitializationDependencies<CfirBasedSymbol<*>>
     get() = initializationDependenciesAttribute ?: CjmpInitializationDependencies.NotCollected
 
@@ -26,6 +26,12 @@ fun CfirDeclaration.publishInitializationDependencies(declarations: Collection<C
         "Initialization dependencies may only be published once for the same declaration state"
     }
     initializationDependenciesAttribute = collected
+}
+
+/** 正文事务恢复时与 initializer、CFG 一起恢复产品；普通生产仍只允许一次发布。 */
+@org.cangnova.cangjie.cfir.CfirImplementationDetail
+fun CfirDeclaration.restoreInitializationDependencies(dependencies: CjmpInitializationDependencies<CfirBasedSymbol<*>>) {
+    initializationDependenciesAttribute = dependencies.takeUnless { it is CjmpInitializationDependencies.NotCollected }
 }
 
 /**

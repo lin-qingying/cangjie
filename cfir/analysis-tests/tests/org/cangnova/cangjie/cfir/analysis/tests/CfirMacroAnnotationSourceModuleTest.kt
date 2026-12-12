@@ -7,7 +7,6 @@ import com.intellij.util.diff.FlyweightCapableTreeStructure
 import org.cangnova.cangjie.CjInMemoryTextSourceFile
 import org.cangnova.cangjie.annotations.BuiltInAnnotationKind
 import org.cangnova.cangjie.annotations.CangjieAnnotationIdentity
-import org.cangnova.cangjie.cfir.DependencyListForCliModule
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
 import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroCfirFile
@@ -18,10 +17,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.builder.buildFileCopy
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
-import org.cangnova.cangjie.cfir.diagnostics.CjRegisteredDiagnosticFactoriesStorage
 import org.cangnova.cangjie.cfir.diagnostics.SourceElementPositioningStrategies
-import org.cangnova.cangjie.cfir.entrypoint.configuration.diagnosticFactoriesStorage
-import org.cangnova.cangjie.cfir.entrypoint.session.CfirDefaultSessionFactory
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationResolveState
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
@@ -30,8 +26,6 @@ import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
 import org.cangnova.cangjie.cfir.lightTree.LightTree2Cfir
 import org.cangnova.cangjie.cfir.lightTree.LightTreeRawCfirDeclarationBuilder
 import org.cangnova.cangjie.cfir.serialization.cjo.CfirCjoPackageMetadataProducer
-import org.cangnova.cangjie.cfir.pipeline.CfirSessionConstructionUtils
-import org.cangnova.cangjie.cfir.pipeline.CfirSessionProducer
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProviderImpl
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService
@@ -54,10 +48,8 @@ import org.cangnova.cangjie.cfir.types.PrimitiveTypeKind
 import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.config.CompilerConfiguration
-import org.cangnova.cangjie.config.languageVersionSettings
 import org.cangnova.cangjie.lexer.CangJieLexer
 import org.cangnova.cangjie.name.FqName
-import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.parsing.CangJieLightParser
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
 import org.cangnova.cangjie.psi.CjPsiFactory
@@ -103,6 +95,7 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
             val sourceText = "${context.packageHeader}\n@ConstSafe\nfunc direct(): Unit {}"
             val sourcePsi = createCjFile("annotationSource", sourceText)
             val hostFile: CfirFile
+            val hostProduct: PreMacroCfirFile
             val annotationMetadata: CfirAnnotationMetadataBuilder
             val sourceSurfaces: List<MacroSurface>
             val generated: CfirNamedFunction
@@ -119,14 +112,15 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
                 constructedClasses = emptyList(),
             )
             if (useLightTree) {
-                val built = LightTree2Cfir(session, session.cangjieScopeProvider).buildPreMacroCfirFile(
-                    parseLightFile(sourceText),
-                    CjInMemoryTextSourceFile("annotationSource.cj", null, sourceText),
-                    sourceText.toSourceLinesMapping(),
-                )
-                hostFile = built.cfirFile
-                sourceSurfaces = built.surfaces
-                annotationMetadata = built.annotationMetadata
+                hostProduct =
+                    LightTree2Cfir(session, session.cangjieScopeProvider).buildPreMacroCfirFile(
+                        parseLightFile(sourceText),
+                        CjInMemoryTextSourceFile("annotationSource.cj", "annotationSource.cj", sourceText),
+                        sourceText.toSourceLinesMapping(),
+                    )
+                hostFile = hostProduct.cfirFile
+                sourceSurfaces = hostProduct.surfaces
+                annotationMetadata = hostProduct.annotationMetadata
                 val generatedFile = parseLightFile(GENERATED_TOKENS)
                 val generatedTree = generatedFile.tree
                 val builder = LightTreeRawCfirDeclarationBuilder(
@@ -146,8 +140,9 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
             } else {
                 val sourceBuilder = PsiRawCfirBuilder(session, annotationMetadata = CfirAnnotationMetadataBuilder())
                 annotationMetadata = sourceBuilder.annotationMetadata
-                hostFile = sourceBuilder.buildCfirFile(sourcePsi)
-                sourceSurfaces = sourceBuilder.consumeCollectedMacroSurfaces()
+                hostProduct = sourceBuilder.buildPreMacroCfirFile(sourcePsi)
+                hostFile = hostProduct.cfirFile
+                sourceSurfaces = hostProduct.surfaces
                 val generatedPsi = CjPsiFactory.forMacroExpansion(project, sourcePsi)
                     .createFile("generated.cj", GENERATED_TOKENS)
                 val builder = PsiRawCfirBuilder(session, annotationMetadata = annotationMetadata)
@@ -173,7 +168,17 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
                 symbol = CfirFileSymbol()
                 declarations.add(generated)
             }
-            recordRawCfirFile(PreMacroCfirFile(combined, sourceSurfaces + generatedSurfaces, annotationMetadata), session)
+            recordRawCfirFile(
+                PreMacroCfirFile(
+                    combined,
+                    sourceSurfaces + generatedSurfaces,
+                    annotationMetadata,
+                    hostProduct.parsingDiagnosticPublication,
+                    hostProduct.parserSettings,
+                    hostProduct.sourceFileIdentity,
+                ),
+                session,
+            )
             val resolved = resolveThroughTypes(combined, session)
             val functions = resolved.declarations.filterIsInstance<CfirNamedFunction>().associateBy { it.name.asString() }
             val resolvedDirect = checkNotNull(functions["direct"])
@@ -199,8 +204,8 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
     @Test
     fun lightTreeCommonClassConstructorKeepsCjoIdentifierPosition() {
         val session = createResolveSession()
-        val sourceText = "package cjmp_p\npublic common class P(x: Int64) {}"
-        val sourceFile = CjInMemoryTextSourceFile("common.cj", null, sourceText)
+        val sourceText = "package cjmp_p\npublic common class P {\n    public P(x: Int64) {}\n}"
+        val sourceFile = CjInMemoryTextSourceFile("common.cj", "common.cj", sourceText)
         val built = LightTree2Cfir(session, session.cangjieScopeProvider).buildPreMacroCfirFile(
             parseLightFile(sourceText),
             sourceFile,
@@ -209,24 +214,25 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         val rawFile = built.cfirFile
         recordRawCfirFile(built, session)
 
-        val resolvedFile = resolveThroughTypes(rawFile, session)
+        val resolvedFile = resolveThroughPhase(rawFile, session, CfirResolvePhase.IMPORTS, CfirResolvePhase.BODY_RESOLVE)
         val primaryConstructor = resolvedFile.declarations.filterIsInstance<CfirClass>().single()
             .declarations.filterIsInstance<CfirConstructor>().single { it.isPrimary }
+        assertEquals(1, primaryConstructor.valueParameters.size)
         val metadata = CfirCjoPackageMetadataProducer.produce(listOf(resolvedFile))
         val constructorMetadata = metadata.declarations.single {
-            it.kind == DeclKind.FuncDecl && it.identifier == primaryConstructor.symbol.name.asString()
+            it.kind == DeclKind.FuncDecl && it.identifier == "init"
         }
         val identifierPosition = checkNotNull(constructorMetadata.identifierPosition)
 
-        assertEquals(2, identifierPosition.line)
-        assertEquals(sourceText.lineSequence().elementAt(1).indexOf("P") + 1, identifierPosition.column)
+        assertEquals(3, identifierPosition.line)
+        assertEquals(sourceText.lineSequence().elementAt(2).indexOf("P") + 1, identifierPosition.column)
     }
 
     @Test
     fun lightTreeSecondaryConstructorKeepsCjoIdentifierPosition() {
         val session = createResolveSession()
         val sourceText = "package cjmp_p\npublic common class P {\n    public init(y: Int64) {}\n}"
-        val sourceFile = CjInMemoryTextSourceFile("common.cj", null, sourceText)
+        val sourceFile = CjInMemoryTextSourceFile("common.cj", "common.cj", sourceText)
         val built = LightTree2Cfir(session, session.cangjieScopeProvider).buildPreMacroCfirFile(
             parseLightFile(sourceText),
             sourceFile,
@@ -235,15 +241,16 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         val rawFile = built.cfirFile
         recordRawCfirFile(built, session)
 
-        val resolvedFile = resolveThroughTypes(rawFile, session)
+        val resolvedFile = resolveThroughPhase(rawFile, session, CfirResolvePhase.IMPORTS, CfirResolvePhase.BODY_RESOLVE)
         val classDeclaration = resolvedFile.declarations.filterIsInstance<CfirClass>().single()
         val constructors = classDeclaration.declarations.filterIsInstance<CfirConstructor>()
         val secondaryConstructor = constructors.firstOrNull { !it.isPrimary }
             ?: error("LightTree failed to retain secondary constructor: ${constructors.map { it.isPrimary }}")
+        assertEquals(1, secondaryConstructor.valueParameters.size)
         val metadata = CfirCjoPackageMetadataProducer.produce(listOf(resolvedFile))
         val constructorMetadata = metadata.declarations.singleOrNull {
             it.kind == DeclKind.FuncDecl &&
-                    it.identifier == secondaryConstructor.symbol.name.asString() &&
+                it.identifier == "init" &&
                     it.identifierPosition?.line == 3
         } ?: error("CJO metadata omitted LightTree secondary init position: ${metadata.declarations.map { Triple(it.identifier, it.kind, it.identifierPosition) }}")
         val identifierPosition = checkNotNull(constructorMetadata.identifierPosition)
@@ -321,7 +328,7 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         val built = if (useLightTree) {
             LightTree2Cfir(session, session.cangjieScopeProvider).buildPreMacroCfirFile(
                 parseLightFile(sourceText),
-                CjInMemoryTextSourceFile("operator.cj", null, sourceText),
+                CjInMemoryTextSourceFile("operator.cj", "operator.cj", sourceText),
                 sourceText.toSourceLinesMapping(),
             )
         } else {
@@ -330,7 +337,7 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         }
         recordRawCfirFile(built, session)
 
-        val resolvedFile = resolveThroughTypes(built.cfirFile, session)
+        val resolvedFile = resolveThroughPhase(built.cfirFile, session, CfirResolvePhase.IMPORTS, CfirResolvePhase.BODY_RESOLVE)
         val metadata = CfirCjoPackageMetadataProducer.produce(listOf(resolvedFile))
         val operatorFunction = resolvedFile.declarations.filterIsInstance<CfirClass>().single()
             .declarations.filterIsInstance<CfirNamedFunction>().single()
@@ -361,7 +368,7 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         val built = if (useLightTree) {
             LightTree2Cfir(session, session.cangjieScopeProvider).buildPreMacroCfirFile(
                 parseLightFile(sourceText),
-                CjInMemoryTextSourceFile("property-accessor.cj", null, sourceText),
+                CjInMemoryTextSourceFile("property-accessor.cj", "property-accessor.cj", sourceText),
                 sourceText.toSourceLinesMapping(),
             )
         } else {
@@ -370,7 +377,7 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         }
         recordRawCfirFile(built, session)
 
-        val resolvedFile = resolveThroughTypes(built.cfirFile, session)
+        val resolvedFile = resolveThroughPhase(built.cfirFile, session, CfirResolvePhase.IMPORTS, CfirResolvePhase.BODY_RESOLVE)
         val accessors = CfirCjoPackageMetadataProducer.produce(listOf(resolvedFile)).declarations
             .filter { it.kind == DeclKind.FuncDecl && it.identifier in setOf("get", "set") }
         assertEquals(setOf("get", "set"), accessors.map { it.identifier }.toSet())
@@ -395,7 +402,7 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         val built = if (useLightTree) {
             LightTree2Cfir(session, session.cangjieScopeProvider).buildPreMacroCfirFile(
                 parseLightFile(sourceText),
-                CjInMemoryTextSourceFile("extend.cj", null, sourceText),
+                CjInMemoryTextSourceFile("extend.cj", "extend.cj", sourceText),
                 sourceText.toSourceLinesMapping(),
             )
         } else {
@@ -404,7 +411,7 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         }
         recordRawCfirFile(built, session)
 
-        val resolvedFile = resolveThroughTypes(built.cfirFile, session)
+        val resolvedFile = resolveThroughPhase(built.cfirFile, session, CfirResolvePhase.IMPORTS, CfirResolvePhase.BODY_RESOLVE)
         val extendMetadata = CfirCjoPackageMetadataProducer.produce(listOf(resolvedFile)).declarations
             .single { it.kind == DeclKind.ExtendDecl }
         val identifierPosition = checkNotNull(extendMetadata.identifierPosition)
@@ -468,7 +475,7 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         val inferredReturnType = function.returnTypeRef.coneTypeOrNull as? ConePrimitiveType
 
         assertTrue(nestedReturnType?.containsErrorType() == true)
-        assertEquals(ConePrimitiveType.IDEAL_INT, nestedReturnType?.elementTypes?.getOrNull(1))
+        assertEquals(ConePrimitiveType.INT64, nestedReturnType?.elementTypes?.getOrNull(1))
         assertEquals(PrimitiveTypeKind.INT64, inferredReturnType?.kind)
     }
 
@@ -495,7 +502,7 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
         val inferredReturnType = function.returnTypeRef.coneTypeOrNull as? ConeTupleType
 
         assertTrue(inferredReturnType?.containsErrorType() == true)
-        assertEquals(ConePrimitiveType.IDEAL_INT, inferredReturnType?.elementTypes?.getOrNull(1))
+        assertEquals(ConePrimitiveType.INT64, inferredReturnType?.elementTypes?.getOrNull(1))
     }
 
     @Test
@@ -531,67 +538,29 @@ class CfirMacroAnnotationSourceModuleTest : AbstractCfirAnalysisTestCase() {
     }
 
     /** 与 frontend 使用同一工厂完整创建 shared/library/source 会话，不逐项拼装解析组件。 */
-    private fun createResolveSession(): CfirSession {
-        val moduleName = Name.special("<annotation-source-module-test>")
-        val configuration = CompilerConfiguration().apply {
-            diagnosticFactoriesStorage = CjRegisteredDiagnosticFactoriesStorage()
-        }
-        val dependencies = DependencyListForCliModule.build(moduleName)
-        val factory = CfirDefaultSessionFactory()
-        return CfirSessionConstructionUtils.prepareSessions(
-            files = listOf("annotationSource.cj"),
-            configuration = configuration,
-            rootModuleName = moduleName,
-            dependencyList = dependencies,
-            createSharedLibrarySession = {
-                factory.createSharedLibrarySession(
-                    mainModuleName = moduleName,
-                    extensionRegistrars = emptyList(),
-                    languageVersionSettings = configuration.languageVersionSettings,
-                )
-            },
-            createLibrarySession = { shared ->
-                factory.createLibrarySession(
-                    sharedLibrarySession = shared,
-                    moduleDataProvider = dependencies.moduleDataProvider,
-                    extensionRegistrars = emptyList(),
-                    languageVersionSettings = configuration.languageVersionSettings,
-                )
-            },
-            createSourceSession = CfirSessionProducer<String> { _, moduleData, _, configurator ->
-                factory.createSourceSession(
-                    moduleData = moduleData,
-                    extensionRegistrars = emptyList(),
-                    configuration = configuration,
-                    init = configurator,
-                )
-            },
-        ).single().session
-    }
+    private fun createResolveSession(): CfirSession = createTestSession()
 
     /** 使用正式阶段处理器停在 TYPES，防止后续阶段掩盖类型身份解析结果。 */
-    private fun resolveThroughTypes(file: CfirFile, session: CfirSession): CfirFile {
-        var files = listOf(file)
-        for (phase in listOf(CfirResolvePhase.IMPORTS, CfirResolvePhase.SUPER_TYPES, CfirResolvePhase.TYPES)) {
-            val processor = checkNotNull(session.phaseResolverRegistry.getProcessor(phase))
-            processor.beforePhase()
-            try {
-                when (processor) {
-                    is CfirFileReplacingResolveProcessor -> files = processor.processAndReplace(files)
-                    is CfirGlobalResolveProcessor -> processor.process(files)
-                    is CfirTransformerBasedResolveProcessor -> files.forEach(processor::processFile)
-                }
-            } finally {
-                processor.afterPhase()
-            }
-        }
-        return files.single()
-    }
+    private fun resolveThroughTypes(
+        file: CfirFile,
+        session: CfirSession,
+    ): CfirFile = resolveThroughPhase(file, session, CfirResolvePhase.IMPORTS, CfirResolvePhase.TYPES)
 
     /** 在正式 TYPES 之后继续执行隐式签名与函数体解析，读取函数体返回类型推断结果。 */
-    private fun resolveThroughBody(file: CfirFile, session: CfirSession): CfirFile {
+    private fun resolveThroughBody(
+        file: CfirFile,
+        session: CfirSession,
+    ): CfirFile = resolveThroughPhase(file, session, CfirResolvePhase.STATUS, CfirResolvePhase.BODY_RESOLVE)
+
+    /** 直接测试也使用正式处理器完成所消费产品的阶段，不手工补 status、type 或 callee。 */
+    private fun resolveThroughPhase(
+        file: CfirFile,
+        session: CfirSession,
+        first: CfirResolvePhase,
+        last: CfirResolvePhase,
+    ): CfirFile {
         var files = listOf(file)
-        for (phase in CfirResolvePhase.entries.filter { it > CfirResolvePhase.TYPES && it <= CfirResolvePhase.BODY_RESOLVE }) {
+        for (phase in CfirResolvePhase.entries.filter { it in first..last }) {
             val processor = checkNotNull(session.phaseResolverRegistry.getProcessor(phase))
             processor.beforePhase()
             try {

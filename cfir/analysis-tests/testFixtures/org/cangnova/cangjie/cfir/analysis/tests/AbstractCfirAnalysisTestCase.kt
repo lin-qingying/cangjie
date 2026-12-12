@@ -1,38 +1,33 @@
 package org.cangnova.cangjie.cfir.analysis.tests
 
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-
+import org.cangnova.cangjie.cfir.DependencyListForCliModule
 import org.cangnova.cangjie.cfir.builder.BodyBuildingMode
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
-import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.common.CfirPlatform
-import org.cangnova.cangjie.cfir.common.CfirSourceModuleData
 import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.entrypoint.configuration.createForCfirFrontend
+import org.cangnova.cangjie.cfir.entrypoint.session.CfirDefaultSessionFactory
+import org.cangnova.cangjie.cfir.entrypoint.session.createDefaultCfirSessionFactoryContext
+import org.cangnova.cangjie.cfir.pipeline.CfirSessionConstructionUtils
+import org.cangnova.cangjie.cfir.pipeline.CfirSessionProducer
 import org.cangnova.cangjie.cfir.renderer.CfirRenderer
-import org.cangnova.cangjie.cfir.resolve.cjmp.CfirCjmpMatchRunner
-import org.cangnova.cangjie.cfir.resolve.providers.CfirBuiltinSymbolProvider
-import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
-import org.cangnova.cangjie.cfir.resolve.providers.CfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProviderImpl
-import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService
-import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
 import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroCfirFile
 import org.cangnova.cangjie.cfir.resolve.providers.macro.buildPreMacroRawFiles
 import org.cangnova.cangjie.cfir.resolve.providers.macro.expandWithDefaultContext
 import org.cangnova.cangjie.cfir.resolve.providers.macro.recordExpandedRawFilesOnce
-import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.session.CfirCjmpBatchFamilyAggregate
-import org.cangnova.cangjie.cfir.session.CfirCjmpFamilyAggregate
-import org.cangnova.cangjie.cfir.resolve.providers.DEPENDENCIES_SYMBOL_PROVIDER_QUALIFIED_KEY
-import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.config.CompilerConfiguration
+import org.cangnova.cangjie.config.classpathRoots
+import org.cangnova.cangjie.config.languageVersionSettings
 import org.cangnova.cangjie.lang.CangJieFileType
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
-import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.test.services.addStdlibClasspathRoots
 import org.cangnova.cangjie.test.testFramework.CjParsingTestCase
 import java.io.File
 import java.nio.file.Path
@@ -40,7 +35,7 @@ import java.nio.file.Path
 /**
  * CFIR analysis 测试的基础用例。
  *
- * 该基类统一提供 PSI 文件创建、最小 CFIR session 组装、Raw CFIR 构建、
+ * 该基类统一提供 PSI 文件创建、正式 CFIR session 组装、Raw CFIR 构建、
  * 宏构造记录以及 golden 文件断言能力，使 analysis-tests 中的解析、
  * resolve 与诊断测试共享同一套测试环境。
  */
@@ -56,7 +51,8 @@ abstract class AbstractCfirAnalysisTestCase : CjParsingTestCase(
      * 返回值固定为 [CjFile]，用于后续 Raw CFIR builder 直接消费。
      */
     protected fun createCjFile(name: String, text: String = ""): CjFile {
-        return createPsiFile("$name.cj", text) as CjFile
+        // IntelliJ Document 使用 LF；磁盘夹具的 CRLF 不能直接进入 PSI document。
+        return createPsiFile("$name.cj", text.replace("\r\n", "\n").replace('\r', '\n')) as CjFile
     }
 
     /**
@@ -69,81 +65,48 @@ abstract class AbstractCfirAnalysisTestCase : CjParsingTestCase(
         get() = org.cangnova.cangjie.LanguageVersionSettingsImpl.DEFAULT
 
     /**
-     * 创建 analysis-tests 使用的最小 source session。
+     * 创建 analysis-tests 使用的 source session 与真实依赖会话。
      *
-     * Session 内注册 module data、scope provider、source provider 与 builtin symbol provider，
-     * 保证单文件测试也能按正式 CFIR provider 链路解析源码与内建符号。
+     * 与 frontend facade 共用工厂和标准库配置，禁止把 builtin provider 当作 std.core 的替代品。
+     * 缺库场景必须显式关闭标准库输入。
      */
-    protected fun createTestSession(): CfirSession {
-        return object : CfirSession(Kind.Source) {}.also { session ->
-            val moduleData = CfirSourceModuleData(
-                name = Name.identifier("<analysis-test>"),
-                dependencies = emptyList(),
-                refinementDependencies = emptyList(),
-                targetPlatform = CangJiePlatforms.defaultCangJiePlatform,
-                platform = CfirPlatform.DEFAULT,
-            ).apply {
-                bindSession(session)
+    protected fun createTestSession(withStdlib: Boolean = true): CfirSession {
+        val configuration =
+            CompilerConfiguration.createForCfirFrontend().apply {
+                languageVersionSettings = sessionLanguageVersionSettings
+                if (withStdlib) addStdlibClasspathRoots(this)
             }
-            session.register(CfirModuleData::class, moduleData)
-
-            // 对齐 entrypoint 的 registerCommonComponents / registerCliCompilerAndCommonComponents：
-            // resolve 管线与 checker 都可能按需查询这些标准 session 组件。
-            session.register(
-                org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent::class,
-                org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent(
-                    sessionLanguageVersionSettings,
-                ),
-            )
-            session.register(
-                org.cangnova.cangjie.cfir.CfirExceptionHandler::class,
-                org.cangnova.cangjie.cfir.CfirCliExceptionHandler,
-            )
-            session.register(
-                org.cangnova.cangjie.cfir.extensions.CfirExtensionService::class,
-                org.cangnova.cangjie.cfir.extensions.CfirExtensionService(),
-            )
-            session.register(
-                org.cangnova.cangjie.cfir.scopes.CfirDefaultImportsProviderHolder::class,
-                org.cangnova.cangjie.cfir.scopes.CfirDefaultImportsProviderHolder.of(
-                    org.cangnova.cangjie.cfir.resolve.CfirDefaultImportsProvider,
-                ),
-            )
-            session.register(
-                org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisSettings::class,
-                org.cangnova.cangjie.cfir.resolve.providers
-                    .CfirExportAnalysisSettings(),
-            )
-            session.register(
-                org.cangnova.cangjie.cfir.scopes.CfirDeclarationPreCheckCandidateProvider::class,
-                org.cangnova.cangjie.cfir.scopes.impl
-                    .CfirDeclarationPreCheckCandidateProviderImpl(session),
-            )
-            session.register(
-                org.cangnova.cangjie.cfir.declarations.CfirDeclarationOverloadabilityHelper::class,
-                org.cangnova.cangjie.cfir.resolve.calls.overloads
-                    .CfirDeclarationOverloadabilityHelperImpl(session),
-            )
-
-            val scopeProvider = CfirCangJieScopeProvider()
-            session.register(CfirCangJieScopeProvider::class, scopeProvider)
-
-            val sourceProvider = CfirProviderImpl(session, scopeProvider)
-            session.register(CfirProvider::class, sourceProvider)
-
-            val symbolProvider = CfirCompositeSymbolProvider(
-                session,
-                listOf(
-                    sourceProvider.symbolProvider,
-                    CfirBuiltinSymbolProvider(session, moduleData),
-                ),
-            )
-            session.register(CfirSymbolProvider::class, symbolProvider)
-            session.register(DEPENDENCIES_SYMBOL_PROVIDER_QUALIFIED_KEY, CfirCompositeSymbolProvider(session, emptyList()))
-            session.register(CfirCjmpFamilyAggregate::class, CfirCjmpBatchFamilyAggregate(session) { declaration, ownerFacts, matchingMode ->
-                CfirCjmpMatchRunner.prepareDeclaration(declaration, session, ownerFacts, matchingMode = matchingMode)
-            })
-        }
+        val moduleName = Name.special("<analysis-test>")
+        val dependencies =
+            DependencyListForCliModule.build(moduleName) {
+                dependencies(configuration.classpathRoots.map { it.path })
+            }
+        val factory = CfirDefaultSessionFactory()
+        val context = createDefaultCfirSessionFactoryContext(configuration)
+        return CfirSessionConstructionUtils
+            .prepareSessions(
+                files = listOf("analysis-test.cj"),
+                configuration = configuration,
+                rootModuleName = moduleName,
+                dependencyList = dependencies,
+                createSharedLibrarySession = {
+                    factory.createSharedLibrarySession(moduleName, emptyList(), sessionLanguageVersionSettings, context)
+                },
+                createLibrarySession = { shared ->
+                    factory.createLibrarySession(
+                        shared,
+                        dependencies.moduleDataProvider,
+                        emptyList(),
+                        sessionLanguageVersionSettings,
+                        context,
+                    )
+                },
+                createSourceSession =
+                    CfirSessionProducer<String> { _, moduleData, _, configurator ->
+                        factory.createSourceSession(moduleData, emptyList(), configuration, context, configurator)
+                    },
+            ).single()
+            .session
     }
 
     /**

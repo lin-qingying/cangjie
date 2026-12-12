@@ -584,11 +584,11 @@ object CfirExportAnalysisInputPreparation {
                 val value = ((declaration.evaluatedInitializer as? CfirEvaluatorResult.Evaluated)?.result as? CfirConstantValueExpression)?.constantValue
                 value?.let { constant(it, declaration) }
             }
-            // 初始化依赖的生产在首次 freeze 之前；不输出的中间 target 仍进入实际语义 inventory。
+            // 字段 BODY 已发布初始化依赖；不输出的中间 target 仍进入实际语义 inventory。
             if (declaration is CfirFieldVariable && declaration.cjoDeclarationOrigin == null &&
                 declaration.symbol.callableId.classId != null && !declaration.status.isStatic && declaration.initializer != null) {
                 check(declaration.initializer !is CfirLazyExpression) { "Source export requires materialized expression regions" }
-                check(declaration.collectAndPublishInitializationDependencies() !is CjmpInitializationDependencies.NotCollected)
+                check(declaration.initializationDependencies !is CjmpInitializationDependencies.NotCollected)
             }
             (declaration.initializationDependencies as? CjmpInitializationDependencies.Collected)?.declarations
                 ?.forEach { reference(it.cfir) }

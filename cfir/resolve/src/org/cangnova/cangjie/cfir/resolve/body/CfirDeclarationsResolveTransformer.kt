@@ -604,7 +604,13 @@ protected open fun transformFunctionContent(
             klass.replaceResolvePhase(CfirResolvePhase.BODY_RESOLVE)
             completedClassBodies.remove(klass)
         }
-        completedVariables.forEach { variable -> variable.replaceResolvePhase(CfirResolvePhase.BODY_RESOLVE) }
+        completedVariables.forEach { variable ->
+            // 依赖与字段 BODY 共用真实提交事件，临时候选和 IMPLICIT_TYPES 不得提前冻结依赖。
+            if (variable is CfirFieldVariable && !variable.isLocal && variable.symbol.callableId.classId != null) {
+                variable.collectAndPublishInitializationDependencies()
+            }
+            variable.replaceResolvePhase(CfirResolvePhase.BODY_RESOLVE)
+        }
     }
 
     private fun ConeCangJieType?.isCompleteBodyPhaseType(): Boolean =

@@ -62,7 +62,29 @@ class LazyVariableInitializerTest : AbstractAnalysisApiExecutionTest(
             assertFalse(variable.initializer is CfirLazyExpression)
         }
         fields.values.forEach {
-            assertTrue(it.collectAndPublishInitializationDependencies() is CjmpInitializationDependencies.Collected<*>)
+            assertTrue(it.initializationDependencies is CjmpInitializationDependencies.Collected<*>)
         }
+    }
+
+    /** 单独推进 common 字段的 BODY 即发布依赖，不能等待类构造检查或主动调用收集 helper。 */
+    @Test
+    fun commonFieldDependencies(mainFile: CjFile) {
+        val file = mainFile.getOrBuildCfirFile(mainFile.getResolutionFacadeForTest())
+        val owner = file.declarations.filterIsInstance<CfirClass>().single()
+        val fields = owner.declarations.filterIsInstance<CfirFieldVariable>().associateBy { it.name.asString() }
+        val dependent = fields.getValue("dependent")
+        val untouched = fields.getValue("untouched")
+        assertSame(CjmpInitializationDependencies.NotCollected, dependent.initializationDependencies)
+        assertTrue(dependent.initializer is CfirLazyExpression)
+
+        dependent.symbol.lazyResolveToPhase(CfirResolvePhase.IMPLICIT_TYPES)
+        assertSame(CjmpInitializationDependencies.NotCollected, dependent.initializationDependencies)
+        dependent.symbol.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
+
+        val dependencies = dependent.initializationDependencies as CjmpInitializationDependencies.Collected
+        assertEquals(1, dependencies.declarations.size)
+        assertSame(fields.getValue("source").symbol, dependencies.declarations.single())
+        assertTrue(untouched.initializer is CfirLazyExpression)
+        assertSame(CjmpInitializationDependencies.NotCollected, untouched.initializationDependencies)
     }
 }

@@ -1,21 +1,14 @@
 ﻿package org.cangnova.cangjie.cfir.analysis.tests
 
-import org.cangnova.cangjie.cfir.analysis.CheckersComponent
-import org.cangnova.cangjie.cfir.analysis.checkers.CommonDeclarationCheckers
-import org.cangnova.cangjie.cfir.analysis.checkers.CommonExpressionCheckers
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
-import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticReporter
 import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
-import org.cangnova.cangjie.cfir.resolve.providers.CfirSessionExtendProvider
-import org.cangnova.cangjie.cfir.diagnostics.CjRegisteredDiagnosticFactoriesStorage
-import org.cangnova.cangjie.cfir.pipeline.CfirTotalResolveProcessor
-import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
-import org.cangnova.cangjie.cfir.session.registerResolveComponents
-import org.cangnova.cangjie.cfir.session.registerDiagnosticReporter
-import org.cangnova.cangjie.cfir.session.extendIndexStore
-import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.diagnosticReporter
+import org.cangnova.cangjie.cfir.session.phaseResolverRegistry
+import org.cangnova.cangjie.cfir.resolve.transformers.CfirFileReplacingResolveProcessor
+import org.cangnova.cangjie.cfir.resolve.transformers.CfirGlobalResolveProcessor
+import org.cangnova.cangjie.cfir.resolve.transformers.CfirTransformerBasedResolveProcessor
 import java.io.File
 
 /**
@@ -58,38 +51,28 @@ abstract class AbstractCfirAnalysisResolveTest : AbstractCfirAnalysisTestCase() 
     /**
      * 将指定 CFIR 文件推进到目标 resolve 阶段。
      *
-     * 该入口集中注册 builtin types、checker component、diagnostic reporter、resolve
-     * components 与 extend provider，确保 analysis-tests 使用完整的 CFIR resolve 管线。
+     * 使用工厂已注册的同代 processor、scope 与 provider，不重新安装组件或替换其持有的 reporter。
+     * 返回实际处理器使用的 collector，保证断言消费真实解析诊断。
      */
     protected fun resolveToPhase(
         cfirFile: CfirFile,
         session: CfirSession,
         targetPhase: CfirResolvePhase,
-        diagnosticReporter: CfirDiagnosticReporter = CfirDiagnosticCollector(),
-    ) {
-        session.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
-
-        session.register(
-            CheckersComponent::class,
-            CheckersComponent().apply {
-                register(CommonDeclarationCheckers)
-                register(CommonExpressionCheckers)
-            },
-        )
-
-        // 先注册 diagnosticReporter，registerResolveComponents 会检测并复用
-        session.registerDiagnosticReporter(diagnosticReporter)
-        session.registerResolveComponents(
-            diagnosticFactoriesStorage = CjRegisteredDiagnosticFactoriesStorage(),
-        )
-
-        session.register(
-            CfirExtendProvider::class,
-            CfirSessionExtendProvider(session, session.extendIndexStore),
-        )
-
-        // 使用 CfirTotalResolveProcessor 替代手动遍历
-        val processor = CfirTotalResolveProcessor(session)
-        processor.process(listOf(cfirFile))
+    ): CfirDiagnosticCollector {
+        var files = listOf(cfirFile)
+        for (phase in CfirResolvePhase.entries.filter { it <= targetPhase && !it.noProcessor }) {
+            val processor = checkNotNull(session.phaseResolverRegistry.getProcessor(phase))
+            processor.beforePhase()
+            try {
+                when (processor) {
+                    is CfirFileReplacingResolveProcessor -> files = processor.processAndReplace(files)
+                    is CfirGlobalResolveProcessor -> processor.process(files)
+                    is CfirTransformerBasedResolveProcessor -> files.forEach(processor::processFile)
+                }
+            } finally {
+                processor.afterPhase()
+            }
+        }
+        return session.diagnosticReporter as CfirDiagnosticCollector
     }
 }

@@ -286,20 +286,23 @@ class CommonEnvironmentConfigurator(testServices: TestServices) : EnvironmentCon
         return anchorDirectory.resolve(candidate).normalize()
     }
 
-    /**
-     * 提供 `addStdlibClasspathRoots` 对应的测试服务流程，维持测试框架的阶段契约。
-     */
-    private fun addStdlibClasspathRoots(configuration: CompilerConfiguration) {
-        resolveStdlibRoots()
-            .distinctBy { it.absolutePath }
-            .forEach { configuration.addClasspathRoot(it.path) }
-    }
+}
 
-    /**
-     * 提供 `resolveStdlibRoots` 对应的测试服务流程，维持测试框架的阶段契约。
-     */
-    private fun resolveStdlibRoots(): List<File> {
-        val fromEnv = System.getenv("CANGJIE_STDLIB_MODULE")
+/**
+ * 为测试编译配置安装真实标准库依赖。
+ *
+ * 数据驱动 facade 与直接创建 session 的测试共用这一入口，保持 CJO 搜索根和模块身份一致。
+ */
+fun addStdlibClasspathRoots(configuration: CompilerConfiguration) {
+    resolveStdlibRoots()
+        .distinctBy { it.absolutePath }
+        .forEach { configuration.addClasspathRoot(it.path) }
+}
+
+private fun resolveStdlibRoots(): List<File> {
+    val fromEnv =
+        System
+            .getenv("CANGJIE_STDLIB_MODULE")
             ?.split(File.pathSeparator)
             .orEmpty()
             .asSequence()
@@ -309,29 +312,27 @@ class CommonEnvironmentConfigurator(testServices: TestServices) : EnvironmentCon
             .map(::normalizeStdlibRoot)
             .filter { it.exists() && it.isDirectory }
             .toList()
-        if (fromEnv.isNotEmpty()) return fromEnv
+    if (fromEnv.isNotEmpty()) return fromEnv
 
-        val fallbackCandidates = listOf(
+    val fallbackCandidates =
+        listOf(
             File("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative"),
             File("cfir/cfir-serialization/build/resources/test/cjo-sdk/windows_x86_64_cjnative"),
         )
 
-        return fallbackCandidates
-            .asSequence()
-            .filter { it.exists() && it.isDirectory }
-            .map(::normalizeStdlibRoot)
-            .toList()
-    }
+    return fallbackCandidates
+        .asSequence()
+        .filter { it.exists() && it.isDirectory }
+        .map(::normalizeStdlibRoot)
+        .toList()
+}
 
-    /**
-     * 提供 `normalizeStdlibRoot` 对应的测试服务流程，维持测试框架的阶段契约。
-     */
-    private fun normalizeStdlibRoot(path: File): File {
-        val normalized = path.normalize()
-        if (normalized.resolve("std/std.core.cjo").isFile) return normalized
-        if (normalized.resolve("std.core.cjo").isFile) return normalized.parentFile ?: normalized
-        return normalized
-    }
+/** 将 SDK 根或 std 包目录统一到 CJO manager 使用的包搜索根。 */
+private fun normalizeStdlibRoot(path: File): File {
+    val normalized = path.normalize()
+    if (normalized.resolve("std/std.core.cjo").isFile) return normalized
+    if (normalized.resolve("std.core.cjo").isFile) return normalized.parentFile ?: normalized
+    return normalized
 }
 
 /**

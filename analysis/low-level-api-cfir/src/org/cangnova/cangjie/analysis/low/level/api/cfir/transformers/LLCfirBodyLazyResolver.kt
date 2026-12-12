@@ -1041,6 +1041,7 @@ private class LLCfirBodyTargetResolver(
 /**
  * BODY_RESOLVE 阶段使用的状态保持器集合。
  */
+@OptIn(CfirImplementationDetail::class)
 internal object BodyStateKeepers {
     /** enum F 的正文与 CFG 和 payload 类型在同一次 BODY 事务内保留。 */
     val ENUM_CONSTRUCTOR: StateKeeper<CfirEnumConstructor, CfirDesignation> =
@@ -1214,6 +1215,7 @@ internal object BodyStateKeepers {
             builder.add(VARIABLE, designation)
             // 与 initializer/type 一起恢复字段图，取消或失败不能保留另一代的分析产品。
             builder.add(CfirFieldVariable::controlFlowGraphReference, CfirFieldVariable::replaceControlFlowGraphReference)
+            builder.add({ it.initializationDependencies }, { field, dependencies -> field.restoreInitializationDependencies(dependencies) })
         }
 
     /**

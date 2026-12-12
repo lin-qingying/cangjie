@@ -31,6 +31,10 @@ import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.ResolveStateAccess
 import org.cangnova.cangjie.cfir.declarations.lambdaParameterShapeExpectedFunctionType
 import org.cangnova.cangjie.cfir.declarations.isInsideFailedArgumentMapping
+import org.cangnova.cangjie.cfir.declarations.initializationDependencies
+import org.cangnova.cangjie.cfir.declarations.restoreInitializationDependencies
+import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirArgumentList
 import org.cangnova.cangjie.cfir.expressions.CfirArgumentListMutableState
@@ -79,6 +83,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
  * 快照负责恢复所有会被 body resolve 改写的类型、引用、body、pattern、CFG 和 resolve state，
  * 使后续重算从结构化 CFIR 状态出发，而不是继续消费上一轮的错误候选或 resolved reference。
  */
+@OptIn(org.cangnova.cangjie.cfir.CfirImplementationDetail::class)
 class CfirResolutionSnapshot private constructor(
     /** 原 AST 根用于确定试跑新建、即将被恢复移除的子声明；不沿 resolved symbol 访问外部声明。 */
     private val root: CfirElement,
@@ -133,6 +138,8 @@ class CfirResolutionSnapshot private constructor(
     private val childSlots: List<ChildSlots>,
     /** CFG owner 到 CFG reference 的快照。 */
     private val controlFlowGraphReferences: IdentityHashMap<CfirControlFlowGraphOwner, CfirControlFlowGraphReference?>,
+    /** 字段初值和它发布的真实符号依赖同属正文事务。 */
+    private val fieldInitializationDependencies: IdentityHashMap<CfirFieldVariable, CjmpInitializationDependencies<CfirBasedSymbol<*>>>,
     /** 完整 AST 回滚保存实际 fir/index 状态；类型重放保留正在被遍历的当前 AST/CFG。 */
     private val callNodeFirStates: List<RevisableFunctionCallNodeSnapshot>,
 ) {
@@ -185,6 +192,7 @@ class CfirResolutionSnapshot private constructor(
         resourceSources?.forEach { it.restoreTypeResolutionState() }
         resolveStates.forEach { (element, state) -> element.resolveState = state }
         variableTypes.forEach { (variable, type) -> variable.replaceReturnTypeRef(type) }
+        fieldInitializationDependencies.forEach { (field, dependencies) -> field.restoreInitializationDependencies(dependencies) }
         anonymousFunctionReturnTypes.forEach { (function, type) -> function.replaceReturnTypeRef(type) }
         anonymousFunctionTypes.forEach { (function, type) -> function.replaceTypeRef(type) }
         anonymousFunctionMatchingTypes.forEach { (function, type) -> function.replaceMatchingParameterFunctionType(type) }
@@ -213,6 +221,7 @@ class CfirResolutionSnapshot private constructor(
         for ((variable, typeRef) in variableTypes) {
             variable.replaceReturnTypeRef(typeRef)
         }
+        fieldInitializationDependencies.forEach { (field, dependencies) -> field.restoreInitializationDependencies(dependencies) }
         for ((variable, initializer) in variableInitializers) {
             if (variable is CfirPatternBindingVariable) variable.replaceOwnedInitializer(initializer)
             else variable.replaceInitializer(initializer)
@@ -345,6 +354,8 @@ class CfirResolutionSnapshot private constructor(
             val anonymousFunctionBodies = IdentityHashMap<CfirAnonymousFunction, CfirBlock?>()
             val variableTypes = IdentityHashMap<CfirVariable, CfirTypeRef>()
             val variableInitializers = IdentityHashMap<CfirVariable, CfirExpression?>()
+            val fieldInitializationDependencies =
+                IdentityHashMap<CfirFieldVariable, CjmpInitializationDependencies<CfirBasedSymbol<*>>>()
             val blockStatements = IdentityHashMap<CfirBlock, List<CfirStatement>>()
             val tryResources = IdentityHashMap<CfirTryExpression, List<CfirResourceVariable>>()
             val patternTreeRoots = mutableListOf<Pair<CfirPatternTreeOwner, CfirElement>>()
@@ -409,6 +420,9 @@ class CfirResolutionSnapshot private constructor(
                         }
                         if (element is CfirVariable) {
                             variableTypes[element] = element.returnTypeRef
+                            if (element is CfirFieldVariable) {
+                                fieldInitializationDependencies[element] = element.initializationDependencies
+                            }
                             when (element) {
                                 is CfirPatternBindingVariable ->
                                     if (element.contentSource === CfirContentSource.Owned) {
@@ -514,6 +528,7 @@ class CfirResolutionSnapshot private constructor(
                 argumentListStates,
                 childSlots,
                 controlFlowGraphReferences,
+                fieldInitializationDependencies,
                 callNodeFirStates,
             )
         }
