@@ -12,6 +12,7 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
+import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirConstant
@@ -121,9 +122,9 @@ class FunctionCallConventionIntegrationTest {
 
         val ir = output.modules.single().ir
         assertTrue(ir.contains("declare i32 @_CNfirstImport()"), ir)
-        assertTrue(ir.contains("""declare i32 @"_CNsecond\3Cinit\3E"()"""), ir)
+        assertTrue(ir.contains("""declare i32 @"_CNsecond<init>"()"""), ir)
         assertTrue(ir.contains("call i32 @_CNfirstImport()"), ir)
-        assertTrue(ir.contains("""call i32 @"_CNsecond\3Cinit\3E"()"""), ir)
+        assertTrue(ir.contains("""call i32 @"_CNsecond<init>"()"""), ir)
     }
 
     /**
@@ -222,9 +223,10 @@ class FunctionCallConventionIntegrationTest {
         )
 
         val ir = output.modules.single().ir
-        assertTrue(ir.contains("declare fastcc i32 @ext_add(i32 noundef) nounwind"), ir)
-        assertTrue(ir.contains("%call_ret = tail call fastcc i32 @ext_add(i32 noundef 1)"), ir)
-        assertTrue(ir.contains("ret i32 %call_ret"), ir)
+        assertTrue(ir.contains("declare fastcc i32 @ext_add(i32 noundef) #0"), ir)
+        assertTrue(ir.contains("attributes #0 = { nounwind }"), ir)
+        assertTrue(ir.contains("%v0 = tail call fastcc i32 @ext_add(i32 noundef 1)"), ir)
+        assertTrue(ir.contains("ret i32 %v0"), ir)
     }
 
     /**
@@ -241,7 +243,8 @@ class FunctionCallConventionIntegrationTest {
                 DefaultChirVariableDeclaration(
                     semanticId = ChirSemanticId("param:x"),
                     name = "x",
-                    type = intType,
+                    // LLVM 的 align 参数属性只允许出现在指针上。
+                    type = ChirResolvedTypeRef(ChirCPointerType(intType)),
                     mutable = false,
                     attributes = setOf(
                         ChirBooleanAttribute("noundef", enabled = true),
@@ -294,7 +297,8 @@ class FunctionCallConventionIntegrationTest {
         )
 
         val ir = output.modules.single().ir
-        assertTrue(ir.contains("define dso_local fastcc i32 @configured(i32 noundef align 8 %x) nounwind"), ir)
+        assertTrue(ir.contains("define dso_local fastcc i32 @configured(ptr noundef align 8 %x) #0"), ir)
+        assertTrue(ir.contains("attributes #0 = { nounwind }"), ir)
         assertTrue(ir.contains("ret i32 1"), ir)
     }
 }

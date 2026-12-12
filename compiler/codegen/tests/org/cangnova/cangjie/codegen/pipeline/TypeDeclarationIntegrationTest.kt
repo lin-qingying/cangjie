@@ -25,6 +25,10 @@ import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.CodegenOptions
 import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
+import org.cangnova.cangjie.codegen.context.CGContext
+import org.cangnova.cangjie.codegen.structured.StructuredChirLowering
+import org.cangnova.cangjie.codegen.types.llvmNominalTypeName
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -33,7 +37,7 @@ import org.junit.jupiter.api.assertThrows
  * LLVM nominal type declaration 收集与发射的集成测试。
  */
 class TypeDeclarationIntegrationTest {
-    /** 已定义的无字段 class 仍是 LLVM sized type，供 alloca 等内存操作使用。 */
+    /** 空类实例按托管引用传递，独立查询 LLVM 布局确认有效载荷可计算且大小为零。 */
     @Test
     fun `emits a sized empty class layout`() {
         val classId = ChirTypeDeclarationId("demo", "EmptyClass")
@@ -65,28 +69,29 @@ class TypeDeclarationIntegrationTest {
             entryBlockId = ChirSemanticId("block:empty-class-layout"),
         )
 
-        val ir = generateIr(
-            ChirPackage(
-                semanticId = ChirSemanticId("pkg:empty-class-layout"),
-                name = "empty_class_layout",
-                modules = listOf(
-                    ChirModule(
-                        semanticId = ChirSemanticId("mod:empty-class-layout"),
-                        name = "main",
-                        declarations = listOf(function),
-                    ),
+        val pkg = ChirPackage(
+            semanticId = ChirSemanticId("pkg:empty-class-layout"),
+            name = "empty_class_layout",
+            modules = listOf(
+                ChirModule(
+                    semanticId = ChirSemanticId("mod:empty-class-layout"),
+                    name = "main",
+                    declarations = listOf(function),
                 ),
-                typeDefinitions = listOf(
-                    DefaultChirClassDeclaration(
-                        semanticId = ChirSemanticId("type:empty-class-layout"),
-                        name = classId.qualifiedName,
-                        typeDeclarationId = classId,
-                    ),
+            ),
+            typeDefinitions = listOf(
+                DefaultChirClassDeclaration(
+                    semanticId = ChirSemanticId("type:empty-class-layout"),
+                    name = classId.qualifiedName,
+                    typeDeclarationId = classId,
                 ),
             ),
         )
-
-        assertTrue("%class.demo_EmptyClass = type { }" in ir, ir)
+        val ir = generateIr(pkg)
+        val layouts = StructuredChirLowering(CGContext(pkg, CodegenOptions(targetDataLayout = "e-p:64:64-p1:64:64")))
+            .calculateClassPayloadLayouts()
+        assertEquals(0L, layouts.layouts.values.single().size)
+        assertTrue("define i32 @emptyClassLayout(ptr addrspace(1) %value)" in ir, ir)
         assertTrue("%class.demo_EmptyClass = type opaque" !in ir, ir)
     }
 
@@ -163,7 +168,7 @@ class TypeDeclarationIntegrationTest {
 
         assertTrue(ir.contains("%struct.demo_Record_int32 = type { i32 }"), ir)
         assertTrue(ir.contains("%box.demo_Record_int32 = type { %struct.demo_Record_int32 }"), ir)
-        assertTrue(ir.contains("%enum.demo_Result = type { i32 }"), ir)
+        assertTrue(ir.contains("%enum.demo_Result = type { i32, %struct.demo_Record_int32 }"), ir)
         assertTrue(
             ir.contains("define %struct.demo_Record_int32 @make_record(%box.demo_Record_int32 %box, %enum.demo_Result %state)"),
             ir,
@@ -226,42 +231,47 @@ class TypeDeclarationIntegrationTest {
             entryBlockId = ChirSemanticId("block:entry"),
         )
 
-        val ir = generateIr(
-            ChirPackage(
-                semanticId = ChirSemanticId("pkg:canonical"),
-                name = "canonical",
-                modules = listOf(
-                    ChirModule(
-                        semanticId = ChirSemanticId("mod:canonical"),
-                        name = "canonical",
-                        declarations = listOf(function),
-                    ),
+        val pkg = ChirPackage(
+            semanticId = ChirSemanticId("pkg:canonical"),
+            name = "canonical",
+            modules = listOf(
+                ChirModule(
+                    semanticId = ChirSemanticId("mod:canonical"),
+                    name = "canonical",
+                    declarations = listOf(function),
                 ),
-                typeDefinitions = listOf(
-                    DefaultChirClassDeclaration(
-                        semanticId = ChirSemanticId("type:widget"),
-                        name = "demo:Widget",
-                        typeDeclarationId = ChirTypeDeclarationId("demo", "Widget"),
-                        memberDeclarations = listOf(
-                            DefaultChirVariableDeclaration(
-                                semanticId = ChirSemanticId("field:value"),
-                                name = "value",
-                                type = intType,
-                                mutable = true,
-                            ),
+            ),
+            typeDefinitions = listOf(
+                DefaultChirClassDeclaration(
+                    semanticId = ChirSemanticId("type:widget"),
+                    name = "demo:Widget",
+                    typeDeclarationId = ChirTypeDeclarationId("demo", "Widget"),
+                    memberDeclarations = listOf(
+                        DefaultChirVariableDeclaration(
+                            semanticId = ChirSemanticId("field:value"),
+                            name = "value",
+                            type = intType,
+                            mutable = true,
                         ),
                     ),
                 ),
             ),
         )
-
-        assertTrue(ir.contains("%class.demo_Widget = type { i32 }"), ir)
-        assertTrue(ir.contains("%type.demo_Alias_int32 = type opaque"), ir)
-        assertTrue(ir.contains("%this.demo_Widget = type opaque"), ir)
-        assertTrue(
-            ir.contains("define %type.demo_Alias_int32 @alias(%this.demo_Widget %self, %class.demo_Widget %widget)"),
-            ir,
-        )
+        assertEquals("class.demo_Widget", llvmNominalTypeName(classType.type))
+        assertEquals("type.demo_Alias_int32", llvmNominalTypeName(aliasType.type))
+        assertEquals("this.demo_Widget", llvmNominalTypeName(thisType.type))
+        // 未展开的别名没有可按值返回的布局。解析别名后，this 和声明类共享托管指针 ABI。
+        val error = assertThrows<CodegenLoweringException> { generateIr(pkg) }
+        assertTrue(error.message.orEmpty().contains("demo:Alias"), error.message)
+        val resolved = function.copy(returnType = classType, blocks = listOf(function.blocks.single().copy(
+            terminator = ChirReturnTerminator(ChirSemanticId("term:return"),
+                ChirConstantValue(ChirSemanticId("const:alias"), classType, ChirConstant.Zero)),
+        )))
+        val ir = generateIr(pkg.copy(modules = listOf(pkg.modules.single().copy(declarations = listOf(resolved)))))
+        assertTrue("define ptr addrspace(1) @alias(ptr addrspace(1) %self, ptr addrspace(1) %widget)" in ir, ir)
+        val layout = StructuredChirLowering(CGContext(pkg, CodegenOptions(targetDataLayout = "e-p:64:64-p1:64:64")))
+            .calculateClassPayloadLayouts().layouts.values.single()
+        assertEquals(4L, layout.fields.single().size)
     }
 
     /**

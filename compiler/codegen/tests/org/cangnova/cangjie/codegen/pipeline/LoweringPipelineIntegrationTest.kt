@@ -41,6 +41,9 @@ import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.CodegenOptions
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -534,7 +537,7 @@ class LoweringPipelineIntegrationTest {
             ),
         )
 
-        assertTrue(ir.contains("select i1 true, ptr %value, ptr %value"), ir)
+        assertTrue(ir.contains("ret ptr %value"), ir)
     }
 
     /** 验证官方 bool 到整数转换执行零扩展。 */
@@ -1146,6 +1149,39 @@ class LoweringPipelineIntegrationTest {
         assertTrue(ir.contains("icmp ne <32 x i8>"), ir)
         assertTrue(ir.contains("icmp eq <32 x i8>"), ir)
         assertTrue(ir.contains("shufflevector <32 x i8>"), ir)
+        // 验证未命中、末字节命中及非零起点，防止把 RawArray 对象头误当作字节序列。
+        if (System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true") {
+            val lli = Path.of(requireNotNull(System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")), "bin").resolveLlvmExecutable("lli")
+            val harness = """
+                @a = global { ptr, i64, [33 x i8] } { ptr null, i64 33, [33 x i8] zeroinitializer }
+                @b = global { ptr, i64, [33 x i8] } { ptr null, i64 33, [33 x i8] zeroinitializer }
+                define i32 @main() {
+                  %end = getelementptr { ptr, i64, [33 x i8] }, ptr @b, i32 0, i32 2, i32 32
+                  store i8 42, ptr %end
+                  %same = call i64 @compareVectorBytes(ptr @a, i64 0, ptr @b, i64 0)
+                  %diff = call i64 @compareVectorBytes(ptr @a, i64 1, ptr @b, i64 1)
+                  %found = call i64 @findVectorByte(ptr @b, i64 1, i8 42)
+                  %absent = call i64 @findVectorByte(ptr @a, i64 0, i8 42)
+                  %ok0 = icmp eq i64 %same, 32
+                  %ok1 = icmp eq i64 %diff, 31
+                  %ok2 = icmp eq i64 %found, 31
+                  %ok3 = icmp eq i64 %absent, 32
+                  %cmp = and i1 %ok0, %ok1
+                  %find = and i1 %ok2, %ok3
+                  %ok = and i1 %cmp, %find
+                  %status = select i1 %ok, i32 0, i32 1
+                  ret i32 %status
+                }
+            """.trimIndent()
+            val process = ProcessBuilder(lli.toString(), "-").redirectErrorStream(true).start()
+            try {
+                process.outputStream.bufferedWriter().use { it.write("$ir\n$harness\n") }
+                assertTrue(process.waitFor(30, TimeUnit.SECONDS), "lli timed out")
+                assertEquals(0, process.exitValue(), process.inputStream.bufferedReader().readText())
+            } finally {
+                if (process.isAlive) process.destroyForcibly()
+            }
+        }
     }
 
     /** 验证官方数组 copy-to intrinsic 的标量、引用、聚合引用和泛型布局分派。 */
@@ -1484,7 +1520,7 @@ class LoweringPipelineIntegrationTest {
 
         val ir = output.modules.single().ir
         assertTrue(ir.contains("define ptr @castGenericToClassReference(ptr %value, ptr %ti.T.0)"), ir)
-        assertTrue(ir.contains("select i1 true, ptr %value, ptr %value"), ir)
+        assertTrue(ir.contains("ret ptr %value"), ir)
         assertTrue(!ir.contains("%generic.T = type opaque"), ir)
     }
 
@@ -1679,9 +1715,9 @@ class LoweringPipelineIntegrationTest {
 
         val ir = output.modules.single().ir
         assertEquals(2, ir.lines().count { "insertvalue" in it }, ir)
-        assertTrue(ir.contains("insertvalue { i32, i1 } undef, i32 7, 0"), ir)
-        assertTrue(ir.contains("insertvalue { i32, i1 }"), ir)
-        assertTrue(ir.contains("ret { i32, i1 } %expr_tuple"), ir)
+        assertTrue(ir.contains("%v2 = insertvalue { i32, i1 } zeroinitializer, i32 7, 0"), ir)
+        assertTrue(ir.contains("%v0 = insertvalue { i32, i1 } %v2, i1 true, 1"), ir)
+        assertTrue(ir.contains("ret { i32, i1 } %v0"), ir)
         assertTrue("official_local_6" !in ir, ir)
     }
 
@@ -1838,8 +1874,9 @@ class LoweringPipelineIntegrationTest {
         val fieldValue = checkNotNull(fieldProjection).groupValues[1]
         assertTrue(ir.contains("insertvalue { %cangjie.unit, i32 } zeroinitializer, %cangjie.unit $fieldValue, 0"), ir)
         assertTrue(ir.contains("call void @unitReturn()"), ir)
-        // The native IRBuilder folds the final Unit/Int32 aggregate to a constant.
-        assertTrue(ir.contains("ret { %cangjie.unit, i32 } { %cangjie.unit zeroinitializer, i32 9 }"), ir)
+        // NoFolder 保留各次插入，返回值必须来自最后一次插入。
+        val finalTuple = ir.lineSequence().single { "insertvalue { %cangjie.unit, i32 }" in it && it.endsWith(", i32 9, 1") }
+        assertTrue(ir.contains("ret { %cangjie.unit, i32 } " + finalTuple.trim().substringBefore(" =")), ir)
         assertTrue(!ir.contains("{ void, i32 }"), ir)
         assertTrue(ir.contains("ret void"), ir)
     }
@@ -1903,8 +1940,7 @@ class LoweringPipelineIntegrationTest {
         val ir = output.modules.single().ir
         val ordinaryBody = ir.substringAfter("define i32 @ordinarySelector").substringBefore("}")
         val optionLikeBody = ir.substringAfter("define i1 @optionLikeSelector").substringBefore("}")
-        assertTrue(ordinaryBody.contains("select i1 true, i32 %value, i32 %value"), ir)
-        assertTrue(!ordinaryBody.contains("extractvalue"), ir)
+        assertTrue(ordinaryBody.contains("extractvalue %enum.test_Ordinary %value, 0"), ir)
         assertTrue(!ordinaryBody.contains("trunc i32"), ir)
         assertTrue(optionLikeBody.contains("extractvalue %enum.test_OptionLike"), ir)
         assertTrue(optionLikeBody.contains("trunc i32"), ir)
@@ -1974,8 +2010,8 @@ class LoweringPipelineIntegrationTest {
         )
 
         val ir = output.modules.single().ir
-        assertTrue(ir.contains("extractvalue { i32, i1 } %expr_field_tuple, 0"), ir)
-        assertTrue(ir.contains("ret i32 %expr_field_value"), ir)
+        assertTrue(ir.contains("%v1 = extractvalue { i32, i1 } %v0, 0"), ir)
+        assertTrue(ir.contains("ret i32 %v1"), ir)
     }
 
     /**
@@ -2164,7 +2200,8 @@ class LoweringPipelineIntegrationTest {
         val ir = output.modules.single().ir
         assertTrue("zext i32 " in ir, ir)
         assertTrue("and i64 " in ir, ir)
-        assertTrue("ptrtoint ptr getelementptr (ptr, ptr null, i32 1) to i64" in ir, ir)
+        val pointerEnd = ir.lineSequence().single { " = getelementptr ptr, ptr null, i32 1" in it }.trim().substringBefore(" =")
+        assertTrue(ir.contains("ptrtoint ptr $pointerEnd to i64"), ir)
         assertTrue(Regex("call ptr @MCC_NewObject\\(ptr [^,]+, i32 %[^)]+\\)").containsMatchIn(ir), ir)
     }
 

@@ -1,4 +1,5 @@
-declare fastcc i32 @ext_add(i32) nounwind
+declare fastcc i32 @ext_add(i32) #0
+attributes #0 = { nounwind }
 define i32 @main() {
 entry:
   %expr_call = call fastcc i32 @ext_add(i32 1)

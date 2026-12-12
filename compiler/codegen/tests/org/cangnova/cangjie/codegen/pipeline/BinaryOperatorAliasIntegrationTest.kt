@@ -107,9 +107,9 @@ class BinaryOperatorAliasIntegrationTest {
         )
 
         val ir = output.modules.single().ir
-        assertTrue(ir.contains("%expr_add = add i32 1, 2"), ir)
-        assertTrue(ir.contains("%expr_cmp = icmp ult i32 %expr_add, 5"), ir)
-        assertTrue(ir.contains("ret i1 %expr_cmp"), ir)
+        assertTrue(ir.contains("%v0 = add i32 1, 2"), ir)
+        assertTrue(ir.contains("%v1 = icmp ult i32 %v0, 5"), ir)
+        assertTrue(ir.contains("ret i1 %v1"), ir)
     }
 
     /** 验证仓颉三种官方幂运算签名使用各自规定的 LLVM/运行时 ABI。 */

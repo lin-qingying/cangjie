@@ -1,16 +1,21 @@
 @g_mut = global i32 0
 @g_const = constant i32 7
-@cangjie.package.init = internal constant ptr @init
-@cangjie.package.literal_init = internal constant ptr @literal_init
+@llvm.global_ctors = appending global [1 x { i32, ptr, ptr }] [{ i32, ptr, ptr } { i32 65535, ptr @cangjie.module.initialize, ptr null }]
 define i32 @main() {
 entry:
   ret i32 0
 }
-define i32 @init() {
+define internal void @init() {
 entry:
-  ret i32 0
+  ret void
 }
-define i32 @literal_init() {
+define internal void @literal_init() {
 entry:
-  ret i32 0
+  ret void
+}
+define internal void @cangjie.module.initialize() {
+entry:
+  call void @literal_init()
+  call void @init()
+  ret void
 }

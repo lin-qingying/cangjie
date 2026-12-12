@@ -27,6 +27,7 @@ import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.codegen.api.CodegenOptions
@@ -49,8 +50,8 @@ class StructuredNominalLayoutTest {
         val plan = lower(fixture()).copy(targetTriple = "", dataLayout = "")
         val encoded = LlvmModulePlanCodec.encode(plan)
         assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
-        val record = plan.types.single { it.name == "struct.Record" }
-        assertEquals(listOf("enum.Choice", "box.int32"), record.elements.map { id -> plan.types.single { it.id == id }.name })
+        val record = plan.types.single { it.name == "struct.sample_Record" }
+        assertEquals(listOf("enum.sample_Choice", "box.int32"), record.elements.map { id -> plan.types.single { it.id == id }.name })
         assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
         val llvmDir = System.getenv("LLVM_DIR").orEmpty()
         assumeTrue(llvmDir.isNotBlank())
@@ -58,8 +59,8 @@ class StructuredNominalLayoutTest {
         if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
         val ir = artifacts[0].toString(Charsets.UTF_8)
-        assertTrue(ir.contains("%struct.Record = type { %enum.Choice, %box.int32 }"), ir)
-        assertTrue(ir.contains("%enum.Choice = type { i32 }"), ir)
+        assertTrue(ir.contains("%struct.sample_Record = type { %enum.sample_Choice, %box.int32 }"), ir)
+        assertTrue(ir.contains("%enum.sample_Choice = type { i32 }"), ir)
         assertTrue(ir.contains("%box.int32 = type { i32 }"), ir)
         val directory = Files.createTempDirectory("cangjie-nominal-layout-")
         try {
@@ -169,7 +170,10 @@ class StructuredNominalLayoutTest {
                 "record",
                 record,
                 true,
-                setOf(ChirStringAttribute("initializer", "{ %enum.Choice { i32 1 }, %box.int32 { i32 42 } }")),
+                initializer = ChirTypedConstant(record, ChirConstant.Aggregate(listOf(
+                    ChirTypedConstant(enum, ChirConstant.Aggregate(listOf(ChirTypedConstant(int, c(1).constant)))),
+                    ChirTypedConstant(box, ChirConstant.Aggregate(listOf(ChirTypedConstant(int, c(42).constant)))),
+                ))),
             )
         val address = ChirGlobalValue(global.semanticId, ChirResolvedTypeRef(ChirRefType(record, mutable = true)), "record")
         val load = ChirMemoryExpression(ChirSemanticId("expr:load"), "load", address, resultType = record)

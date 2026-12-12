@@ -20,6 +20,8 @@ import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
+import org.cangnova.cangjie.chir.core.type.ChirEnumCaseType
+import org.cangnova.cangjie.chir.core.type.ChirEnumType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
@@ -45,6 +47,20 @@ class ChirConstantValidatorTest {
     private val uint64 = ChirResolvedTypeRef(ChirPrimitiveType.UINT64)
     private val target = ChirSemanticId("global:target")
     private val pointer = ChirResolvedTypeRef(ChirCPointerType(int))
+
+    @Test
+    fun `enum aggregate tags must identify an existing payload free case`() {
+        val cases = listOf(ChirEnumCaseType("First"), ChirEnumCaseType("Last"))
+        val enum = ChirResolvedTypeRef(ChirEnumType(ChirTypeDeclarationId("test", "Choice"), cases))
+        fun errors(tag: Long): Boolean {
+            val value = typed(enum, ChirConstant.Aggregate(listOf(typed(int, integer(tag)))))
+            return DefaultChirValidator().validatePackage(pkg(value)).hasErrors
+        }
+        assertFalse(errors(0))
+        assertFalse(errors(1))
+        assertTrue(errors(-1))
+        assertTrue(errors(2))
+    }
 
     @Test
     fun `accepts integer boundaries and preserves typed floating constants`() {

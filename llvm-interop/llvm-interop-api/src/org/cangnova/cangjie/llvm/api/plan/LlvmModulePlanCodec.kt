@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 26
+    const val CURRENT_VERSION = 27
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -93,11 +93,17 @@ object LlvmModulePlanCodec {
             plan.functions.forEach { function ->
                 output.writeUtf8(function.name)
                 output.writeInt(function.returnType.value)
+                output.writeInt(function.callingConvention.ordinal)
+                output.writeBoolean(function.noUnwind)
+                output.writeBoolean(function.dsoLocal)
+                output.writeBoolean(function.internalLinkage)
                 output.writeInt(function.parameters.size)
                 function.parameters.forEach { parameter ->
                     output.writeUtf8(parameter.name)
                     output.writeInt(parameter.type.value)
                     output.writeInt(parameter.value.value)
+                    output.writeBoolean(parameter.noUndef)
+                    output.writeInt(parameter.alignment)
                 }
                 output.writeInt(function.blocks.size)
                 function.blocks.forEach { block ->
@@ -108,6 +114,11 @@ object LlvmModulePlanCodec {
                         output.writeInt(instruction.result?.value ?: -1)
                         output.writeInt(instruction.resultType?.value ?: -1)
                         output.writeInt(instruction.opcode.ordinal)
+                        if (instruction.opcode == PlanOpcode.CALL) {
+                            output.writeBoolean(instruction.tailCall)
+                            output.writeInt(instruction.noUndefArguments.size)
+                            instruction.noUndefArguments.forEach(output::writeInt)
+                        }
                         output.writeInt(instruction.operands.size)
                         instruction.operands.forEach { operand ->
                             when (operand) {
@@ -272,6 +283,10 @@ object LlvmModulePlanCodec {
             repeat(input.readCount("functions")) {
                 val name = input.readUtf8()
                 val returnType = PlanTypeId(input.readInt())
+                val convention = requireNotNull(PlanCallingConvention.entries.getOrNull(input.readInt()))
+                val noUnwind = input.readAbiFlag()
+                val dsoLocal = input.readAbiFlag()
+                val internalLinkage = input.readAbiFlag()
                 val parameters = mutableListOf<PlanParameter>()
                 repeat(input.readCount("parameters")) {
                     parameters +=
@@ -279,6 +294,8 @@ object LlvmModulePlanCodec {
                             input.readUtf8(),
                             PlanTypeId(input.readInt()),
                             PlanValueId(input.readInt()),
+                            input.readAbiFlag(),
+                            input.readInt(),
                         )
                 }
 
@@ -294,6 +311,10 @@ object LlvmModulePlanCodec {
                         val opcode =
                             PlanOpcode.entries.getOrNull(input.readInt())
                                 ?: error("unknown LLVM plan opcode")
+                        val tail = opcode == PlanOpcode.CALL && input.readAbiFlag()
+                        val noUndef = if (opcode == PlanOpcode.CALL) {
+                            List(input.readCount("noundef arguments")) { input.readInt() }
+                        } else emptyList()
                         val operands = mutableListOf<PlanOperand>()
                         repeat(input.readCount("operands")) {
                             when (input.readUnsignedByte()) {
@@ -313,11 +334,13 @@ object LlvmModulePlanCodec {
                                 typeRaw.takeIf { it >= 0 }?.let(::PlanTypeId),
                                 opcode,
                                 operands,
+                                tail,
+                                noUndef,
                             )
                     }
                     blocks += PlanBlock(id, blockName, instructions)
                 }
-                functions += PlanFunction(name, returnType, parameters, blocks, input.readAttachments())
+                functions += PlanFunction(name, returnType, parameters, blocks, input.readAttachments(), convention, noUnwind, dsoLocal, internalLinkage)
             }
 
             val initializers = List(input.readCount("initializers")) { input.readInt() }
@@ -338,6 +361,12 @@ object LlvmModulePlanCodec {
                 namedMetadata,
             ).also { it.validate() }
         }
+    }
+
+    private fun DataInputStream.readAbiFlag(): Boolean = when (readUnsignedByte()) {
+        0 -> false
+        1 -> true
+        else -> error("invalid ABI flag")
     }
 
     private fun DataOutputStream.writeAttachments(attachments: List<PlanMetadataAttachment>) {

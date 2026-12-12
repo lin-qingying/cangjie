@@ -93,7 +93,10 @@ class StructuredChirLoweringTest {
         val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
         if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
-        assertTrue(artifacts[0].toString(Charsets.UTF_8).contains("ret i32 42"))
+        val ir = artifacts[0].toString(Charsets.UTF_8)
+        assertTrue("i32 42, 0" in ir && "i32 42, 1" in ir, ir)
+        val projection = ir.lineSequence().single { " = extractvalue " in it && it.endsWith(", 1") }
+        assertTrue("ret i32 " + projection.trim().substringBefore(" =") in ir, ir)
     }
 
     @Test
@@ -809,13 +812,13 @@ class StructuredChirLoweringTest {
         val opcodes = saturated.functions.single().blocks.single().instructions.map { it.opcode }
         assertTrue(PlanOpcode.ICMP_SLT in opcodes && PlanOpcode.ICMP_SGT in opcodes)
         assertEquals(2, opcodes.count { it == PlanOpcode.SELECT })
-        for ((source, target) in listOf(
-            ChirPrimitiveType.INT64 to ChirPrimitiveType.UINT32,
-            ChirPrimitiveType.FLOAT64 to ChirPrimitiveType.INT32,
-        )) {
-            assertThrows(CodegenLoweringException::class.java) {
-                lower(createOtherPackage("cangjie.typecast.throwing", source, target))
-            }
+        val checked = lower(createOtherPackage("cangjie.typecast.throwing", ChirPrimitiveType.INT64, ChirPrimitiveType.UINT32))
+        val blocks = checked.functions.single { it.blocks.isNotEmpty() }.blocks
+        assertEquals(2, blocks.count { it.instructions.last().opcode == PlanOpcode.UNREACHABLE })
+        assertEquals(2, blocks.count { it.instructions.last().opcode == PlanOpcode.CONDITIONAL_BRANCH })
+        assertEquals(checked, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(checked)))
+        assertThrows(CodegenLoweringException::class.java) {
+            lower(createOtherPackage("cangjie.typecast.throwing", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.INT32))
         }
         assertThrows(CodegenLoweringException::class.java) {
             lower(createOtherPackage("cangjie.typecast.na", ChirPrimitiveType.UINT32, ChirPrimitiveType.RUNE))
