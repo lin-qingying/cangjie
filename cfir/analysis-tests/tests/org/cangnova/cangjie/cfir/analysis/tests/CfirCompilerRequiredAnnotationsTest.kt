@@ -122,15 +122,21 @@ class CfirCompilerRequiredAnnotationsTest : AbstractCfirAnalysisResolveTest() {
                 """
                 package platform_consumers
                 import interoplib.interop.JavaMirror as Mirror
+                import interoplib.interop as Interop
                 @Mirror
                 public open class Aliased {}
-                @interoplib.interop.JavaMirror
+                @Interop.JavaMirror
                 public open class Qualified {}
                 """.trimIndent(),
             ).toCfirFile(session)
         resolveToPhase(file, session, CfirResolvePhase.BODY_RESOLVE)
         for (owner in file.declarations.filterIsInstance<CfirClass>()) {
-            assertTrue(owner.annotations.single().annotationIdentity is CangjieAnnotationIdentity.PlatformDerived)
+            val annotation = owner.annotations.single()
+            assertTrue(
+                annotation.annotationIdentity is CangjieAnnotationIdentity.PlatformDerived,
+                "${owner.name}: ${annotation.annotationIdentity}, ${annotation.annotationSourceName}, " +
+                    "${annotation.typeRef.coneTypeOrNull}",
+            )
             assertEquals(0, owner.declarations.filterIsInstance<CfirConstructor>().size)
             assertMissingJObject(owner)
         }

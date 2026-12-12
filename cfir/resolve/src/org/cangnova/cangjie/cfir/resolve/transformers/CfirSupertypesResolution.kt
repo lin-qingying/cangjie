@@ -1534,9 +1534,11 @@ private fun createErrorTypeRef(
 
 /** 把携带 [ConeErrorType] 的普通 resolved typeRef 规范化为 error typeRef。 */
 private fun CfirResolvedTypeRef.toErrorTypeRef(): CfirResolvedTypeRef {
+    if (this is CfirErrorTypeRef) return this
     val errorType = coneType as? ConeErrorType ?: return this
     return buildErrorTypeRef {
         source = this@toErrorTypeRef.source
+        typeUseOrigin = this@toErrorTypeRef.typeUseOrigin
         coneType = errorType
         annotations += this@toErrorTypeRef.annotations
         delegatedTypeRef = this@toErrorTypeRef.delegatedTypeRef ?: this@toErrorTypeRef
