@@ -2,13 +2,29 @@
   "name": "cangjie-website",
   "private": true,
   "scripts": {
-    "build": "esbuild src/site.jsx --bundle --minify --outfile=../docs/assets/site.js --define:process.env.NODE_ENV=\\\"production\\\""
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start",
+    "postinstall": "fumadocs-mdx"
   },
   "dependencies": {
-    "react": "19.1.1",
-    "react-dom": "19.1.1"
+    "fumadocs-core": "^15.2.0",
+    "fumadocs-mdx": "^11.6.0",
+    "fumadocs-ui": "^15.2.0",
+    "lucide-react": "^0.487.0",
+    "mermaid": "^11.6.0",
+    "next": "^15.2.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/mdx": "^2.0.13",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.2"
   }
 }

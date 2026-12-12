@@ -1,0 +1,14 @@
+{
+  "title": "Cangjie Tutorial",
+  "root": true,
+  "pages": [
+    "index",
+    "setup",
+    "core",
+    "design",
+    "engineering",
+    "boundary",
+    "appendix",
+    "..."
+  ]
+}
