@@ -5,6 +5,7 @@ import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
 import org.cangnova.cangjie.annotations.BuiltInAnnotationKind
 import org.cangnova.cangjie.annotations.requiredLanguageFeature
 import org.cangnova.cangjie.annotations.versionSupport
+import org.cangnova.cangjie.parsing.CjParserSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -148,7 +149,8 @@ class LanguageVersionSettingsTest {
         assertTrue(LanguageVersion.CANGJIE_1_1_0.isStable)
         assertFalse(LanguageVersion.CANGJIE_1_1_0.isPreRelease())
         assertEquals(LanguageVersion.CANGJIE_1_2_1, LanguageVersion.LATEST_STABLE)
-        assertEquals(LanguageVersion.CANGJIE_1_2_1, LanguageVersionSettingsImpl.DEFAULT.languageVersion)
+        assertEquals(LanguageVersion.CANGJIE_1_1_3, LanguageVersionSettingsImpl.DEFAULT.languageVersion)
+        assertEquals(LanguageVersionSettingsImpl.DEFAULT.languageVersion, CjParserSettings().languageVersion)
     }
 
     /** 此门只表达alpha.20起已取证的混合文件规则，不推定早期generic等历史语义。 */
@@ -162,7 +164,8 @@ class LanguageVersionSettingsTest {
         assertEquals(LanguageFeature.State.DISABLED, oldSettings.getFeatureSupport(feature))
         assertTrue(introducedSettings.supportsFeature(feature))
         assertEquals(LanguageFeature.State.ENABLED, introducedSettings.getFeatureSupport(feature))
-        assertTrue(LanguageVersionSettingsImpl.DEFAULT.supportsFeature(feature))
+        assertFalse(LanguageVersionSettingsImpl.DEFAULT.supportsFeature(feature))
+        assertTrue(LanguageVersionSettingsImpl(LanguageVersion.CANGJIE_1_2_1).supportsFeature(feature))
         assertTrue(LanguageVersionSettingsImpl(LanguageVersion.CANGJIE_1_3_0_ALPHA_05).supportsFeature(feature))
     }
 

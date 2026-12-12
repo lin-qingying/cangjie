@@ -42,7 +42,7 @@
 | 阶段二模块图已合入 | `G1` | 1 | PR #26 已合入 `c99c273d2`：平台模块角色快照、standalone/LSP refinement 图和多模块集成测试已通过相关 CJMP、稳定 SDK 与质量 CI。 |
 | 阶段二核心语义已合入 | `E8`, `E9`, `F4` | 3 | PR #28 已合入 `c7ee9e09c`：已存储的外层类型参数映射、按签名的 private extend 判重、逻辑模块同一性均有正反例，相关 CJMP、稳定 SDK 与质量 CI 已通过。 |
 | 有界代码核查关闭 | `E6` | 1 | `HasDefault` 共享判据已包含有效 `SPECIFIC` 豁免；已有 parser 正反例覆盖函数、属性和清除有效 specific 角色的接口变量，未发现代码缺口。 |
-| 阶段二最终作用域与稳定版本收口 | `C4`, `E7` | 2 | PR #30：body 查询与 raw precollected 统一由 `CfirCjmpActualizingScope` 实际化；稳定 1.2.0/1.2.1 进入正式语言版本身份及默认 settings，补齐 1.2.1 禁止集与 LL 的 CJMP/CFFI 独立双诊断。common 96 项、resolution.common 109 项、resolve 746 项、LL 6 项及受影响/下游编译通过，10 个 Kotlin 文件改动行 ktlint 为零；相关 CI 绿并合入后永久关闭。 |
+| 阶段二最终作用域与稳定版本收口 | `C4`, `E7` | 2 | PR #30：body 查询与 raw precollected 统一由 `CfirCjmpActualizingScope` 实际化；稳定 1.2.0/1.2.1 进入正式语言版本目录，显式 1.2.1 使用完整禁止集并有 LL 的 CJMP/CFFI 独立双诊断。默认前端仍为已交付的 1.1.3；parser 与普通测试配置统一消费同一 settings owner，SDK 运行版本不隐式升级源码语义。相关单测、受影响/下游编译及改动行 ktlint 通过，相关 CI 绿并合入后永久关闭。 |
 
 ### 3.2 唯一任务清单（PR #30 合入后无剩余活跃项）
 

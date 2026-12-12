@@ -772,8 +772,12 @@ class LanguageVersionSettingsImpl @JvmOverloads constructor(
     }
 
     companion object {
+        /**
+         * 默认源码分析采用已交付的 1.1.3 前端基线，独立于支持版本目录和 SDK 运行版本。
+         * 更新版本目录不会隐式升级未指定版本的源码；显式配置 1.2.1 时使用该版本的语言策略。
+         */
         @JvmField
-        val DEFAULT = LanguageVersionSettingsImpl(LanguageVersion.LATEST_STABLE)
+        val DEFAULT = LanguageVersionSettingsImpl(LanguageVersion.CANGJIE_1_1_3)
     }
 }
 

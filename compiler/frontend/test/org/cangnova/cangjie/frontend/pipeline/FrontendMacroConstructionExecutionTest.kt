@@ -601,6 +601,7 @@ class FrontendMacroConstructionExecutionTest {
                         org.cangnova.cangjie.LanguageVersion.CANGJIE_1_1_3,
                         org.cangnova.cangjie.LanguageVersion.CANGJIE_1_2_0_ALPHA_19,
                         org.cangnova.cangjie.LanguageVersion.CANGJIE_1_2_0_ALPHA_20,
+                        org.cangnova.cangjie.LanguageVersion.CANGJIE_1_2_1,
                     )) {
                         val mixedAllowed = version >= org.cangnova.cangjie.LanguageVersion.CANGJIE_1_2_0_ALPHA_20
                         val session = productionParserSession(version)
@@ -769,7 +770,8 @@ class FrontendMacroConstructionExecutionTest {
 
     /** 测试调用同时启用两个独立编译谓词，保留真实 parser/version/raw-builder 装配。 */
     private fun productionParserSession(
-        version: org.cangnova.cangjie.LanguageVersion = org.cangnova.cangjie.LanguageVersion.LATEST_STABLE,
+        version: org.cangnova.cangjie.LanguageVersion =
+            org.cangnova.cangjie.LanguageVersionSettingsImpl.DEFAULT.languageVersion,
     ): CfirSession {
         val languageVersionSettings = org.cangnova.cangjie.LanguageVersionSettingsImpl(version)
         val commonPartInputs = (
