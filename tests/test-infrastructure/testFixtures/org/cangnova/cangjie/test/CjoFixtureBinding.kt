@@ -8,6 +8,7 @@ import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
 import org.cangnova.cangjie.cfir.serialization.provider.CjoDeserializationBinding
+import org.cangnova.cangjie.cfir.serialization.provider.CjoPackageContextProvider
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -35,4 +36,20 @@ fun bindCjoFixture(
         cangjieScopeProvider = CfirCangJieScopeProvider(),
         libraryModuleData = moduleData,
         moduleDataProvider = cjoFixtureModuleDataProvider(moduleData, ownedRoots),
+    ).deserializationBinding
+
+/** 内存声明池的外部引用由同图的原始 producer 解析，不能借自身 owner 认领依赖来源。 */
+fun bindCjoFixture(
+    moduleData: CfirModuleData,
+    manager: CjoManager,
+    ownedRoots: Set<Path>,
+    imports: CjoPackageContextProvider,
+): CjoDeserializationBinding =
+    CfirDeserializedSymbolProvider(
+        session = moduleData.session,
+        cjoManager = manager,
+        cangjieScopeProvider = CfirCangJieScopeProvider(),
+        libraryModuleData = moduleData,
+        moduleDataProvider = cjoFixtureModuleDataProvider(moduleData, ownedRoots),
+        importedPackageContextProvider = imports,
     ).deserializationBinding

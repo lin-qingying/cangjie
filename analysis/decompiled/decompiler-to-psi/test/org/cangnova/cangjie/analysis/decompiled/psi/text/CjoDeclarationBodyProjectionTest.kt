@@ -29,7 +29,6 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildArgumentList
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.source.CfirSourceGraphProducer
-import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CfirCjoPackageMetadataProducer
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoExportOptions
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
@@ -52,7 +51,7 @@ import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjProperty
-import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
+import org.cangnova.cangjie.test.bindCjoFixture
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -483,14 +482,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
                 .single()
                 .session.importedSourceGraphProvider as CfirDeserializedSymbolProvider
         val manager = dependencyContexts.deserializationBinding.dependencyManager.withSearchPath(CjoSearchPath { null })
-        CfirDeserializedSymbolProvider(
-            session = moduleData.session,
-            cjoManager = manager,
-            cangjieScopeProvider = CfirCangJieScopeProvider(),
-            libraryModuleData = moduleData,
-            moduleDataProvider = cjoFixtureModuleDataProvider(moduleData, emptySet()),
-            importedPackageContextProvider = dependencyContexts,
-        )
+        bindCjoFixture(moduleData, manager, emptySet(), dependencyContexts)
         return LoadedCjoPackage(
             binaryFile = LightVirtualFile("sample.projection.cjo"),
             packageFqName = FqName("sample.projection"),
