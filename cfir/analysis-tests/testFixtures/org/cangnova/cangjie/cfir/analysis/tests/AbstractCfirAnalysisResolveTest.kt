@@ -3,12 +3,12 @@
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
-import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.session.diagnosticReporter
-import org.cangnova.cangjie.cfir.session.phaseResolverRegistry
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirFileReplacingResolveProcessor
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirGlobalResolveProcessor
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirTransformerBasedResolveProcessor
+import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.diagnosticReporter
+import org.cangnova.cangjie.cfir.session.phaseResolverRegistry
 import java.io.File
 
 /**

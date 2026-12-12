@@ -90,9 +90,12 @@ class CfirInitializationDependencyCollectionTest : AbstractCfirAnalysisResolveTe
 
     private fun cjmpSession() = createTestSession().apply {
         register(CfirCjmpSettingsComponent::class, CfirCjmpSettingsComponent(explicitMode = CfirCjmpMode.COMMON))
-        register(CfirCjmpFamilyAggregate::class, CfirCjmpBatchFamilyAggregate(this) { declaration, ownerFacts, matchingMode ->
-            CfirCjmpMatchRunner.prepareDeclaration(declaration, this, ownerFacts, matchingMode = matchingMode)
-        })
+        register(
+            CfirCjmpFamilyAggregate::class,
+            CfirCjmpBatchFamilyAggregate(this) { declaration, ownerFacts, matchingMode ->
+                CfirCjmpMatchRunner.prepareDeclaration(declaration, this, ownerFacts, matchingMode = matchingMode)
+            },
+        )
         register(
             CfirExceptionHandler::class,
             object : CfirExceptionHandler() {
@@ -105,7 +108,10 @@ class CfirInitializationDependencyCollectionTest : AbstractCfirAnalysisResolveTe
         )
     }
 
-    private fun resolveFiles(files: List<CfirFile>, session: org.cangnova.cangjie.cfir.session.CfirSession) {
+    private fun resolveFiles(
+        files: List<CfirFile>,
+        session: org.cangnova.cangjie.cfir.session.CfirSession,
+    ) {
         CfirTotalResolveProcessor(session).process(files)
     }
 
