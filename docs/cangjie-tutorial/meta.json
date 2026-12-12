@@ -1,0 +1,14 @@
+{
+  "title": "仓颉语言教程",
+  "root": true,
+  "pages": [
+    "index",
+    "setup",
+    "core",
+    "design",
+    "engineering",
+    "boundary",
+    "appendix",
+    "..."
+  ]
+}
