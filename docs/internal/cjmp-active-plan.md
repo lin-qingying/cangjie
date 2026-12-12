@@ -25,9 +25,11 @@
 - **永久关闭原则**：代码落地 + 新增针对性单测通过 + PR 相关前端/LL/序列化 CI 绿即**永久关闭**；后续回归由自动化 CI 兜底，**绝不**因 HEAD SHA 变化而将已关闭项倒退回 `OPEN`。
 - **按风险分级审查**：仅涉及 `resolve`/`providers`/跨模块公共接口架构变更时对照 Kotlin K2 与官方源码复核；常规缺陷修复、测试/编译修复直接编码验证。
 
-## 3. 原 70 项审查条目最终处置（68 项已关闭/退场，仅保留 C4 与 E7 合入）
+## 3. 原 70 项审查条目最终处置（70 项收口，最后两项随 PR #30 合入生效）
 
-### 3.1 正式关闭 / 退场（68 项）
+### 3.1 正式关闭 / 退场（70 项）
+
+`C4` / `E7` 已完成实现与本地验证；以下两项关闭状态以 PR #30 相关 CI 绿并合入 `main` 为生效条件，其余已关闭项不受此条件影响。
 
 | 分组 | 条目 ID | 数量 | 关闭依据 |
 | --- | --- | ---: | --- |
@@ -40,8 +42,9 @@
 | 阶段二模块图已合入 | `G1` | 1 | PR #26 已合入 `c99c273d2`：平台模块角色快照、standalone/LSP refinement 图和多模块集成测试已通过相关 CJMP、稳定 SDK 与质量 CI。 |
 | 阶段二核心语义已合入 | `E8`, `E9`, `F4` | 3 | PR #28 已合入 `c7ee9e09c`：已存储的外层类型参数映射、按签名的 private extend 判重、逻辑模块同一性均有正反例，相关 CJMP、稳定 SDK 与质量 CI 已通过。 |
 | 有界代码核查关闭 | `E6` | 1 | `HasDefault` 共享判据已包含有效 `SPECIFIC` 豁免；已有 parser 正反例覆盖函数、属性和清除有效 specific 角色的接口变量，未发现代码缺口。 |
+| 阶段二最终作用域与稳定版本收口 | `C4`, `E7` | 2 | PR #30：body 查询与 raw precollected 统一由 `CfirCjmpActualizingScope` 实际化；稳定 1.2.0/1.2.1 进入正式语言版本身份及默认 settings，补齐 1.2.1 禁止集与 LL 的 CJMP/CFFI 独立双诊断。common 96 项、resolution.common 109 项、resolve 746 项、LL 6 项及受影响/下游编译通过，10 个 Kotlin 文件改动行 ktlint 为零；相关 CI 绿并合入后永久关闭。 |
 
-### 3.2 唯一活跃任务清单
+### 3.2 唯一任务清单（PR #30 合入后无剩余活跃项）
 
 #### 阶段一：PR #20 止血收口并合入 `main`
 
@@ -60,8 +63,8 @@
 | 1 | **`G5`（已关闭）** | `LLCfirTypeLazyResolver` 复用 `CfirTypeResolveTransformer` 共享成员作用域配置，删除手抄 `buildConfiguration` 副本与 `ClassId` 反查，修复 LL 下 `This` 返回类型与类体遮蔽。 | 已满足完成标准并合入 PR #23（`b4ddfbfe1`），不因后续 HEAD 变化重新验收。 |
 | 2 | **`G1`（已关闭）** | 生产 LL 会话从 `CaModule` 获取 CJMP 角色，在 standalone / LSP provider 接入 `dependsOn` 边（不含 CLI/宏/constructor 泛化扩张）。 | 已满足完成标准并合入 PR #26（`c99c273d2`），不因后续 HEAD 变化重新验收。 |
 | 3 | **`E8` + `E9` + `F4`（已关闭）** | 三个小型 Core CJMP 修复：泛型约束消费已存储的外层类型参数映射；private extend 成员复用 `CfirRedeclarationPresenter` 按签名判重；模块同一性使用 `CfirModuleData` 判等。 | 已满足完成标准并合入 PR #28（`c7ee9e09c`），不因后续 HEAD 变化重新验收。 |
-| 4 | **`C4`** | 清点并删除仍残留的零散 CJMP 遮蔽后置过滤或函数引用绕过，统一经 `CfirCjmpActualizingScope` 处理。 | 无残余散落过滤 + 函数引用/precollected 单测通过 + 相关 CI 绿。 |
-| 5 | **快速核查 `C3` / `E6` / `E7`** | `C3` 消费 `CJMP_FINAL` 的 merged 声明与 owner 图，保留原关闭计数；`E6` 共享 `HasDefault` 先判断有效 `SPECIFIC`，已关闭；`E7` 的统一注解策略与独立 checker 无缺口，但稳定 1.2.1 语言身份缺失，已随 C4 补齐并增加稳定版本禁止集与 LL 双诊断测试。 | C4 / E7 定向测试与相关 CI 绿后随同一 PR 合入，全部收尾。 |
+| 4 | **`C4`（PR #30 合入后关闭）** | 删除直接名字查询和成员 tower 的散落后置过滤，统一使用 body callable 查询视图；raw precollected 在 export/expected-return 前消费同一实际化算法。普通函数值 adapter、声明 precheck 与 extend 结构归并保留原有职责。 | 顶层 typed/inferred/postponed 函数值、typed/postponed 成员函数值、保留不同签名 overload 与真实歧义、raw precollected 的原 scope/provenance、partial signature、访问错误与 operator 输入测试均通过；相关 CI 绿并合入后永久关闭。 |
+| 5 | **快速核查 `C3` / `E6` / `E7`（PR #30 合入后全部关闭）** | `C3` 消费 `CJMP_FINAL` 的 merged 声明与 owner 图，保留原关闭计数；`E6` 共享 `HasDefault` 先判断有效 `SPECIFIC`，已关闭；`E7` 的统一注解策略与独立 checker 无缺口，稳定 1.2.1 语言身份缺失已修复，版本禁止集与 LL 双诊断有定向测试。 | 有界核查完成；E7 随 PR #30 合入关闭，不追加 SOURCE、后端或历史 SDK 工作。 |
 
 ## 4. 保留的历史设计与架构参考文档
 
