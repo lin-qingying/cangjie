@@ -31,7 +31,7 @@ class LanguageVersionSettingsBuilder {
     /**
      * 维护 `languageVersion`，供测试配置构建在测试执行期间读取或传递。
      */
-    var languageVersion: LanguageVersion = LanguageVersion.LATEST_STABLE
+    var languageVersion: LanguageVersion = LanguageVersionSettingsImpl.DEFAULT.languageVersion
 
     /** 保存 feature 的显式状态，必须同时保留 ENABLED 和 DISABLED。 */
     private val specificFeatures: MutableMap<LanguageFeature, LanguageFeature.State> = mutableMapOf()

@@ -8,6 +8,29 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class CjmpAnnotationMatchingPolicyTest {
+    /** 稳定 SDK 身份必须直接进入前端语言策略，不能只在 CI 的运行时矩阵中出现。 */
+    @Test
+    fun `stable 1 2 1 parses and activates the complete prohibited set`() {
+        val version = LanguageVersion.parse("1.2.1")
+        assertTrue(version.isStable)
+        assertTrue(LanguageVersion.parse("1.2.0").isStable)
+        assertTrue(version == LanguageVersion.LATEST_STABLE)
+        listOf(
+            BuiltInAnnotationKind.JAVA,
+            BuiltInAnnotationKind.CALLING_CONV,
+            BuiltInAnnotationKind.CONSTSAFE,
+            BuiltInAnnotationKind.ENSURE_PREPARED_TO_MOCK,
+            BuiltInAnnotationKind.FOREIGN_GETTER_NAME,
+            BuiltInAnnotationKind.FOREIGN_SETTER_NAME,
+            BuiltInAnnotationKind.NON_PRODUCT,
+        ).forEach { kind ->
+            assertTrue(CjmpAnnotationMatchingPolicy.isDisallowedOnCommonSpecific(identity(kind), version), "$kind")
+        }
+        assertTrue(CjmpAnnotationMatchingPolicy.isDisallowedOnCommonSpecific(CangjieAnnotationIdentity.Unknown, version))
+        assertFalse(CjmpAnnotationMatchingPolicy.isDisallowedOnCommonSpecific(identity(BuiltInAnnotationKind.C), version))
+        assertFalse(CjmpAnnotationMatchingPolicy.isDisallowedOnCommonSpecific(identity(BuiltInAnnotationKind.JAVA_IMPL), version))
+    }
+
     @Test
     fun `v1 1 3 classification separates serialized attributes matching and prohibited annotations`() {
         val version = LanguageVersion.CANGJIE_1_1_3

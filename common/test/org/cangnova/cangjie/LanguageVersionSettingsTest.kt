@@ -5,6 +5,7 @@ import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
 import org.cangnova.cangjie.annotations.BuiltInAnnotationKind
 import org.cangnova.cangjie.annotations.requiredLanguageFeature
 import org.cangnova.cangjie.annotations.versionSupport
+import org.cangnova.cangjie.parsing.CjParserSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,7 +16,7 @@ import kotlin.test.assertTrue
  * 锁定语言版本的三段式身份与 Kotlin 同构的显式 feature 覆盖优先级。
  */
 class LanguageVersionSettingsTest {
-    /** 固定本地官方46个tag，加上原先支持但无对应本地tag的三个稳定版本。 */
+    /** 保留已有版本身份，并补齐现有 CI 稳定 SDK 的 1.2.0 / 1.2.1 正式身份。 */
     @Test
     fun officialVersionIdentitiesRemainUniqueAndRoundTripWithoutLosingSuffixSpelling() {
         val expectedVersions = setOf(
@@ -29,10 +30,12 @@ class LanguageVersionSettingsTest {
             "1.2.0-alpha.17", "1.2.0-alpha.18", "1.2.0-alpha.19", "1.2.0-alpha.20",
             "1.2.0-alpha.21", "1.2.0-alpha.22", "1.2.0-beta.01", "1.2.0-beta.02",
             "1.2.0-beta.03", "1.2.0-beta.rc", "1.2.0-beta.rc1", "1.2.0-beta.rc2",
+            "1.2.0",
+            "1.2.1",
             "1.3.0-alpha.02", "1.3.0-alpha.03", "1.3.0-alpha.04", "1.3.0-alpha.05",
         )
-        assertEquals(49, expectedVersions.size)
-        assertEquals(49, LanguageVersion.entries.size)
+        assertEquals(51, expectedVersions.size)
+        assertEquals(51, LanguageVersion.entries.size)
         assertEquals(expectedVersions, LanguageVersion.entries.map { it.versionString }.toSet())
         for (version in LanguageVersion.entries) {
             assertEquals(version, LanguageVersion.parse(version.versionString), version.name)
@@ -145,8 +148,9 @@ class LanguageVersionSettingsTest {
         }
         assertTrue(LanguageVersion.CANGJIE_1_1_0.isStable)
         assertFalse(LanguageVersion.CANGJIE_1_1_0.isPreRelease())
-        assertEquals(LanguageVersion.CANGJIE_1_1_3, LanguageVersion.LATEST_STABLE)
+        assertEquals(LanguageVersion.CANGJIE_1_2_1, LanguageVersion.LATEST_STABLE)
         assertEquals(LanguageVersion.CANGJIE_1_1_3, LanguageVersionSettingsImpl.DEFAULT.languageVersion)
+        assertEquals(LanguageVersionSettingsImpl.DEFAULT.languageVersion, CjParserSettings().languageVersion)
     }
 
     /** 此门只表达alpha.20起已取证的混合文件规则，不推定早期generic等历史语义。 */
@@ -161,6 +165,7 @@ class LanguageVersionSettingsTest {
         assertTrue(introducedSettings.supportsFeature(feature))
         assertEquals(LanguageFeature.State.ENABLED, introducedSettings.getFeatureSupport(feature))
         assertFalse(LanguageVersionSettingsImpl.DEFAULT.supportsFeature(feature))
+        assertTrue(LanguageVersionSettingsImpl(LanguageVersion.CANGJIE_1_2_1).supportsFeature(feature))
         assertTrue(LanguageVersionSettingsImpl(LanguageVersion.CANGJIE_1_3_0_ALPHA_05).supportsFeature(feature))
     }
 
@@ -390,7 +395,7 @@ class LanguageVersionSettingsTest {
         assertEquals("1.0.5", LanguageVersion.CANGJIE_1_0_5.versionString)
         assertEquals("1.1.3", LanguageVersion.CANGJIE_1_1_3.versionString)
         assertEquals(LanguageVersion.CANGJIE_1_0_5, LanguageVersion.parse("1.0.5"))
-        assertEquals(LanguageVersion.CANGJIE_1_1_3, LanguageVersion.LATEST_STABLE)
+        assertEquals(LanguageVersion.CANGJIE_1_2_1, LanguageVersion.LATEST_STABLE)
         assertFailsWith<IllegalStateException> { LanguageVersion.parse("1.0.0.extra") }
     }
 

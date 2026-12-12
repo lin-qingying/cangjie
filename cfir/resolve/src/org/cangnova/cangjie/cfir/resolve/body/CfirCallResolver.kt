@@ -87,6 +87,7 @@ import org.cangnova.cangjie.cfir.resolve.inference.inferenceComponents
 import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
 import org.cangnova.cangjie.cfir.resovle.calls.ConeTypeParameterBasedTypeVariable
 import org.cangnova.cangjie.cfir.scopes.CfirScope
+import org.cangnova.cangjie.cfir.scopes.impl.CfirCjmpActualizingScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassMemberScopeKind
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassSubstitutionScope
 import org.cangnova.cangjie.cfir.semantics.AbstractCallCandidate
@@ -625,7 +626,10 @@ class CfirCallResolver(
         resolutionMode: ResolutionMode,
         discoveries: List<CfirCallableCandidateDiscovery>,
     ): Pair<Candidate, CfirFunctionCall>? {
-        val callableDiscoveries = discoveries.filterNot { it.symbol.cfir.exportFacts.hasUnexportedSignature }
+        val callableDiscoveries =
+            CfirCjmpActualizingScope
+                .actualizeCandidates(discoveries, session) { it.symbol }
+                .filterNot { it.symbol.cfir.exportFacts.hasUnexportedSignature }
         if (callableDiscoveries.isEmpty() || callableDiscoveries.size == 1 && !resolutionMode.isOperatorOperandInference) return null
         val callee = functionCall.calleeReference as? CfirNamedReference ?: return null
         val callKind = when {

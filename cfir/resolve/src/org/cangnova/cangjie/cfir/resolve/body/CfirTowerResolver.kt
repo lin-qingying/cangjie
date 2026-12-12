@@ -44,7 +44,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessContext
 import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
 import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirLocalScope
-import org.cangnova.cangjie.cfir.scopes.impl.actualizeCjmpCandidates
+import org.cangnova.cangjie.cfir.scopes.impl.withCjmpActualization
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassifierSymbol
@@ -151,23 +151,23 @@ class CfirTowerResolver(
         val scopes = components.towerDataContext.towerDataElements.asReversed().flatMap { it.getAvailableScopes() }
         for (scope in scopes) {
             val result = mutableListOf<CfirCallableSymbol<*>>()
+            val actualizingScope = scope.withCjmpActualization(session)
 
             if (scope is CfirLocalScope) {
-                scope.processVariablesByName(name) { symbol ->
+                actualizingScope.processVariablesByName(name) { symbol ->
                     if (!symbol.isInvokableSymbol()) {
                         result += symbol
                     }
                 }
             }
 
-            scope.processCallablesByName(name) { symbol ->
+            actualizingScope.processCallablesByName(name) { symbol ->
                 if (!symbol.isInvokableSymbol()) {
                     result += symbol
                 }
             }
 
-            val actualized = actualizeCjmpCandidates(result, session) { it }
-            if (actualized.isNotEmpty()) return actualized.distinct()
+            if (result.isNotEmpty()) return result.distinct()
         }
         return emptyList()
     }
@@ -179,9 +179,8 @@ class CfirTowerResolver(
         val scopes = components.towerDataContext.towerDataElements.asReversed().flatMap { it.getAvailableScopes() }
         for (scope in scopes) {
             val result = mutableListOf<CfirFunctionSymbol<*>>()
-            scope.processFunctionsByName(name) { result += it }
-            val actualized = actualizeCjmpCandidates(result, session) { it }
-            if (actualized.isNotEmpty()) return actualized
+            scope.withCjmpActualization(session).processFunctionsByName(name) { result += it }
+            if (result.isNotEmpty()) return result
         }
         return emptyList()
     }
@@ -193,9 +192,8 @@ class CfirTowerResolver(
         val scopes = components.towerDataContext.towerDataElements.asReversed().flatMap { it.getAvailableScopes() }
         for (scope in scopes) {
             val result = mutableListOf<CfirCallableSymbol<*>>()
-            scope.processCallablesByName(name) { result += it }
-            val actualized = actualizeCjmpCandidates(result, session) { it }
-            if (actualized.isNotEmpty()) return actualized
+            scope.withCjmpActualization(session).processCallablesByName(name) { result += it }
+            if (result.isNotEmpty()) return result
         }
         return emptyList()
     }
@@ -296,16 +294,16 @@ class CfirTowerResolver(
     fun findVariablesInScopes(name: Name, scopes: List<CfirScope>): List<CfirCallableSymbol<*>> {
         for (scope in scopes) {
             val result = mutableListOf<CfirCallableSymbol<*>>()
+            val actualizingScope = scope.withCjmpActualization(session)
             if (scope is CfirLocalScope) {
-                scope.processVariablesByName(name) { result += it }
+                actualizingScope.processVariablesByName(name) { result += it }
             }
-            scope.processCallablesByName(name) { symbol ->
+            actualizingScope.processCallablesByName(name) { symbol ->
                 if (!symbol.isInvokableSymbol()) {
                     result += symbol
                 }
             }
-            val actualized = actualizeCjmpCandidates(result, session) { it }
-            if (actualized.isNotEmpty()) return actualized.distinct()
+            if (result.isNotEmpty()) return result.distinct()
         }
         return emptyList()
     }
@@ -316,9 +314,8 @@ class CfirTowerResolver(
     fun findFunctionsInScopes(name: Name, scopes: List<CfirScope>): List<CfirFunctionSymbol<*>> {
         for (scope in scopes) {
             val result = mutableListOf<CfirFunctionSymbol<*>>()
-            scope.processFunctionsByName(name) { result += it }
-            val actualized = actualizeCjmpCandidates(result, session) { it }
-            if (actualized.isNotEmpty()) return actualized
+            scope.withCjmpActualization(session).processFunctionsByName(name) { result += it }
+            if (result.isNotEmpty()) return result
         }
         return emptyList()
     }
