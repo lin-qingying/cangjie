@@ -26,7 +26,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFinalizer
 import org.cangnova.cangjie.cfir.declarations.CfirResolvedDeclarationStatus
-import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
@@ -280,8 +279,7 @@ class CjoConstructorAndExtendModifierRoundTripTest : AbstractCfirAnalysisResolve
         checkAssertTrue(parseErrors.isEmpty(), "反编译声明必须可解析：$parseErrors\n$text")
         val sourceSession = strictSession(mode)
         val cfir = source.toCfirFile(sourceSession)
-        val diagnostics = CfirDiagnosticCollector()
-        resolveToPhase(cfir, sourceSession, targetPhase, diagnostics)
+        val diagnostics = resolveToPhase(cfir, sourceSession, targetPhase)
         checkAssertTrue(diagnostics.rawDiagnostics.none { it.severity.isError },
             "反编译声明解析不能产生 resolve error：" + diagnostics.rawDiagnostics.map { it.factoryName } + "\n" + text)
         return RoundTrip(declarations, stub, ParsedSource(source, cfir))

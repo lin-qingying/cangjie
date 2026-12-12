@@ -1340,6 +1340,24 @@ class CjoUnifiedSourceReviewBoundaryTest :
         session.extendIndexStore.rebuild(files, session.typeResolver)
         files.forEach { completeCjoSourceFixtureClassLikeHeaders(session, it.declarations, useSiteFile = it) }
         files.forEach { resolveCjoSourceFixtureStatuses(session, it.declarations, it) }
+        // 此边界组装预完成的 SOURCE 模型；依赖产品与最终状态一起供给，不交给只读导出器生产。
+        files.forEach { file ->
+            file.accept(
+                object : org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid() {
+                    override fun visitExpression(expression: CfirExpression) = Unit
+
+                    override fun visitElement(element: org.cangnova.cangjie.cfir.CfirElement) {
+                        if (element is CfirFieldVariable && element.origin.fromSource && !element.isLocal &&
+                            element.symbol.callableId.classId != null
+                        ) {
+                            check(element.resolvePhase >= CfirResolvePhase.BODY_RESOLVE)
+                            element.collectAndPublishInitializationDependencies()
+                        }
+                        element.acceptSourceChildren(this, null)
+                    }
+                },
+            )
+        }
     }
 
     private fun namedFunction(module: Module, pkg: String, name: String,

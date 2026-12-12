@@ -24,6 +24,21 @@ class CjoManager(
     internal val declarationMaterialization: org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization =
         org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization(),
 ) : CjoLoadedPackageProvider, CjoLoadedPackageSnapshotProvider {
+    /**
+     * 为同一元数据依赖图中的另一个明确来源创建管理器。
+     *
+     * 包快照和搜索缓存由新来源独立持有，record 物化事务与当前图一致；
+     * 调用方仍须为新来源建立自己的 named binding 和模块归属。
+     */
+    @org.cangnova.cangjie.cfir.CfirImplementationDetail
+    fun withSearchPath(searchPath: CjoSearchPath): CjoManager =
+        CjoManager(
+            searchPath = searchPath,
+            formatVersionPolicy = formatVersionPolicy,
+            canInline = canInline,
+            declarationMaterialization = declarationMaterialization,
+        )
+
     private class Snapshot(
         bytes: ByteArray,
         override val sourcePath: Path,
