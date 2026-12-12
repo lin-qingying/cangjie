@@ -815,6 +815,26 @@ class CjmpDeclarationRulesParsingTest :
         assertBoth("common enum Owner { A }", COMMON, emptyList())
     }
 
+    /** 官方 1.1.3 在 common 类名称处拒绝缺构造器输入；普通子类不改变该解析错误。 */
+    @Test
+    fun commonOpenClassWithoutConstructorWithOrdinarySubclass() {
+        val text =
+            """
+            package cjmp_p
+
+            public common open class A {}
+
+            public class B <: A {
+                public init() {}
+            }
+            """.trimIndent()
+        assertBoth(
+            text,
+            COMMON,
+            listOf(range(text, "A", "at least one constructor is required in common class 'A'")),
+        )
+    }
+
     /** 函数锚整个声明，属性锚最后一个源码 token 的末尾，不能包含尾随空白或注释。 */
     @Test
     fun explicitAbstractFunctionAndPropertyUseTheirNativeAnchors() {

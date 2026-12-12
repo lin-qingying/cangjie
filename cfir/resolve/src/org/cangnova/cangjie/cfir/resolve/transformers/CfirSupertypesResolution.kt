@@ -20,6 +20,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.computeInteropInfo
+import org.cangnova.cangjie.cfir.declarations.annotationInfo
 import org.cangnova.cangjie.cfir.declarations.util.expandedConeType
 import org.cangnova.cangjie.cfir.declarations.isInReferenceCycle
 import org.cangnova.cangjie.cfir.declarations.impl.CfirClassImpl
@@ -33,6 +35,11 @@ import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.types.ConeLookupTagBasedType
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
+import org.cangnova.cangjie.cfir.diagnostic.ConeMemberNotImportedError
+import org.cangnova.cangjie.cfir.resolve.providers.dependenciesSymbolProvider
+import org.cangnova.cangjie.cfir.resolve.transformers.plugin.CfirCompilerRequiredAnnotationsResolveTransformer
+import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.name.Name
 
 import org.cangnova.cangjie.cfir.resolve.CfirTypeResolutionConfiguration
 import org.cangnova.cangjie.cfir.resolve.SupertypeSupplier
@@ -732,6 +739,12 @@ internal open class CfirSupertypeResolverVisitor(
     @property:PrivateForInline var useSiteFile: CfirFile? = null,
     containingDeclarations: List<CfirDeclaration> = emptyList(),
 ) : CfirDefaultVisitor<Unit, Any?>() {
+    private val requiredAnnotationsTransformer =
+        CfirCompilerRequiredAnnotationsResolveTransformer(
+            session,
+            supertypeComputationSession.supertypesSupplier,
+        )
+
     /** 当前 visitor 路径上的 class-like 容器栈。 */
     @PrivateForInline
     val classDeclarationsStack: ArrayDeque<CfirClassLikeDeclaration> = ArrayDeque()
@@ -952,18 +965,32 @@ internal open class CfirSupertypeResolverVisitor(
         }
 
         supertypeComputationSession.startComputingSupertypes(classLikeDeclaration)
+        val configuration = createTypeResolutionConfiguration(classLikeDeclaration, prepareScopes(classLikeDeclaration))
+        requiredAnnotationsTransformer.resolveAnnotations(classLikeDeclaration, configuration)
+        val interop =
+            classLikeDeclaration.computeInteropInfo(
+                session,
+                classLikeDeclaration.annotations,
+                classLikeDeclaration.annotationInfo,
+            )
+        classLikeDeclaration.prepareDefaultInstanceConstructors(interop)
         val resolvedTypeRefs = resolveSuperTypeRefs(
             CfirSpecificTypeResolverTransformer(
                 session = session,
                 supertypeSupplier = supertypeComputationSession.supertypesSupplier,
                 expandTypeAliases = false,
             ),
-            createTypeResolutionConfiguration(classLikeDeclaration, prepareScopes(classLikeDeclaration)),
+            configuration,
         ).map { ref ->
             if (ref.coneType is ConeErrorType) ref.toErrorTypeRef() else ref
         }.let { resolvedRefs ->
-            addImplicitObjectSuperclass(classLikeDeclaration,
-                resolvedRefs.withImplicitStdCoreSupertypes(classLikeDeclaration, session), session, supertypeComputationSession)
+            addImplicitObjectSuperclass(
+                classLikeDeclaration,
+                resolvedRefs.withImplicitStdCoreSupertypes(classLikeDeclaration, session),
+                session,
+                supertypeComputationSession,
+                interop?.java?.let { it.isMirror || it.isImpl || it.isApplication || it.isExtension } == true,
+            )
         }
         supertypeComputationSession.storeSupertypes(classLikeDeclaration, resolvedTypeRefs)
         return resolvedTypeRefs
@@ -1022,6 +1049,7 @@ private fun addImplicitObjectSuperclass(
     refs: List<CfirResolvedTypeRef>,
     session: CfirSession,
     supertypeComputationSession: SupertypeComputationSession,
+    isJavaClass: Boolean,
 ): List<CfirResolvedTypeRef> {
     if (declaration !is CfirClass || declaration.symbol.classId == StdlibClassIds.Object ||
         declaration.symbol.classId == StdlibClassIds.Any
@@ -1033,6 +1061,31 @@ private fun addImplicitObjectSuperclass(
             type is ConeClassLikeType && !type.isInterface
         }
     ) return refs
+    if (isJavaClass && declaration.symbol.classId != ClassId.topLevel(FqName("java.lang.JObject"))) {
+        if (refs.any {
+                it is CfirErrorTypeRef && it.typeUseOrigin == CfirTypeRefOrigin.COMPILER_ADDED &&
+                    it.diagnostic is ConeMemberNotImportedError
+            }
+        ) {
+            return refs
+        }
+        val objectId = ClassId.topLevel(FqName("java.lang.JObject"))
+        val objectSymbol = session.dependenciesSymbolProvider.getClassLikeSymbolByClassId(objectId)
+        val objectRef =
+            if (objectSymbol == null) {
+                buildErrorTypeRef {
+                    source = declaration.source
+                    diagnostic = ConeMemberNotImportedError(Name.identifier(objectId.asSingleFqName().asString()))
+                    typeUseOrigin = CfirTypeRefOrigin.COMPILER_ADDED
+                }
+            } else {
+                check(objectSymbol is CfirClassSymbol) { "java.lang.JObject must be a class" }
+                objectSymbol.constructType().toCfirResolvedTypeRef().also {
+                    it.replaceTypeUseOrigin(CfirTypeRefOrigin.COMPILER_ADDED)
+                }
+            }
+        return listOf(objectRef) + refs
+    }
     // 错误也是已完成的缺省 superclass 槽；同一缺库输入重放不能再追加第二个错误引用。
     if (refs.any { ref -> ref is CfirErrorTypeRef &&
             ref.typeUseOrigin == CfirTypeRefOrigin.COMPILER_ADDED &&

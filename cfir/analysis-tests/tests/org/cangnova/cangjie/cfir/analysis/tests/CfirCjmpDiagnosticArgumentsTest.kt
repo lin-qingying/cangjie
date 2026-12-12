@@ -163,7 +163,7 @@ class CfirCjmpDiagnosticArgumentsTest : AbstractCfirAnalysisResolveTest() {
             source = """
                 package cjmp_p
                 public class Box<T> {}
-                public specific extend Box<Int64> {}
+                specific extend Box<Int64> {}
             """.trimIndent(),
         ).single { it.factoryName.endsWith("NOT_MATCHED") }
 
@@ -174,7 +174,7 @@ class CfirCjmpDiagnosticArgumentsTest : AbstractCfirAnalysisResolveTest() {
     fun unmatchedSpecificExtendWithUnresolvedTypeStillRenders() {
         val diagnostic = diagnostics(
             mode = CfirCjmpMode.SPECIFIC,
-            source = "package cjmp_p\npublic specific extend MissingTarget {}",
+            source = "package cjmp_p\nspecific extend MissingTarget {}",
         ).single { it.factoryName.endsWith("NOT_MATCHED") }
 
         assertEquals(

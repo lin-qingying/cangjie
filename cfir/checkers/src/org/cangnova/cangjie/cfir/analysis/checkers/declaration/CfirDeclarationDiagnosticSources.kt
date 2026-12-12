@@ -180,6 +180,23 @@ internal fun CfirClassLikeDeclaration.classLikeWholeDeclarationDiagnosticSource(
     return wholeDeclarationDiagnosticSource()
 }
 
+/** 互操作环境错误标记声明主体，排除前置注解、注释和空白。 */
+internal fun CfirDeclaration.declarationWithoutAnnotationsDiagnosticSource(): AbstractCjSourceElement? {
+    val treeSource = source as? CjSourceElement ?: return null
+    val annotationEnd = annotations.mapNotNull { it.source?.endOffset }.maxOrNull() ?: treeSource.startOffset
+    val tokens =
+        treeSource.collectLeafTokens().filter {
+            !it.isCommentOrWhitespace() && treeSource.treeStructure.getStartOffset(it) >= annotationEnd
+        }
+    val first = tokens.firstOrNull() ?: return null
+    val last = tokens.lastOrNull() ?: return null
+    return CjOffsetsOnlySourceElement(
+        treeSource.treeStructure.getStartOffset(first),
+        treeSource.treeStructure.getEndOffset(last),
+        sourceAnchor = treeSource,
+    )
+}
+
 /**
  * 返回任意 CFIR 声明的完整语法 token 范围。
  *

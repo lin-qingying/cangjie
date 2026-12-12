@@ -27,12 +27,9 @@ package org.cangnova.cangjie.cfir.resolve.transformers
 import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
 
 import org.cangnova.cangjie.cfir.ScopeSession
-import org.cangnova.cangjie.annotations.CangjieAnnotationIdentity
+import org.cangnova.cangjie.cfir.resolve.transformers.plugin.CfirSpecificAnnotationResolveTransformer
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
-import org.cangnova.cangjie.cfir.expressions.resolveBuiltinAnnotationIdentity
-import org.cangnova.cangjie.cfir.expressions.resolvePlatformAnnotationIdentity
-import org.cangnova.cangjie.cfir.expressions.CfirAnnotationResolveState
 import org.cangnova.cangjie.cfir.declarations.impl.CfirClassImpl
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
@@ -93,71 +90,16 @@ class CfirTypeResolveTransformer(
 ) : CfirAbstractTreeTransformer<CfirTypeResolutionConfiguration>(CfirResolvePhase.TYPES) {
 
     /**
-     * TYPES 是 annotation type identity 的唯一 producer。
-     *
-     * annotation call 不拥有独立 lazy resolver；它借用宿主 declaration 的
-     * TYPES phase。generic tree transform 完成后只发布 TYPE_RESOLVED，参数
-     * 与语义状态由后续 owner 推进，避免两个 phase transformer 重复解析。
+     * TYPES 完成普通注解身份，复用 SUPER_TYPES 的编译器必需注解解析 owner。
+     * annotation call 借用宿主阶段；实参与语义状态仍由后续 owner 推进。
      */
     override fun transformAnnotationCall(
         annotationCall: CfirAnnotationCall,
         data: CfirTypeResolutionConfiguration,
-    ): CfirAnnotationCall {
-        if (annotationCall.annotationResolveState != CfirAnnotationResolveState.UNRESOLVED) return annotationCall
-        val builtin = annotationCall.resolveBuiltinAnnotationIdentity()
-        if (builtin != null) {
-            annotationCall.replaceAnnotationKind(builtin.kind)
-            val isPackageDirective = builtin.origin == org.cangnova.cangjie.annotations.CangjieAnnotationOrigin.PACKAGE_DIRECTIVE
-            annotationCall.replaceAnnotationOrigin(
-                if (isPackageDirective) {
-                    org.cangnova.cangjie.annotations.CangjieAnnotationOrigin.PACKAGE_DIRECTIVE
-                } else {
-                    org.cangnova.cangjie.annotations.CangjieAnnotationOrigin.LANGUAGE_BUILT_IN
-                },
-            )
-            annotationCall.replaceAnnotationIdentity(
-                if (isPackageDirective) {
-                    CangjieAnnotationIdentity.PackageDirective(
-                        org.cangnova.cangjie.annotations.CangjiePackageDirectiveKind.NON_PRODUCT,
-                        builtin.sourceName,
-                    )
-                } else {
-                    CangjieAnnotationIdentity.LanguageBuiltIn(
-                        requireNotNull(builtin.kind),
-                        builtin.sourceName,
-                    )
-                },
-            )
-            annotationCall.replaceAnnotationResolveState(CfirAnnotationResolveState.TYPE_RESOLVED)
-            return annotationCall
-        }
-        annotationCall.replaceAnnotationKind(null)
-        val transformed =
-            annotationCall.transformTypeRef(
-                this,
-                data.copy(annotationTypeRef = annotationCall.typeRef),
-            )
-        val classId = transformed.typeRef.coneTypeOrNull?.classId
-        transformed.replaceAnnotationClassId(classId)
-        if (transformed.resolvePlatformAnnotationIdentity()) return transformed
-        val system = classId?.asSingleFqName()?.let(org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry::findSystemAnnotation)
-        transformed.replaceAnnotationOrigin(system?.origin ?: org.cangnova.cangjie.annotations.CangjieAnnotationOrigin.CUSTOM)
-        transformed.replaceAnnotationIdentity(
-            when {
-                system != null -> CangjieAnnotationIdentity.SystemMacro(system.classFqName, system.sourceName)
-                classId != null -> CangjieAnnotationIdentity.Custom(classId.asSingleFqName())
-                else -> CangjieAnnotationIdentity.Unknown
-            },
-        )
-        transformed.replaceAnnotationResolveState(
-            if (transformed.typeRef is CfirErrorTypeRef) {
-                CfirAnnotationResolveState.ERROR
-            } else {
-                CfirAnnotationResolveState.TYPE_RESOLVED
-            },
-        )
-        return transformed
-    }
+    ): CfirAnnotationCall = annotationTransformer.transformAnnotationCall(annotationCall, data)
+
+    private val annotationTransformer = CfirSpecificAnnotationResolveTransformer(session)
+
     /** 单个类型引用解析器，负责把具体 `CfirTypeRef` 转为 resolved type ref。 */
     private val typeResolverTransformer = CfirSpecificTypeResolverTransformer(session)
 
@@ -1037,14 +979,15 @@ class CfirTypeResolveTransformer(
     private fun ensureImplicitDefaultConstructorIfNeeded(klass: CfirClass) {
         // specific class 的默认构造器决策必须等 common 成员进入 CJMP 合并视图后进行；
         // raw/TYPES 阶段先合成会把不存在的零参 init 混入后续构造器查找。
-        if (klass.status.isSpecific || !klass.canGenerateDefaultInstanceConstructor()) return
+        val interop = klass.computeInteropInfo(session, klass.annotations, klass.annotationInfo)
+        if (klass.status.isSpecific || !klass.canGenerateDefaultInstanceConstructor(interop)) return
         if (klass.declarations.any { it is CfirConstructor && !it.status.isStatic }) return
 
         val classImpl = klass as? CfirClassImpl ?: return
         // 隐式构造器同样必须携带真实 owner ClassId。后置声明元数据 checker 会从最终
         // resolved constructor 还原到 class owner；无 owner 的局部 CallableId 会丢失
         // class 上的 Hide/APILevel 等注解语义。
-        val constructor = klass.createDefaultInstanceConstructor()
+        val constructor = klass.createDefaultInstanceConstructor(interop)
 
         classImpl.declarations += constructor
     }

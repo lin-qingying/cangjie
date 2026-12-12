@@ -2795,9 +2795,14 @@ private fun ConeDiagnostic.mapOtherDiagnostic(
             diagnosticSource, session,
         )
 
-        is ConeMemberNotImportedError -> CfirErrors.MEMBER_NOT_IMPORTED.on(
-            diagnosticSource, memberName, session,
-        )
+        is ConeMemberNotImportedError -> {
+            CfirErrors.MEMBER_NOT_IMPORTED.on(
+                diagnosticSource,
+                memberName,
+                session,
+                SourceElementPositioningStrategies.ACTUAL_DECLARATION_NAME,
+            )
+        }
 
         is ConeInvalidUnaryExprError -> CfirErrors.INVALID_UNARY_EXPR.on(
             diagnosticSource, operator, type, session,
@@ -4107,7 +4112,8 @@ private fun <A> CjDiagnosticFactory1<A>.on(
     source: AbstractCjSourceElement,
     a: A,
     session: CfirSession,
-): CjDiagnostic? = on(source, a, null, diagnosticContext(session))
+    positioningStrategy: AbstractSourceElementPositioningStrategy? = null,
+): CjDiagnostic? = on(source, a, positioningStrategy, diagnosticContext(session))
 
 /**
  * 使用当前 session 上下文创建零参数诊断。
