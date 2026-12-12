@@ -211,6 +211,12 @@ class CfirCompilerRequiredAnnotationsTest : AbstractCfirAnalysisResolveTest() {
     ) : CfirSymbolProvider(delegate.session) {
         override val symbolNamesProvider =
             object : CfirSymbolNamesProvider() {
+                override val hasSpecificClassifierPackageNamesComputation: Boolean =
+                    delegate.symbolNamesProvider.hasSpecificClassifierPackageNamesComputation
+
+                override val hasSpecificCallablePackageNamesComputation: Boolean =
+                    delegate.symbolNamesProvider.hasSpecificCallablePackageNamesComputation
+
                 override fun getPackageNames(): Set<String>? = delegate.symbolNamesProvider.getPackageNames()
 
                 override fun getTopLevelClassifierNamesInPackage(packageFqName: FqName): Set<Name>? =
