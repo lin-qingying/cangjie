@@ -80,6 +80,8 @@ enum class LanguageVersion(
     CANGJIE_1_2_0_BETA_RC(1, 2, 0, "beta.rc"),
     CANGJIE_1_2_0_BETA_RC1(1, 2, 0, "beta.rc1"),
     CANGJIE_1_2_0_BETA_RC2(1, 2, 0, "beta.rc2"),
+    CANGJIE_1_2_0(1, 2, 0),
+    CANGJIE_1_2_1(1, 2, 1),
     CANGJIE_1_3_0_ALPHA_02(1, 3, 0, "alpha.02"),
     CANGJIE_1_3_0_ALPHA_03(1, 3, 0, "alpha.03"),
     CANGJIE_1_3_0_ALPHA_04(1, 3, 0, "alpha.04"),
@@ -124,7 +126,7 @@ enum class LanguageVersion(
 
         @JvmField
         /** 当前支持矩阵中的最新稳定语言版本。 */
-        val LATEST_STABLE = CANGJIE_1_1_3
+        val LATEST_STABLE = CANGJIE_1_2_1
 
     }
 }

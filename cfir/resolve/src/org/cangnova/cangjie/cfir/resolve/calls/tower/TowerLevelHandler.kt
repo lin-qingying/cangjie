@@ -57,8 +57,6 @@ import org.cangnova.cangjie.cfir.scopes.CfirContainingNamesAwareScope
 import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.CfirCallableWithLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.CfirScope
-import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
-import org.cangnova.cangjie.cfir.scopes.impl.actualizeCjmpCandidates
 import org.cangnova.cangjie.cfir.scopes.impl.withCjmpActualization
 import org.cangnova.cangjie.cfir.scopes.processCallablesByNameWithLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.impl.CfirMemberLookupCompletenessScope
@@ -160,11 +158,7 @@ internal class ScopeBasedTowerLevel(
     private fun callablesByName(name: Name): List<CfirCallableWithLookupProvenance> {
         val candidates = mutableListOf<CfirCallableWithLookupProvenance>()
         scope.processCallablesByNameWithLookupProvenance(name) { candidates += it }
-        return if (originalScope is CfirTypeScope) {
-            actualizeCjmpCandidates(candidates, components.session) { it.symbol }
-        } else {
-            candidates
-        }
+        return candidates
     }
 
     /**

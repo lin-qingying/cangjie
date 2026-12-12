@@ -246,6 +246,10 @@ jobs:
           source "$CANGJIE_HOME/envsetup.sh"
           chmod +x ./gradlew
           ./gradlew \
+            :common:test \
+              --tests '*LanguageVersionSettingsTest' \
+            :resolution.common:test \
+              --tests '*CjmpAnnotationMatchingPolicyTest' \
             :cfir:resolve:test \
             :cfir:analysis-tests:test \
               --tests '*CfirAnalysisDiagnostics2*testCjmpGenericTwoOuterConstraint*' \
@@ -279,6 +283,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           path: |
+            common/build/test-results/**/*.xml
+            common/build/reports/tests/**
+            resolution.common/build/test-results/**/*.xml
+            resolution.common/build/reports/tests/**
             cfir/resolve/build/test-results/**/*.xml
             cfir/resolve/build/reports/tests/**
             cfir/analysis-tests/build/test-results/**/*.xml
