@@ -247,6 +247,10 @@ jobs:
           chmod +x ./gradlew
           ./gradlew \
             :cfir:resolve:test \
+            :cfir:analysis-tests:test \
+              --tests '*CfirAnalysisDiagnostics2*testCjmpGenericTwoOuterConstraint*' \
+              --tests '*CfirAnalysisDiagnostics2*testCommonSpecificExtensionPrivateSignatures' \
+              --tests '*CfirAnalysisDiagnostics2*testCommonSpecificExtensionGenericPrivateSignatures' \
             :analysis:low-level-api-cfir:test \
               --tests '*CfirTypeMemberLazyResolveTest' \
               --tests '*CfirTypeScopeDiagnosticsTest' \
@@ -277,6 +281,8 @@ jobs:
           path: |
             cfir/resolve/build/test-results/**/*.xml
             cfir/resolve/build/reports/tests/**
+            cfir/analysis-tests/build/test-results/**/*.xml
+            cfir/analysis-tests/build/reports/tests/**
             analysis/low-level-api-cfir/build/test-results/**/*.xml
             analysis/low-level-api-cfir/build/reports/tests/**
             analysis/analysis-api-standalone/build/test-results/**/*.xml

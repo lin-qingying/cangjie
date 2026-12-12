@@ -703,6 +703,18 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpGenericOuterTypeParameterMembers.cj")
             }
 
+            @TestMetadata("cjmpGenericTwoOuterConstraintMapping.cj")
+            @Test
+            fun testCjmpGenericTwoOuterConstraintMapping() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpGenericTwoOuterConstraintMapping.cj")
+            }
+
+            @TestMetadata("cjmpGenericTwoOuterConstraintMismatch.cj")
+            @Test
+            fun testCjmpGenericTwoOuterConstraintMismatch() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpGenericTwoOuterConstraintMismatch.cj")
+            }
+
             @TestMetadata("cjmpImplicitSpecificBodyErrorPreservesMatch.cj")
             @Test
             fun testCjmpImplicitSpecificBodyErrorPreservesMatch() {

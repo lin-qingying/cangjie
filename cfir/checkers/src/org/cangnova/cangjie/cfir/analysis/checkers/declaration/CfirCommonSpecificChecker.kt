@@ -271,7 +271,8 @@ object CfirCommonSpecificExtendChecker : CfirExtendChecker(MppCheckerKind.Common
 
         // provider 的声明顺序对应 CollectCJMPDecls；common-private 分支不进入已见签名集合。
         for (extend in session.extendProvider.getExtendsInPackage(packageName)) {
-            if (!extend.status.isCommon || extend.moduleData !== declaration.moduleData) continue
+            // LL 同一平台模块可对应多个 moduleData 实例，模块归属必须使用其逻辑判等。
+            if (!extend.status.isCommon || extend.moduleData != declaration.moduleData) continue
             if (extend.superTypeRefs.any { typeRef ->
                     typeRef.classifyDeclaredSupertype(session).ordinarySupertypeTypeOrNull()
                         ?.toSymbol(session)?.cfir is CfirInterface
