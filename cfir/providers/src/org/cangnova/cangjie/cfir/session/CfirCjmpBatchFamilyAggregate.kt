@@ -100,6 +100,9 @@ class CfirCjmpBatchFamilyAggregate(
     private fun discoverGroup(target: CfirDeclaration, packageName: FqName): List<CfirDeclaration> {
         val refinementModules = session.moduleData.allRefinementDependencies.toSet()
         val declarations = when (target) {
+            is CfirClassLikeDeclaration -> {
+                nominalGroupCandidates(target, packageName, refinementModules) + target
+            }
             is CfirExtend -> {
                 target.lazyResolveToPhase(CfirResolvePhase.TYPES)
                 val matchingExtends = session.extendProvider.getCjmpMatchingExtends(target, packageName).filter { candidate ->
@@ -148,6 +151,34 @@ class CfirCjmpBatchFamilyAggregate(
         }.also { group -> check(group.any { it === target }) { "A CJMP group must contain its original declaration" } }
     }
 
+    /** nominal 组按真实 ClassId 查询；不得为一个类型的成员输入物化依赖包中无关的 callable。 */
+    private fun nominalGroupCandidates(
+        target: CfirClassLikeDeclaration,
+        packageName: FqName,
+        refinementModules: Set<org.cangnova.cangjie.cfir.common.CfirModuleData>,
+    ): List<CfirDeclaration> {
+        val declarations =
+            buildList {
+                session.cjmpFilesInPackage(packageName).forEach { file ->
+                    addAll(file.declarations.filterIsInstance<CfirClassLikeDeclaration>().filter { it.name == target.name })
+                }
+                addAll(session.dependenciesSymbolProvider.getClassLikeSymbolsByClassId(target.symbol.classId).map { it.cfir })
+            }.distinctBy { it.symbol }.filter {
+                it.moduleData == session.moduleData || it.moduleData in refinementModules
+            }
+        return declarations.inSourceOrder()
+    }
+
+    /** 分组查询与显式整包完成入口使用同一稳定源码顺序。 */
+    private fun List<CfirDeclaration>.inSourceOrder(): List<CfirDeclaration> =
+        sortedWith(
+            compareBy(
+                { it.cjmpSourcePosition()?.fileName },
+                { it.cjmpSourcePosition()?.line },
+                { it.cjmpSourcePosition()?.column },
+            ),
+        )
+
     private fun declarationNames(declaration: CfirCallableDeclaration): Set<Name> = when (declaration) {
         is CfirPatternVariable -> declaration.pattern.bindingVariables().mapTo(linkedSetOf()) { it.name }
         else -> setOf(declaration.symbol.name)
@@ -173,11 +204,7 @@ class CfirCjmpBatchFamilyAggregate(
         }.distinctBy { it.symbol }.filter {
             it.moduleData == session.moduleData || it.moduleData in refinementModules
         }
-        return declarations.sortedWith(compareBy(
-            { it.cjmpSourcePosition()?.fileName },
-            { it.cjmpSourcePosition()?.line },
-            { it.cjmpSourcePosition()?.column },
-        ))
+        return declarations.inSourceOrder()
     }
 
     private fun prepareGroup(

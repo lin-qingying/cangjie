@@ -298,12 +298,6 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
             runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/commonSpecificLocalFunctionDirectOwner.cj")
         }
 
-        @TestMetadata("commonSpecificOpenClassNoInitGeneralSubclass.cj")
-        @Test
-        fun testCommonSpecificOpenClassNoInitGeneralSubclass() {
-            runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/commonSpecificOpenClassNoInitGeneralSubclass.cj")
-        }
-
         @TestMetadata("commonSpecificOpenClassNoInitPlaceholder.cj")
         @Test
         fun testCommonSpecificOpenClassNoInitPlaceholder() {

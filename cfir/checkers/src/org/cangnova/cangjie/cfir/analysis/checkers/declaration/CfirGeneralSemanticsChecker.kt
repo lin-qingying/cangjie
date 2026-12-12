@@ -187,7 +187,7 @@ object CfirGeneralSemanticsChecker : CfirFileChecker(MppCheckerKind.Common) {
         }
         if (!imported) javaInteropDeclarations.forEach { declaration ->
             reporter.reportOn(
-                source = declaration.source,
+                source = declaration.declarationWithoutAnnotationsDiagnosticSource(),
                 factory = CfirErrors.JAVA_MIRROR_INTEROPLIB_MUST_BE_IMPORTED,
             )
         }

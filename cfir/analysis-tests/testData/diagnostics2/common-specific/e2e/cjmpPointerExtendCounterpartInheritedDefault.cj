@@ -7,7 +7,7 @@
 package cjmp_pointer_peer_default
 
 public common interface Default<T> {
-    public common func select(value: T): Unit { }
+    <!REDUNDANT_MODIFIER_FOR_TARGET!>public<!> common func select(value: T): Unit { }
 }
 
 common extend<T> CPointer<T> { }

@@ -101,16 +101,24 @@ class CfirSpecificTypeResolverTransformer(
         withBareTypes(allowed = false) {
             typeRef.transformChildren(this, data)
         }
+        return resolveTypeRef(typeRef, data)
+    }
 
-        val resolution = session.typeResolver.resolveType(
-            typeRef = typeRef,
-            configuration = data,
-            areBareTypesAllowed = areBareTypesAllowed,
-            isOperandOfIsOperator = isOperandOfIsOperator,
-            resolveDeprecations = resolveDeprecations,
-            supertypeSupplier = supertypeSupplier,
-            expandTypeAliases = expandTypeAliases,
-        )
+    /** 解析当前类型引用而不改写原始子槽，供必需注解的临时类型决议复用。 */
+    fun resolveTypeRef(
+        typeRef: CfirTypeRef,
+        data: TypeResolutionConfiguration,
+    ): CfirTypeRef {
+        val resolution =
+            session.typeResolver.resolveType(
+                typeRef = typeRef,
+                configuration = data,
+                areBareTypesAllowed = areBareTypesAllowed,
+                isOperandOfIsOperator = isOperandOfIsOperator,
+                resolveDeprecations = resolveDeprecations,
+                supertypeSupplier = supertypeSupplier,
+                expandTypeAliases = expandTypeAliases,
+            )
         return transformType(typeRef, resolution.type, resolution.diagnostic, data)
     }
 
