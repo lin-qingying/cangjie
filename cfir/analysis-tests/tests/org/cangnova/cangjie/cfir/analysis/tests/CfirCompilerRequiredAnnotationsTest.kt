@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.diagnostic.ConeMemberNotImportedError
+import org.cangnova.cangjie.cfir.diagnostics.CjRegisteredDiagnosticFactoriesStorage
 import org.cangnova.cangjie.cfir.resolve.cjmp.CfirCjmpMatchRunner
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
@@ -13,9 +14,13 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals
 import org.cangnova.cangjie.cfir.resolve.providers.DEPENDENCIES_SYMBOL_PROVIDER_QUALIFIED_KEY
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.transformers.CfirTransformerBasedResolveProcessor
 import org.cangnova.cangjie.cfir.resolve.transformers.runSupertypeResolvePhaseForNonLocalClassLikeDeclaration
+import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.session.CfirCjmpBatchFamilyAggregate
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.phaseResolverRegistry
+import org.cangnova.cangjie.cfir.session.registerResolveComponents
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
@@ -57,7 +62,17 @@ class CfirCompilerRequiredAnnotationsTest : AbstractCfirAnalysisResolveTest() {
                 public class Derived <: Explicit { public init() }
                 """.trimIndent(),
             ).toCfirFile(session)
-        resolveToPhase(file, session, CfirResolvePhase.BODY_RESOLVE)
+        session.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
+        session.registerResolveComponents(diagnosticFactoriesStorage = CjRegisteredDiagnosticFactoriesStorage())
+        for (phase in listOf(CfirResolvePhase.IMPORTS, CfirResolvePhase.SUPER_TYPES)) {
+            val processor = session.phaseResolverRegistry.getProcessor(phase) as CfirTransformerBasedResolveProcessor
+            processor.beforePhase()
+            try {
+                processor.processFile(file)
+            } finally {
+                processor.afterPhase()
+            }
+        }
         val classes = file.declarations.filterIsInstance<CfirClass>()
         assertEquals(
             listOf(0, 1, 1, 1),
@@ -70,6 +85,13 @@ class CfirCompilerRequiredAnnotationsTest : AbstractCfirAnalysisResolveTest() {
             owner.runSupertypeResolvePhaseForNonLocalClassLikeDeclaration(session, ScopeSession(), file)
             assertMissingJObject(owner)
         }
+        resolveToPhase(file, session, CfirResolvePhase.BODY_RESOLVE)
+        assertEquals(
+            listOf(0, 1, 1, 1),
+            classes.map { owner ->
+                owner.declarations.filterIsInstance<CfirConstructor>().count { !it.status.isStatic }
+            },
+        )
         val superclass =
             classes
                 .last()
@@ -83,14 +105,16 @@ class CfirCompilerRequiredAnnotationsTest : AbstractCfirAnalysisResolveTest() {
     @Test
     fun platformAliasAndQualifiedIdentityUseRealDependencyTypes() {
         val library = createTestSession()
-        createCjFile(
-            "platformAnnotations",
-            """
-            package interoplib.interop
-            @Annotation
-            public class JavaMirror { public const init() {} }
-            """.trimIndent(),
-        ).toCfirFile(library)
+        val libraryFile =
+            createCjFile(
+                "platformAnnotations",
+                """
+                package interoplib.interop
+                @Annotation
+                public class JavaMirror { public const init() {} }
+                """.trimIndent(),
+            ).toCfirFile(library)
+        resolveToPhase(libraryFile, library, CfirResolvePhase.BODY_RESOLVE)
         val session = withDependency(library)
         val file =
             createCjFile(
@@ -115,14 +139,16 @@ class CfirCompilerRequiredAnnotationsTest : AbstractCfirAnalysisResolveTest() {
     @Test
     fun forcedCustomHomonymKeepsOrdinaryConstructorAndSuperclass() {
         val library = createTestSession()
-        createCjFile(
-            "customAnnotations",
-            """
-            package custom
-            @Annotation
-            public class JavaMirror { public const init() {} }
-            """.trimIndent(),
-        ).toCfirFile(library)
+        val libraryFile =
+            createCjFile(
+                "customAnnotations",
+                """
+                package custom
+                @Annotation
+                public class JavaMirror { public const init() {} }
+                """.trimIndent(),
+            ).toCfirFile(library)
+        resolveToPhase(libraryFile, library, CfirResolvePhase.BODY_RESOLVE)
         val session = withDependency(library)
         val file =
             createCjFile(
@@ -252,10 +278,12 @@ class CfirCompilerRequiredAnnotationsTest : AbstractCfirAnalysisResolveTest() {
         override fun hasPackage(fqName: FqName): Boolean = delegate.hasPackage(fqName)
     }
 
+    /** 与生产 factory 一样，把当前 source/builtin 和 dependency provider 放在同一组合层。 */
     private fun withDependency(library: CfirSession): CfirSession =
         createTestSession().also {
             it.register(DEPENDENCIES_SYMBOL_PROVIDER_QUALIFIED_KEY, library.symbolProvider)
-            it.register(CfirSymbolProvider::class, CfirCompositeSymbolProvider(it, listOf(it.symbolProvider, library.symbolProvider)))
+            val primaryProviders = (it.symbolProvider as CfirCompositeSymbolProvider).providers
+            it.register(CfirSymbolProvider::class, CfirCompositeSymbolProvider(it, primaryProviders + library.symbolProvider))
         }
 
     private fun assertMissingJObject(owner: CfirClass) {
