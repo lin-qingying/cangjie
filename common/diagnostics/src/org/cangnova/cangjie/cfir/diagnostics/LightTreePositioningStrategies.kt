@@ -459,7 +459,11 @@ object LightTreePositioningStrategies {
                             (separator == null || it.startOffset > separator.startOffset)
                     } ?: node
                 }
-                CjNodeTypes.TYPE_REFERENCE -> tree.findDescendantByType(node, CjNodeTypes.REFERENCE_EXPRESSION) ?: node
+
+                CjNodeTypes.TYPE_REFERENCE -> {
+                    typeReferenceName(node, tree) ?: node
+                }
+
                 CjNodeTypes.BINARY_EXPRESSION,
                 CjNodeTypes.BINARY_WITH_TYPE,
                 CjNodeTypes.PREFIX_EXPRESSION,
@@ -472,6 +476,20 @@ object LightTreePositioningStrategies {
                 nodeToMark = tree.referencedNameIdentifier(nodeToMark) ?: nodeToMark
             }
             return markElement(nodeToMark, startOffset, endOffset, tree, node)
+        }
+
+        /** 与 PSI 共用透明括号层的边界，不将复合类型内部的第一个引用误当作整个类型的名称。 */
+        private fun typeReferenceName(
+            node: LighterASTNode,
+            tree: FlyweightCapableTreeStructure<LighterASTNode>,
+        ): LighterASTNode? {
+            var reference = node
+            while (true) {
+                val parentheses = tree.findChildByType(reference, CjNodeTypes.PARENTHESIZED_TYPE) ?: break
+                reference = tree.findChildByType(parentheses, CjNodeTypes.TYPE_REFERENCE) ?: return null
+            }
+            val userType = tree.findChildByType(reference, CjNodeTypes.USER_TYPE) ?: return null
+            return tree.findChildByType(userType, CjNodeTypes.REFERENCE_EXPRESSION)
         }
     }
 }
