@@ -5,6 +5,9 @@ import org.cangnova.cangjie.cfir.scopes.*
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
+import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.builtinOperatorSignature
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.type.AbstractTypeChecker
 
 /** 完整成员表的更新 owner；函数复用既有存储归并，非函数保留 kind 与类型不一致证据。 */
@@ -16,6 +19,10 @@ internal class CfirDeclarationInheritanceTableBuilder(private val session: CfirS
     fun addAll(values: List<CfirMappedInheritedMember>, interfaces: Boolean = false) { values.forEach { update(it, interfaces) } }
 
     fun update(child: CfirMappedInheritedMember, interfaces: Boolean = false) {
+        // 语言内建运算能力保留在调用 scope，真实接口要求由 builtin implementation 判定；
+        // 它不是名义声明，不能成为 extend 成员的伪父声明或返回契约。
+        val declaration = child.declaration.unwrapSubstitutionOverrides().cfir
+        if (declaration is CfirNamedFunction && declaration.builtinOperatorSignature != null) return
         for (index in members.indices) {
             val parent = members[index]
             if (parent.name != child.name || parent.kind != child.kind) continue

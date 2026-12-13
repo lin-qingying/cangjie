@@ -268,7 +268,7 @@ object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
         }
 
         // class 成员缺少函数体/属性访问器，导致不能作为 abstract 成员存在
-        val MISSING_FUNC_BODY by error<PsiElement>(PositioningStrategy.CALLABLE_DECLARATION_SIGNATURE_NO_MODIFIERS) {
+        val MISSING_FUNC_BODY by error<PsiElement>(PositioningStrategy.DECLARATION_SIGNATURE) {
             parameter<String>("memberKind")
             parameter<Name>("memberName")
         }

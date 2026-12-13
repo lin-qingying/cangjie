@@ -524,7 +524,7 @@ open class CfirExpressionsResolveTransformer(
             thisReference.replaceDiagnostic((resultType as? ConeErrorType)?.diagnostic)
 
             if (thisReference.boundSymbol == null && resultType !is ConeErrorType) {
-                components.implicitValueStorage[null].singleOrNull()?.let { implicitReceiver ->
+                components.implicitValueStorage.receiversForThisReference().singleOrNull()?.let { implicitReceiver ->
                     thisReference.replaceBoundSymbol(implicitReceiver.boundSymbol)
                 }
             }

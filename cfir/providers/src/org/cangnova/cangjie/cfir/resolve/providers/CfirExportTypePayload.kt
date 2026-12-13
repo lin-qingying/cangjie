@@ -2,6 +2,7 @@ package org.cangnova.cangjie.cfir.resolve.providers
 
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.utils.explicitUpperBounds
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
 import org.cangnova.cangjie.cfir.types.*
@@ -59,13 +60,30 @@ enum class CfirExportNominalTypeKind { CLASS, INTERFACE, STRUCT, ENUM }
 internal fun ConeCangJieType.captureExportTypePayload(declaration: CfirDeclaration?): CfirExportTypePayload = when (this) {
     ConeInvalidType -> CfirExportTypePayload.Invalid
     is ConePrimitiveType -> CfirExportTypePayload.Primitive(kind)
-    is ConeClassLikeType -> if (classId == StdlibClassIds.RawArray) {
-        CfirExportTypePayload.RawArray(declaration, freeze(typeArguments.map { it.type }),
-            checkNotNull(rawArrayLayout) { "RawArray export requires its completed native layout" })
-    } else CfirExportTypePayload.Nominal(
-        if (isInterface) CfirExportNominalTypeKind.INTERFACE else CfirExportNominalTypeKind.CLASS,
-        classId, declaration, freeze(typeArguments.map { it.type }), isThisType, false,
-    )
+
+    is ConeClassLikeType -> {
+        if (declaration is CfirTypeAlias) {
+            // 正式库 reader 与源码解析都可用 ClassLike lookup tag 表示别名；冻结角色必须
+            // 来自已绑定的真实声明，不能因为包装类型就把 Byte 等别名投影成 Class。
+            CfirExportTypePayload.Alias(declaration, freeze(typeArguments.map { it.type }), null)
+        } else if (classId == StdlibClassIds.RawArray) {
+            CfirExportTypePayload.RawArray(
+                declaration,
+                freeze(typeArguments.map { it.type }),
+                checkNotNull(rawArrayLayout) { "RawArray export requires its completed native layout" },
+            )
+        } else {
+            CfirExportTypePayload.Nominal(
+                if (isInterface) CfirExportNominalTypeKind.INTERFACE else CfirExportNominalTypeKind.CLASS,
+                classId,
+                declaration,
+                freeze(typeArguments.map { it.type }),
+                isThisType,
+                false,
+            )
+        }
+    }
+
     is ConeStructType -> CfirExportTypePayload.Nominal(
         CfirExportNominalTypeKind.STRUCT, classId, declaration, freeze(typeArguments.map { it.type }), false, false,
     )

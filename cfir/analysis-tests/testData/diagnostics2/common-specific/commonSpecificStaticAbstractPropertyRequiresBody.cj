@@ -6,5 +6,5 @@
 package body_matrix
 public common abstract class PropertyOwner {
     public common init()
-    public static abstract <!MISSING_FUNC_BODY!>prop value: Int64<!>
+    <!MISSING_FUNC_BODY!>public static abstract prop value: Int64<!>
 }

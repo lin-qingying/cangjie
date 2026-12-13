@@ -135,6 +135,38 @@ import java.util.concurrent.TimeUnit
  */
 @OptIn(CfirImplementationDetail::class)
 class CfirExportAnalysisInputSnapshotTest {
+    /** reader 的 ClassLike 别名与显式 Alias 包装保持同一角色，普通类仍保留名义类角色。 */
+    @Test
+    fun classLikeAliasUsesActualDeclarationKindInCompletedSnapshot() {
+        val fixture = SourceFixture("aliasPayloadRole", withAlias = true)
+        val alias = checkNotNull(fixture.alias)
+        val classifier = checkNotNull(fixture.classifier)
+        val classLikeAlias = ConeClassLikeType(alias.symbol.toLookupTag())
+        val explicitAlias = ConeTypeAliasType(alias.symbol.classId)
+        val nominal = ConeClassLikeType(classifier.symbol.toLookupTag())
+        val domain = fixture.module.session
+        val snapshot =
+            CfirExportAnalysisInputSnapshot.capture(
+                files = listOf(fixture.file),
+                roots = fixture.file.declarations,
+                members = { emptyList() },
+                canonicalSources = listOf(completedUnitGraph(fixture)),
+                additionalTypeInputs = mapOf(domain to listOf(classLikeAlias, explicitAlias, nominal)),
+            )
+        for (type in listOf(classLikeAlias, explicitAlias)) {
+            val element = snapshot.type(type, domain)
+            val payload = element.payload as CfirExportTypePayload.Alias
+            assertSame(alias, payload.declaration)
+            assertSame(alias, element.declaration)
+            assertSame(classifier, element.expandedDeclaration)
+            assertTrue(payload.arguments.isEmpty())
+        }
+        val payload = snapshot.type(nominal, domain).payload as CfirExportTypePayload.Nominal
+        assertEquals(CfirExportNominalTypeKind.CLASS, payload.kind)
+        assertSame(classifier, payload.declaration)
+        snapshot.validateUnchanged()
+    }
+
     /** 同名声明和同一个 Cone 不能合并两个 session；展开产品必须来自各自真实 classifier。 */
     @Test
     fun completedDependencyQueriesRetainRealAliasClassifierOwnerFileAndSessionIdentities() {

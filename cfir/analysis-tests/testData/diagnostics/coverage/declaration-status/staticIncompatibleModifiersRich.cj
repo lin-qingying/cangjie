@@ -14,5 +14,5 @@ class StaticStatus {
 }
 
 abstract class AbstractStaticStatus {
-    static <!WRONG_MODIFIER_TARGET!>abstract<!> <!MISSING_FUNC_BODY!>func absFn(): Unit<!>
+    <!MISSING_FUNC_BODY!>static <!WRONG_MODIFIER_TARGET!>abstract<!> func absFn(): Unit<!>
 }

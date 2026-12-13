@@ -205,30 +205,38 @@ private class StaticAbstractBodyMatrixHandler(testServices: TestServices) : Cfir
             Expected("abstract function can not have body"),
         )),
         "function-without-common.cj" to CommonDefaultBodyCase(false, listOf(
-            Expected("function 'fn' can not be abstract", "func fn(): Unit"),
+            Expected("function 'fn' can not be abstract", "public static abstract func fn(): Unit"),
             Expected("abstract function can not have body"),
         )),
         "property-with-common.cj" to CommonDefaultBodyCase(true, listOf(
             Expected("abstract property can not have body"),
         )),
         "property-without-common.cj" to CommonDefaultBodyCase(false, listOf(
-            Expected("property 'value' can not be abstract", "prop value: Unit"),
+            Expected("property 'value' can not be abstract", "public static abstract prop value: Unit"),
             Expected("abstract property can not have body"),
         )),
     )
 
     /** 表项按官方实际消息指定；specific 的两个 mismatch 不被过滤，局部声明正例必须零诊断。 */
     private fun expectations(owner: String, seed: Boolean): List<Expected> = when (owner) {
-        "AuthorityCommon" -> listOf(Expected("function 'absFn' can not be abstract", "func absFn(): Unit"))
-        "PropertyOwner", "EmptyOwner" -> listOf(Expected("property 'value' can not be abstract", "prop value: Int64"))
+        "AuthorityCommon" -> {
+            listOf(Expected("function 'absFn' can not be abstract", "public static abstract func absFn(): Unit"))
+        }
+
+        "PropertyOwner", "EmptyOwner" -> {
+            listOf(
+                Expected("property 'value' can not be abstract", "public static abstract prop value: Int64"),
+            )
+        }
+
         "Matrix" -> if (seed) emptyList() else listOf(
-            Expected("function 'fn' can not be abstract", "func fn(): Unit"),
-            Expected("property 'value' can not be abstract", "prop value: Int64"),
+            Expected("function 'fn' can not be abstract", "public specific static abstract func fn(): Unit"),
+            Expected("property 'value' can not be abstract", "public specific static abstract prop value: Int64"),
             Expected("'specific' function modifier is not match 'common' modifier"),
             Expected("'specific' property modifier is not match 'common' modifier"),
         )
         "GetterOwner" -> listOf(
-            Expected("property 'value' can not be abstract", "prop value: Unit"),
+            Expected("property 'value' can not be abstract", "public static abstract prop value: Unit"),
             Expected("abstract property can not have body"),
         )
         "InstanceGetterOwner" -> listOf(Expected("abstract property can not have body"))

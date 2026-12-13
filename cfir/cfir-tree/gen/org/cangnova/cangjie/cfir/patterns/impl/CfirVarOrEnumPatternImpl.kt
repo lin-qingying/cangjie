@@ -13,6 +13,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.patterns.CfirPatternTreeOwner
 import org.cangnova.cangjie.cfir.patterns.CfirVarOrEnumPattern
+import org.cangnova.cangjie.cfir.patterns.isPatternTreeRootRestoreInProgress
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -38,6 +39,10 @@ internal class CfirVarOrEnumPatternImpl(
         }
     override var bindingVariable: CfirPatternBindingVariable? = bindingVariable
         private set(value) {
+            if (isPatternTreeRootRestoreInProgress()) {
+                field = value
+                return
+            }
             val owner = patternTreeOwner
             val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
             val previousValue = field
@@ -77,6 +82,10 @@ internal class CfirVarOrEnumPatternImpl(
         transformer: CfirTransformer<D>,
         data: D,
     ): CfirVarOrEnumPatternImpl {
+        if (isPatternTreeRootRestoreInProgress()) {
+            bindingVariable = bindingVariable?.transform(transformer, data)
+            return this
+        }
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {

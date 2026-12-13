@@ -38,6 +38,7 @@ import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
 import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
+import org.cangnova.cangjie.cfir.types.CfirImplicitTypeRef
 import org.cangnova.cangjie.cfir.types.ConeNoSmallestCommonSupertypeDiagnostic
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.name.SpecialNames
@@ -180,7 +181,9 @@ object CfirFunctionReturnTypeInferenceChecker : CfirFunctionChecker(MppCheckerKi
      * 这里不能把这类表达式错误再提升成函数名级 `UNABLE_TO_INFER_RETURN_TYPE`。
      */
     private fun CfirErrorTypeRef.isFunctionReturnTypeInferenceFailure(): Boolean {
-        if (delegatedTypeRef != null) return false
+        // resolvedTypeFromPrototype 保留原隐式返回类型作为 delegatedTypeRef；它仍属于
+        // 本函数的推断产品。只有实际源码声明的类型引用错误由类型解析入口独立报告。
+        if (delegatedTypeRef != null && delegatedTypeRef !is CfirImplicitTypeRef) return false
         return when (val diagnostic = diagnostic) {
             is ConeNoSmallestCommonSupertypeDiagnostic -> true
             is ConeSimpleDiagnostic -> when (diagnostic.kind) {

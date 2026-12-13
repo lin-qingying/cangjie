@@ -8,14 +8,14 @@
 package body_matrix
 public common abstract class EmptyOwner {
     public common init()
-    public static abstract <!MISSING_FUNC_BODY!>prop value: Int64<!> {}
+    <!MISSING_FUNC_BODY!>public static abstract prop value: Int64<!> {}
 }
 
 // FILE: getter-empty-body.cj
 package body_matrix
 public common abstract class GetterOwner {
     public common init()
-    <!EXPLICITLY_ABSTRACT_CAN_NOT_HAVE_BODY!>public static abstract <!MISSING_FUNC_BODY!>prop value: Unit<!> {
+    <!EXPLICITLY_ABSTRACT_CAN_NOT_HAVE_BODY!><!MISSING_FUNC_BODY!>public static abstract prop value: Unit<!> {
         get() {}
     }<!>
 }

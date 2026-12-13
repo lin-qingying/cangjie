@@ -18,7 +18,14 @@ data class CfirFieldInitializationState(val definitelyInitialized: Boolean, val 
     init { require(!definitelyInitialized || possiblyInitialized) }
 }
 
-enum class CfirConstructorInitializationAvailability { COMPLETE, HEADER_ONLY, INVALID_DELEGATION, DELEGATION_CYCLE }
+/** 委托构造与父类静态边界分别保持可用性，缺失父边界不冒充构造器已完成。 */
+enum class CfirConstructorInitializationAvailability {
+    COMPLETE,
+    HEADER_ONLY,
+    INVALID_DELEGATION,
+    DELEGATION_CYCLE,
+    PARENT_BOUNDARY_UNAVAILABLE,
+}
 enum class CfirClassInitializationOrigin { SOURCE, IMPORTED_FIELDS, NO_IMPLEMENTATION }
 
 /** 静态诊断边界的来源与可用性，不能以空候选集冒充已完成分析。 */

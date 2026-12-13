@@ -76,6 +76,7 @@ import org.cangnova.cangjie.cfir.types.ConeStructType
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.types.classId
 import org.cangnova.cangjie.cfir.types.coneType
+import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.types.isBoolean
 import org.cangnova.cangjie.cfir.types.isInt64
 import org.cangnova.cangjie.cfir.types.type
@@ -1348,7 +1349,16 @@ private class CanonicalGraphAssertions(
         reference(subscriptMember.receiver, value)
         assertEquals(1, subscript.arguments.size)
         reference(argument(subscript.arguments.single()), index)
-        assertEquals(element.returnTypeRef.coneType, graph.expression(elementInitializer).type)
+        val elementClassId = subscriptFunction.returnTypeRef.coneType.classId
+        assertEquals("std/core/Byte", elementClassId?.asString())
+        assertTrue(
+            AbstractTypeChecker.equalTypes(
+                session.typeContext,
+                element.returnTypeRef.coneType.fullyExpandedType(session),
+                graph.expression(elementInitializer).type.fullyExpandedType(session),
+            ),
+            "String 的原始 [] 保留 Byte 签名，生成循环元素使用其展开后的同一类型",
+        )
     }
 
     /** Native ForInExpr::IsClosedRangeOne preserves a closed integer unit-step loop as DIRECT. */

@@ -184,6 +184,13 @@ object CfirExtendDuplicateInterfaceChecker : CfirExtendChecker(MppCheckerKind.Co
         val query = context.session.extendRuleQueryServiceOrNull ?: return
 
         for ((index, superTypeRef) in declaration.superTypeRefs.withIndex()) {
+            // 禁止扩展或非接口的输入由接口合法性检查报告，不能参与合法接口的重复关系。
+            val classId = CfirExtendSemantics.run { superTypeRef.toClassIdOrNull() }
+            if (CfirExtendSemantics.isProtectedInterface(classId) ||
+                superTypeRef.isDefinitelyNotInterfaceType(context.session)
+            ) {
+                continue
+            }
             val localInterface = query.inheritedInterfacesOf(declaration).getOrNull(index) ?: continue
             if (localInterface.classId == null) continue
 

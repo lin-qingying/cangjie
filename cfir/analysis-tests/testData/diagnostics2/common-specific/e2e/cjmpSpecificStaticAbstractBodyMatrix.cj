@@ -19,6 +19,6 @@ public common abstract class Matrix {
 package body_matrix
 public specific abstract class Matrix {
     public specific init() {}
-    <!SPECIFIC_HAS_DIFFERENT_MODIFIER!>public specific static abstract <!MISSING_FUNC_BODY!>func fn(): Unit<!><!>
-    <!SPECIFIC_HAS_DIFFERENT_MODIFIER!>public specific static abstract <!MISSING_FUNC_BODY!>prop value: Int64<!><!>
+    <!MISSING_FUNC_BODY, SPECIFIC_HAS_DIFFERENT_MODIFIER!>public specific static abstract func fn(): Unit<!>
+    <!MISSING_FUNC_BODY, SPECIFIC_HAS_DIFFERENT_MODIFIER!>public specific static abstract prop value: Int64<!>
 }

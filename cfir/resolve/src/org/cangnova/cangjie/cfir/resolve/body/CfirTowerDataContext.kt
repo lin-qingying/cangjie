@@ -208,6 +208,13 @@ data class CfirTowerDataContext private constructor(
     }
 
     /**
+     * 只保存显式 this 的语义绑定与快照；不授予 runtime 隐式成员查找权限。
+     * tower 元素及其 getScopes 入口均保持原来的 static 查找域。
+     */
+    fun addReceiverForThisResolution(implicitReceiverValue: ImplicitReceiverValue<*>): CfirTowerDataContext =
+        copy(implicitValueStorage = implicitValueStorage.addImplicitReceiver(null, implicitReceiverValue))
+
+    /**
      * 非空时追加隐式接收者。
      */
     fun addReceiverIfNotNull(name: Name?, implicitReceiverValue: ImplicitReceiverValue<*>?): CfirTowerDataContext {

@@ -243,7 +243,7 @@ fun BodyResolveComponents.typeFromCallee(calleeReference: CfirReference): ConeCa
         }
 
         is CfirThisReference -> {
-            val possibleImplicitReceivers = implicitValueStorage[null]
+            val possibleImplicitReceivers = implicitValueStorage.receiversForThisReference()
             when {
                 possibleImplicitReceivers.size >= 2 -> ConeErrorType(
                     ConeSimpleDiagnostic("Ambiguous implicit this", DiagnosticKind.Other)
