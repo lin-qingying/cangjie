@@ -166,7 +166,14 @@ class CfirCjmpBatchFamilyAggregate(
             }.distinctBy { it.symbol }.filter {
                 it.moduleData == session.moduleData || it.moduleData in refinementModules
             }
-        return declarations.inSourceOrder()
+        if (!session.hasMultipleCjmpCommonParents()) return declarations.inSourceOrder()
+
+        // nominal 合并以首个带角色的声明为锚点。多父模式先遍历本模块，再按 refinement
+        // 顺序加入各父模块，避免跨模块文件名排序把某个 common 变成所有父模块的锚点。
+        val byModule = declarations.groupBy { it.moduleData }
+        return (listOf(session.moduleData) + session.moduleData.refinementDependencies + refinementModules)
+            .distinct()
+            .flatMap { byModule[it].orEmpty().inSourceOrder() }
     }
 
     /** 分组查询与显式整包完成入口使用同一稳定源码顺序。 */

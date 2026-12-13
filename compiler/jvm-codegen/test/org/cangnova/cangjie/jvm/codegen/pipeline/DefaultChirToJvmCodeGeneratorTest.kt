@@ -21,6 +21,8 @@ import org.cangnova.cangjie.chir.core.expression.ChirConstantExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
+import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirVirtualMethodContext
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
@@ -2590,6 +2592,72 @@ class DefaultChirToJvmCodeGeneratorTest {
         loader.define(requireNotNull(artifactsByName["demo/pkg/Box"]))
         val facadeClass = loader.define(requireNotNull(artifactsByName["demo/pkg/DemoCj"]))
         assertEquals(13, facadeClass.getMethod("boxField").invoke(null))
+    }
+
+    /** 父类没有无参构造器，错误地补发默认 super 或丢弃首个源码参数都会导致加载或实例化失败。 */
+    @Test
+    fun `structured constructors delegate through this and super with implicit receiver`() {
+        val unit = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val baseId = ChirSemanticId("class:Base")
+        val childId = ChirSemanticId("class:Child")
+        val parameter = DefaultChirVariableDeclaration(ChirSemanticId("param:base"), "arg", int, false)
+        val baseEntry = ChirSemanticId("block:base")
+        val baseInit =
+            DefaultChirFunctionDeclaration(
+                semanticId = ChirSemanticId("ctor:base"),
+                name = "init",
+                returnType = unit,
+                parameters = listOf(parameter),
+                blocks = listOf(ChirBlock(baseEntry, "entry", emptyList(), ChirReturnTerminator(ChirSemanticId("ret:base")))),
+                entryBlockId = baseEntry,
+                constructedTypeId = baseId,
+            )
+        val base =
+            DefaultChirClassDeclaration(
+                semanticId = baseId,
+                name = "Base",
+                typeDeclarationId = ChirTypeDeclarationId("demo.pkg", "Base"),
+                memberDeclarations = listOf(baseInit),
+            )
+        val childInitId = ChirSemanticId("ctor:child")
+        val childArg = parameter.copy(semanticId = ChirSemanticId("param:child"))
+        val arg = ChirParameterValue(childArg.semanticId, int, childArg.name, childInitId)
+        val superCall = ChirSuperConstructorCallExpression(ChirSemanticId("call:super"), baseInit.semanticId, listOf(arg))
+        val childEntry = ChirSemanticId("block:child")
+        val childInit =
+            baseInit.copy(
+                semanticId = childInitId,
+                parameters = listOf(childArg),
+                blocks = listOf(ChirBlock(childEntry, "entry", listOf(superCall), ChirReturnTerminator(ChirSemanticId("ret:child")))),
+                entryBlockId = childEntry,
+                constructedTypeId = childId,
+            )
+        val initial = ChirConstantValue(ChirSemanticId("const:arg"), int, "21")
+        val thisCall = ChirThisConstructorCallExpression(ChirSemanticId("call:this"), childInitId, listOf(initial))
+        val emptyEntry = ChirSemanticId("block:empty")
+        val emptyInit =
+            childInit.copy(
+                semanticId = ChirSemanticId("ctor:empty"),
+                parameters = emptyList(),
+                blocks = listOf(ChirBlock(emptyEntry, "entry", listOf(thisCall), ChirReturnTerminator(ChirSemanticId("ret:empty")))),
+                entryBlockId = emptyEntry,
+            )
+        val child =
+            DefaultChirClassDeclaration(
+                semanticId = childId,
+                name = "Child",
+                typeDeclarationId = ChirTypeDeclarationId("demo.pkg", "Child"),
+                directSuperclassId = baseId,
+                superTypes = listOf(ChirResolvedTypeRef(ChirClassType(base.typeDeclarationId))),
+                memberDeclarations = listOf(emptyInit, childInit),
+            )
+        val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(child, base))
+        val loader = GeneratedClassLoader(output.classes.associateBy { it.internalName })
+        verifyClasses(output.classes, loader)
+        val childClass = loader.loadClass("demo.pkg.Child")
+        assertEquals(childClass, childClass.getConstructor().newInstance().javaClass)
+        assertEquals(childClass, childClass.getConstructor(Int::class.javaPrimitiveType).newInstance(3).javaClass)
     }
 
     /**

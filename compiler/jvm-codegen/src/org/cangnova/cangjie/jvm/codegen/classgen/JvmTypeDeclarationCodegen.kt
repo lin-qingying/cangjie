@@ -671,11 +671,10 @@ class JvmTypeDeclarationCodegen(
     /**
      * 判断 CHIR 函数是否按 JVM 构造器语义生成。
      *
-     * 既支持函数名直接为 `<init>`，也支持 ABI 属性覆盖为 `<init>`。
+     * 与调用点共享签名映射器对结构化构造器和显式 JVM ABI 的判定。
      */
     private fun isJvmConstructor(function: ChirFunctionDeclaration): Boolean {
-        return function.name == "<init>" ||
-            JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.NAME) == "<init>"
+        return context.methodSignatureMapper.mapSignature(function).name == "<init>"
     }
 
     /**

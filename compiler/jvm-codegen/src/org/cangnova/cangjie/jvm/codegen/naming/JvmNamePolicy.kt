@@ -52,6 +52,10 @@ class JvmNamePolicy(
      * 根据 CHIR 名义类型的结构化身份生成 JVM internal name，避免把包名和声明名混为一个展示字符串解析。
      */
     fun typeInternalName(defaultPackageName: String, declarationId: ChirTypeDeclarationId): String {
+        // 仓颉根类是 JVM 对象层次的根，不生成对 std/core/Object 的外部依赖。
+        if (declarationId.packageName == "std.core" && declarationId.declarationName == "Object") {
+            return "java/lang/Object"
+        }
         val qualifiedTypeName = if (declarationId.packageName.isBlank()) {
             declarationId.declarationName
         } else {

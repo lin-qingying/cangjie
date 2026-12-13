@@ -128,15 +128,21 @@ class CangJieCLICompilerTest {
         val commonCjo = commonOutput.resolve(CjoConstants.packageNameToPath(packageName))
         assertTrue(Files.isRegularFile(commonCjo))
 
-        fun functionHeader(pkg: Package, name: String): PackageFormat.FuncBody {
-            val function = (0 until pkg.allDeclsLength).mapNotNull(pkg::allDecls)
-                .single { it.kind == DeclKind.FuncDecl && it.identifier == name }
+        fun functionHeader(
+            pkg: Package,
+            name: String,
+        ): PackageFormat.FuncBody {
+            val function =
+                (0 until pkg.allDeclsLength)
+                    .mapNotNull(pkg::allDecls)
+                    .single { it.kind == DeclKind.FuncDecl && it.identifier == name }
             return requireNotNull((function.info(FuncInfo()) as FuncInfo).funcBody) { "缺失 $name 的函数签名" }
         }
 
         // 原生 SOURCE 独立选择签名和正文。普通 common 函数由 CHIR 承载实现，CJO 保留签名。
         val official = functionHeader(Package.getRootAsPackage(ByteBuffer.wrap(officialRawCommonCjoBytes())), "Value")
         assertEquals(0u, official.body)
+
         fun assertValueSignature(pkg: Package) {
             val value = functionHeader(pkg, "Value")
             assertEquals(official.paramListsLength, value.paramListsLength)
@@ -1509,10 +1515,11 @@ class CangJieCLICompilerTest {
                 |public func consumeCommon(input: Int64): Int64 { Value(input) }
                 |""".trimMargin(),
         )
-        val rawCommonChir = Files.write(
-            tempDir.resolve("legacy-common.chir"),
-            ChirPackageCodec.serialize(commonPackageWithGenericArrayCall()),
-        )
+        val rawCommonChir =
+            Files.write(
+                tempDir.resolve("legacy-common.chir"),
+                ChirPackageCodec.serialize(commonPackageWithGenericArrayCall()),
+            )
         val llvmOutput = Files.createDirectories(tempDir.resolve("legacy-specific-output"))
         val specificResult = executeCfirCli(
             listOf(
@@ -1532,11 +1539,15 @@ class CangJieCLICompilerTest {
 
         val llvmIr = Files.readString(llvmOutput.resolve("merged.ll"))
         // common 调用可能排在 specific 定义之前。仅在 define 边界内判断函数体和引用关系。
-        val definitions = Regex("""(?ms)^define [^\n]*?@([^\s(]+)\([^\n]*\{\n(.*?)^}""")
-            .findAll(llvmIr).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        val definitions =
+            Regex("""(?ms)^define [^\n]*?@([^\s(]+)\([^\n]*\{\n(.*?)^}""")
+                .findAll(llvmIr)
+                .map { it.groupValues[1] to it.groupValues[2] }
+                .toList()
         val implementations = definitions.filter { (_, body) -> body.lineSequence().any { it.trim() == "ret i64 314" } }
         assertEquals(1, implementations.size, llvmIr)
         val implementationSymbol = implementations.single().first
+
         fun callerBody(name: String): String {
             val matches = definitions.filter { (symbol, _) -> name in symbol }
             assertEquals(1, matches.size, llvmIr)
@@ -1624,64 +1635,84 @@ class CangJieCLICompilerTest {
         val pkg = currentStdxRawCommonPackage()
         val module = pkg.modules.single()
         val value = module.declarations.single() as DefaultChirFunctionDeclaration
-        fun generic(owner: String) = ChirResolvedTypeRef(
-            ChirGenericType("T", declarationIndex = 0, semanticIdentity = "$owner:T"),
-        )
+
+        fun generic(owner: String) =
+            ChirResolvedTypeRef(
+                ChirGenericType("T", declarationIndex = 0, semanticIdentity = "$owner:T"),
+            )
         val arrayId = ChirTypeDeclarationId("std.core", "Array")
-        val array = DefaultChirClassDeclaration(
-            semanticId = ChirSemanticId("std.core:Array"),
-            name = "Array",
-            typeDeclarationId = arrayId,
-            typeParameters = listOf("T"),
-            typeParameterTypes = listOf(generic("std.core:Array")),
-        )
+        val array =
+            DefaultChirClassDeclaration(
+                semanticId = ChirSemanticId("std.core:Array"),
+                name = "Array",
+                typeDeclarationId = arrayId,
+                typeParameters = listOf("T"),
+                typeParameterTypes = listOf(generic("std.core:Array")),
+            )
         val int64 = value.returnType
         val signature = ChirResolvedTypeRef(ChirFunctionType(listOf(int64), int64))
         val passId = ChirSemanticId("fn:pass")
         val passInput = DefaultChirVariableDeclaration(ChirSemanticId("pass:input"), "input", int64, false)
         val passEntry = ChirSemanticId("pass:entry")
-        val pass = DefaultChirFunctionDeclaration(
-            semanticId = passId,
-            name = "pass",
-            returnType = int64,
-            parameters = listOf(passInput),
-            genericTypeParameters = listOf(generic(passId.value)),
-            blocks = listOf(
-                ChirBlock(passEntry, "entry", emptyList(), ChirReturnTerminator(
-                    ChirSemanticId("pass:return"),
-                    ChirParameterValue(passInput.semanticId, int64, passInput.name, passId),
-                )),
-            ),
-            entryBlockId = passEntry,
-        )
+        val pass =
+            DefaultChirFunctionDeclaration(
+                semanticId = passId,
+                name = "pass",
+                returnType = int64,
+                parameters = listOf(passInput),
+                genericTypeParameters = listOf(generic(passId.value)),
+                blocks =
+                    listOf(
+                        ChirBlock(
+                            passEntry,
+                            "entry",
+                            emptyList(),
+                            ChirReturnTerminator(
+                                ChirSemanticId("pass:return"),
+                                ChirParameterValue(passInput.semanticId, int64, passInput.name, passId),
+                            ),
+                        ),
+                    ),
+                entryBlockId = passEntry,
+            )
         val forwardId = ChirSemanticId("fn:forwardArray")
         val parameter = DefaultChirVariableDeclaration(ChirSemanticId("forward:input"), "input", int64, false)
         val typeParameter = generic(forwardId.value)
         val arrayOfT = ChirResolvedTypeRef(ChirClassType(arrayId, typeArguments = listOf(typeParameter)))
-        val callValue = ChirCallExpression(
-            ChirSemanticId("forward:value"),
-            ChirFunctionValue(value.semanticId, signature, value.name),
-            listOf(ChirParameterValue(parameter.semanticId, int64, parameter.name, forwardId)),
-            int64,
-        )
-        val callPass = ChirCallExpression(
-            ChirSemanticId("forward:pass"),
-            ChirFunctionValue(passId, signature, pass.name),
-            listOf(requireNotNull(callValue.resultLocalValue)),
-            int64,
-            instantiatedTypeArguments = listOf(arrayOfT),
-        )
+        val callValue =
+            ChirCallExpression(
+                ChirSemanticId("forward:value"),
+                ChirFunctionValue(value.semanticId, signature, value.name),
+                listOf(ChirParameterValue(parameter.semanticId, int64, parameter.name, forwardId)),
+                int64,
+            )
+        val callPass =
+            ChirCallExpression(
+                ChirSemanticId("forward:pass"),
+                ChirFunctionValue(passId, signature, pass.name),
+                listOf(requireNotNull(callValue.resultLocalValue)),
+                int64,
+                instantiatedTypeArguments = listOf(arrayOfT),
+            )
         val entry = ChirSemanticId("forward:entry")
-        val forward = DefaultChirFunctionDeclaration(
-            semanticId = forwardId,
-            name = "forwardArray",
-            returnType = int64,
-            parameters = listOf(parameter),
-            genericTypeParameters = listOf(typeParameter),
-            blocks = listOf(ChirBlock(entry, "entry", listOf(callValue, callPass),
-                ChirReturnTerminator(ChirSemanticId("forward:return"), requireNotNull(callPass.resultLocalValue)))),
-            entryBlockId = entry,
-        )
+        val forward =
+            DefaultChirFunctionDeclaration(
+                semanticId = forwardId,
+                name = "forwardArray",
+                returnType = int64,
+                parameters = listOf(parameter),
+                genericTypeParameters = listOf(typeParameter),
+                blocks =
+                    listOf(
+                        ChirBlock(
+                            entry,
+                            "entry",
+                            listOf(callValue, callPass),
+                            ChirReturnTerminator(ChirSemanticId("forward:return"), requireNotNull(callPass.resultLocalValue)),
+                        ),
+                    ),
+                entryBlockId = entry,
+            )
         return pkg.copy(
             modules = listOf(module.copy(declarations = listOf(value, pass, forward))),
             importedTypeDefinitions = listOf(array),
