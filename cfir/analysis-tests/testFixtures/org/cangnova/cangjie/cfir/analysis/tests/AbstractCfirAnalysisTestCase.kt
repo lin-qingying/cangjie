@@ -28,6 +28,7 @@ import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.test.services.addStdlibClasspathRoots
+import org.cangnova.cangjie.test.util.CjTestUtil
 import org.cangnova.cangjie.test.testFramework.CjParsingTestCase
 import java.io.File
 import java.nio.file.Path
@@ -209,20 +210,8 @@ abstract class AbstractCfirAnalysisTestCase : CjParsingTestCase(
 
     /**
      * 根据当前测试类的 `@TestMetadata` 定位实际负责的 testData 目录。
-     *
-     * 当注解值既不是直接目录也不是根目录下的子目录时，回退到传入的根目录。
      */
-    private fun currentClassTestDataDir(rootTestDataDir: File): File {
-        val classMetadata = this::class.java.getAnnotation(org.cangnova.cangjie.test.TestMetadata::class.java)
-        if (classMetadata != null) {
-            val metadataPath = classMetadata.value.replace('\\', '/')
-            val candidate = File(metadataPath)
-            if (candidate.isDirectory) return candidate
-            val nestedCandidate = rootTestDataDir.resolve(metadataPath)
-            if (nestedCandidate.isDirectory) return nestedCandidate
-        }
-        return rootTestDataDir
-    }
+    private fun currentClassTestDataDir(rootTestDataDir: File): File = CjTestUtil.classTestDataDirectory(this::class.java, rootTestDataDir)
 
     /**
      * 收集当前测试类及其嵌套类中已经由 `@TestMetadata` 方法覆盖的相对路径。
@@ -241,40 +230,20 @@ abstract class AbstractCfirAnalysisTestCase : CjParsingTestCase(
         rootTestDataDir: File,
         inheritedDir: File,
         covered: MutableSet<String>,
+        isRootClass: Boolean = true,
     ) {
-        val classScopedDir = classScopedDir(klass, rootTestDataDir, inheritedDir)
+        val classScopedDir = CjTestUtil.classTestDataDirectory(klass, rootTestDataDir, inheritedDir, isRootClass)
         for (method in klass.declaredMethods) {
             val metadata = method.getAnnotation(org.cangnova.cangjie.test.TestMetadata::class.java) ?: continue
             val metadataPath = metadata.value.replace('\\', '/')
             val candidate = classScopedDir.resolve(metadataPath)
             if (candidate.isFile && candidate.extension == "cj" && candidate.isUnder(rootTestDataDir)) {
-                covered += candidate.relativeTo(rootTestDataDir).invariantSeparatorsPath
+                covered += candidate.relativeTo(rootTestDataDir.canonicalFile).invariantSeparatorsPath
             }
         }
         for (nested in klass.declaredClasses) {
-            collectCoveredFromClass(nested, rootTestDataDir, classScopedDir, covered)
+            collectCoveredFromClass(nested, rootTestDataDir, classScopedDir, covered, isRootClass = false)
         }
-    }
-
-    /**
-     * 计算指定测试类在 testData 树中的作用域目录。
-     *
-     * 类级 metadata 可以是绝对/仓库相对目录，也可以是相对父测试目录的嵌套目录。
-     */
-    private fun classScopedDir(
-        klass: Class<*>,
-        rootTestDataDir: File,
-        inheritedDir: File,
-    ): File {
-        val classMetadata = klass.getAnnotation(org.cangnova.cangjie.test.TestMetadata::class.java) ?: return inheritedDir
-        val metadataPath = classMetadata.value.replace('\\', '/')
-        val direct = resolveTestDataPath(metadataPath)
-        if (direct.isDirectory) return direct
-        val nested = rootTestDataDir.resolve(metadataPath)
-        if (nested.isDirectory) return nested
-        val inheritedNested = inheritedDir.resolve(metadataPath)
-        if (inheritedNested.isDirectory) return inheritedNested
-        return inheritedDir
     }
 
     /**

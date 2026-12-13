@@ -21,6 +21,7 @@ import org.cangnova.cangjie.cfir.diagnostics.reportOn
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.CfirIfAvailableExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
 import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
 import org.cangnova.cangjie.cfir.references.CfirNamedReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedErrorReference
@@ -565,6 +566,12 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
                 super.visitNamedReference(namedReference)
             }
 
+            /** 包限定符解析后已替换 NamedReference，仍须保留真实源码中使用的短名或 alias。 */
+            override fun visitResolvedQualifier(resolvedQualifier: CfirResolvedQualifier) {
+                if (resolvedQualifier.source != null) result += resolvedQualifier.referenceName
+                super.visitResolvedQualifier(resolvedQualifier)
+            }
+
             override fun visitErrorNamedReference(errorNamedReference: CfirErrorNamedReference) {
                 // ErrorNamedReference 的默认 visitor 不经过 NamedReference；普通调用候选仍消费显式导入名和别名。
                 if (errorNamedReference.diagnostic is ConeAmbiguityError) {
@@ -696,6 +703,17 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
                 }
                 super.visitResolvedTypeRef(resolvedTypeRef)
                 resolvedTypeRef.delegatedTypeRef?.accept(this)
+            }
+
+            /** 限定类型访问的真实 class target 与词法名称共同参与 import 使用判定。 */
+            override fun visitResolvedQualifier(resolvedQualifier: CfirResolvedQualifier) {
+                if (resolvedQualifier.source != null) {
+                    resolvedQualifier.qualifierSymbol?.classId?.let { classId ->
+                        classIds += classId
+                        classTargetNames += ReferencedClassTarget(classId, resolvedQualifier.referenceName)
+                    }
+                }
+                super.visitResolvedQualifier(resolvedQualifier)
             }
 
             override fun visitResolvedNamedReference(resolvedNamedReference: CfirResolvedNamedReference) {

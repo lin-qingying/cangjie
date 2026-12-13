@@ -21,6 +21,7 @@
 package org.cangnova.cangjie.psi.test
 
 import org.cangnova.cangjie.test.TestMetadata
+import org.cangnova.cangjie.test.util.CjTestUtil
 import java.io.File
 
 /**
@@ -118,17 +119,10 @@ fun File.isGeneratedTestDataFile(): Boolean =
 /**
  * 根据类的 @TestMetadata 计算其对应的测试数据目录。
  */
-private fun currentClassTestDataDir(testClass: Class<*>, rootTestDataDir: File): File {
-    val classMetadata = testClass.getAnnotation(TestMetadata::class.java)
-    if (classMetadata != null) {
-        val metadataPath = classMetadata.value.replace('\\', '/')
-        val candidate = File(metadataPath)
-        if (candidate.isDirectory) return candidate
-        val nestedCandidate = rootTestDataDir.resolve(metadataPath)
-        if (nestedCandidate.isDirectory) return nestedCandidate
-    }
-    return rootTestDataDir
-}
+private fun currentClassTestDataDir(
+    testClass: Class<*>,
+    rootTestDataDir: File,
+): File = CjTestUtil.classTestDataDirectory(testClass, rootTestDataDir)
 
 /**
  * 递归收集测试类及其嵌套类中 @TestMetadata 覆盖的 `.cj` 文件。
@@ -144,35 +138,20 @@ private fun collectCoveredFromClass(
     rootTestDataDir: File,
     inheritedDir: File,
     covered: MutableSet<String>,
+    isRootClass: Boolean = true,
 ) {
-    val classScopedDir = classScopedDir(klass, rootTestDataDir, inheritedDir)
+    val classScopedDir = CjTestUtil.classTestDataDirectory(klass, rootTestDataDir, inheritedDir, isRootClass)
     for (method in klass.declaredMethods) {
         val metadata = method.getAnnotation(TestMetadata::class.java) ?: continue
         val metadataPath = metadata.value.replace('\\', '/')
         val candidate = classScopedDir.resolve(metadataPath)
         if (candidate.isFile && candidate.isGeneratedTestDataFile() && candidate.isUnder(rootTestDataDir)) {
-            covered += candidate.relativeTo(rootTestDataDir).invariantSeparatorsPath
+            covered += candidate.relativeTo(rootTestDataDir.canonicalFile).invariantSeparatorsPath
         }
     }
     for (nested in klass.declaredClasses) {
-        collectCoveredFromClass(nested, rootTestDataDir, classScopedDir, covered)
+        collectCoveredFromClass(nested, rootTestDataDir, classScopedDir, covered, isRootClass = false)
     }
-}
-
-private fun classScopedDir(
-    klass: Class<*>,
-    rootTestDataDir: File,
-    inheritedDir: File,
-): File {
-    val classMetadata = klass.getAnnotation(TestMetadata::class.java) ?: return inheritedDir
-    val metadataPath = classMetadata.value.replace('\\', '/')
-    val direct = resolveTestDataPath(metadataPath)
-    if (direct.isDirectory) return direct
-    val nested = rootTestDataDir.resolve(metadataPath)
-    if (nested.isDirectory) return nested
-    val inheritedNested = inheritedDir.resolve(metadataPath)
-    if (inheritedNested.isDirectory) return inheritedNested
-    return inheritedDir
 }
 
 private fun File.isUnder(parent: File): Boolean {
