@@ -244,6 +244,34 @@ object CjTestUtil {
     }
 
     /**
+     * 类级 metadata 是完整测试路径或父目录下的片段，目录必须留在声明的测试树内。
+     * 调用方已给出本类目录时保留该根，禁止通过系统父目录查找改变作用域。
+     */
+    fun classTestDataDirectory(
+        testClass: Class<*>,
+        rootTestDataDir: File,
+        inheritedDir: File = rootTestDataDir,
+        isRootClass: Boolean = true,
+    ): File {
+        val metadata = testClass.getAnnotation(TestMetadata::class.java) ?: return inheritedDir
+        val metadataPath = File(metadata.value.replace('\\', '/')).toPath().normalize()
+        val root = rootTestDataDir.canonicalFile
+        val rootPath = root.toPath()
+        if (isRootClass && !metadataPath.isAbsolute && rootPath.endsWith(metadataPath)) return root
+
+        val candidates =
+            if (metadataPath.isAbsolute) {
+                listOf(metadataPath.toFile())
+            } else {
+                listOf(inheritedDir.resolve(metadataPath.toFile()), root.resolve(metadataPath.toFile()), metadataPath.toFile())
+            }
+        return candidates
+            .map(File::getCanonicalFile)
+            .firstOrNull { it.toPath().startsWith(rootPath) && it.isDirectory }
+            ?: error("Test metadata '${metadata.value}' does not identify a directory under '${root.path}'.")
+    }
+
+    /**
      * 执行 `nameToCompare` 对应的测试工具流程，维持测试框架的阶段契约。
      */
     @JvmStatic
