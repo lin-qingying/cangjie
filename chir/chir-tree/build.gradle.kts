@@ -62,10 +62,3 @@ val verifyExternalReferenceRepo = tasks.register<VerifyExternalReferenceRepoTask
 tasks.named("check") {
     dependsOn(verifyExternalReferenceRepo)
 }
-
-// Use the same explicitly selected native library in every backend test task.
-tasks.withType<Test>().configureEach {
-    providers.environmentVariable("CANGJIE_LLVM_JNI_LIBRARY_PATH").orNull
-        ?.takeIf { it.isNotBlank() }
-        ?.let { systemProperty("cangjie.llvm.native.library.path", it) }
-}

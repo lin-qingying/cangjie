@@ -24,6 +24,9 @@ fun ciTestDomain(projectPath: String): String =
 
         projectPath == ":chir" || projectPath.startsWith(":chir:") -> "backend-ir"
 
+        // CLI 端到端测试会实际写出 LLVM bitcode，必须使用与 codegen 相同的 JNI 构建产物。
+        projectPath == ":compiler:cli" -> "backend-codegen"
+
         listOf(":compiler:codegen", ":compiler:jvm-codegen", ":compiler:wasm")
             .any { projectPath == it || projectPath.startsWith("$it:") } -> "backend-codegen"
 
@@ -151,7 +154,14 @@ val realProjectId = providers.gradleProperty("realProjectId")
 
 gradle.projectsEvaluated {
     val profile = ciTestProfile.orNull
+    val llvmJniLibrary = providers.environmentVariable("CANGJIE_LLVM_JNI_LIBRARY_PATH").orNull?.takeIf { it.isNotBlank() }
     allprojects.forEach { targetProject ->
+        // 统一向后端测试 JVM 传递显式选择的动态库，涵盖独立的 parityCheck 和 CLI 调用。
+        if (llvmJniLibrary != null && ciTestDomain(targetProject.path) in setOf("backend-ir", "backend-codegen")) {
+            targetProject.tasks.withType<Test>().configureEach {
+                systemProperty("cangjie.llvm.native.library.path", llvmJniLibrary)
+            }
+        }
         targetProject.tasks.withType<Test>().configureEach {
             if (options !is JUnitPlatformOptions) return@configureEach
             when (profile) {
