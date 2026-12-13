@@ -22,6 +22,6 @@ public common abstract class A {
     public common prop commonProperty: Int64
     public abstract func abstractFunction(): Int64
     public abstract prop abstractProperty: Int64
-    public static abstract <!MISSING_FUNC_BODY!>func staticAbstractFunction(): Int64<!>
-    public static abstract <!MISSING_FUNC_BODY!>prop staticAbstractProperty: Int64<!>
+    <!MISSING_FUNC_BODY!>public static abstract func staticAbstractFunction(): Int64<!>
+    <!MISSING_FUNC_BODY!>public static abstract prop staticAbstractProperty: Int64<!>
 }

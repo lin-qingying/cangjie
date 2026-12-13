@@ -14,7 +14,7 @@ public common abstract class DefaultOwner {
 package body_matrix_default
 public common abstract class DefaultOwner {
     public common init()
-    <!EXPLICITLY_ABSTRACT_CAN_NOT_HAVE_BODY!>public static abstract <!MISSING_FUNC_BODY!>func fn(): Unit<!> {}<!>
+    <!EXPLICITLY_ABSTRACT_CAN_NOT_HAVE_BODY!><!MISSING_FUNC_BODY!>public static abstract func fn(): Unit<!> {}<!>
 }
 // MODULE: property_with_common
 // CJMP_MODE: COMMON
@@ -32,7 +32,7 @@ public common abstract class GetterOwner {
 package body_matrix
 public common abstract class GetterOwner {
     public common init()
-    <!EXPLICITLY_ABSTRACT_CAN_NOT_HAVE_BODY!>public static abstract <!MISSING_FUNC_BODY!>prop value: Unit<!> {
+    <!EXPLICITLY_ABSTRACT_CAN_NOT_HAVE_BODY!><!MISSING_FUNC_BODY!>public static abstract prop value: Unit<!> {
         get() {}
     }<!>
 }
