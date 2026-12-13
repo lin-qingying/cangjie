@@ -3265,6 +3265,15 @@ class Cfir2ChirCoverageTest {
 
     @Test
     fun `lowers construction and constructor delegation across files without duplicate field initialization`() {
+        checkConstructorDelegation(CfirFunctionCallOrigin.ConstructorDelegationSuper)
+    }
+
+    @Test
+    fun `lowers resolved implicit super exactly once before instance initialization`() {
+        checkConstructorDelegation(CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper)
+    }
+
+    private fun checkConstructorDelegation(origin: CfirFunctionCallOrigin) {
         val parentType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Parent")))
         val childType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Child")))
         val parentCtor = constructorFor(parentType)
@@ -3274,7 +3283,7 @@ class Cfir2ChirCoverageTest {
         }
         val root = constructorFor(
             childType,
-            listOf(constructorCall(parentCtor, ConePrimitiveType.UNIT, CfirFunctionCallOrigin.ConstructorDelegationSuper)),
+            listOf(constructorCall(parentCtor, ConePrimitiveType.UNIT, origin)),
         )
         val delegated = constructorFor(
             childType,
@@ -3317,6 +3326,7 @@ class Cfir2ChirCoverageTest {
         val direct = constructors.single { it.parameters.isEmpty() }
         val indirect = constructors.single { it.parameters.size == 1 }
         val directExpressions = direct.blocks.flatMap { it.expressions }
+        assertEquals(1, directExpressions.filterIsInstance<ChirSuperConstructorCallExpression>().size)
         assertEquals(baseCtor.semanticId, (directExpressions.first() as ChirSuperConstructorCallExpression).constructor)
         assertEquals(1, directExpressions.filterIsInstance<ChirInstanceInitializeExpression>().size)
         val indirectExpressions = indirect.blocks.flatMap { it.expressions }

@@ -14,6 +14,8 @@ import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirConstantExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
 import org.cangnova.cangjie.chir.core.expression.ChirTupleExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
@@ -155,7 +157,8 @@ class JvmFunctionCodegen(
         )
         method.visitCode()
         initializeParameterSlots()
-        if (isConstructor) {
+        // 仅没有 CHIR 委托的构造器需要 JVM 默认父调用，禁止重复初始化 slot 0。
+        if (isConstructor && function.blocks.none { block -> block.expressions.any { it is ChirConstructorDelegationExpression } }) {
             emitSuperConstructorCall(method)
         }
         orderedBlocks().filter { it.terminator != null }.forEach { block ->
@@ -197,8 +200,9 @@ class JvmFunctionCodegen(
     private fun initializeParameterSlots() {
         if (!isStaticMethod) {
             val thisSlot = LocalSlot(0, Type.getObjectType(ownerInternalName))
-            val receiver = checkNotNull(mappedFunction.dispatchReceiverParameter)
-            bindLocal(receiver.semanticId, receiver.name, thisSlot)
+            mappedFunction.dispatchReceiverParameter?.let { receiver ->
+                bindLocal(receiver.semanticId, receiver.name, thisSlot)
+            }
             localSlotsByName["this"] = thisSlot
             localSlotsByName["self"] = thisSlot
             nextLocalSlot = 1
@@ -221,6 +225,7 @@ class JvmFunctionCodegen(
      */
     private fun emitExpression(method: MethodVisitor, expression: ChirExpression) {
         when (expression) {
+            is ChirConstructorDelegationExpression -> emitConstructorDelegation(method, expression)
             is ChirUnaryExpression -> emitUnaryExpression(method, expression)
             is ChirBinaryExpression -> emitBinaryExpression(method, expression)
             is ChirCallExpression -> emitCallExpression(method, expression)
@@ -3052,6 +3057,24 @@ class JvmFunctionCodegen(
         }?.let { block ->
             throw JvmCodegenException("reachable JVM block ${block.semanticId.value} has no terminator", block.semanticId)
         }
+    }
+
+    /** this 与 super 都在当前未初始化的接收者上调用已解析的构造器。 */
+    private fun emitConstructorDelegation(
+        method: MethodVisitor,
+        expression: ChirConstructorDelegationExpression,
+    ) {
+        if (!isConstructor) throw JvmCodegenException("constructor delegation outside constructor", expression.semanticId)
+        val owner =
+            if (expression is ChirThisConstructorCallExpression) {
+                ownerInternalName
+            } else {
+                superInternalName ?: throw JvmCodegenException("missing superclass for delegation", expression.semanticId)
+            }
+        val target = context.methodSignatureMapper.mapConstructor(expression.constructor, owner)
+        method.visitVarInsn(Opcodes.ALOAD, 0)
+        emitArgumentsForDescriptor(method, expression.arguments, target.signature.descriptor, expression.semanticId)
+        method.visitMethodInsn(Opcodes.INVOKESPECIAL, owner, target.signature.name, target.signature.descriptor, false)
     }
 
     /**

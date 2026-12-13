@@ -29,6 +29,15 @@ class MethodSignatureMapper(private val context: JvmBackendContext) {
 
     /** 在生成任何函数体前登记全部声明，支持跨模块、跨类型和前向调用。 */
     fun registerDeclarations(modules: List<ChirModule>) {
+        // 导入的父类只登记构造器签名，委托调用按声明身份解析，不为依赖生成 classfile。
+        for (owner in context.inputPackage.importedTypeDefinitions.filterIsInstance<ChirClassDeclaration>()) {
+            val ownerName = context.namePolicy.typeInternalName(context.inputPackage.name, owner.typeDeclarationId)
+            for (member in owner.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>()) {
+                if (member.constructedTypeId == owner.semanticId) {
+                    registerFunction(member, ownerName, isStatic = false, isInterface = false)
+                }
+            }
+        }
         modules.forEach { module ->
             registerDeclarations(
                 module.declarations,
@@ -47,6 +56,18 @@ class MethodSignatureMapper(private val context: JvmBackendContext) {
 
     /** JVM 描述符只包含普通参数；接收者由方法布局单独保存。 */
     fun mapSignature(function: ChirFunctionDeclaration): JvmMethodSignature = mapFunction(function).signature
+
+    /** 委托只允许调用当前类或直接父类的实例构造器。 */
+    fun mapConstructor(
+        id: ChirSemanticId,
+        owner: String,
+    ): JvmCallableMethod {
+        val target = methods[id] ?: throw JvmCodegenException("unregistered JVM constructor", id)
+        if (target.ownerInternalName != owner || target.isStatic || target.signature.name != "<init>") {
+            throw JvmCodegenException("invalid JVM constructor delegation to $owner", id)
+        }
+        return target
+    }
 
     /** 依据实际 callee 声明选择 static、virtual、interface 或 super 调用。 */
     fun mapToCallableMethod(value: ChirFunctionValue, isSuperCall: Boolean = false): JvmCallableMethod {
@@ -98,17 +119,28 @@ class MethodSignatureMapper(private val context: JvmBackendContext) {
                 function.semanticId,
             )
         }
-        val isConstructor = JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.INVOKE_KIND) == "constructor" ||
-            function.name == "<init>" || JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.NAME) == "<init>"
-        val receiver = if (isStatic) null else function.parameters.firstOrNull()
-            ?: throw JvmCodegenException("JVM instance function '${function.name}' has no ABI receiver parameter", function.semanticId)
+        val isConstructor =
+            function.constructedTypeId != null ||
+                JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.INVOKE_KIND) == "constructor" ||
+                function.name == "<init>" || JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.NAME) == "<init>"
+        // 结构化构造器的接收者由对象构造语义提供，parameters 中只包含源码实参。
+        val receiver =
+            if (isStatic || function.constructedTypeId != null) {
+                null
+            } else {
+                function.parameters.firstOrNull()
+                    ?: throw JvmCodegenException(
+                        "JVM instance function '${function.name}' has no ABI receiver parameter",
+                        function.semanticId,
+                    )
+            }
         if (receiver != null && context.typeMapper.mapValueType(receiver.type) != Type.getObjectType(ownerInternalName)) {
             throw JvmCodegenException(
                 "JVM instance function '${function.name}' receiver does not match declaring owner '$ownerInternalName'",
                 receiver.semanticId,
             )
         }
-        val parameters = if (isStatic) function.parameters else function.parameters.drop(1)
+        val parameters = if (receiver == null) function.parameters else function.parameters.drop(1)
         val name = JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.NAME)
             ?: if (isConstructor) "<init>" else context.namePolicy.functionJvmName(function)
         val descriptor = JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.DESCRIPTOR)

@@ -329,11 +329,13 @@ internal class Cfir2ChirFunctionBodyConverter(
 
     private fun lowerConstructorDelegation(call: CfirFunctionCall) {
         val target = constructorHeader(call)
-        val expectedOwner = when (call.origin) {
-            CfirFunctionCallOrigin.ConstructorDelegationThis -> constructedTypeId
-            CfirFunctionCallOrigin.ConstructorDelegationSuper -> directSuperclassId
-            else -> null
-        }
+        // BODY_RESOLVE 插入的隐式 super 与显式 super 必须校验同一个直接父类。
+        val expectedOwner =
+            when {
+                call.origin.isSuperConstructorDelegation -> directSuperclassId
+                call.origin == CfirFunctionCallOrigin.ConstructorDelegationThis -> constructedTypeId
+                else -> throw Cfir2ChirConversionException("expected constructor delegation", call)
+            }
         if (expectedOwner == null || target.constructedTypeId != expectedOwner) {
             throw Cfir2ChirConversionException("constructor delegation targets the wrong owning type", call)
         }
