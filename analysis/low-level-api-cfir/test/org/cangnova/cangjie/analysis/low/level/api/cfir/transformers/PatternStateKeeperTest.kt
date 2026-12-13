@@ -23,9 +23,13 @@ import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.builder.buildArgumentList
 import org.cangnova.cangjie.cfir.expressions.builder.buildFunctionCall
 import org.cangnova.cangjie.cfir.expressions.builder.buildLiteralExpression
+import org.cangnova.cangjie.cfir.expressions.builder.buildBlock
+import org.cangnova.cangjie.cfir.expressions.builder.buildMatchBranch
 import org.cangnova.cangjie.cfir.expressions.impl.CfirFunctionCallImpl
 import org.cangnova.cangjie.cfir.patterns.builder.buildBindingPattern
 import org.cangnova.cangjie.cfir.patterns.builder.buildConstPattern
+import org.cangnova.cangjie.cfir.patterns.builder.buildTuplePattern
+import org.cangnova.cangjie.cfir.patterns.builder.buildVarOrEnumPattern
 import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
@@ -46,6 +50,47 @@ import org.junit.jupiter.api.Test
 
 /** 声明事务必须恢复模式的真实子图，保留 provider 与 symbol 所持的绑定身份。 */
 class PatternStateKeeperTest {
+    /** LL 可以直接保存已 attached 的模式；取消后恢复同一根内部的 binding 转移及原 owner。 */
+    @Test
+    fun `pattern keepers restore compound children and owner after cancellation`() {
+        for (typesOnly in listOf(false, true)) {
+            val binding = binding(moduleData())
+            val originalChild =
+                buildVarOrEnumPattern {
+                    name = binding.name
+                    bindingVariable = binding
+                }
+            val root = buildTuplePattern { elements += originalChild }
+            val branch =
+                buildMatchBranch {
+                    pattern = root
+                    body = buildBlock()
+                }
+            val keeper = if (typesOnly) PatternStateKeepers.PATTERN else PatternStateKeepers.BODY
+            repeat(2) {
+                val state = keeper.prepare(root, Unit)
+                state.postProcess()
+                root.replaceElements(emptyList())
+                originalChild.replaceBindingVariable(null)
+                val candidateChild =
+                    buildVarOrEnumPattern {
+                        name = binding.name
+                        bindingVariable = binding
+                    }
+                root.replaceElements(listOf(candidateChild))
+                state.restore()
+
+                assertSame(root, branch.pattern)
+                assertSame(originalChild, root.elements.single())
+                assertSame(binding, originalChild.bindingVariable)
+                assertSame(branch, root.patternTreeOwner)
+                assertSame(branch, originalChild.patternTreeOwner)
+                assertSame(branch, binding.patternTreeOwner)
+                assertNull(candidateChild.patternTreeOwner)
+            }
+        }
+    }
+
     @Test
     fun `cancelled pattern variable body restores binding and shared initializer graph before retry`() {
         val initializer = NegativeConstant()

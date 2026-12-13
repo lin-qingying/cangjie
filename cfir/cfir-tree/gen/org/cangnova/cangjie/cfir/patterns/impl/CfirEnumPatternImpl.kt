@@ -16,6 +16,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.patterns.CfirEnumPattern
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.CfirPatternTreeOwner
+import org.cangnova.cangjie.cfir.patterns.isPatternTreeRootRestoreInProgress
 import org.cangnova.cangjie.cfir.references.CfirReference
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
@@ -50,6 +51,10 @@ class CfirEnumPatternImpl @CfirImplementationDetail constructor(
 }
     override var arguments: List<CfirPattern> = java.util.Collections.unmodifiableList(arguments.toList())
         private set(value) {
+            if (isPatternTreeRootRestoreInProgress()) {
+                field = java.util.Collections.unmodifiableList(value.toList())
+                return
+            }
             val owner = patternTreeOwner
             val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
             val previousValue = field
@@ -99,6 +104,10 @@ class CfirEnumPatternImpl @CfirImplementationDetail constructor(
         transformer: CfirTransformer<D>,
         data: D,
     ): CfirEnumPatternImpl {
+        if (isPatternTreeRootRestoreInProgress()) {
+            arguments = arguments.map { it.transform(transformer, data) }
+            return this
+        }
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {

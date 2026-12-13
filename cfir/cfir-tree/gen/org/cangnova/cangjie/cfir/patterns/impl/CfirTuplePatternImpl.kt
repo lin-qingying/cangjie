@@ -13,6 +13,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.CfirPatternTreeOwner
 import org.cangnova.cangjie.cfir.patterns.CfirTuplePattern
+import org.cangnova.cangjie.cfir.patterns.isPatternTreeRootRestoreInProgress
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -36,6 +37,10 @@ class CfirTuplePatternImpl @CfirImplementationDetail constructor(
         }
     override var elements: List<CfirPattern> = java.util.Collections.unmodifiableList(elements.toList())
         private set(value) {
+            if (isPatternTreeRootRestoreInProgress()) {
+                field = java.util.Collections.unmodifiableList(value.toList())
+                return
+            }
             val owner = patternTreeOwner
             val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
             val previousValue = field
@@ -75,6 +80,10 @@ class CfirTuplePatternImpl @CfirImplementationDetail constructor(
         transformer: CfirTransformer<D>,
         data: D,
     ): CfirTuplePatternImpl {
+        if (isPatternTreeRootRestoreInProgress()) {
+            elements = elements.map { it.transform(transformer, data) }
+            return this
+        }
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {

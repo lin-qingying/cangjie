@@ -205,47 +205,68 @@ internal fun validateDetachedPatternTree(pattern: CfirElement) =
  * 原子恢复一个解析快照中的全部模式根。
  *
  * 候选解析期间允许旧根先从一个 owner 脱离，再由另一个 owner 接管；逐个恢复会受 owner 遍历顺序影响。
- * 这里先验证整组根和节点，再暂存根字段，最后统一重建每个节点的唯一反向 owner 链接。
+ * 根引用不能冻结内部结构，因此子槽和根槽在同一事务内恢复，验证完整树后才重建反向 owner。
  */
-fun restorePatternTreeRoots(roots: List<Pair<CfirPatternTreeOwner, CfirElement>>) {
+fun restorePatternTreeRoots(
+    roots: List<Pair<CfirPatternTreeOwner, CfirElement>>,
+    patternStates: Map<CfirPattern, CfirPatternMutableState> = emptyMap(),
+) {
     val rootsSnapshot = roots.toList()
-    if (rootsSnapshot.isEmpty()) return
+    if (rootsSnapshot.isEmpty() && patternStates.isEmpty()) return
 
     val owners = Collections.newSetFromMap(IdentityHashMap<CfirPatternTreeOwner, Boolean>())
-    for ((owner, restoredRoot) in rootsSnapshot) {
-        require(owners.add(owner)) {
-            "A pattern tree snapshot cannot contain the same owner more than once."
-        }
-        owner.validatePatternTreeRoot(restoredRoot)
-    }
-
-    val affectedNodes = Collections.newSetFromMap(IdentityHashMap<CfirPatternTreeNode, Boolean>())
-    val restoredOwnerByNode = IdentityHashMap<CfirPatternTreeNode, CfirPatternTreeOwner>()
-
-    for ((owner, restoredRoot) in rootsSnapshot) {
-        affectedNodes.addAll(capturePatternTree(owner.patternTreeRoot()).nodes)
-        for (node in capturePatternTree(restoredRoot).nodes) {
-            require(restoredOwnerByNode.put(node, owner) == null) {
-                "A restored CFIR pattern node cannot be shared by different owners."
+    val previousRoots =
+        rootsSnapshot.map { (owner, restoredRoot) ->
+            require(owners.add(owner)) {
+                "A pattern tree snapshot cannot contain the same owner more than once."
             }
-            affectedNodes += node
+            owner.validatePatternTreeRoot(restoredRoot)
+            owner to owner.patternTreeRoot()
         }
-    }
-
-    for (node in affectedNodes) {
-        val currentOwner = node.patternTreeOwner
-        require(currentOwner == null || currentOwner in owners) {
-            "A pattern tree snapshot cannot restore a node currently owned outside the captured owner set."
-        }
-    }
+    val previousStates = patternStates.keys.associateWith(CfirPatternMutableState::capture)
+    val affectedNodes = Collections.newSetFromMap(IdentityHashMap<CfirPatternTreeNode, Boolean>())
+    previousRoots.forEach { (_, root) -> affectedNodes.addAll(capturePatternTree(root).nodes) }
+    patternStates.keys.forEach { affectedNodes.addAll(capturePatternTree(it).nodes) }
 
     withPatternTreeRootRestore {
-        for ((owner, restoredRoot) in rootsSnapshot) {
-            owner.replacePatternTreeRoot(restoredRoot)
+        val restoredOwners = IdentityHashMap<CfirPatternTreeNode, CfirPatternTreeOwner>()
+        try {
+            patternStates.values.forEach(CfirPatternMutableState::restore)
+            rootsSnapshot.forEach { (owner, root) -> owner.replacePatternTreeRoot(root) }
+            rootsSnapshot.forEach { (owner, root) ->
+                capturePatternTree(root).nodes.forEach { node ->
+                    require(restoredOwners.put(node, owner) == null) {
+                        "A restored CFIR pattern node cannot be shared by different owners."
+                    }
+                    affectedNodes += node
+                }
+            }
+            // 独立模式也必须是树；不能把两个 detached root 中的同一 binding 当作合法共享。
+            val childPatterns = Collections.newSetFromMap(IdentityHashMap<CfirPattern, Boolean>())
+            patternStates.keys.forEach { childPatterns.addAll(it.childPatterns()) }
+            val detachedNodes = Collections.newSetFromMap(IdentityHashMap<CfirPatternTreeNode, Boolean>())
+            patternStates.keys.filter { it !in childPatterns && it !in restoredOwners }.forEach { root ->
+                capturePatternTree(root).nodes.forEach { node ->
+                    require(node !in restoredOwners && detachedNodes.add(node)) {
+                        "A restored detached CFIR pattern tree cannot share a node with another tree."
+                    }
+                    affectedNodes += node
+                }
+            }
+            // 仍需验证每个捕获节点，包括被新结构排除的旧节点，拒绝 cycle 和外部 owner 侵占。
+            patternStates.keys.forEach { affectedNodes.addAll(capturePatternTree(it).nodes) }
+            affectedNodes.forEach { node ->
+                require(node.patternTreeOwner == null || node.patternTreeOwner in owners) {
+                    "A pattern tree snapshot cannot restore a node currently owned outside the captured owner set."
+                }
+            }
+        } catch (failure: Throwable) {
+            // 验证前没有改写反向 owner；失败只撤销结构槽，外部树的身份和绑定保持原样。
+            previousStates.values.forEach(CfirPatternMutableState::restore)
+            previousRoots.forEach { (owner, root) -> owner.replacePatternTreeRoot(root) }
+            throw failure
         }
-        for (node in affectedNodes) {
-            node.replacePatternTreeOwner(restoredOwnerByNode[node])
-        }
+        affectedNodes.forEach { it.replacePatternTreeOwner(restoredOwners[it]) }
     }
 }
 

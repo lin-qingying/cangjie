@@ -32,6 +32,7 @@ import org.cangnova.cangjie.generators.tree.AbstractField
 import org.cangnova.cangjie.generators.tree.ImplementationKind
 import org.cangnova.cangjie.generators.tree.Visibility
 import org.cangnova.cangjie.generators.tree.config.AbstractImplementationConfigurator
+import org.cangnova.cangjie.generators.tree.imports.ArbitraryImportable
 
 /**
  * CFIR tree 具体实现类生成配置器。
@@ -236,6 +237,7 @@ object ImplementationConfigurator : AbstractCfirTreeImplementationConfigurator()
             listField: Boolean = false,
             nullable: Boolean = true,
         ) {
+            additionalImports(ArbitraryImportable("org.cangnova.cangjie.cfir.patterns", "isPatternTreeRootRestoreInProgress"))
             default(fieldName) {
                 if (listField) {
                     // 模式节点列表只能通过生成的 replace/transform API 改写，避免调用方绕过 owner 同步。
@@ -243,6 +245,10 @@ object ImplementationConfigurator : AbstractCfirTreeImplementationConfigurator()
                 }
                 customSetterVisibility = Visibility.PRIVATE
                 customSetter = """
+                    if (isPatternTreeRootRestoreInProgress()) {
+                        field = ${if (listField) "java.util.Collections.unmodifiableList(value.toList())" else "value"}
+                        return
+                    }
                     val owner = patternTreeOwner
                     val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
                     val previousValue = field
@@ -258,35 +264,30 @@ object ImplementationConfigurator : AbstractCfirTreeImplementationConfigurator()
                         throw failure
                     }
                 """.trimIndent()
-                customTransform = if (listField) {
+                val transformedValue =
+                    if (listField) {
+                        "$fieldName.map { it.transform(transformer, data) }"
+                    } else {
+                        "$fieldName${if (nullable) "?." else "."}transform(transformer, data)"
+                    }
+                customTransform =
                     """
-                        val owner = patternTreeOwner
-                        val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
-                        try {
-                            $fieldName = $fieldName.map { it.transform(transformer, data) }
-                        } finally {
-                            if (owner != null) {
-                                org.cangnova.cangjie.cfir.patterns.reconcilePatternTree(owner, previousTree!!, owner.patternTreeRoot())
-                            } else {
-                                org.cangnova.cangjie.cfir.patterns.validateDetachedPatternTree(this)
-                            }
+                    if (isPatternTreeRootRestoreInProgress()) {
+                        $fieldName = $transformedValue
+                        return this
+                    }
+                    val owner = patternTreeOwner
+                    val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
+                    try {
+                        $fieldName = $transformedValue
+                    } finally {
+                        if (owner != null) {
+                            org.cangnova.cangjie.cfir.patterns.reconcilePatternTree(owner, previousTree!!, owner.patternTreeRoot())
+                        } else {
+                            org.cangnova.cangjie.cfir.patterns.validateDetachedPatternTree(this)
                         }
+                    }
                     """.trimIndent()
-                } else {
-                    """
-                        val owner = patternTreeOwner
-                        val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
-                        try {
-                            $fieldName = $fieldName${if (nullable) "?." else "."}transform(transformer, data)
-                        } finally {
-                            if (owner != null) {
-                                org.cangnova.cangjie.cfir.patterns.reconcilePatternTree(owner, previousTree!!, owner.patternTreeRoot())
-                            } else {
-                                org.cangnova.cangjie.cfir.patterns.validateDetachedPatternTree(this)
-                            }
-                        }
-                    """.trimIndent()
-                }
                 if (listField) {
                     val newValue = "new${fieldName.replaceFirstChar(Char::uppercaseChar)}"
                     customReplace = """

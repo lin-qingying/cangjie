@@ -198,8 +198,7 @@ class CfirResolutionSnapshot private constructor(
         anonymousFunctionMatchingTypes.forEach { (function, type) -> function.replaceMatchingParameterFunctionType(type) }
         anonymousFunctionShapeExpectedTypes.forEach { (function, type) -> function.lambdaParameterShapeExpectedFunctionType = type }
         anonymousFunctionArgumentMappingFailures.forEach { (function, failed) -> function.isInsideFailedArgumentMapping = failed }
-        restorePatternTreeRoots(patternTreeRoots)
-        patternStates.values.forEach { it.restore() }
+        restorePatternTreeRoots(patternTreeRoots, patternStates)
         calleeReferences.forEach { (expression, reference) -> expression.replaceCalleeReference(reference) }
         expressionTypes.forEach { (expression, type) -> expression.replaceConeTypeOrNull(type) }
     }
@@ -244,10 +243,7 @@ class CfirResolutionSnapshot private constructor(
         for ((function, body) in anonymousFunctionBodies) {
             function.replaceBody(body)
         }
-        restorePatternTreeRoots(patternTreeRoots)
-        for ((_, state) in patternStates) {
-            state.restore()
-        }
+        restorePatternTreeRoots(patternTreeRoots, patternStates)
         for ((subscript, state) in subscriptCallStates) {
             subscript.replaceResolvedGetCall(state.getCall)
             subscript.replaceResolvedSetCall(state.setCall)
@@ -446,10 +442,18 @@ class CfirResolutionSnapshot private constructor(
                         }
                         if (element is CfirTryExpression) tryResources[element] = element.resources.toList()
                         if (element is CfirPatternTreeOwner) {
-                            patternTreeRoots += element to element.patternTreeRoot()
+                            if (patternTreeRoots.none { (owner, _) -> owner === element }) {
+                                patternTreeRoots += element to element.patternTreeRoot()
+                            }
                         }
                         if (element is CfirPattern) {
                             patternStates[element] = CfirPatternMutableState.capture(element)
+                            // LL 可直接捕获已 attached 的 pattern；记录当时的真实树域，恢复时不按当前 owner 扩权。
+                            element.patternTreeOwner?.let { owner ->
+                                if (patternTreeRoots.none { (capturedOwner, _) -> capturedOwner === owner }) {
+                                    patternTreeRoots += owner to owner.patternTreeRoot()
+                                }
+                            }
                         }
                         if (element is CfirSubscriptExpression) {
                             subscriptCallStates[element] = SubscriptCallState(element.resolvedGetCall, element.resolvedSetCall)

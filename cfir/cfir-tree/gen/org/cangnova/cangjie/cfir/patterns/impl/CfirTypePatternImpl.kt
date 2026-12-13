@@ -14,6 +14,7 @@ import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.CfirPatternTreeOwner
 import org.cangnova.cangjie.cfir.patterns.CfirTypePattern
 import org.cangnova.cangjie.cfir.patterns.CfirTypePatternMatchingKind
+import org.cangnova.cangjie.cfir.patterns.isPatternTreeRootRestoreInProgress
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -41,6 +42,10 @@ class CfirTypePatternImpl @CfirImplementationDetail constructor(
         }
     override var nestedPattern: CfirPattern = nestedPattern
         private set(value) {
+            if (isPatternTreeRootRestoreInProgress()) {
+                field = value
+                return
+            }
             val owner = patternTreeOwner
             val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
             val previousValue = field
@@ -90,6 +95,10 @@ class CfirTypePatternImpl @CfirImplementationDetail constructor(
         transformer: CfirTransformer<D>,
         data: D,
     ): CfirTypePatternImpl {
+        if (isPatternTreeRootRestoreInProgress()) {
+            nestedPattern = nestedPattern.transform(transformer, data)
+            return this
+        }
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {

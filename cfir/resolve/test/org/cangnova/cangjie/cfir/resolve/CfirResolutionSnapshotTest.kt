@@ -55,6 +55,9 @@ import org.cangnova.cangjie.cfir.patterns.builder.buildCatchPattern
 import org.cangnova.cangjie.cfir.patterns.builder.buildBindingPattern
 import org.cangnova.cangjie.cfir.patterns.builder.buildCommandTypePattern
 import org.cangnova.cangjie.cfir.patterns.builder.buildWildcardPattern
+import org.cangnova.cangjie.cfir.patterns.builder.buildTuplePattern
+import org.cangnova.cangjie.cfir.patterns.builder.buildVarOrEnumPattern
+import org.cangnova.cangjie.cfir.patterns.CfirPatternMutableState
 import org.cangnova.cangjie.cfir.patterns.restorePatternTreeRoots
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.ConeErrorType
@@ -557,6 +560,120 @@ class CfirResolutionSnapshotTest {
         assertSame(secondBranch, secondPattern.patternTreeOwner)
         assertSame(secondBranch, secondBinding.patternTreeOwner)
         assertNull(candidatePattern.patternTreeOwner)
+    }
+
+    /** 同一根的 child 和 binding 会在 lambda 试跑中转移，必须先恢复结构，再一次重建 owner。 */
+    @Test
+    fun `restore reinstates compound pattern children and transferred binding identities`() {
+        for (typesOnly in listOf(false, true)) {
+            for (capturePatternOnly in listOf(false, true)) {
+                val binding = createPatternBindingVariable("value")
+                val originalChild =
+                    buildVarOrEnumPattern {
+                        name = binding.name
+                        bindingVariable = binding
+                    }
+                val root = buildTuplePattern { elements += originalChild }
+                val branch =
+                    buildMatchBranch {
+                        pattern = root
+                        body = buildBlock()
+                    }
+                val snapshot = CfirResolutionSnapshot.capture(if (capturePatternOnly) root else branch)
+                repeat(2) {
+                    root.replaceElements(emptyList())
+                    originalChild.replaceBindingVariable(null)
+                    val candidateChild =
+                        buildVarOrEnumPattern {
+                            name = binding.name
+                            bindingVariable = binding
+                        }
+                    root.replaceElements(listOf(candidateChild))
+                    assertNull(originalChild.patternTreeOwner)
+                    assertSame(branch, binding.patternTreeOwner)
+
+                    if (typesOnly) snapshot.restoreTypeResolutionState() else snapshot.restore()
+
+                    assertSame(root, branch.pattern)
+                    assertSame(originalChild, root.elements.single())
+                    assertSame(binding, originalChild.bindingVariable)
+                    assertSame(branch, root.patternTreeOwner)
+                    assertSame(branch, originalChild.patternTreeOwner)
+                    assertSame(branch, binding.patternTreeOwner)
+                    assertNull(candidateChild.patternTreeOwner)
+                }
+            }
+        }
+    }
+
+    /** 快照不能接管未捕获的外部树，拒绝时结构槽和两棵树的 owner 都保持进入事务时的状态。 */
+    @Test
+    fun `restore rejects a transferred binding outside the captured owner domain atomically`() {
+        val binding = createPatternBindingVariable("value")
+        val originalChild =
+            buildVarOrEnumPattern {
+                name = binding.name
+                bindingVariable = binding
+            }
+        val root = buildTuplePattern { elements += originalChild }
+        val branch =
+            buildMatchBranch {
+                pattern = root
+                body = buildBlock()
+            }
+        val snapshot = CfirResolutionSnapshot.capture(root)
+        val currentChild = buildWildcardPattern()
+        root.replaceElements(listOf(currentChild))
+        originalChild.replaceBindingVariable(null)
+        val foreignChild =
+            buildVarOrEnumPattern {
+                name = binding.name
+                bindingVariable = binding
+            }
+        val foreignBranch =
+            buildMatchBranch {
+                pattern = foreignChild
+                body = buildBlock()
+            }
+
+        assertThrows(IllegalArgumentException::class.java) { snapshot.restore() }
+
+        assertSame(root, branch.pattern)
+        assertSame(currentChild, root.elements.single())
+        assertSame(branch, currentChild.patternTreeOwner)
+        assertNull(originalChild.bindingVariable)
+        assertNull(originalChild.patternTreeOwner)
+        assertSame(foreignChild, foreignBranch.pattern)
+        assertSame(binding, foreignChild.bindingVariable)
+        assertSame(foreignBranch, foreignChild.patternTreeOwner)
+        assertSame(foreignBranch, binding.patternTreeOwner)
+    }
+
+    /** 恢复目标出现 cycle 时不发布中间结构，普通 owner 校验和事务拒绝保持同一树不变量。 */
+    @Test
+    fun `restore rejects a cyclic target structure without changing current owners`() {
+        val child = buildWildcardPattern()
+        val root = buildTuplePattern { elements += child }
+        val branch =
+            buildMatchBranch {
+                pattern = root
+                body = buildBlock()
+            }
+        val invalidState =
+            object : CfirPatternMutableState {
+                override fun restore() {
+                    root.replaceElements(listOf(root))
+                }
+            }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            restorePatternTreeRoots(listOf(branch to root), mapOf(root to invalidState))
+        }
+
+        assertSame(root, branch.pattern)
+        assertSame(child, root.elements.single())
+        assertSame(branch, root.patternTreeOwner)
+        assertSame(branch, child.patternTreeOwner)
     }
 
     /** 所有根类型必须在事务开始前验证，避免较早的 owner 已被部分恢复。 */
