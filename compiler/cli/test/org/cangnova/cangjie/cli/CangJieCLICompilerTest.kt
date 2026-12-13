@@ -22,20 +22,23 @@ import org.cangnova.cangjie.chir.cjmp.CjmpChirActualizationPlan
 import org.cangnova.cangjie.chir.cjmp.CjmpLegacyChirPackageLinker
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
-import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
-import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
-import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
+import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageAccessLevel
 import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
 import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirSemanticPackage
+import org.cangnova.cangjie.chir.core.type.ChirClassType
+import org.cangnova.cangjie.chir.core.type.ChirFunctionType
+import org.cangnova.cangjie.chir.core.type.ChirGenericType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.cli.common.CliInputPathInspection
 import org.cangnova.cangjie.cli.common.arguments.parseCommandLineArguments
@@ -98,7 +101,7 @@ class CangJieCLICompilerTest {
     @TempDir
     lateinit var tempDir: Path
 
-    /** 三次真实 CLI 调用保留 common 默认正文，并让独立 ordinary consumer 只加载 specific 新产物。 */
+    /** 对照官方 common CJO 的签名与正文选择，并让独立 ordinary consumer 只加载 specific 新产物。 */
     @Test
     @OptIn(CompilerConfiguration.Internals::class)
     fun `common and specific CLI CJO outputs are consumed by an independent ordinary CLI invocation`() {
@@ -125,10 +128,32 @@ class CangJieCLICompilerTest {
         val commonCjo = commonOutput.resolve(CjoConstants.packageNameToPath(packageName))
         assertTrue(Files.isRegularFile(commonCjo))
 
+        fun functionHeader(pkg: Package, name: String): PackageFormat.FuncBody {
+            val function = (0 until pkg.allDeclsLength).mapNotNull(pkg::allDecls)
+                .single { it.kind == DeclKind.FuncDecl && it.identifier == name }
+            return requireNotNull((function.info(FuncInfo()) as FuncInfo).funcBody) { "缺失 $name 的函数签名" }
+        }
+
+        // 原生 SOURCE 独立选择签名和正文。普通 common 函数由 CHIR 承载实现，CJO 保留签名。
+        val official = functionHeader(Package.getRootAsPackage(ByteBuffer.wrap(officialRawCommonCjoBytes())), "Value")
+        assertEquals(0u, official.body)
+        fun assertValueSignature(pkg: Package) {
+            val value = functionHeader(pkg, "Value")
+            assertEquals(official.paramListsLength, value.paramListsLength)
+            assertEquals(official.paramLists(0)!!.paramsLength, value.paramLists(0)!!.paramsLength)
+            assertTrue(value.retType != 0u)
+            assertEquals(official.body, value.body)
+        }
+        assertValueSignature(Package.getRootAsPackage(ByteBuffer.wrap(Files.readAllBytes(commonCjo))))
+
         val specificSource =
             Files.writeString(
                 tempDir.resolve("specific.cj"),
-                "package $packageName\npublic func Consume(): Int64 { Value(19) }",
+                """
+                package $packageName
+                public func Consume(): Int64 { Value(19) }
+                public const func FixedValue(): Int64 { 7 }
+                """.trimIndent(),
             )
         val specificOutput = Files.createDirectories(tempDir.resolve("specific-output"))
         val specific =
@@ -148,17 +173,14 @@ class CangJieCLICompilerTest {
         assertTrue(Files.isRegularFile(specificCjo))
         val saved = Package.getRootAsPackage(ByteBuffer.wrap(Files.readAllBytes(specificCjo)))
         assertEquals(packageName, saved.fullPkgName)
-        val declarations = (0 until saved.allDeclsLength).mapNotNull(saved::allDecls)
-        for (name in listOf("Value", "Consume")) {
-            val function = declarations.single { it.kind == DeclKind.FuncDecl && it.identifier == name }
-            val body = (function.info(FuncInfo()) as FuncInfo).funcBody
-            assertTrue(body != null && body.body != 0u, "$name 的真实 SOURCE 正文必须在新 CJO 中保留。")
-        }
+        assertValueSignature(saved)
+        assertEquals(0u, functionHeader(saved, "Consume").body)
+        assertTrue(functionHeader(saved, "FixedValue").body != 0u, "const 函数必须导出真实 SOURCE 正文")
 
         val consumerSource =
             Files.writeString(
                 tempDir.resolve("consumer.cj"),
-                "package ordinary_consumer\nimport $packageName.*\npublic func use(): Int64 { Value(37) + Consume() }",
+                "package ordinary_consumer\nimport $packageName.*\npublic func use(): Int64 { Value(37) + Consume() + FixedValue() }",
             )
         var inspected = false
         val consumer =
@@ -175,7 +197,7 @@ class CangJieCLICompilerTest {
                         artifact.frontendOutput.outputs
                             .single()
                             .session
-                    for (name in listOf("Value", "Consume")) {
+                    for (name in listOf("Value", "Consume", "FixedValue")) {
                         val symbol =
                             session.dependenciesSymbolProvider
                                 .getTopLevelCallableSymbols(
@@ -1487,7 +1509,10 @@ class CangJieCLICompilerTest {
                 |public func consumeCommon(input: Int64): Int64 { Value(input) }
                 |""".trimMargin(),
         )
-        val rawCommonChir = copyOfficialRawChir("legacy-common.chir")
+        val rawCommonChir = Files.write(
+            tempDir.resolve("legacy-common.chir"),
+            ChirPackageCodec.serialize(commonPackageWithGenericArrayCall()),
+        )
         val llvmOutput = Files.createDirectories(tempDir.resolve("legacy-specific-output"))
         val specificResult = executeCfirCli(
             listOf(
@@ -1506,21 +1531,28 @@ class CangJieCLICompilerTest {
         assertArrayEquals(byteArrayOf(0x42, 0x43, 0xC0.toByte(), 0xDE.toByte()), bitcode.copyOfRange(0, 4))
 
         val llvmIr = Files.readString(llvmOutput.resolve("merged.ll"))
-        assertTrue(llvmIr.contains("consumeCommon"), "LLVM IR contains the specific caller")
-        assertTrue(llvmIr.contains("ret i64 314"), "LLVM IR contains the unique specific Value implementation body")
-        val implementationSymbol = Regex("(?m)^define\\s+[^\\n]*@([^\\s(]+)\\(")
-            .findAll(llvmIr)
-            .map { it.groupValues[1] }
-            .single { symbol -> llvmIr.substringAfter("@$symbol(").substringBefore("}").contains("ret i64 314") }
-        val caller = llvmIr.substringAfter("consumeCommon").substringBefore("}")
-        assertTrue(caller.contains("@$implementationSymbol("), "specific caller targets the actualized implementation")
+        // common 调用可能排在 specific 定义之前。仅在 define 边界内判断函数体和引用关系。
+        val definitions = Regex("""(?ms)^define [^\n]*?@([^\s(]+)\([^\n]*\{\n(.*?)^}""")
+            .findAll(llvmIr).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        val implementations = definitions.filter { (_, body) -> body.lineSequence().any { it.trim() == "ret i64 314" } }
+        assertEquals(1, implementations.size, llvmIr)
+        val implementationSymbol = implementations.single().first
+        fun callerBody(name: String): String {
+            val matches = definitions.filter { (symbol, _) -> name in symbol }
+            assertEquals(1, matches.size, llvmIr)
+            return matches.single().second
+        }
+        val forward = callerBody("forwardArray")
+        for (caller in listOf(callerBody("consumeCommon"), forward)) {
+            assertTrue("call i64 @$implementationSymbol(" in caller, llvmIr)
+        }
         assertTrue(
             llvmIr.contains("@\"std.core:Array.tt\" = external global %TypeTemplate"),
-            "official common CHIR generic Array type uses its nominal TypeTemplate",
+            "Stdx common CHIR generic Array type uses its nominal TypeTemplate",
         )
         assertTrue(
-            llvmIr.contains("call ptr @CJ_MCC_GetOrCreateTypeInfo(ptr @\"std.core:Array.tt\", i32 1, ptr "),
-            "generic Array TypeInfo is constructed through the runtime template ABI",
+            forward.contains("call ptr @CJ_MCC_GetOrCreateTypeInfo(ptr @\"std.core:Array.tt\", i32 1, ptr "),
+            llvmIr,
         )
     }
 
@@ -1581,6 +1613,78 @@ class CangJieCLICompilerTest {
                     path.fileName.toString().endsWith(".ll") || path.fileName.toString().endsWith(".bc")
                 }
             },
+        )
+    }
+
+    /**
+     * common 中的 forwardArray<T>(input) 调用 Value 和 pass<Array<T>>。
+     * 让同一次 Stdx 导入同时覆盖 common 实现替换和嵌套泛型 TypeInfo 的构造。
+     */
+    private fun commonPackageWithGenericArrayCall(): ChirPackage {
+        val pkg = currentStdxRawCommonPackage()
+        val module = pkg.modules.single()
+        val value = module.declarations.single() as DefaultChirFunctionDeclaration
+        fun generic(owner: String) = ChirResolvedTypeRef(
+            ChirGenericType("T", declarationIndex = 0, semanticIdentity = "$owner:T"),
+        )
+        val arrayId = ChirTypeDeclarationId("std.core", "Array")
+        val array = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("std.core:Array"),
+            name = "Array",
+            typeDeclarationId = arrayId,
+            typeParameters = listOf("T"),
+            typeParameterTypes = listOf(generic("std.core:Array")),
+        )
+        val int64 = value.returnType
+        val signature = ChirResolvedTypeRef(ChirFunctionType(listOf(int64), int64))
+        val passId = ChirSemanticId("fn:pass")
+        val passInput = DefaultChirVariableDeclaration(ChirSemanticId("pass:input"), "input", int64, false)
+        val passEntry = ChirSemanticId("pass:entry")
+        val pass = DefaultChirFunctionDeclaration(
+            semanticId = passId,
+            name = "pass",
+            returnType = int64,
+            parameters = listOf(passInput),
+            genericTypeParameters = listOf(generic(passId.value)),
+            blocks = listOf(
+                ChirBlock(passEntry, "entry", emptyList(), ChirReturnTerminator(
+                    ChirSemanticId("pass:return"),
+                    ChirParameterValue(passInput.semanticId, int64, passInput.name, passId),
+                )),
+            ),
+            entryBlockId = passEntry,
+        )
+        val forwardId = ChirSemanticId("fn:forwardArray")
+        val parameter = DefaultChirVariableDeclaration(ChirSemanticId("forward:input"), "input", int64, false)
+        val typeParameter = generic(forwardId.value)
+        val arrayOfT = ChirResolvedTypeRef(ChirClassType(arrayId, typeArguments = listOf(typeParameter)))
+        val callValue = ChirCallExpression(
+            ChirSemanticId("forward:value"),
+            ChirFunctionValue(value.semanticId, signature, value.name),
+            listOf(ChirParameterValue(parameter.semanticId, int64, parameter.name, forwardId)),
+            int64,
+        )
+        val callPass = ChirCallExpression(
+            ChirSemanticId("forward:pass"),
+            ChirFunctionValue(passId, signature, pass.name),
+            listOf(requireNotNull(callValue.resultLocalValue)),
+            int64,
+            instantiatedTypeArguments = listOf(arrayOfT),
+        )
+        val entry = ChirSemanticId("forward:entry")
+        val forward = DefaultChirFunctionDeclaration(
+            semanticId = forwardId,
+            name = "forwardArray",
+            returnType = int64,
+            parameters = listOf(parameter),
+            genericTypeParameters = listOf(typeParameter),
+            blocks = listOf(ChirBlock(entry, "entry", listOf(callValue, callPass),
+                ChirReturnTerminator(ChirSemanticId("forward:return"), requireNotNull(callPass.resultLocalValue)))),
+            entryBlockId = entry,
+        )
+        return pkg.copy(
+            modules = listOf(module.copy(declarations = listOf(value, pass, forward))),
+            importedTypeDefinitions = listOf(array),
         )
     }
 
