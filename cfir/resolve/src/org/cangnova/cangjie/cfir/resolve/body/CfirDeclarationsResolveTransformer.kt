@@ -589,12 +589,20 @@ protected open fun transformFunctionContent(
             if (function is CfirFunction && function.origin.fromSource && original.typeUseOrigin == CfirTypeRefOrigin.SEMANTIC) {
                 // Native AddRetTypeNode/LambdaExpr创建真实COMPILER_ADD返回节点；完成的已知
                 // 类型与原始省略标记分别保留，不能仅改变所有known-type构造器的默认来源。
-                function.replaceReturnTypeRef(buildResolvedTypeRef {
-                    typeUseOrigin = CfirTypeRefOrigin.COMPILER_ADDED
-                    coneType = checkNotNull(original.coneTypeOrNull)
-                    annotations += original.annotations
-                    delegatedTypeRef = original
-                })
+                // 生成来源不改变已经发布的错误产品或原隐式 prototype；错误类型必须继续
+                // 以 CfirErrorTypeRef 交给诊断消费者，不能降成普通 resolved ref。
+                val generated =
+                    if (original.coneTypeOrNull is ConeErrorType) {
+                        original.resolvedTypeFromPrototype(checkNotNull(original.coneTypeOrNull), original.source)
+                    } else {
+                        buildResolvedTypeRef {
+                            coneType = checkNotNull(original.coneTypeOrNull)
+                            annotations += original.annotations
+                            delegatedTypeRef = original
+                        }
+                    }
+                generated.replaceTypeUseOrigin(CfirTypeRefOrigin.COMPILER_ADDED)
+                function.replaceReturnTypeRef(generated)
             }
             (function as CfirDeclaration).replaceResolvePhase(CfirResolvePhase.BODY_RESOLVE)
         }

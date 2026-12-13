@@ -82,6 +82,7 @@ public class APILevel {
 
 
 import std.argopt.*
+import ohos.labels.APILevel
 import <!UNUSED_IMPORT!>std.ast.*<!>
 import <!UNUSED_IMPORT!>std.binary.*<!>
 import <!UNUSED_IMPORT!>std.collection.*<!>
@@ -120,7 +121,16 @@ import <!UNUSED_IMPORT!>std.unittest.mock.mockmacro.*<!>
 import <!UNUSED_IMPORT!>std.unittest.prop_test.*<!>
 import <!UNUSED_IMPORT!>std.unittest.testmacro.*<!>
 
+// SDK 的 ArgOpt 只按当前实际 CJO 的元数据检查；平台 level 使用自足的真实源码声明。
+@!APILevel[since: "11"]
+func currentApi(): Unit {}
+
+@!APILevel[since: "12"]
+func futureApi(): Unit {}
+
 main() {
-    <!APILEVEL_REF_HIGHER!><!DEPRECATED_WARNING!>ArgOpt<!>()<!>
+    <!DEPRECATED_WARNING!>ArgOpt<!>()
+    currentApi()
+    <!APILEVEL_REF_HIGHER!>futureApi()<!>
     0
 }

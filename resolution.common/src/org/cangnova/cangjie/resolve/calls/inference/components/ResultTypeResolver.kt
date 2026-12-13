@@ -148,10 +148,20 @@ class ResultTypeResolver(
             return resultTypeFromEqualConstraint
         }
 
-        val subType = variableWithConstraints.findSubType()
-        val subTypeIsIntersection = subType?.typeConstructor()?.isIntersection() == true
+        val rawSubType = variableWithConstraints.findSubType()
         val allowIntersectionResult =
             languageVersionSettings.supportsFeature(LanguageFeature.AllowIntersectionTypesInInference)
+        // lambda 的返回下界是函数协变 Join 的输入；无唯一可见交集时，函数结果按语言
+        // Join 规则成为 Any。普通位置实参继续保留不可推断判据，不公开内部交集类型。
+        val subType =
+            if (!allowIntersectionResult && rawSubType?.typeConstructor()?.isIntersection() == true &&
+                variableWithConstraints.hasOnlyLambdaReturnLowerConstraints()
+            ) {
+                c.anyType()
+            } else {
+                rawSubType
+            }
+        val subTypeIsIntersection = subType?.typeConstructor()?.isIntersection() == true
         if (subTypeIsIntersection && !allowIntersectionResult) {
             // 多个互斥下界约束收敛出的交集候选（如 choose(1, true) 得到 Hashable & ToString）：
             // 公共父类型计算（filterStrictSupertypes）保证交集成员互不可比，因此不存在能同时
@@ -428,9 +438,23 @@ class ResultTypeResolver(
      */
     context(c: Context)
     private fun VariableWithConstraints.isAnyResultTypeAllowed(): Boolean {
-        return constraints.any { constraint ->
-            constraint.type.typeConstructor().isAnyConstructor()
+        if (constraints.any { constraint ->
+                constraint.type.typeConstructor().isAnyConstructor()
+            }
+        ) {
+            return true
         }
+        // lambda 返回值通过函数类型的协变 Join 形成 Any；普通位置实参仍要求可推断的共同输入类型。
+        // 使用原约束来源判定，不把 CFIR 节点或某次调用的名称引入公共求解器。
+        return hasOnlyLambdaReturnLowerConstraints()
+    }
+
+    /** proper 下界的原约束来源明确全部属于 lambda 返回值。 */
+    context(c: Context)
+    private fun VariableWithConstraints.hasOnlyLambdaReturnLowerConstraints(): Boolean {
+        val lowerConstraints = constraints.filter { it.kind.isLower() && it.isProperConstraint() }
+        return lowerConstraints.isNotEmpty() &&
+            lowerConstraints.all { it.position.from is LambdaArgumentConstraintPosition<*> }
     }
 
     /**

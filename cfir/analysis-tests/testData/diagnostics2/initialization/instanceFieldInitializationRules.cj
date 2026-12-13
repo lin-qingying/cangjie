@@ -241,6 +241,30 @@ class IFI12RecursiveDelegate {
     }
 }
 
+// 父类另一个构造器有递归错误，不改变子类选中的合法 super 目标或自身首次字段赋值。
+// 官方 1.1.3 只有父类首个 init 的递归诊断；子类不承担父类不可用的静态末边界。
+// FILE: classParentWithRecursiveSiblingConstructor.cj
+open class IFIParentWithRecursiveSibling {
+    let value: Int64
+
+    <!RECURSIVE_CONSTRUCTOR_CALL!>init<!>() {
+        this()
+    }
+
+    init(value: Int64) {
+        this.value = value
+    }
+}
+
+class IFIChildOfRecursiveSibling <: IFIParentWithRecursiveSibling {
+    let own: Int64
+
+    init() {
+        super(1)
+        this.own = 1
+    }
+}
+
 // ── 形态 13：条件分支只在一支里赋值 —— 字段仍算未初始化，锚 `init`
 // kind：sema_class_uninitialized_field；Range (4,5)..(4,6)，两版一致。与合法对照 L3 对照。
 // FILE: classConditionalInit.cj

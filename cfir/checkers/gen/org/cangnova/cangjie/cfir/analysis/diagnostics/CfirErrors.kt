@@ -363,7 +363,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory2(
             "CFIR_MISSING_FUNC_BODY",
             Severity.ERROR,
-            SourceElementPositioningStrategies.CALLABLE_DECLARATION_SIGNATURE_NO_MODIFIERS,
+            SourceElementPositioningStrategies.DECLARATION_SIGNATURE,
             PsiElement::class,
             getRendererFactory(),
         )

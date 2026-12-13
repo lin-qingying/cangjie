@@ -284,8 +284,14 @@ private class CfirInitializationFlowAnalyzer(
         val info = if (function is CfirConstructor && owner != null) owner.completedInitializationInfo(context) else null
         val constructorInfo = if (function is CfirConstructor && info?.origin == CfirClassInitializationOrigin.SOURCE) info.constructors.getValue(function.symbol) else null
         val native = info?.nativeStaticDiagnostics
-        if (constructorInfo != null && native?.availability != CfirNativeInitializationDiagnosticAvailability.COMPLETE) return
-        val diagnosticFlow = if (constructorInfo == null) null else native!!.constructors.getValue((function as CfirConstructor).symbol).flow
+        // 赋值事实属于当前构造器。无效委托仍保存自身入口/中断状态，不能因类中另一构造器
+        // 不可用而丢掉分类，或把缺失分类解释为 NOT_TRACKED。
+        val diagnosticFlow =
+            if (constructorInfo == null) {
+                null
+            } else {
+                checkNotNull(native).constructors.getValue((function as CfirConstructor).symbol).flow
+            }
         analyzeFunctionBody(function, body, owner, constructorFlow = diagnosticFlow,
             preparedReceiver = constructorInfo?.receiverOwner, fieldAliases = info?.fieldAliases.orEmpty())
     }
@@ -691,8 +697,39 @@ private class CfirInitializationFlowAnalyzer(
         }
         if (parents.any { it.nativeStaticDiagnostics.availability == CfirNativeInitializationDiagnosticAvailability.UNAVAILABLE ||
                 it.nativeStaticDiagnostics.availability == CfirNativeInitializationDiagnosticAvailability.NOT_APPLICABLE }) {
-            return CfirNativeClassInitializationDiagnostics(CfirNativeInitializationDiagnosticAvailability.UNAVAILABLE,
-                emptyMap(), emptyMap(), obligations)
+            // 类级边界不可用仍必须为每个实际构造器发布明确产品；赋值分类读取该构造器的
+            // 中断流，完备性检查读取其可用性，二者都不靠空 map 或兄弟构造器状态推断。
+            val unavailableConstructors =
+                constructors.associate { constructor ->
+                    val actual = construction.getValue(constructor.symbol)
+                    val before = actual.flow.beforeDelegation
+                    val flow =
+                        CfirConstructorInitializationFlow(
+                            actual.flow.delegationCall,
+                            before,
+                            before,
+                            false,
+                            actual.flow.initializesOwner,
+                            emptyList(),
+                            emptyList(),
+                            CfirConstructorInitializerStage.UNAVAILABLE,
+                        )
+                    constructor.symbol to
+                        CfirNativeConstructorInitializationDiagnostics(
+                            constructor,
+                            constructors.indexOf(constructor),
+                            CfirConstructorInitializationAvailability.PARENT_BOUNDARY_UNAVAILABLE,
+                            flow,
+                            before,
+                            emptyMap(),
+                        )
+                }
+            return CfirNativeClassInitializationDiagnostics(
+                CfirNativeInitializationDiagnosticAvailability.UNAVAILABLE,
+                emptyMap(),
+                unavailableConstructors,
+                obligations,
+            )
         }
         val inheritedInitialized = linkedSetOf<CfirBasedSymbol<*>>()
         for (field in fields.filterNot { it.symbol.initializationSymbol() in ownSymbols }) {
@@ -774,13 +811,15 @@ private class CfirInitializationFlowAnalyzer(
         if (ownerInfo.origin != CfirClassInitializationOrigin.SOURCE) return
         val info = ownerInfo.constructors.getValue(constructor.symbol)
         if (info.availability != CfirConstructorInitializationAvailability.COMPLETE) return
+        // this 委托方不重新承担目标构造器的字段义务；目标在自己的入口独立检查。
+        if (!info.flow.initializesOwner) return
         val normalExitStates = info.normalExitFields
         if (normalExitStates.isEmpty()) return
 
         val native = ownerInfo.nativeStaticDiagnostics
-        if (native.availability != CfirNativeInitializationDiagnosticAvailability.COMPLETE) return
         val obligations = native.obligations.associateBy { it.field.symbol.initializationSymbol() }
         val nativeConstructor = native.constructors.getValue(constructor.symbol)
+        if (nativeConstructor.availability != CfirConstructorInitializationAvailability.COMPLETE) return
         val firstUninitializedField = owner.instanceFieldInfos(context, includeInherited = true)
             .firstOrNull { fieldInfo ->
                 val key = fieldInfo.symbol.initializationSymbol()

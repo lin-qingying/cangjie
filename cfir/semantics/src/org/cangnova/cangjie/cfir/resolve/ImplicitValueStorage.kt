@@ -12,7 +12,9 @@ import kotlinx.collections.immutable.toPersistentMap
 import org.cangnova.cangjie.cfir.calls.ImplicitDispatchReceiverValue
 import org.cangnova.cangjie.cfir.calls.ImplicitReceiverValue
 import org.cangnova.cangjie.cfir.calls.ImplicitValue
+import org.cangnova.cangjie.cfir.calls.InaccessibleImplicitReceiverValue
 import org.cangnova.cangjie.cfir.calls.producesInapplicableCandidate
+import org.cangnova.cangjie.cfir.expressions.InaccessibleReceiverKind
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
@@ -125,6 +127,18 @@ class ImplicitValueStorage private constructor(
         } else {
             receivers
         }
+    }
+
+    /**
+     * 显式 this 使用当前 static 成员的真实词法 owner；可调用 receiver 的优先级不决定 this 绑定。
+     * 其它上下文继续使用已有 receiver 选择协议，不改变裸成员查找的可用性。
+     */
+    fun receiversForThisReference(): Set<ImplicitReceiverValue<*>> {
+        val nearest = implicitReceiverStack.lastOrNull()
+        if (nearest is InaccessibleImplicitReceiverValue && nearest.kind == InaccessibleReceiverKind.STATIC_MEMBER) {
+            return setOf(nearest)
+        }
+        return this[null]
     }
 
     /**

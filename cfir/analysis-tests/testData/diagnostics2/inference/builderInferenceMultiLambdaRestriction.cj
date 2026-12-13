@@ -4,11 +4,11 @@ func builderLike<T>(block1: () -> T, block2: () -> T): T {
 }
 
 func conflictingLambdaReturns(): Unit {
-    let value = <!UNABLE_TO_INFER_GENERIC_FUNC!>builderLike<!>(<!UNABLE_TO_INFER_GENERIC_FUNC!>{ => 1 }<!>, <!UNABLE_TO_INFER_GENERIC_FUNC!>{ => true }<!>)
+    let value = builderLike({ => 1 }, { => true })
     let _ = value
 }
 
 func conflictingLambdaFamilies(): Unit {
-    let value = <!UNABLE_TO_INFER_GENERIC_FUNC!>builderLike<!>(<!UNABLE_TO_INFER_GENERIC_FUNC!>{ => "x" }<!>, <!UNABLE_TO_INFER_GENERIC_FUNC!>{ => 1 }<!>)
+    let value = builderLike({ => "x" }, { => 1 })
     let _ = value
 }

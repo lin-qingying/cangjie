@@ -80,4 +80,18 @@
 
 ## 5. 独立测试回归修复
 
+原 69 次失败执行中的共享测试会话、构造依赖发布、CJO 依赖上下文和 PSI 换行问题已随 PR #33 合入
+`631422cf9`，对应 28 次失败已修复。781 条相关测试记录无失败（5 条原有跳过），相关前端及质量 CI
+通过；Analysis API 门的 6 条 Command SDK 用例和 1 条多 common 父类配对失败在该修复基线中已存在。
+
+其余 41 次按独立回归继续修复：35 次诊断比较、2 次 String 循环类型比较，以及 4 次 Frozen Types。
+诊断修复统一消费正式 const、函数推断、构造器和访问目标产品；private package 场景迁入 parser，
+APILevel 使用真实源码 level 正反例。Frozen Types 迁为两份固定官方 CJO 的两种读取顺序，保留完整类型
+角色、正文和有序边验证，不恢复 SOURCE 写出链。当前 41 次修复已全部通过本地验证。
+static 上下文在持久化 storage 中保留真实 this owner / 类型，不加入 runtime tower；类型与符号
+复用同一选择入口，`this.sp` 与 `this.p` 分别由成员形态和 static 合法性规则诊断。新增四种
+class-like / lambda 产品和快照分离测试，同时验证 static initializer。统一验证共 155 条记录，
+137 项通过、18 项既有跳过、0 失败；Analysis API / standalone / LSP 下游编译和改动行 ktlint
+通过。当前组按独立 PR 等待相关 CI 后合入，不重新打开原 70 项。
+
 2026-12-12 按 CI 的六个失败测试点（PSI / LightTree 共十次失败执行）集中修复：限定构造器使用真实 `MODULE/FILE` 依赖；common 类缺构造器的非法输入保留于 PSI / LightTree 解析测试；pointer 补官方冗余修饰符诊断；两个诊断参数测试使用合法 `specific extend`。JavaMirror 在共享 SUPER_TYPES 入口准备必需注解身份、完成隐式构造器资格及真实 JObject 父类型输入，保持普通 TYPES、LL 与 CJMP 的既有阶段职责。完整家族验证发现 nominal 分组在筛选前物化依赖包全部 callable，改为同名 SOURCE 与真实 ClassId 候选查询，并保留原模块过滤及顺序。统一执行相关诊断家族、解析测试、eager / LL 定向测试、受影响及下游编译和改动行 ktlint；此回归不扩展原 70 项或 SOURCE / 后端范围。

@@ -13,16 +13,12 @@ import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
 import org.cangnova.cangjie.cfir.symbols.CfirFileSymbol
 import org.cangnova.cangjie.cfir.types.BuiltinPrimitiveOperators
-import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
-import org.cangnova.cangjie.cfir.types.typeContext
-import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.name.OperatorNameConventions.asOperatorString
-import org.cangnova.cangjie.type.AbstractTypeChecker
 
 /**
  * operator 函数声明签名检查器。
@@ -103,8 +99,7 @@ object CfirOperatorDeclarationChecker : CfirSimpleFunctionChecker(MppCheckerKind
      *
      * 对齐官方 `TypeCheckerImpl::CheckOperatorOverloadFunc`：
      * - 命中内建一元/二元签名时报 built-in overload 诊断；
-     * - public primitive operator 还可能实现目标类型继承的抽象 operator 契约；当当前
-     *   extend 没有显式 supertype 时，在声明级检查中按同一 builtin result contract 校验返回类型。
+     * 实际继承的抽象 operator 返回契约由继承检查器消费，禁止声明内建签名本身不建立继承契约。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun checkBuiltinPrimitiveOperatorOverload(declaration: CfirNamedFunction) {
@@ -115,7 +110,7 @@ object CfirOperatorDeclarationChecker : CfirSimpleFunctionChecker(MppCheckerKind
         val argumentTypes = declaration.valueParameters.map { parameter ->
             BuiltinPrimitiveOperators.normalizePrimitiveOperand(parameter.returnTypeRef.coneTypeOrNull) ?: return
         }
-        val builtinMatch = BuiltinPrimitiveOperators.resolve(
+        BuiltinPrimitiveOperators.resolve(
             name = declaration.name,
             receiverType = receiverType,
             argumentTypes = argumentTypes,
@@ -140,17 +135,6 @@ object CfirOperatorDeclarationChecker : CfirSimpleFunctionChecker(MppCheckerKind
                 c = argumentTypes.single().kind.typeName,
             )
         }
-
-        if (containingExtend.superTypeRefs.isNotEmpty() || declaration.status.visibility != Visibilities.Public) return
-        val actualReturnType = context.returnTypeCalculator.tryCalculateReturnType(declaration).coneType
-        if (actualReturnType is ConeErrorType) return
-        if (AbstractTypeChecker.equalTypes(context.session.typeContext, actualReturnType, builtinMatch.returnType)) return
-
-        reporter.reportOn(
-            source = declaration.functionNameOffsetsDiagnosticSource() ?: declaration.source,
-            factory = CfirErrors.RETURN_TYPE_INCOMPATIBLE,
-            a = declaration.name,
-        )
     }
 
     /** 对普通运算符 arity 与下标运算符空参数表使用同一完整 `operator` 锚点。 */

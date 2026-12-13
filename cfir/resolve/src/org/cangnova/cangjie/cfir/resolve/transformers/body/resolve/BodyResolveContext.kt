@@ -687,6 +687,19 @@ class BodyResolveContext(
             .withStaticScopesForInstanceLookup()
             .addReceiver(null, towerElementsForClass.thisReceiver)
 
+        // static 上下文仍须解析 this 的真实类型，随后由成员形态/合法性检查决定诊断。
+        // 该绑定不加入 tower，因此不会使裸实例成员取得可调用的隐式 receiver。
+        val forStaticMembers =
+            withTypeParameters.addReceiverForThisResolution(
+                InaccessibleImplicitReceiverValue(
+                    ownerSymbol,
+                    ownerType,
+                    InaccessibleReceiverKind.STATIC_MEMBER,
+                    holder.session,
+                    holder.scopeSession,
+                ),
+            )
+
         val forNestedClasses = statics
 
         val constructor = owner.declarations.firstOrNull { it is CfirConstructor } as? CfirConstructor
@@ -752,7 +765,7 @@ class BodyResolveContext(
         val newContexts = CfirRegularTowerDataContexts(
             regular = forMembersResolution,
             forNestedClasses = forNestedClasses,
-            forStaticMembers = withTypeParameters,
+            forStaticMembers = forStaticMembers,
             forConstructorHeaders = forConstructorHeaders,
             forEnumConstructors = forEnumConstructors,
             forFinalizers = forFinalizers,
@@ -798,7 +811,7 @@ class BodyResolveContext(
         val newContexts = CfirRegularTowerDataContexts(
             regular = forMembersResolution,
             forNestedClasses = withTypeParameters,
-            forStaticMembers = withTypeParameters,
+            forStaticMembers = withTypeParameters.addReceiverForThisResolution(extensionReceiver),
             forConstructorHeaders = withTypeParameters,
             forEnumConstructors = withTypeParameters,
             forFinalizers = forMembersResolution,

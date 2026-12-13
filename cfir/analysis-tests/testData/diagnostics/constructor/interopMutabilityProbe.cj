@@ -33,7 +33,7 @@ func probeTupleCTypeField(): Unit {
 func probePointer(): Unit {
     let bare = <!POINTER_UNKNOW_GENERIC_TYPE!>CPointer<!>()
     let typed = CPointer<Int64>()
-    println(<!ARGUMENT_TYPE_MISMATCH!>bare<!>)
+    println(bare)
     println(<!ARGUMENT_TYPE_MISMATCH!>typed<!>)
 }
 

@@ -57,6 +57,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.diagnostic.ConeCannotInferType
 import org.cangnova.cangjie.cfir.diagnostic.ConeCommandIncompatibleTypeError
 import org.cangnova.cangjie.cfir.diagnostic.ConeDiagnosticWithSingleCandidate
+import org.cangnova.cangjie.cfir.diagnostic.ConeAmbiguityError
+import org.cangnova.cangjie.cfir.diagnostic.ConeObjectCannotAccessStaticMemberError
 import org.cangnova.cangjie.cfir.diagnostic.ConeMismatchingHandleBlockError
 import org.cangnova.cangjie.cfir.diagnostic.ConeMismatchingCatchBlockError
 import org.cangnova.cangjie.cfir.diagnostic.ConeTypeMismatchError
@@ -485,9 +487,13 @@ object CfirStaticContextThisUsageChecker : CfirBasicExpressionChecker(MppChecker
         val access = context.callsOrAssignments.asReversed()
             .filterIsInstance<CfirQualifiedAccessExpression>()
             .firstOrNull { it.explicitReceiver === expression || it.dispatchReceiver === expression }
-        val staticMemberReceiverAccess = access
-            ?.resolvedAccessSymbolOrNull()
-            ?.let { (it as? CfirCallableSymbol<*>)?.cfir?.status?.isStatic } == true
+        // 发现阶段已经证明对象访问 static 成员；其候选只是 Synthetic.Error 承载壳，
+        // 不再从壳的声明属性猜测实际访问形态。
+        if ((access?.calleeReference as? CfirDiagnosticHolder)?.diagnostic is ConeObjectCannotAccessStaticMemberError) return
+        val targets = access?.resolvedAccessSymbols().orEmpty()
+        val staticMemberReceiverAccess =
+            targets.isNotEmpty() &&
+                targets.all { (it as? CfirCallableSymbol<*>)?.cfir?.status?.isStatic == true }
         if (staticMemberReceiverAccess) return
 
         reporter.reportOn(
@@ -680,12 +686,30 @@ object CfirStaticContextNonStaticMemberAccessChecker : CfirQualifiedAccessChecke
 
 /** 从 qualified access 中解析已解析或候选访问目标符号。 */
 private fun CfirQualifiedAccessExpression.resolvedAccessSymbolOrNull(): CfirBasedSymbol<*>? =
+    resolvedAccessSymbols().singleOrNull()
+
+/** 错误访问保留全部真实候选；多候选错误的 synthetic symbol 不承担声明属性。 */
+private fun CfirQualifiedAccessExpression.resolvedAccessSymbols(): Collection<CfirBasedSymbol<*>> =
     when (val reference = calleeReference) {
-        is CfirResolvedNamedReference -> reference.resolvedSymbol
-        is CfirResolvedErrorReference -> reference.resolvedSymbol
-        is CfirNamedReferenceWithCandidateBase -> reference.candidateSymbol
-        is CfirErrorNamedReference -> (reference.diagnostic as? ConeDiagnosticWithSingleCandidate)?.candidateSymbol
-        else -> null
+        is CfirDiagnosticHolder -> {
+            when (val diagnostic = reference.diagnostic) {
+                is ConeAmbiguityError -> diagnostic.candidateSymbols
+                is ConeDiagnosticWithSingleCandidate -> listOf(diagnostic.candidateSymbol)
+                else -> emptyList()
+            }
+        }
+
+        is CfirResolvedNamedReference -> {
+            listOf(reference.resolvedSymbol)
+        }
+
+        is CfirNamedReferenceWithCandidateBase -> {
+            listOf(reference.candidateSymbol)
+        }
+
+        else -> {
+            emptyList()
+        }
     }
 
 /**

@@ -1189,9 +1189,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 val key = ownInfo.overrideDiagnosticKey(superInfo)
                 if (reportedMutConflicts.add(key)) {
                     reporter.reportOn(
-                        source = ownInfo.source?.firstCharacterDiagnosticSource()
-                            ?: ownInfo.nameSource
-                            ?: subject.source,
+                        source =
+                            ownInfo.source
+                                ?: ownInfo.nameSource
+                                ?: subject.source,
                         factory = CfirErrors.INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE,
                     )
                 }
@@ -1317,9 +1318,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 val key = ownInfo.overrideDiagnosticKey(superInfo)
                 if (reportedInvalidAbstractOverrides.add(key)) {
                     reporter.reportOn(
-                        source = ownInfo.source?.firstCharacterDiagnosticSource()
-                            ?: ownInfo.nameSource
-                            ?: subject.source,
+                        source =
+                            ownInfo.source
+                                ?: ownInfo.nameSource
+                                ?: subject.source,
                         factory = CfirErrors.INVALID_OVERRIDE_MEMBER_IN_CLASS,
                         a = ownInfo.kind,
                         b = ownInfo.name,

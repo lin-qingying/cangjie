@@ -384,9 +384,9 @@ struct ExtendMutMismatchStruct {
 }
 
 extend ExtendMutMismatchStruct <: ExtendMutMismatchIMut {
-    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public<!> func f(): Unit {
+    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public func f(): Unit {
         let _ = value
-    }
+    }<!>
 }
 
 // FILE: extendStructInterfaceMutModifierMismatchOtherDirection.cj
@@ -405,9 +405,9 @@ struct ExtendMutOtherStruct {
 }
 
 extend ExtendMutOtherStruct <: ExtendMutOtherIImm {
-    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public<!> mut func g(): Unit {
+    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public mut func g(): Unit {
         this.value = 1
-    }
+    }<!>
 }
 
 // FILE: extendStructInterfaceMutModifierConsistentOk.cj

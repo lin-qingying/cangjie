@@ -988,8 +988,8 @@ private class CfirConstExpressionEvaluator(
      */
     private fun CfirBasedSymbol<*>.isConstMemberOnConstReceiver(): Boolean = when (this) {
         is CfirEnumConstructorSymbol -> true
-        is CfirVariableSymbol<*> -> true
-        is CfirFunctionSymbol<*> -> cfir.status.isConst
+        is CfirVariableSymbol<*> -> !cfir.status.isStatic || cfir.status.isConst
+        is CfirFunctionSymbol<*> -> !cfir.status.isStatic && cfir.status.isConst
         else -> false
     }
 

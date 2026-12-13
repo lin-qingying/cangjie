@@ -10,7 +10,7 @@ func builderLike<T>(block1: () -> T, block2: () -> T): T {
 func placeholders(): Unit {
     let _ = <!UNABLE_TO_INFER_GENERIC_FUNC!>chooseGeneric<!>(1, true)
 
-    let _ = <!UNABLE_TO_INFER_GENERIC_FUNC!>builderLike<!>(<!UNABLE_TO_INFER_GENERIC_FUNC!>{ => 1 }<!>, <!UNABLE_TO_INFER_GENERIC_FUNC!>{ => true }<!>)
+    let _ = builderLike({ => 1 }, { => true })
 
     let _ = <!UNABLE_TO_INFER_GENERIC_FUNC!>chooseGeneric<!>(1, 1.0)
 
