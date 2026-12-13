@@ -28,6 +28,7 @@ import org.cangnova.cangjie.cfir.types.builder.buildErrorTypeRef
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.builder.buildUserTypeRef
 import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.source.CjSourceElement
 
 /**
  * 对齐 Kotlin `FirSpecificTypeResolverTransformer`：
@@ -182,14 +183,14 @@ class CfirSpecificTypeResolverTransformer(
     }
 
     /**
-     * Qualified type lookup reports a non-type final member, so its diagnostic belongs to that complete name token.
-     * Simple references retain the original source, which already spans their complete identifier.
+     * 括号类型传播内层的同一解析错误，因此诊断来源归真实内层引用；外层原型仍由 delegatedTypeRef 保存。
+     * 限定类型的非类型成员错误归最终名称，其余引用保留自身源码范围。
      */
-    private fun CfirTypeRef.diagnosticSource(diagnostic: ConeDiagnostic) =
-        if (diagnostic is ConeNotATypeError && this is CfirUserTypeRef) {
-            qualifier.lastOrNull()?.source ?: source
-        } else {
-            source
+    private fun CfirTypeRef.diagnosticSource(diagnostic: ConeDiagnostic): CjSourceElement? =
+        when {
+            this is CfirParenthesizedTypeRef -> innerTypeRef.diagnosticSource(diagnostic)
+            diagnostic is ConeNotATypeError && this is CfirUserTypeRef -> qualifier.lastOrNull()?.source ?: source
+            else -> source
         }
 
     /**

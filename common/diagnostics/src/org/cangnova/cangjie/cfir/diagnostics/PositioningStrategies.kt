@@ -28,6 +28,7 @@ import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjOperationExpression
 import org.cangnova.cangjie.psi.CjPatternVariable
 import org.cangnova.cangjie.psi.CjParenthesizedExpression
+import org.cangnova.cangjie.psi.CjParenthesizedType
 import org.cangnova.cangjie.psi.CjPropertyAccessor
 import org.cangnova.cangjie.psi.CjProperty
 import org.cangnova.cangjie.psi.CjPrimaryConstructor
@@ -382,7 +383,13 @@ object PositioningStrategies {
                 is CjCallExpression -> element.calleeExpression ?: element
                 is CjOperationExpression -> element.operationReference
                 is CjTypeReference -> {
-                    val userType = element.typeElement as? CjUserType
+                    // 括号只包装实际类型引用；不能穿过函数、元组等独立类型构造器寻找名称。
+                    var reference: CjTypeReference = element
+                    while (true) {
+                        val parentheses = reference.typeElement as? CjParenthesizedType ?: break
+                        reference = parentheses.getTypeReference() ?: break
+                    }
+                    val userType = reference.typeElement as? CjUserType
                     userType?.referenceExpression ?: element
                 }
                 is CjImportPathOwner -> element.importedReference ?: element
