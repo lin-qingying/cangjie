@@ -4410,6 +4410,7 @@ open class PsiRawCfirBuilder(
             val explicitAbstract = hasEffectiveModifier(owner, CjTokens.ABSTRACT_KEYWORD)
             val outerAbstract = outer?.let { hasEffectiveModifier(it, CjTokens.ABSTRACT_KEYWORD) } == true
             val outerRole = outer?.let(::cjmpDeclarationRole)
+            val isObjCMirror = outer?.hasBuiltinAnnotation(BuiltInAnnotationKind.OBJ_C_MIRROR) == true
             val facts = CjMemberBodyFacts(
                 scopeKind = scopeKind,
                 hasBody = hasBody,
@@ -4428,9 +4429,10 @@ open class PsiRawCfirBuilder(
                         it.hasBuiltinAnnotation(BuiltInAnnotationKind.JAVA) ||
                             it.hasBuiltinAnnotation(BuiltInAnnotationKind.JAVA_MIRROR) ||
                             it.hasBuiltinAnnotation(BuiltInAnnotationKind.JAVA_IMPL) ||
-                            it.hasBuiltinAnnotation(BuiltInAnnotationKind.OBJ_C_MIRROR)
+                            isObjCMirror
                     } == true,
                 ),
+                enclosingTypeIsObjCMirror = isObjCMirror,
                 javaMirror = if (outer?.hasBuiltinAnnotation(BuiltInAnnotationKind.JAVA_MIRROR) == true) {
                     CjJavaMirrorBodyFacts(
                         enclosingClassIsAbstract = outerAbstract,
@@ -4439,16 +4441,9 @@ open class PsiRawCfirBuilder(
                     )
                 } else null,
             )
-            val decision = when (declaration) {
-                is CjNamedFunction -> CjMemberBodyPolicy.applyJavaMirrorFunctionOverlay(
-                    CjMemberBodyPolicy.checkFunctionBody(facts), facts,
-                )
-                else -> CjMemberBodyPolicy.applyJavaMirrorPropertyOverlay(
-                    CjMemberBodyPolicy.checkPropertyBody(facts), facts,
-                )
-            }
-            return CjMemberBodyPolicy.applyCjmpOverlay(decision, facts).markImplicitAbstract ||
-                (declaration is CjNamedFunction && CjMemberBodyPolicy.isImplicitAbstractCjmpCommonInterfaceFunction(facts))
+            if (declaration is CjNamedFunction) return CjMemberBodyPolicy.isImplicitAbstractFunction(facts)
+            val decision = CjMemberBodyPolicy.applyJavaMirrorPropertyOverlay(CjMemberBodyPolicy.checkPropertyBody(facts), facts)
+            return CjMemberBodyPolicy.applyCjmpOverlay(decision, facts).markImplicitAbstract
         }
 
         /**

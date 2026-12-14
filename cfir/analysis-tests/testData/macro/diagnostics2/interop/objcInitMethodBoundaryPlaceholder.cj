@@ -6,12 +6,13 @@
 @ObjCMirror
 open class WidgetMirror {
     @ObjCInit
-    public static func buildOk(): WidgetMirror {
-        return WidgetMirror()
-    }
+    public static func buildOk(): WidgetMirror
 
     @ObjCInit
-    public static func buildBad(): <!TYPE_MISMATCH!>Int64<!> {
-        return 0
-    }
+    public static func buildBad(): <!TYPE_MISMATCH!>Int64<!>
+}
+
+// @ObjCInit 标记的工厂方法不会为镜像类生成无参构造器。
+func constructWithoutInit(): WidgetMirror {
+    return <!NO_CONSTRUCTOR!>WidgetMirror<!>()
 }

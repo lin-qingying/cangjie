@@ -59,6 +59,18 @@ class CjMemberBodyPolicyTest {
     // ==================== 函数过程：CheckFuncBody ====================
 
     @Test
+    fun objcMirrorClassMethodsKeepReturnTypeDiagnosticsWithoutImplicitAbstract() {
+        val ordinary = function(CjScopeKind.CLASS_BODY, hasReturnType = false)
+        val mirror = ordinary.copy(enclosingTypeIsObjCMirror = true)
+        assertTrue(CjMemberBodyPolicy.isImplicitAbstractFunction(ordinary))
+        assertFalse(CjMemberBodyPolicy.isImplicitAbstractFunction(mirror))
+        assertEquals(
+            CjMemberBodyDiagnostic.ABSTRACT_FUNCTION_MUST_HAVE_RETURN_TYPE,
+            CjMemberBodyPolicy.checkFunctionBody(mirror).diagnostic,
+        )
+    }
+
+    @Test
     fun classBodyWithoutBodyIsImplicitAbstract() {
         val decision = CjMemberBodyPolicy.checkFunctionBody(function(CjScopeKind.CLASS_BODY))
         assertTrue(decision.markImplicitAbstract)

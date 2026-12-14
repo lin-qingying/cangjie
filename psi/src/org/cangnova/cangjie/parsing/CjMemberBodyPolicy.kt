@@ -43,6 +43,7 @@ package org.cangnova.cangjie.parsing
  *   lookahead token"的去重效果（官方属性过程不读 `HAS_BROKEN`）。
  * @property cjmp 1.1.3 CJMP 例外事实；由 [CjMemberBodyPolicy.applyCjmpOverlay] 消费，主体过程不读取。
  * @property javaMirror 官方 JavaMirror 后置处理所需的实际宿主与成员 modifier 事实。
+ * @property enclosingTypeIsObjCMirror 宿主是否为 Objective-C 镜像声明。
  */
 data class CjMemberBodyFacts(
     val scopeKind: CjScopeKind,
@@ -55,6 +56,7 @@ data class CjMemberBodyFacts(
     val isSignatureBroken: Boolean = false,
     val cjmp: CjmpOverlayFacts? = null,
     val javaMirror: CjJavaMirrorBodyFacts? = null,
+    val enclosingTypeIsObjCMirror: Boolean = false,
 )
 
 /** JavaMirror 函数与属性的后置规则使用的语法事实，不能由 Library 来源位代替。 */
@@ -252,6 +254,17 @@ object CjMemberBodyPolicy {
                 cjmp.memberIsCommon &&
                 !cjmp.memberIsExplicitAbstract &&
                 !cjmp.enclosingTypeIsInteropHost
+    }
+
+    /**
+     * 两条 Raw CFIR 路径共用的函数抽象性判定。官方 CheckClassLikeFuncBodyAbstractness
+     * 对 ObjC 镜像类的无体方法清除隐式 ABSTRACT，方法实现由 Objective-C 提供。
+     * 此处只决定声明状态，不改变 CheckFuncBody 已产生的签名诊断。
+     */
+    fun isImplicitAbstractFunction(facts: CjMemberBodyFacts): Boolean {
+        if (facts.scopeKind == CjScopeKind.CLASS_BODY && facts.enclosingTypeIsObjCMirror) return false
+        val decision = applyJavaMirrorFunctionOverlay(checkFunctionBody(facts), facts)
+        return applyCjmpOverlay(decision, facts).markImplicitAbstract || isImplicitAbstractCjmpCommonInterfaceFunction(facts)
     }
 
     /**
