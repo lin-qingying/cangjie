@@ -339,6 +339,32 @@ class DeclarationModeRawCfirStatusTest : AbstractLightTree2CfirConverterTestCase
             .cfirFile
     }
 
+    /** 镜像类的实例方法和静态工厂没有仓颉函数体，但都由 Objective-C 提供实现。 */
+    fun testObjCMirrorMethodsAreNotImplicitlyAbstractInBothRawBuilders() {
+        val text =
+            """
+            @ObjCMirror
+            open class Mirror {
+                public open func read(): Int64
+                @ObjCInit
+                public static func create(): Mirror
+            }
+            """.trimIndent()
+        val files =
+            listOf(
+                buildFromPsi(text, SOURCE_FILE_NAME, CjSourceKind.SOURCE),
+                buildFromLightTree(text, SOURCE_FILE_NAME, CjSourceKind.SOURCE),
+            )
+        for (file in files) {
+            val methods = singleClassLike(file).declarations.filterIsInstance<CfirNamedFunction>()
+            kotlin.test.assertEquals(listOf("read", "create"), methods.map { it.name.asString() })
+            for (method in methods) {
+                assertFalse(method.status.isAbstract, method.name.asString())
+                kotlin.test.assertNull(method.body)
+            }
+        }
+    }
+
     /** 以显式 FileType 创建 PSI 文件：fileType 是 CjFile.sourceKind 的唯一真源。 */
     fun testPsiJavaMirrorBodyFactsUseNativePostRules() {
         assertJavaMirrorBodyFacts { text, kind -> buildFromPsi(text, if (kind.isDeclaration) DECLARATION_FILE_NAME else SOURCE_FILE_NAME, kind) }

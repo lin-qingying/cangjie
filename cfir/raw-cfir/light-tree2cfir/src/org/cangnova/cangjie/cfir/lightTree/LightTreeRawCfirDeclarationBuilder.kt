@@ -833,7 +833,7 @@ class LightTreeRawCfirDeclarationBuilder(
                         } else null
                         modifiers.toDeclarationStatusForCurrentContext(
                             isDefault = facts != null && CjMemberBodyPolicy.isDefaultInterfaceFunction(facts, modifiers.isAbstract),
-                            isImplicitAbstract = facts != null && isImplicitAbstractClassLikeFunction(facts),
+                            isImplicitAbstract = facts != null && CjMemberBodyPolicy.isImplicitAbstractFunction(facts),
                             bodyPresence = if (hasBody) CfirBodyPresence.PRESENT else CfirBodyPresence.ABSENT,
                         )
                     }
@@ -3500,12 +3500,6 @@ class LightTreeRawCfirDeclarationBuilder(
      */
     private var enclosingTypeModifiers: LightTreeModifierList? = null
 
-    private fun isImplicitAbstractClassLikeFunction(facts: CjMemberBodyFacts): Boolean {
-        val base = CjMemberBodyPolicy.applyJavaMirrorFunctionOverlay(CjMemberBodyPolicy.checkFunctionBody(facts), facts)
-        return CjMemberBodyPolicy.applyCjmpOverlay(base, facts).markImplicitAbstract ||
-            CjMemberBodyPolicy.isImplicitAbstractCjmpCommonInterfaceFunction(facts)
-    }
-
     /** 在 class/interface 成员提取期间记录外层类型修饰符。 */
     private inline fun <T> withEnclosingTypeModifiers(modifiers: LightTreeModifierList, block: () -> T): T {
         val previous = enclosingTypeModifiers
@@ -3594,6 +3588,7 @@ class LightTreeRawCfirDeclarationBuilder(
         isIntrinsic = modifiers.hasBuiltinAnnotation(BuiltInAnnotationKind.INTRINSIC),
         isDeclarationFile = sourceKind.isDeclaration,
         cjmp = cjmpOverlayFacts(modifiers),
+        enclosingTypeIsObjCMirror = enclosingTypeModifiers?.hasBuiltinAnnotation(BuiltInAnnotationKind.OBJ_C_MIRROR) == true,
         javaMirror = enclosingTypeModifiers?.takeIf {
             it.hasBuiltinAnnotation(BuiltInAnnotationKind.JAVA_MIRROR)
         }?.let { outer ->
