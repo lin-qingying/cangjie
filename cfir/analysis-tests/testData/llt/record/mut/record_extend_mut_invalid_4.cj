@@ -10,9 +10,9 @@ interface I1 {
 struct R1 {}
 
 extend R1 <: I1 {
-    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public<!> mut func foo1() {
+    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public mut func foo1() {
         return 0
-    }
+    }<!>
 }
 
 interface I2 {
@@ -24,9 +24,9 @@ interface I2 {
 struct R2 {}
 
 extend R2 <: I2 {
-    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public<!> func foo2() {
+    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public func foo2() {
         return 0
-    }
+    }<!>
 }
 
 interface I3 {
@@ -36,8 +36,8 @@ interface I3 {
 struct R3 {}
 
 extend R3 <: I3 {
-    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public<!> mut func foo3(): Unit {
-    }
+    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public mut func foo3(): Unit {
+    }<!>
 }
 
 interface I4 {
@@ -47,8 +47,8 @@ interface I4 {
 struct R4 {}
 
 extend R4 <: I4 {
-    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public<!> func foo4(): Unit {
-    }
+    <!INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE!>public func foo4(): Unit {
+    }<!>
 }
 
 main() {

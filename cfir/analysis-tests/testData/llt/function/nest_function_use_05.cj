@@ -26,7 +26,7 @@ class A {
         b.use<A>(A(), register)
     }
     public static func register(name: String, fn: (Array<Any>, () -> Any) -> Any): Unit {
-        <!USED_BEFORE_INITIALIZATION!>a<!>[name] = fn
+        <!GLOBAL_VAR_USED_BEFORE_INITIALIZATION!>a<!>[name] = fn
     }
 }
 

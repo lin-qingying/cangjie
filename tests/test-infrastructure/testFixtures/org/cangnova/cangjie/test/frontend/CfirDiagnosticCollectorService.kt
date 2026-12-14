@@ -86,26 +86,23 @@ open class CfirDiagnosticCollectorService(
         val platformPart = info.partsForDependsOnModules.last()
         // 依赖 part 的语法已经在其自身 frontend invocation 中发布；当前单元只重放本 part 的输入。
         // Common/Platform 语义轮次仍读取完整依赖图，不能借其依赖文件集合重复发布 parser WARNING。
-        val parsingCollector = DiagnosticsCollectorImpl()
+        // parser、Common 和 Platform 保留同一个真实诊断 collector，后置检查才能观察完整 Sema 失败。
+        val diagnosticsCollector = DiagnosticsCollectorImpl()
         val parsingFiles = platformPart.firFilesByTestFile.values
-        parsingCollector.reportParsingDiagnostics(parsingFiles)
-        for (file in parsingFiles) {
-            diagnosticsByFile.getValue(file).addAll(parsingCollector.diagnosticsByFilePath[file.sourceFile?.path].orEmpty())
-        }
+        diagnosticsCollector.reportParsingDiagnostics(parsingFiles)
 
         val lazyDeclarationResolver = platformPart.session.lazyDeclarationResolver
 
         lazyDeclarationResolver.disableLazyResolveContractChecksInside {
             for (part in info.partsForDependsOnModules) {
-                val diagnosticsCollector = DiagnosticsCollectorImpl()
-                val diagnostics = part.session.runCheckers(
+                part.session.runCheckers(
                     scopeSession = part.scopeSession,
                     firFiles = part.firFilesByTestFile.values,
                     diagnosticsCollector = diagnosticsCollector,
                     mppCheckerKind = MppCheckerKind.Common,
                     includeParsingDiagnostics = false,
+                    includePostSemaDiagnostics = false,
                 )
-                appendComputedDiagnostics(diagnostics, diagnosticsByFile)
             }
             val partsByModule = info.partsForDependsOnModules.associateBy { it.module }
             val dependsOnClosureByModule =
@@ -125,19 +122,20 @@ open class CfirDiagnosticCollectorService(
                         }
                         addAll(part.firFilesByTestFile.values)
                     }
-                appendComputedDiagnostics(
-                    part.session.runCheckers(
-                        scopeSession = part.scopeSession,
-                        firFiles = platformFiles,
-                        diagnosticsCollector = DiagnosticsCollectorImpl(),
-                        mppCheckerKind = MppCheckerKind.Platform,
-                        includeParsingDiagnostics = false,
-                    ),
-                    diagnosticsByFile,
+                part.session.runCheckers(
+                    scopeSession = part.scopeSession,
+                    firFiles = platformFiles,
+                    diagnosticsCollector = diagnosticsCollector,
+                    mppCheckerKind = MppCheckerKind.Platform,
+                    includeParsingDiagnostics = false,
+                    includePostSemaDiagnostics = true,
                 )
             }
         }
-
+        appendComputedDiagnostics(
+            allFiles.associateWith { file -> diagnosticsCollector.diagnosticsByFilePath[file.sourceFile?.path].orEmpty() },
+            diagnosticsByFile,
+        )
         return diagnosticsByFile.mapValues { (_, value) -> value.toList() }
     }
 

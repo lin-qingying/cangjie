@@ -58,9 +58,11 @@ abstract class AbstractCfirAnalysisResolveTest : AbstractCfirAnalysisTestCase() 
         cfirFile: CfirFile,
         session: CfirSession,
         targetPhase: CfirResolvePhase,
+        fromPhase: CfirResolvePhase = CfirResolvePhase.RAW_CFIR,
     ): CfirDiagnosticCollector {
+        require(fromPhase <= targetPhase)
         var files = listOf(cfirFile)
-        for (phase in CfirResolvePhase.entries.filter { it <= targetPhase && !it.noProcessor }) {
+        for (phase in CfirResolvePhase.entries.filter { it > fromPhase && it <= targetPhase && !it.noProcessor }) {
             val processor = checkNotNull(session.phaseResolverRegistry.getProcessor(phase))
             processor.beforePhase()
             try {

@@ -4,7 +4,7 @@ class Foo <: Bar {
     static let y: Int64
     static init() { // called first
         z
-        y = <!USED_BEFORE_INITIALIZATION!>x<!> // error: not yet initialized variable
+        y = <!GLOBAL_VAR_USED_BEFORE_INITIALIZATION!>x<!> // error: not yet initialized variable
     }
     static let z = 1
 }
