@@ -1978,7 +1978,9 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      */
     val spawnExpression: Element by element(Expression, name = "SpawnExpression") {
         parent(expression)
-        +field("body", block, withTransform = true)
+        parent(resolvable)
+        +field("task", anonymousFunctionExpression, withTransform = true, withReplace = true)
+        +field("body", block, isChild = false) { isMutable = false }
         +field("threadContextArgument", expression, nullable = true, withTransform = true)
     }
 

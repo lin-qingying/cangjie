@@ -246,7 +246,13 @@ class ControlFlowGraph(
 
         if (isComplete) {
             assert(result.size == nodeCount) {
-                "some nodes ${if (countdowns.all { it == 0 }) "are not reachable" else "form loops"} in control flow graph $name"
+                "some nodes ${if (countdowns.all { it == 0 }) "are not reachable" else "form loops"} in control flow graph $name: " +
+                    "expected=$nodeCount, ordered=${result.size}, topology=" +
+                    result.joinToString { node ->
+                        "${node.javaClass.simpleName}#${node.id} <- " +
+                            node.previousNodes.joinToString { previous -> "${previous.owner.name}#${previous.id}" } +
+                            " -> " + node.followingNodes.joinToString { next -> "${next.owner.name}#${next.id}" }
+                    }
             }
         }
 

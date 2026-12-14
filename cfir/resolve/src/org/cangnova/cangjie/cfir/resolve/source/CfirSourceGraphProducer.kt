@@ -5,7 +5,6 @@ import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.CfirStringLiteralValueNormalizer
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.utils.evaluatedInitializer
-import org.cangnova.cangjie.cfir.declarations.builder.buildAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.builder.buildFieldVariable
 import org.cangnova.cangjie.cfir.declarations.builder.buildResolvedDeclarationStatus
 import org.cangnova.cangjie.cfir.expressions.*
@@ -73,7 +72,6 @@ object CfirSourceGraphProducer {
         private val defaultOwners = Collections.newSetFromMap(IdentityHashMap<CfirValueParameter, Boolean>())
         private val captureKinds = IdentityHashMap<CfirFunction, Int>()
         private val spawnTaskFunctions = IdentityHashMap<CfirSpawnExpression, CfirAnonymousFunction>()
-        private val spawnReturnTargets = IdentityHashMap<CfirReturnExpression, CfirCallableDeclaration>()
         private val functions = ArrayList<CfirFunction>()
         private val owners = IdentityHashMap<CfirDeclaration, CfirDeclaration?>()
         private val loops = IdentityHashMap<org.cangnova.cangjie.cfir.CfirIterationOwner, CfirSourceExpressionIdentity>()
@@ -176,9 +174,10 @@ object CfirSourceGraphProducer {
                     when (element) {
                         is CfirSpawnExpression -> {
                             val taskOwner = declaration as? CfirFunction ?: nearestFunction(declaration) ?: declaration
-                            val taskFunction = createSpawnTaskFunction(element, taskOwner)
+                            val taskFunction = element.task.anonymousFunction
                             spawnTaskFunctions[element] = taskFunction
-                            indexDeclaration(taskFunction, taskOwner, file, generated = true)
+                            // BODY 已拥有真实任务函数；读侧索引只保留该 owner，不再制造第二个 task/return target。
+                            indexDeclaration(taskFunction, taskOwner, file)
                             element.threadContextArgument?.accept(this)
                         }
                         is CfirArgumentList -> element.arguments.forEach { it.accept(this) }
@@ -208,79 +207,8 @@ object CfirSourceGraphProducer {
 
         fun spawnTaskFunction(spawn: CfirSpawnExpression): CfirAnonymousFunction = spawnTaskFunctions.getValue(spawn)
 
-        private fun createSpawnTaskFunction(
-            spawn: CfirSpawnExpression,
-            owner: CfirDeclaration,
-        ): CfirAnonymousFunction {
-            val futureType =
-                typeOf(spawn).fullyExpandedType(owner.moduleData.session) as? ConeClassLikeType
-                    ?: error("SOURCE spawn requires its completed Future task type")
-            check(futureType.lookupTag.classId == StdlibClassIds.Future) {
-                "SOURCE spawn requires its completed std.core.Future type"
-            }
-            val returnType =
-                checkNotNull(futureType.typeArguments.singleOrNull()?.type) {
-                    "SOURCE spawn requires one completed Future result type"
-                }
-            val source = spawn.body.source
-            // 官方 SpawnExpr 以 GetFunctionTy({}, T) 建立已完成的普通 AST task 类型。
-            // isClosureTy 仅属于 CHIR；SOURCE 的捕获事实保留在 task function/body 中。
-            val taskType =
-                ConeFunctionType(
-                    emptyList(),
-                    returnType,
-                    isCFunc = false,
-                    isClosureType = false,
-                    hasVariableLenArg = false,
-                )
-            val symbol = CfirAnonymousFunctionSymbol()
-            val function =
-                buildAnonymousFunction {
-                    this.source = spawn.source
-                    moduleData = owner.moduleData
-                    resolvePhase = CfirResolvePhase.BODY_RESOLVE
-                    origin = CfirDeclarationOrigin.Synthetic.CanonicalSource
-                    attributes = CfirDeclarationAttributes.EMPTY
-                    isLocal = true
-                    returnTypeRef = returnType.toCfirResolvedTypeRef(source)
-                    body = spawn.body
-                    hasExplicitParameterList = true
-                    isLambda = true
-                    typeRef = taskType.toCfirResolvedTypeRef(source)
-                    this.symbol = symbol
-                }
-            symbol.bind(function)
-            indexSpawnTaskReturnTargets(spawn.body, function)
-            return function
-        }
-
-        private fun indexSpawnTaskReturnTargets(
-            body: CfirBlock,
-            task: CfirAnonymousFunction,
-        ) {
-            val seen = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
-            body.accept(
-                object : CfirVisitorVoid() {
-                    override fun visitElement(element: CfirElement) {
-                        if (element is CfirControlFlowGraphReference || !seen.add(element)) return
-                        if (element is CfirFunction && element !== task) return
-                        when (element) {
-                            is CfirSpawnExpression -> {
-                                element.threadContextArgument?.accept(this)
-                            }
-
-                            else -> {
-                                if (element is CfirReturnExpression) spawnReturnTargets[element] = task
-                                element.acceptSourceChildren(this)
-                            }
-                        }
-                    }
-                },
-            )
-        }
-
         private fun returnTarget(expression: CfirReturnExpression): CfirCallableDeclaration =
-            spawnReturnTargets[expression] ?: expression.target.let {
+            expression.target.let {
                 check(it.isBound)
                 val function = it.labeledElement
                 check(function is CfirCallableDeclaration) { "SOURCE Return requires its actual callable F owner" }

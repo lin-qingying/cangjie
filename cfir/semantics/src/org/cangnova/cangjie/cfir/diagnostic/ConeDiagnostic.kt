@@ -15,6 +15,7 @@ import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeDiagnostic
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.DiagnosticSourceOwner
 import org.cangnova.cangjie.cfir.types.DiagnosticSourceSlot
 import org.cangnova.cangjie.resolve.calls.tower.CandidateApplicability
@@ -723,6 +724,14 @@ class ConeCannotInferGenericFunctionTypeParameterType(
  * 类型推断失败类 Cone 诊断的公共基类。
  */
 abstract class ConeCannotInferType : ConeDiagnostic
+
+/** 失败 operator 消费点的实际整数字面量值域错误；目标由解析产品提供，checker 不重新选型。 */
+class ConeNumericLiteralOverflowError(
+    val literalText: String,
+    val targetType: ConePrimitiveType,
+) : ConeDiagnostic {
+    override val reason: String get() = "integer literal $literalText is outside $targetType"
+}
 
 /**
  * 无法推断值参数类型。

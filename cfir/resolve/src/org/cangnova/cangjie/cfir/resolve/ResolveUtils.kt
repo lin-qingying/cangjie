@@ -207,7 +207,7 @@ fun BodyResolveComponents.typeFromCallee(calleeReference: CfirReference): ConeCa
         is CfirNamedReferenceWithCandidate -> {
             val candidate = calleeReference.candidate
             // 函数类型变量以调用形式使用时，对齐 synthetic invoke：表达式类型是函数类型的返回值。
-            if (candidate.callInfo.callKind == CallKind.Function && candidate.symbol.cfir is CfirVariable) {
+            if (candidate.callInfo.callKind == CallKind.Function && candidate.isCallableValueCall) {
                 return candidate.substitutedReturnType()
             }
             if (candidate.symbol.cfir is CfirEnumConstructor) {

@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.cfir.resolve.calls
 
+import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.SessionHolder
 import org.cangnova.cangjie.cfir.resolve.BodyResolveComponents
 import org.cangnova.cangjie.cfir.resolve.inference.InferenceComponents
@@ -28,11 +29,12 @@ class ResolutionContext(
     /** 当前 body resolve 语句/声明上下文。 */
     val bodyResolveContext: BodyResolveContext,
 ) : SessionHolder {
-    /** 当前解析使用的候选阶段边界。 */
-    internal var candidateProcessingMode: CandidateProcessingMode
-        get() = bodyResolveContext.candidateProcessingMode
-        private set(value) {
-            bodyResolveContext.candidateProcessingMode = value
+    /** 探测资格属于当前调用节点；嵌套源码调用始终执行完整候选阶段。 */
+    internal fun candidateProcessingModeFor(callSite: CfirElement): CandidateProcessingMode =
+        if (bodyResolveContext.argumentShapeProbeCall === callSite) {
+            CandidateProcessingMode.ARGUMENT_SHAPE
+        } else {
+            CandidateProcessingMode.FULL
         }
 
     /** 当前 session 的类型系统上下文。 */
@@ -47,17 +49,17 @@ class ResolutionContext(
     val returnTypeCalculator: ReturnTypeCalculator
         get() = bodyResolveComponents.returnTypeCalculator
 
-    /** 在指定候选阶段边界内执行解析，并在退出时恢复原模式。 */
-    internal inline fun <T> withCandidateProcessingMode(
-        mode: CandidateProcessingMode,
+    /** 临时安装形态探测的调用身份，不向保存的声明或 lambda 上下文传播资格。 */
+    internal inline fun <T> withArgumentShapeProbe(
+        callSite: CfirElement,
         action: () -> T,
     ): T {
-        val previousMode = candidateProcessingMode
-        candidateProcessingMode = mode
+        val previousCall = bodyResolveContext.argumentShapeProbeCall
+        bodyResolveContext.argumentShapeProbeCall = callSite
         return try {
             action()
         } finally {
-            candidateProcessingMode = previousMode
+            bodyResolveContext.argumentShapeProbeCall = previousCall
         }
     }
 }

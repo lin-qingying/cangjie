@@ -387,7 +387,8 @@ internal fun CfirPartialBodyResolveTransformer.resolveEnumArgumentTypes(
         is CfirPCLAInferenceSession -> expectedType?.let(inference::substituteCurrentType)
         else -> expectedType
     }
-    val type = currentType?.fullyExpandedType(session) ?: return CfirPatternComponentTypes.Deferred
+    val subject = currentType?.fullyExpandedType(session) ?: return CfirPatternComponentTypes.Deferred
+    val type = pattern.payloadOwnerType(subject, session) ?: return failedPatternProjection("Enum pattern owner is unresolved")
     if (type is ConeErrorType) return CfirPatternComponentTypes.Failed(type)
     if (type is ConeTypeVariableType) return CfirPatternComponentTypes.Deferred
     val optionArgumentTypes = resolveStdlibOptionArgumentTypes(pattern, type, session)
@@ -404,13 +405,13 @@ internal fun CfirPartialBodyResolveTransformer.resolveEnumArgumentTypes(
         ?: return failedPatternProjection("Enum pattern declaration is unresolved")
 
     val constructorName = pattern.constructorNameOrNull() ?: return failedPatternProjection("Enum pattern constructor is unresolved")
-    if (!pattern.ownerQualifierMatchesSubject(enumType, session)) return failedPatternProjection("Enum pattern owner does not match target")
-    val enumConstructor = enumDeclaration.declarations
-        .filterIsInstance<CfirEnumConstructor>()
-        .firstOrNull { candidate ->
-            candidate.name == constructorName && candidate.payloadArity() == pattern.arguments.size
-        }
-        ?: return failedPatternProjection("Enum pattern constructor or payload arity does not match")
+    val enumConstructor =
+        enumDeclaration.declarations
+            .filterIsInstance<CfirEnumConstructor>()
+            .firstOrNull { candidate ->
+                candidate.name == constructorName && candidate.payloadArity() == pattern.arguments.size
+            }
+            ?: return failedPatternProjection("Enum pattern constructor or payload arity does not match")
 
     val parameterTypes = enumConstructor.substitutedPayloadParameterTypes(enumDeclaration, enumType)
     return if (parameterTypes.size == pattern.arguments.size) {

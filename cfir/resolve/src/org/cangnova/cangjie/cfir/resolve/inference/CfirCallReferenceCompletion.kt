@@ -14,6 +14,11 @@ import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
 import org.cangnova.cangjie.cfir.resolve.substitution.substitutorByMap
 import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassSubstitutionScope
+import org.cangnova.cangjie.cfir.scopes.impl.CfirFunctionInheritanceScope
+import org.cangnova.cangjie.cfir.scopes.impl.CfirPropertyInheritanceScope
+import org.cangnova.cangjie.cfir.scopes.impl.propertyInheritanceProvenanceOrNull
+import org.cangnova.cangjie.cfir.scopes.impl.functionInheritanceProvenanceOrNull
+import org.cangnova.cangjie.cfir.scopes.impl.instantiatedInheritanceOwnerTypeOrNull
 import org.cangnova.cangjie.cfir.session.typeAwareSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.symbols.*
 import org.cangnova.cangjie.cfir.types.*
@@ -114,7 +119,16 @@ private fun captureReferenceInstantiation(candidate: Candidate, finalSubstitutor
         session.typeAwareSupertypeProviderOrNull?.getDirectSupertypes(type)?.forEach(pendingTypes::addLast)
     }
 
+    val inheritance =
+        (callable as? CfirNamedFunctionSymbol)?.let { member ->
+            (candidate.originScope as? CfirFunctionInheritanceScope)?.functionInheritanceProvenanceOrNull(member)
+        }
+    val propertyInheritance =
+        (callable as? CfirPropertySymbol)?.let { member ->
+            (candidate.originScope as? CfirPropertyInheritanceScope)?.propertyInheritanceProvenanceOrNull(member)
+        }
     val scope = candidate.originScope as? CfirClassSubstitutionScope
+        ?: (inheritance?.baseScope ?: propertyInheritance?.baseScope) as? CfirClassSubstitutionScope
     val parentSubstitutions = linkedMapOf<CfirTypeParameterSymbol, ConeCangJieType>()
     for (parameter in parameters) {
         if (callable != null) scope?.substitutedCallableOwnerTypeParameterOrNull(callable, parameter)?.let { type ->
@@ -145,17 +159,36 @@ private fun captureReferenceInstantiation(candidate: Candidate, finalSubstitutor
         candidate.resultingTypeForCallableReference != null &&
         candidate.callInfo.resolutionMode.expectedType?.fullyExpandedType(session) is ConeFunctionType
     val initialParent = when {
-        isFunctionCall && ownerClass is CfirInterfaceSymbol -> candidate.lookupProvenance.requirementInterfaceType ?: ownerClass.constructType(
-            ownerClass.cfir.typeParameters.map { it.symbol.constructType() },
-        )
-        matchedFunctionValueType && ownerClass != null -> ownerClass.constructType(
-            ownerClass.cfir.typeParameters.map { it.symbol.constructType() },
-        )
-        matchedFunctionValueType && ownerExtend != null -> checkNotNull(ownerExtend.extendedTypeRef.coneTypeOrNull)
-        usesUpperBound -> checkNotNull(candidate.lookupProvenance.referenceContextType) {
-            "Completed upper-bound reference requires its actual lookup parent context"
+        declaration is CfirProperty && ownerClass is CfirInterfaceSymbol -> {
+            propertyInheritance?.instantiatedInheritanceOwnerTypeOrNull() ?: ownerClass.constructType(
+                ownerClass.cfir.typeParameters.map { it.symbol.constructType() },
+            )
         }
-        else -> null
+
+        isFunctionCall && ownerClass is CfirInterfaceSymbol -> {
+            inheritance?.instantiatedInheritanceOwnerTypeOrNull()
+                ?: candidate.lookupProvenance.requirementInterfaceType ?: ownerClass.constructType(
+                ownerClass.cfir.typeParameters.map { it.symbol.constructType() },
+            )
+        }
+
+        matchedFunctionValueType && ownerClass != null -> {
+            ownerClass.constructType(ownerClass.cfir.typeParameters.map { it.symbol.constructType() })
+        }
+
+        matchedFunctionValueType && ownerExtend != null -> {
+            checkNotNull(ownerExtend.extendedTypeRef.coneTypeOrNull)
+        }
+
+        usesUpperBound -> {
+            checkNotNull(candidate.lookupProvenance.referenceContextType) {
+                "Completed upper-bound reference requires its actual lookup parent context"
+            }
+        }
+
+        else -> {
+            null
+        }
     }
     return CfirCallReferenceInstantiation(
         isGenericCall, initialParent, Collections.unmodifiableMap(parentSubstitutions),

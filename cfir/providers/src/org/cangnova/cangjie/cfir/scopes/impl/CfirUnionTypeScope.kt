@@ -2,6 +2,8 @@ package org.cangnova.cangjie.cfir.scopes.impl
 
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
+import org.cangnova.cangjie.cfir.scopes.CfirPotentialDirectExtendCallableScope
+import org.cangnova.cangjie.cfir.scopes.CfirCallableWithLookupProvenance
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.ProcessorAction
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
@@ -24,7 +26,17 @@ class CfirUnionTypeScope(
      * 参与并集查询的候选类型 scope 列表。
      */
     private val scopes: List<CfirTypeScope>,
-) : CfirTypeScope() {
+) : CfirTypeScope(),
+    CfirPotentialDirectExtendCallableScope {
+    /** 理想类型的原始普通 extend 成员发现先于访问检查，完整保留每个实际 primitive owner。 */
+    override fun processPotentialDirectExtendCallablesByName(
+        name: Name,
+        processor: (CfirCallableWithLookupProvenance) -> Unit,
+    ) {
+        for (scope in scopes) {
+            (scope as? CfirPotentialDirectExtendCallableScope)?.processPotentialDirectExtendCallablesByName(name, processor)
+        }
+    }
 
     /**
      * 在所有子 scope 中处理直接覆盖函数。

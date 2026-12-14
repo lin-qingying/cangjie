@@ -19,6 +19,8 @@ import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
 import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.references.CfirReferenceParentType
+import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
@@ -34,7 +36,7 @@ import org.cangnova.cangjie.source.CjSourceElement
  * 还会在 interface static 默认实现体递归引用未实现 static 成员时，把诊断挂到外层调用。
  * 这里把两条规则放在 qualified access 层，统一覆盖 `A.f()`、`Alias.f()` 和 static property 访问。
  */
-object CfirInterfaceCallWithUnimplementedCallChecker : CfirQualifiedAccessChecker(MppCheckerKind.Common) {
+object CfirInterfaceCallWithUnimplementedCallChecker : CfirQualifiedAccessChecker(MppCheckerKind.Platform) {
     /**
      * 检查 static 成员访问是否落到未实现的抽象目标，或默认实现体依赖未实现目标。
      */
@@ -65,6 +67,9 @@ object CfirInterfaceCallWithUnimplementedCallChecker : CfirQualifiedAccessChecke
         val unimplementedDependency = CfirStaticMemberCompleteness.firstUnimplementedStaticDependency(
             finalQualifierType = qualifierType,
             invokedSymbol = targetSymbol,
+            invokedParentType =
+                (expression.calleeReference as? CfirResolvedAppliedCallableReference)?.matchedParentType
+                    ?: CfirReferenceParentType.Absent,
             finalQualifierHasMemberConflict = qualifierHasMemberConflict,
         ) ?: return
         val (kind, name) = unimplementedDependency.cfir.unimplementedStaticDiagnosticTarget() ?: return

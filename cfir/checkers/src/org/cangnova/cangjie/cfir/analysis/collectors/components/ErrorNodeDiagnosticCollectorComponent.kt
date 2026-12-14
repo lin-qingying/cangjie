@@ -8,6 +8,8 @@ import org.cangnova.cangjie.cfir.analysis.checkers.context.findClosestDeclaratio
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.semantics.AbstractCallKind
 import org.cangnova.cangjie.cfir.analysis.checkers.hasUninferredOmittedLambdaParameterType
+import org.cangnova.cangjie.cfir.analysis.checkers.firstOmittedLambdaParameterForInferenceFailure
+import org.cangnova.cangjie.cfir.declarations.hasOmittedLambdaParameterType
 import org.cangnova.cangjie.cfir.analysis.checkers.isTypeParameterWithInvalidDeclaredUpperBoundsInCurrentContext
 import org.cangnova.cangjie.cfir.analysis.checkers.lambdaExpectedFunctionType
 import org.cangnova.cangjie.cfir.analysis.checkers.expression.isInvalidCompoundAssignmentCall
@@ -948,6 +950,7 @@ class ErrorNodeDiagnosticCollectorComponent(
             // 直接前缀调用；这个归一化放在统一报告入口，覆盖 expression checker 和
             // 其他直接消费 ConeErrorType 的路径。
             val effectiveSource = source?.sourceForOptionalChainNonOptional(diagnostic, owner, context)
+                ?.sourceForLambdaParameterInference(diagnostic, context)
             // 抑制规则 1：委托属性访问器的 unresolved/ambiguous/inapplicable 错误
             // 由 DelegatedPropertyChecker 处理。
             if (effectiveSource?.kind == CjFakeSourceElementKind.DelegatedPropertyAccessor &&
@@ -1037,6 +1040,21 @@ class ErrorNodeDiagnosticCollectorComponent(
             }
         }
     }
+}
+
+/**
+ * 所有未解形参仍保存各自的错误类型；lambda 定义点只有一个参数推断诊断 owner。
+ * 类型错误节点与声明 checker 使用同一首个省略参数，避免每个形参重复发布定义点错误。
+ */
+private fun CjSourceElement.sourceForLambdaParameterInference(
+    diagnostic: ConeDiagnostic,
+    context: CheckerContext,
+): CjSourceElement {
+    if (diagnostic.unwrapUnreportedDuplicateDiagnosticForLambdaCascade() !is ConeCannotInferValueParameterType) return this
+    val lambda = context.findClosestDeclaration<CfirAnonymousFunction>() ?: return this
+    val parameter = lambda.firstOmittedLambdaParameterForInferenceFailure() ?: return this
+    if (lambda.valueParameters.none { it.hasOmittedLambdaParameterType() && it.source?.containsSource(this) == true }) return this
+    return checkNotNull(parameter.source)
 }
 
 /**

@@ -20,6 +20,16 @@ import org.cangnova.cangjie.name.OperatorNameConventions
  * 必须通过同一个入口解释进制、下划线与显式后缀，避免各阶段根据局部形态重复猜测。
  */
 object CfirIntConstantEvalUtils {
+    /** 候选 target 试算只检查当前实际整数值域，不发布诊断或改写源码求值图。 */
+    fun fitsIntegerLiteralTarget(
+        expression: CfirExpression,
+        targetType: ConeCangJieType,
+    ): Boolean {
+        val parsed = parseSignedIntExpression(expression) ?: return true
+        val range = rangeForLiteralTargetType(targetType) ?: return true
+        return range.contains(parsed.value)
+    }
+
     /** Int8 字面量允许的最小值。 */
     private val INT8_MIN = BigInteger.valueOf(Byte.MIN_VALUE.toLong())
 

@@ -31,6 +31,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
 import org.cangnova.cangjie.cfir.expressions.CfirIncrementDecrementExpression
 import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression
 import org.cangnova.cangjie.cfir.patterns.CfirBindingPattern
 import org.cangnova.cangjie.cfir.patterns.CfirTypePattern
 import org.cangnova.cangjie.cfir.patterns.CfirVarOrEnumPattern
@@ -338,8 +339,24 @@ internal class CfirGlobalVarChecker(
                     val right = assignment.globalDependencyRightOperand()
                     // 首次字段赋值的 RHS 已属于独立字段根，不能再次归入 static init 根。
                     if (assignment !in fieldInitializers && right !is CfirAnonymousFunctionExpression) queue.add(right)
-                    val target = assignment.lValue as? CfirQualifiedAccessExpression ?: return
-                    callable(target, InitializationAccessMode.WRITE_TARGET)
+                    when (val target = assignment.lValue) {
+                        is CfirQualifiedAccessExpression -> {
+                            callable(target, InitializationAccessMode.WRITE_TARGET)
+                            target.forEachInitializationReceiver { it.accept(this) }
+                        }
+
+                        is CfirSubscriptExpression -> {
+                            // Native 检查已降低的 set 调用；CFIR 保留源码下标，依赖仍消费实际地址与所选调用。
+                            target.receiver.accept(this)
+                            target.indices.forEach { it.accept(this) }
+                            if (assignment.isCompound) target.resolvedGetCall?.let { callable(it, InitializationAccessMode.READ) }
+                            target.resolvedSetCall?.let { callable(it, InitializationAccessMode.WRITE_TARGET) }
+                        }
+
+                        else -> {
+                            Unit
+                        }
+                    }
                 }
 
                 override fun visitIncrementDecrementExpression(incrementDecrementExpression: CfirIncrementDecrementExpression) {
@@ -360,6 +377,12 @@ internal class CfirGlobalVarChecker(
 
                 override fun visitNamedAccessExpression(namedAccessExpression: CfirNamedAccessExpression) =
                     visitQualifiedAccessExpression(namedAccessExpression)
+
+                override fun visitSubscriptExpression(subscriptExpression: CfirSubscriptExpression) {
+                    subscriptExpression.receiver.accept(this)
+                    subscriptExpression.indices.forEach { it.accept(this) }
+                    subscriptExpression.resolvedGetCall?.let { callable(it, InitializationAccessMode.READ) }
+                }
             }
         while (queue.isNotEmpty()) {
             val element = queue.removeFirst()

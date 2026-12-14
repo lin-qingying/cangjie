@@ -1811,7 +1811,7 @@ internal enum class CfirRetainedCallOutcome { SKIPPED, PARTIAL, REJECTED, COMPLE
 internal enum class CfirImplicitTypeComputationMode { PRIVATE, FORMAL }
 
 /** 由真正生成该调用的代码路径登记，不能由名字或 AST 类推测。 */
-internal enum class CfirSyntheticCallRole { LAMBDA_ACCEPT, FUNCTION_TYPE_INVOKE, IF_SELECT, MATCH_SELECT, TRY_SELECT }
+internal enum class CfirSyntheticCallRole { LAMBDA_ACCEPT, FUNCTION_TYPE_INVOKE, IF_SELECT, MATCH_SELECT, TRY_SELECT, SPAWN_TASK }
 
 /** 当前转换对图的访问模式；实例按词法调用栈进入与退出，不存放在全局 DEFAULT 会话。 */
 internal class CfirImplicitTypeComputationScope(

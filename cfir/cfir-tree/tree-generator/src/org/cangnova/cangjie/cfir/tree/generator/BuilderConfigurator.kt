@@ -179,6 +179,9 @@ class BuilderConfigurator(model: Model) : AbstractBuilderConfigurator<Element, I
         builder(tryExpression) {
             default("calleeReference", "org.cangnova.cangjie.cfir.references.CfirStubReference")
         }
+        builder(spawnExpression) {
+            default("calleeReference", "org.cangnova.cangjie.cfir.references.CfirStubReference")
+        }
 
         builder(parenthesizedTypeRef) { withCopy() }
 

@@ -38,6 +38,25 @@ data class CfirFunctionInheritanceProvenance(
     val lookupProvenance: CfirCallableLookupProvenance,
 )
 
+/** 继承图已经保存 owner 路径；仅应用当前基础 scope 的实参映射，不按类名反查另一条父路径。 */
+fun CfirFunctionInheritanceProvenance.instantiatedInheritanceOwnerTypeOrNull(): ConeCangJieType? {
+    val ownerType = identity.inheritanceOwnerType ?: return null
+    val substitutor = (baseScope as? CfirClassSubstitutionScope)?.substitutor
+    return substitutor?.substituteOrSelf(ownerType) ?: ownerType
+}
+
+/** 按最终成员身份读取唯一来源；重载和同名泛型父类型不能互相借用 owner。 */
+fun CfirFunctionInheritanceScope.functionInheritanceProvenanceOrNull(member: CfirNamedFunctionSymbol): CfirFunctionInheritanceProvenance? {
+    var result: CfirFunctionInheritanceProvenance? = null
+    processFunctionsByNameWithProvenance(member.name) { provenance ->
+        if (provenance.member === member) {
+            check(result == null) { "Function inheritance provenance is not unique for $member" }
+            result = provenance
+        }
+    }
+    return result
+}
+
 /**
  * 能够保留函数继承来源的 type scope。
  *
@@ -77,6 +96,12 @@ interface CfirFunctionInheritanceScope {
  * 多个父类型的未归并属性，避免子类型属性被错误地当作已经兼容的唯一结果。
  */
 interface CfirPropertyInheritanceScope {
+    /** 按名称处理最终可见属性及其真实声明 owner 路径。 */
+    fun processPropertiesByNameWithProvenance(
+        name: Name,
+        processor: (CfirPropertyInheritanceProvenance) -> Unit,
+    )
+
     /** 按名称处理归并前的直接继承属性及其来源。 */
     fun processUnmergedInheritedPropertiesByNameWithProvenance(
         name: Name,
@@ -89,4 +114,25 @@ data class CfirPropertyInheritanceProvenance(
     val member: CfirPropertySymbol,
     val baseScope: CfirTypeScope,
     val lookupProvenance: CfirCallableLookupProvenance,
+    /** 属性物理声明沿当前继承图到达的 owner 实例，与同名其它父路径分开保存。 */
+    val inheritanceOwnerType: ConeCangJieType?,
 )
+
+/** 属性和函数共享同一实际 base scope 实参投影规则，禁止按 ClassId 搜索父路径。 */
+fun CfirPropertyInheritanceProvenance.instantiatedInheritanceOwnerTypeOrNull(): ConeCangJieType? {
+    val ownerType = inheritanceOwnerType ?: return null
+    val substitutor = (baseScope as? CfirClassSubstitutionScope)?.substitutor
+    return substitutor?.substituteOrSelf(ownerType) ?: ownerType
+}
+
+/** 静态属性完成同样按已选成员身份取得来源，不能从最终 qualifier 推测物理 owner。 */
+fun CfirPropertyInheritanceScope.propertyInheritanceProvenanceOrNull(member: CfirPropertySymbol): CfirPropertyInheritanceProvenance? {
+    var result: CfirPropertyInheritanceProvenance? = null
+    processPropertiesByNameWithProvenance(member.name) { provenance ->
+        if (provenance.member === member) {
+            check(result == null) { "Property inheritance provenance is not unique for $member" }
+            result = provenance
+        }
+    }
+    return result
+}

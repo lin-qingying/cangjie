@@ -63,7 +63,6 @@ import org.cangnova.cangjie.cfir.resolve.inference.CfirInferenceVariableRole
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CallKind
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CheckerSink
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirNamedReferenceWithCandidate
-import org.cangnova.cangjie.cfir.resolve.calls.candidate.addSubsystemFromAtom
 import org.cangnova.cangjie.cfir.resolve.functionTypeForFunctionValueCandidate
 import org.cangnova.cangjie.cfir.resolve.inference.model.ConeArgumentConstraintPosition
 import org.cangnova.cangjie.cfir.resolve.inference.model.ConeExplicitTypeParameterConstraintPosition
@@ -105,6 +104,7 @@ import org.cangnova.cangjie.cfir.resolve.substitution.asCone
 import org.cangnova.cangjie.cfir.types.expandedClassIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
+import org.cangnova.cangjie.cfir.types.functionTypeForReturnMismatch
 import org.cangnova.cangjie.cfir.types.declaredUpperBoundConeTypeOrNull
 import org.cangnova.cangjie.cfir.types.declaredUpperBoundRefsAfterTypeResolve
 import org.cangnova.cangjie.cfir.types.type
@@ -114,7 +114,6 @@ import org.cangnova.cangjie.resolve.calls.inference.addEqualityConstraintIfCompa
 import org.cangnova.cangjie.resolve.calls.inference.addSubtypeConstraintIfCompatible
 import org.cangnova.cangjie.resolve.calls.inference.isSubtypeConstraintCompatible
 import org.cangnova.cangjie.resolve.calls.inference.runTransaction
-import org.cangnova.cangjie.cfir.resolve.calls.applySpawnExpectedFutureType
 import org.cangnova.cangjie.resolve.calls.inference.components.PostponedArgumentInputTypesResolver.Companion.TYPE_VARIABLE_NAME_FOR_LAMBDA_RETURN_TYPE
 import org.cangnova.cangjie.resolve.calls.inference.components.PostponedArgumentInputTypesResolver.Companion.TYPE_VARIABLE_NAME_PREFIX_FOR_LAMBDA_PARAMETER_TYPE
 import org.cangnova.cangjie.resolve.calls.inference.model.ArgumentConstraintPosition
@@ -136,11 +135,11 @@ internal object ArgumentCheckingProcessor {
      */
     private data class ArgumentContext(
         /**
-         * 当前正在检查的调用候选。
+         * 直接包含当前 atom 的调用候选，负责映射、来源和 postponed atom。
          */
         val candidate: Candidate,
         /**
-         * 当前候选的约束系统 builder。
+         * completion 的共享约束系统；不要求属于直接包含 atom 的候选。
          */
         val csBuilder: ConstraintSystemBuilder,
         /**
@@ -207,6 +206,7 @@ internal object ArgumentCheckingProcessor {
      * 解析并检查一个表达式实参。
      */
     fun resolveArgumentExpression(
+        csBuilder: ConstraintSystemBuilder,
         candidate: Candidate,
         atom: ConeResolutionAtom,
         expectedType: ConeCangJieType?,
@@ -220,7 +220,7 @@ internal object ArgumentCheckingProcessor {
     ) {
         ArgumentContext(
             candidate = candidate,
-            csBuilder = candidate.system.getBuilder(),
+            csBuilder = csBuilder,
             expectedType = expectedType,
             sink = sink,
             context = context,
@@ -236,6 +236,7 @@ internal object ArgumentCheckingProcessor {
      * 直接使用已知实参类型进行适用性检查。
      */
     fun resolvePlainArgumentType(
+        csBuilder: ConstraintSystemBuilder,
         candidate: Candidate,
         atom: ConeResolutionAtom,
         argumentType: ConeCangJieType,
@@ -248,7 +249,7 @@ internal object ArgumentCheckingProcessor {
     ) {
         ArgumentContext(
             candidate = candidate,
-            csBuilder = candidate.system.getBuilder(),
+            csBuilder = csBuilder,
             expectedType = expectedType,
             sink = sink,
             context = context,
@@ -381,6 +382,8 @@ internal object ArgumentCheckingProcessor {
      * 解析普通表达式实参类型。
      */
     private fun ArgumentContext.resolvePlainExpressionArgument(atom: ConeResolutionAtom) {
+        // 参数签名资格先于实参恢复：嵌套调用失败不能把歧义签名的 outer 候选变成成功。
+        if (reportErroneousExpectedType()) return
         // 嵌套调用作为实参且其自身解析已经失败时，内层根诊断由嵌套调用自身报告；
         // 外层不得再对同一实参表达式重复报告类型不匹配，否则会制造官方不存在的级联
         // ARGUMENT_TYPE_MISMATCH（见 arraysizedlit2）。注意不能以"在期望类型下重检失败"
@@ -391,6 +394,7 @@ internal object ArgumentCheckingProcessor {
             atom.expression is CfirFunctionCall &&
             !atom.candidate.isSuccessful
         ) {
+            reportDiagnostic(ErrorTypeInArguments)
             return
         }
         val nestedCallResult = resolveNestedCallForExpectedType(atom)
@@ -403,16 +407,13 @@ internal object ArgumentCheckingProcessor {
                 ?: enumConstructorTargetTypeFromExpectedVariable(resolvedAtom.expression, expected)
                     ?.let { targetType -> resolvedAtom.expression.applyNoArgEnumConstructorTargetType(targetType, session) }
         }
-        val targetTypedSpawnType = expectedType?.let { expected ->
-            (resolvedAtom.expression as? CfirSpawnExpression)?.applySpawnExpectedFutureType(expected, session)
-        }
-        val argumentType = targetTypedEnumType
-            ?: targetTypedSpawnType
-            ?: arrayLiteralTypeFromExpectedType(resolvedAtom.expression)
-            ?: tupleLiteralTypeFromExpectedType(resolvedAtom.expression)
-            ?: (resolvedAtom as? ConeAtomWithCandidate)?.candidate?.argumentExpressionType(context)
-            ?: resolvedAtom.expression.coneTypeOrNull
-            ?: return
+        val argumentType =
+            targetTypedEnumType
+                ?: arrayLiteralTypeFromExpectedType(resolvedAtom.expression)
+                ?: tupleLiteralTypeFromExpectedType(resolvedAtom.expression)
+                ?: (resolvedAtom as? ConeAtomWithCandidate)?.candidate?.argumentExpressionType(context)
+                ?: resolvedAtom.expression.coneTypeOrNull
+                ?: return
         resolvePlainArgumentType(resolvedAtom, argumentType)
     }
 
@@ -463,17 +464,11 @@ internal object ArgumentCheckingProcessor {
         }
         val expandedExpectedType = targetExpectedType.fullyExpandedType(session)
         val currentSourceType = functionCall.coneTypeOrNull?.fullyExpandedType(session)
-        val isPrimitiveOperatorOperand =
-            (candidate.callInfo.callSite as? CfirFunctionCall)?.origin == CfirFunctionCallOrigin.Operator &&
-                expandedExpectedType is ConePrimitiveType && currentSourceType is ConePrimitiveType
-        // 未固定的纯推断变量只接收输入约束，并不是更具体的重解析目标。
-        // 已解析且类型闭合的调用沿 Kotlin 的 resolvedType 通道参与外层求解；
-        // 保留原引用与字面量上下文，不能为未定参数重新建立一组调用候选。
-        // operator 的已确定 primitive 实参同样保持源类型，由外层适用性检查报告不兼容。
+        // 对位 K2 resolvedType：已完成且结果闭合的源码调用只提供当前类型。
+        // 外层候选不能重新执行其 lambda/字面量推断来改变已经完成的产品，
+        // 目标不兼容由当前 outer 适用性检查承担；真正未完成的 candidate 继续合入原子系统。
         if (!isCallableAmbiguity && reference is CfirResolvedNamedReference &&
-            reference !is CfirDiagnosticHolder && currentSourceType?.isClosedOperatorInputType() == true &&
-            (isPrimitiveOperatorOperand || expandedExpectedType is ConeTypeVariableType &&
-                !csBuilder.isProperType(expandedExpectedType))
+            reference !is CfirDiagnosticHolder && currentSourceType?.isClosedOperatorInputType() == true
         ) return NestedCallResolutionResult(atom)
         val expectedOwnerClassId = expandedExpectedType.classIdOrPrimitiveClassId
         if (!isCallableAmbiguity && atom is ConeAtomWithCandidate &&
@@ -640,6 +635,12 @@ internal object ArgumentCheckingProcessor {
             functionCall,
             resolvedCall,
         )
+        // 原 atom 的系统已由候选工厂接入；接受 fresh replacement 时只接入其新系统。
+        // 约束归 completion builder，参数映射仍归直接包含本实参的候选。
+        val replacementStorage = resolvedCandidate.system.asReadOnlyStorage()
+        if (!replacementStorage.usesOuterCs) {
+            csBuilder.addOtherSystem(replacementStorage)
+        }
         return NestedCallResolutionResult(ConeAtomWithCandidate(resolvedCall, resolvedCandidate))
     }
 
@@ -791,15 +792,26 @@ internal object ArgumentCheckingProcessor {
         return targetTypedEnumType ?: directType
     }
 
-    /**
-     * 创建实参约束位置；lambda 返回表达式使用专门的位置对象。
-     */
-    private fun  ArgumentContext.createArgumentConstraintPosition(atom: ConeResolutionAtom): ArgumentConstraintPosition<*> {
-        return when (val containingLambda = anonymousFunctionIfReturnExpression) {
+    /** 错误签名统一生产适用性产品；诊断映射决定是否保留 classifier 歧义的 no-match。 */
+    private fun ArgumentContext.reportErroneousExpectedType(): Boolean {
+        val error = expectedType as? ConeErrorType ?: return false
+        val signatureDiagnostic = error.diagnostic.unwrapUnreportedDuplicate()
+        reportDiagnostic(
+            if (signatureDiagnostic is ConeAmbiguityError) {
+                AmbiguousClassifierTypeInCandidateSignature
+            } else {
+                ErrorTypeInCandidateSignature
+            },
+        )
+        return true
+    }
+
+    /** 创建实参约束位置；lambda 返回表达式使用专门的位置对象。 */
+    private fun ArgumentContext.createArgumentConstraintPosition(atom: ConeResolutionAtom): ArgumentConstraintPosition<*> =
+        when (val containingLambda = anonymousFunctionIfReturnExpression) {
             null -> ConeArgumentConstraintPosition(atom.expression)
             else -> ConeRegularLambdaArgumentConstraintPosition(containingLambda, atom.expression)
         }
-    }
 
     /**
      * 将普通实参类型写入 subtype 约束并报告适用性错误。
@@ -827,11 +839,6 @@ internal object ArgumentCheckingProcessor {
         position: ConstraintPosition,
     ) {
         if (expectedType == null) return
-
-        if (atom is ConeAtomWithCandidate) {
-            candidate.system.addSubsystemFromAtom(atom)
-        }
-
 
         /*
          * current substitutor 只包含 fixedTypeVariables，不会替换仍待求解的 fresh variables。
@@ -877,17 +884,7 @@ internal object ArgumentCheckingProcessor {
          * 实参错误和普通声明签名错误只保留内层根诊断；只有重声明 classifier 造成的
          * 参数签名歧义会通过专用 subtype 保留官方 no-match 级联。
          */
-        if (expectedType is ConeErrorType) {
-            val signatureDiagnostic = expectedType.diagnostic.unwrapUnreportedDuplicate()
-            reportDiagnostic(
-                if (signatureDiagnostic is ConeAmbiguityError && signatureDiagnostic.typeUseSource != null) {
-                    AmbiguousClassifierTypeInCandidateSignature
-                } else {
-                    ErrorTypeInCandidateSignature
-                }
-            )
-            return
-        }
+        if (reportErroneousExpectedType()) return
         if (argumentType is ConeErrorType) {
             reportDiagnostic(ErrorTypeInArguments)
             return
@@ -1014,8 +1011,19 @@ internal object ArgumentCheckingProcessor {
                 return type
             }
 
-            val preparedExpectedType = tryGetConeTypeThatCompatibleWithKtType(actualExpectedType)
-            val preparedActualType = tryGetConeTypeThatCompatibleWithKtType(argumentType)
+            val expectedReturnType = tryGetConeTypeThatCompatibleWithKtType(actualExpectedType)
+            val actualReturnType = tryGetConeTypeThatCompatibleWithKtType(argumentType)
+            val lambda = anonymousFunctionIfReturnExpression
+            val preparedExpectedType: ConeCangJieType
+            val preparedActualType: ConeCangJieType
+            if (lambda != null) {
+                // ChkLamExpr 的失败产品是完整 FuncTy；返回约束仅负责判定不兼容，不能冒充 literal 转换。
+                preparedExpectedType = lambda.functionTypeForReturnMismatch(expectedReturnType, session, useExpectedParameters = true)
+                preparedActualType = lambda.functionTypeForReturnMismatch(actualReturnType, session, useExpectedParameters = false)
+            } else {
+                preparedExpectedType = expectedReturnType
+                preparedActualType = actualReturnType
+            }
             return ArgumentTypeMismatch(
                 preparedExpectedType,
                 preparedActualType,

@@ -269,6 +269,21 @@ class CfirClassSubstitutionScope(
         }
     }
 
+    override fun processPropertiesByNameWithProvenance(
+        name: Name,
+        processor: (CfirPropertyInheritanceProvenance) -> Unit,
+    ) {
+        checkNotNull(useSiteMemberScope as? CfirPropertyInheritanceScope)
+            .processPropertiesByNameWithProvenance(name) { original ->
+                processor(
+                    original.copy(
+                        member = substitutePropertySymbol(original.member),
+                        baseScope = this@CfirClassSubstitutionScope,
+                    ),
+                )
+            }
+    }
+
     /** 透传并替换归并前的父属性输入。 */
     override fun processUnmergedInheritedPropertiesByNameWithProvenance(
         name: Name,

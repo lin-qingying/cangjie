@@ -32,6 +32,7 @@ import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.BodyResolveCo
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirImplicitTypeRef
 
 /**
  * 感知隐式类型的 body resolve transformer。
@@ -176,6 +177,11 @@ open class CfirImplicitAwareBodyResolveTransformer(
         declaration: D,
         transformation: () -> CfirDeclaration,
     ): CfirDeclaration {
+        // IMPLICIT_TYPES 不处理显式函数签名；此早退不能登记 Computed 声明或要求 BODY 产品。
+        // 局部函数及其默认 helper 的 header/正文仍由各自正式入口在 BODY 完成。
+        if (implicitTypeOnly && declaration is CfirFunction && declaration.returnTypeRef !is CfirImplicitTypeRef) {
+            return transformation()
+        }
         if (!implicitTypeOnly && declaration is CfirCallableDeclaration && declaration.returnTypeRef is CfirResolvedTypeRef) {
             return transformation()
         }
@@ -199,7 +205,11 @@ open class CfirImplicitAwareBodyResolveTransformer(
                 // 未计算时，通过状态机执行
                 implicitBodyResolveComputationSession.compute(symbol) {
                     @Suppress("UNCHECKED_CAST")
-                    transformation() as CfirCallableDeclaration
+                    val result = transformation() as CfirCallableDeclaration
+                    if (result is CfirFunction) {
+                        declarationsTransformer.completeImplicitFunctionReturnType(result, implicitBodyResolveComputationSession)
+                    }
+                    result
                 }
             }
         }

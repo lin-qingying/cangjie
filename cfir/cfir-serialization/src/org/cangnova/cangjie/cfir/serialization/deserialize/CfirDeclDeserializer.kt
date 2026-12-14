@@ -2146,8 +2146,35 @@ class CfirDeclDeserializer private constructor(
             body = null, // 库声明不加载函数体
             isMut = testAttr(decl, AttrBit.MUT),
         )
+        restorePrimitiveOperatorSignature(decl, cfirFunc)
         cfirFunc.markResolved()
         return cfirFunc
+    }
+
+    /**
+     * 官方 CJO 在 primitive extend 中保存 COMPILER_ADD/IMPLICIT_ADD 的语言运算成员。
+     * 读取时按真实 owner 与完整签名恢复已有 builtin 身份；普通源码 operator 不获得该资格。
+     */
+    private fun restorePrimitiveOperatorSignature(
+        decl: Decl,
+        function: CfirNamedFunction,
+    ) {
+        if (!function.status.isOperator || function.status.isStatic ||
+            !testAttr(decl, Attribute.COMPILER_ADD.ordinal) ||
+            !testAttr(decl, Attribute.IMPLICIT_ADD.ordinal)
+        ) {
+            return
+        }
+        val receiver = currentExtendReceiverType as? ConePrimitiveType ?: return
+        val parameters = function.valueParameters.map { it.returnTypeRef.coneTypeOrNull }
+        val result = function.returnTypeRef.coneTypeOrNull
+        val signature =
+            BuiltinPrimitiveOperators.signaturesFor(receiver.kind).singleOrNull { signature ->
+                signature.name == function.name &&
+                    signature.parameterKinds.map(::ConePrimitiveType) == parameters &&
+                    ConePrimitiveType(signature.returnKind) == result
+            } ?: return
+        function.builtinOperatorSignature = signature
     }
 
     /** 在首次声明 header 建立时恢复 finalizer；原 F、body 与词法子图只绑定这一实体。 */

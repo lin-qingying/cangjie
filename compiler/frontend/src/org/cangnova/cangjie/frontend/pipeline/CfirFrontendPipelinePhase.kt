@@ -189,8 +189,14 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
         val outputs = constructionOutcomes.mapNotNull { it.second }
         for (output in outputs) {
             prepareCjmpImportedSourceContent(output)
-            output.session.runCheckers(output.scopeSession, output.fir, configuration.diagnosticsCollector, MppCheckerKind.Common,
-                includeParsingDiagnostics = false)
+            output.session.runCheckers(
+                output.scopeSession,
+                output.fir,
+                configuration.diagnosticsCollector,
+                MppCheckerKind.Common,
+                includeParsingDiagnostics = false,
+                includePostSemaDiagnostics = false,
+            )
         }
 
         outputs.runPlatformCheckers(configuration.diagnosticsCollector)

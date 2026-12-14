@@ -821,8 +821,11 @@ class CandidateFactory(
             parameters = target.typeParameters.map { parameter ->
                 if (target.pointeeType == null ||
                     (target.pointeeType as? ConeTypeParameterType)?.lookupTag == parameter.originalSymbol?.toLookupTag()
-                ) parameter.copy(additionalBounds = listOf(ConeClassLikeType(StdlibClassIds.CType.toLookupTag(), isInterface = true)))
-                else parameter
+                ) {
+                    parameter.copy(additionalBounds = listOf(CfirCTypeSemantics.constraintType(context.session)))
+                } else {
+                    parameter
+                }
             },
             source = callInfo.callSite.source,
             origin = CfirDeclarationOrigin.Synthetic.BuiltinPointerConstructor,

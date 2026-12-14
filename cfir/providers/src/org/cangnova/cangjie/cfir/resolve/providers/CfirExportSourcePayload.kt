@@ -160,7 +160,12 @@ sealed interface CfirExportSourcePayload {
     data class Perform(val expression: CfirExpression) : CfirExportSourcePayload
     /** Resume 的 CFIR 事实不授予其 v113 SOURCE writer tag；原生仅有 loader 分派。 */
     data class Resume(val value: CfirExpression?, val throwing: CfirExpression?) : CfirExportSourcePayload
-    data class Spawn(val body: CfirBlock, val contextArgument: CfirExpression?) : CfirExportSourcePayload
+
+    /** 与 RAW/BODY 同一任务 owner；正文不是 enclosing 函数的普通 block。 */
+    data class Spawn(
+        val task: CfirAnonymousFunctionExpression,
+        val contextArgument: CfirExpression?,
+    ) : CfirExportSourcePayload
     data class Synchronized(val monitor: CfirExpression, val body: CfirBlock) : CfirExportSourcePayload
     data class Unsafe(val body: CfirExpression) : CfirExportSourcePayload
     data class SmartCast(
@@ -330,7 +335,11 @@ fun CfirElement.captureExportSourcePayload(): CfirExportSourcePayload? = when (t
     is CfirThrowExpression -> CfirExportSourcePayload.Throw(exception)
     is CfirPerformExpression -> CfirExportSourcePayload.Perform(expression)
     is CfirResumeExpression -> CfirExportSourcePayload.Resume(withExpression, throwingExpression)
-    is CfirSpawnExpression -> CfirExportSourcePayload.Spawn(body, threadContextArgument)
+
+    is CfirSpawnExpression -> {
+        CfirExportSourcePayload.Spawn(task, threadContextArgument)
+    }
+
     is CfirSynchronizedExpression -> CfirExportSourcePayload.Synchronized(monitor, body)
     is CfirUnsafeExpression -> CfirExportSourcePayload.Unsafe(body)
     is CfirSmartCastExpression -> CfirExportSourcePayload.SmartCast(

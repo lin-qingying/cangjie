@@ -34,6 +34,7 @@ object CfirCheckExtensionReceiver : ResolutionStage() {
         val actualType = receiver.expression.coneTypeOrNull ?: return
 
         ArgumentCheckingProcessor.resolvePlainArgumentType(
+            csBuilder = candidate.system.getBuilder(),
             candidate = candidate,
             atom = receiver,
             argumentType = actualType,

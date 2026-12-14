@@ -62,10 +62,17 @@ object CfirObjCCallPropertyChecker : CfirQualifiedAccessChecker(MppCheckerKind.C
         )
         if (!receiverIsObjC && !ownerIsObjC) return
 
-        // `value.call(args...)` is the only permitted use. The same checker is
-        // intentionally registered for qualified accesses and function calls;
-        // a function call node is the direct-call form and is therefore valid.
+        // 隐式 invoke 的函数值 receiver 就是源码的 baseFunc；安全使用按实际拥有边判定，
+        // 与官方 safeUsage 对同一成员访问对象的标记一致，不根据名称或源码范围推测。
         if (expression is CfirFunctionCall) return
+        if (context.containingElements.any { element ->
+                element is CfirFunctionCall &&
+                    (element.explicitReceiver === expression || element.dispatchReceiver === expression) &&
+                    element.resolvedCallableSymbolOrNull()?.cfirPropertyOrNull()?.symbol === property.symbol
+            }
+        ) {
+            return
+        }
 
         // The official walker diagnoses the complete member-access node, not
         // only the identifier `call`; keep the IDE range on the full relevant

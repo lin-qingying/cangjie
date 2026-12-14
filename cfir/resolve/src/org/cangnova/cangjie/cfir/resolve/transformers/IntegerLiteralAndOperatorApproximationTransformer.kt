@@ -151,6 +151,11 @@ class IntegerLiteralAndOperatorApproximationTransformer(
 
     /** 内建运算按已经选择的 signature 定型每个操作数，再同步重建引用与结果类型。 */
     override fun transformFunctionCall(call: CfirFunctionCall, data: ConeCangJieType?): CfirExpression {
+        if (call.origin == org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin.Operator && call.coneTypeOrNull is ConeErrorType) {
+            // 失败 binary 已由源码解析入口完成实际操作数；Native ReplaceIdealTy 在 InvalidTy
+            // 上结束，晚期近似不能重新默认化短路后保留的 RHS 或改写其它有效子项。
+            return call
+        }
         val reference = call.calleeReference as? CfirResolvedBuiltinOperatorReference
         if (reference == null) {
             call.transformChildren(this, null)

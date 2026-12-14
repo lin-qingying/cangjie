@@ -91,6 +91,7 @@ object CfirCheckDispatchReceiver : ResolutionStage() {
          */
         if (candidate.expectedReceiverContainsCurrentInferenceVariable(expectedType)) {
             ArgumentCheckingProcessor.resolvePlainArgumentType(
+                csBuilder = candidate.system.getBuilder(),
                 candidate = candidate,
                 atom = receiver,
                 argumentType = actualType,

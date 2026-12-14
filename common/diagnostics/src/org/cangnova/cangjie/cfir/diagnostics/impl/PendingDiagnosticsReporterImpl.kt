@@ -2,7 +2,6 @@
 
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticCommitPolicy
-import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticWithSource
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticWithParameters1
@@ -25,7 +24,7 @@ class PendingDiagnosticsReporterImpl(
     /**
      * 最终接收已提交诊断的 reporter。
      */
-    private val delegate: DiagnosticReporter,
+    private val delegate: BaseDiagnosticsCollector,
     /**
      * 可选的源码元素映射函数，用于把诊断重定向到 offset-only 元素。
      */
@@ -51,7 +50,9 @@ class PendingDiagnosticsReporterImpl(
      */
     override fun hasErrorsInFile(filePath: String): Boolean =
         pendingDiagnosticsByFilePath[filePath]?.any { it.severity.isError } == true ||
-                committedDiagnosticsByFilePath[filePath]?.any { it.severity.isError } == true
+            committedDiagnosticsByFilePath[filePath]?.any { it.severity.isError } == true ||
+            // Common/Platform 包装器按轮次创建，最终 collector 保存本次完整 Sema 已提交的文件事实。
+            delegate.diagnosticsByFilePath[filePath]?.any { it.severity.isError } == true
 
     override fun report(diagnostic: CjDiagnostic?, context: DiagnosticContext) {
         if (diagnostic == null) return
@@ -227,6 +228,15 @@ class PendingDiagnosticsReporterImpl(
         }
         if (committedDiagnostics != null) {
             if (commitPolicy.isDuplicateOfCommitted(diagnostic, committedDiagnostics.asSequence())) return
+        }
+        // Common/Platform 的 wrapper 可以不同，已发布诊断的 authority 仍是同一个最终 collector。
+        // 复用既有官方身份协议，跨轮次保留不同消息或不同完整范围的独立诊断。
+        if (commitPolicy.isDuplicateOfCommitted(
+                diagnostic,
+                delegate.diagnosticsByFilePath[filePath].orEmpty().asSequence(),
+            )
+        ) {
+            return
         }
 
         delegate.report(diagnostic, context)

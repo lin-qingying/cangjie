@@ -60,11 +60,8 @@ import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableRefe
 import org.cangnova.cangjie.cfir.resolve.*
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.Candidate
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirContextDependentNamedReference
-import org.cangnova.cangjie.cfir.resolve.calls.applySpawnExpectedFutureType
 import org.cangnova.cangjie.cfir.resolve.calls.isClosedOperatorInputType
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirNamedReferenceWithCandidate
-import org.cangnova.cangjie.cfir.resolve.calls.futureTypeOrNull
-import org.cangnova.cangjie.cfir.resolve.calls.synthesizeSpawnType
 import org.cangnova.cangjie.cfir.resolve.constants.CfirIntConstantEvalUtils
 import org.cangnova.cangjie.cfir.resolve.constants.explicitNumericLiteralType
 import org.cangnova.cangjie.cfir.resolve.constants.numericLiteralBoxTargetType
@@ -98,6 +95,7 @@ import org.cangnova.cangjie.cfir.semantics.AbstractCallCandidate
 import org.cangnova.cangjie.cfir.semantics.AbstractCandidate
 import org.cangnova.cangjie.cfir.semantics.ErrorTypeInArguments
 import org.cangnova.cangjie.cfir.types.*
+import org.cangnova.cangjie.resolve.calls.inference.isSubtypeConstraintCompatible
 import org.cangnova.cangjie.cfir.types.builder.buildErrorTypeRef
 import org.cangnova.cangjie.resolve.calls.inference.buildCurrentSubstitutor
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
@@ -616,6 +614,11 @@ open class CfirExpressionsResolveTransformer(
                     IdealTypeResolver.resolveIfIdeal(synthesized, semanticExpectedType)
                 }
 
+                // 成员接收者先由既有 ideal 作用域选候选，再由 completion writer 按真实 receiver target 定型。
+                data is ResolutionMode.ReceiverResolution && !data.forCallableReference -> {
+                    synthesized
+                }
+
                 // 独立综合/完整消费须在本次求值事件前落成实际类型；待目标推断仍保留 Ideal。
                 data.forceFullCompletion -> {
                     IdealTypeResolver.resolveIfIdeal(synthesized)
@@ -1095,7 +1098,7 @@ open class CfirExpressionsResolveTransformer(
                             withResolvedExplicitReceiver.replaceArgumentList(arguments)
                         } else if (withResolvedExplicitReceiver.origin != CfirFunctionCallOrigin.Operator) {
                             val receiverError = withResolvedExplicitReceiver.explicitReceiver!!.coneTypeOrNull as ConeErrorType
-                            completeUnanalyzedArguments(
+                            withResolvedExplicitReceiver.completeUnanalyzedCallArguments(
                                 withResolvedExplicitReceiver.argumentList.arguments,
                                 ConeErrorType(ConeUnreportedDuplicateDiagnostic(receiverError.diagnostic)),
                             )
@@ -1221,7 +1224,7 @@ open class CfirExpressionsResolveTransformer(
          * SpecificTypeResolver 是纯类型引用树 transformer，正好提供这条阶段边界。
          */
         val argumentError = (failure as? CallArgumentPrecheckFailure.ErroneousCallee)?.errorType
-        completeUnanalyzedArguments(failure.arguments, argumentError)
+        completeUnanalyzedCallArguments(failure.arguments, argumentError)
 
         val resolvedProbe = failure.resolvedCall
         replaceCalleeReference(resolvedProbe.calleeReference)
@@ -1230,13 +1233,22 @@ open class CfirExpressionsResolveTransformer(
         return true
     }
 
-    /** 保留 PreCheck 已规定的类型引用检查，并显式结束无效 callee 下的实参类型状态。 */
+    /** 只完成尚未分析子树的类型引用与错误状态；没有进入调用帧的可选链不产生撤销事件。 */
     private fun completeUnanalyzedArguments(arguments: List<CfirExpression>, errorType: ConeErrorType?) {
         val typeResolutionConfiguration = currentTypeResolutionConfiguration()
         for (argument in arguments) {
             argument.transformSingle(specificTypeResolverTransformer, typeResolutionConfiguration)
             argument.transformSingle(CfirUnanalyzedCallArgumentTransformer, errorType)
         }
+    }
+
+    /** 已进入真实调用实参帧的 callee/形态拒绝，才撤销该帧登记的 postponed lambda。 */
+    private fun CfirFunctionCall.completeUnanalyzedCallArguments(
+        arguments: List<CfirExpression>,
+        errorType: ConeErrorType?,
+    ) {
+        completeUnanalyzedArguments(arguments, errorType)
+        components.dataFlowAnalyzer.discardUnanalyzedCallArguments(arguments)
     }
 
     /**
@@ -1478,6 +1490,22 @@ open class CfirExpressionsResolveTransformer(
             argumentTypes,
             session,
         ) ?: return functionCall.invalidExponentiationOperatorOrNull(callee, receiverType, argumentTypes)
+        val operands = listOf(explicitReceiver) + functionCall.argumentList.arguments
+        val operandTargets = listOf(builtinMatch.signature.receiverKind) + builtinMatch.signature.parameterKinds
+        if (operands.zip(operandTargets).any { (operand, kind) ->
+                !CfirIntConstantEvalUtils.fitsIntegerLiteralTarget(operand, ConePrimitiveType(kind))
+            }
+        ) {
+            // builtin target 试算不能发布失败的值域类型；普通 member lookup 必须重新消费 ideal source，
+            // 与 Native binary Clear 后的 operator discovery 同形。已完成调用/非 literal 输入不改动。
+            if (data.expectedTypeOrNull == null) {
+                operands
+                    .filterIsInstance<CfirLiteralExpression>()
+                    .filter { it.explicitNumericLiteralType() == null }
+                    .forEach { it.replaceConeTypeOrNull(synthesizeLiteralType(it.kind)) }
+            }
+            return null
+        }
         val returnType = if (callee.name == OperatorNameConventions.EXPONENTIATION) {
             builtinMatch.returnType
         } else {
@@ -1518,7 +1546,7 @@ open class CfirExpressionsResolveTransformer(
          * 为 homogeneous operator 检查。裸数值字面量例外：官方 binary check-mode 会先
          * 合成并替换其 ideal 类型，整数/浮点分别得到默认 Int64/Float64，再检查左树。
         */
-        val rightOperandIsLiteral = argumentList.arguments.single() is CfirLiteralExpression
+        val rightOperandIsLiteral = argumentList.arguments.single().isNumericLiteralOperand()
         /*
          * 裸 literal 的 ideal 类型不是左操作数的目标类型。官方 binary check-mode
          * 会让已经确定的左 primitive 决定 literal 的最终类型；否则
@@ -1529,7 +1557,16 @@ open class CfirExpressionsResolveTransformer(
         val receiverTarget = if (rightOperandIsLiteral && expectedTarget == null && builtinOperatorReceiverProbeDepth == 0) {
             builtinOperatorReceiverProbeDepth++
             try {
-                transformExplicitReceiver(transformer, ResolutionMode.ContextIndependent)
+                val mode =
+                    if (explicitReceiver?.isSoftOperatorLiteral() == true) {
+                        ResolutionMode.ReceiverResolution
+                    } else {
+                        ResolutionMode.ContextIndependent
+                    }
+                transformExplicitReceiver(
+                    transformer,
+                    mode,
+                )
                 explicitReceiver?.coneTypeOrNull
                     ?.primitiveOperatorCheckTargetOrNull()
                     ?.takeIf { target -> hasHomogeneousBuiltinOperatorSignature(target) }
@@ -1597,6 +1634,10 @@ open class CfirExpressionsResolveTransformer(
     /** receiver 的 proper 值已知时先传实际目标；其余 operator 实参等待真实候选参数。 */
     private fun CfirFunctionCall.controlFlowOperatorArgumentResolutionMode(): ResolutionMode? {
         if (origin != CfirFunctionCallOrigin.Operator) return null
+        // lambda 是原 operator 的 postponed argument；primitive 端点不能成为它的独立 FULL 目标。
+        if (argumentList.arguments.any { it.unwrapAnonymousFunctionExpression() != null }) {
+            return ResolutionMode.ContextDependent
+        }
         val receiverTarget = explicitReceiver?.takeUnless { it.isSoftOperatorLiteral() }?.coneTypeOrNull
             ?.concretePrimitiveOperatorCheckTargetOrNull()
             ?.takeIf { hasSameOperandBuiltinOperatorSignature(it) }
@@ -1768,10 +1809,13 @@ open class CfirExpressionsResolveTransformer(
     private fun CfirExpression.isSoftOperatorLiteral(): Boolean {
         var value = this
         while (value is CfirWrappedExpression) value = value.expression
-        return value is CfirLiteralExpression &&
-            (value.kind == CfirLiteralKind.INT || value.kind == CfirLiteralKind.FLOAT) &&
-            value.explicitNumericLiteralType() == null
+        return value.isNumericLiteralOperand() &&
+            (value as CfirLiteralExpression).explicitNumericLiteralType() == null
     }
+
+    /** 只有数值字面量参与 primitive target 试算，Unit/Bool/String 走正常 operator 候选路径。 */
+    private fun CfirExpression.isNumericLiteralOperand(): Boolean =
+        this is CfirLiteralExpression && (kind == CfirLiteralKind.INT || kind == CfirLiteralKind.FLOAT)
 
     /** 将单个表达式按确定 primitive operator 形参类型检查并写回。 */
     private fun CfirExpression.resolvePrimitiveOperatorOperandAgainst(expectedType: ConePrimitiveType): Boolean {
@@ -1788,6 +1832,7 @@ open class CfirExpressionsResolveTransformer(
              * 接受当前候选的窄 primitive target。
              */
             resolveLiteralType(this, withExpectedType(expectedType, isOperatorOperandInference = true))
+            if (!CfirIntConstantEvalUtils.fitsIntegerLiteralTarget(this, expectedType)) return false
         }
         if (this is CfirFunctionCall && resolveSameOperandBuiltinOperatorAgainst(expectedType, requireMatchingReturnType = true)) {
             return true
@@ -2420,23 +2465,9 @@ open class CfirExpressionsResolveTransformer(
         }
     }
 
-    /** 把 ideal 字面量类型规范化成二元操作诊断中应展示的具体操作数类型。 */
-    private fun CfirExpression.invalidBinaryOperatorOperandType(type: ConeCangJieType): ConeCangJieType {
-        val primitive = type as? ConePrimitiveType ?: return type
-        return when (primitive.kind) {
-            PrimitiveTypeKind.IDEAL_INT -> {
-                val value = CfirIntConstantEvalUtils.parseSignedIntExpression(this)?.value
-                if (value != null && value > BigInteger.valueOf(Long.MAX_VALUE)) {
-                    ConePrimitiveType.UINT64
-                } else {
-                    ConePrimitiveType.INT64
-                }
-            }
-
-            PrimitiveTypeKind.IDEAL_FLOAT -> ConePrimitiveType.FLOAT64
-            else -> type
-        }
-    }
+    /** 展示消费真实操作数类型；仍待定的类型仅使用统一 ideal 默认化，不根据数值反猜 member owner。 */
+    private fun CfirExpression.invalidBinaryOperatorOperandType(type: ConeCangJieType): ConeCangJieType =
+        IdealTypeResolver.resolveIfIdeal(type)
 
     /** 解析 `this(...)` / `super(...)` 构造器委托调用。 */
     private fun transformConstructorDelegationCall(
@@ -3128,7 +3159,15 @@ open class CfirExpressionsResolveTransformer(
             else -> data
         }
         val transformed = statement.transform<CfirStatement, ResolutionMode>(transformer, statementMode)
-        (transformed as? CfirExpression)?.replaceIdealTypeInPlace()
+        // 与 K2 block 的最后语句模式相同：operator 待目标尾值仍属于外层完成域。
+        // 提前默认化 literal 会为 select 添加伪 proper Int64 约束；真正完整消费和非尾语句照常定型。
+        val function = context.containers.lastOrNull { it is CfirFunction }
+        val pendingLambdaResult =
+            isLast && !statementMode.forceFullCompletion &&
+                function?.symbol in context.anonymousFunctionsAnalyzedInDependentContext
+        if (!pendingLambdaResult && (!statementMode.isOperatorOperandInference || statementMode.forceFullCompletion)) {
+            (transformed as? CfirExpression)?.replaceIdealTypeInPlace()
+        }
         components.context.inferenceSession.onStatementResolved(transformed)
         return transformed
     }
@@ -3215,7 +3254,11 @@ open class CfirExpressionsResolveTransformer(
      * 若 shared analyzer 暂时无法给出稳定结论，则保持 `Unknown`，
      * 让 CFG 走“保守地补 synthetic else”而不是把内部分析失败固化成 tree-level Error。
      */
-    private fun resolveMatchExhaustiveness(matchExpression: CfirMatchExpression): CfirMatchExhaustivenessStatus {
+    internal fun resolveMatchExhaustiveness(matchExpression: CfirMatchExpression): CfirMatchExhaustivenessStatus {
+        // 尚未固定的 selector 只提供模式投影约束；最终穷尽性由同一 match 的完成入口发布。
+        if (matchExpression.subject?.coneTypeOrNull?.contains { it is ConeTypeVariableType || it is ConeStubType } == true) {
+            return CfirMatchExhaustivenessStatus.Unknown
+        }
         return when (val result = ExhaustivenessAnalyzer.checkMatch(matchExpression, session)) {
             ExhaustivenessResult.Exhaustive -> CfirMatchExhaustivenessStatus.Exhaustive(
                 source = CfirMatchExhaustivenessStatus.Source.BodyResolve,
@@ -3677,16 +3720,17 @@ open class CfirExpressionsResolveTransformer(
         pattern: CfirEnumPattern,
         expectedType: ConeCangJieType?,
     ): List<ConeCangJieType> {
-        val optionArgumentTypes = expectedType?.let { resolveStdlibOptionArgumentTypesForDeferredPattern(pattern, it) }
+        val payloadOwner = expectedType?.let { pattern.payloadOwnerType(it, session) } ?: return emptyList()
+        val optionArgumentTypes = resolveStdlibOptionArgumentTypesForDeferredPattern(pattern, payloadOwner)
         if (optionArgumentTypes != null) return optionArgumentTypes
 
-        val subjectEnum = patternSubjectEnumOrNull(expectedType) ?: return emptyList()
+        val subjectEnum = patternSubjectEnumOrNull(payloadOwner) ?: return emptyList()
         val constructorName = pattern.constructorNameOrNull() ?: return emptyList()
-        if (!pattern.ownerQualifierMatchesSubject(subjectEnum.type, session)) return emptyList()
-        val enumConstructor = subjectEnum.declaration
-            .enumConstructorsNamed(constructorName)
-            .firstOrNull { constructor -> constructor.payloadArity() == pattern.arguments.size }
-            ?: return emptyList()
+        val enumConstructor =
+            subjectEnum.declaration
+                .enumConstructorsNamed(constructorName)
+                .firstOrNull { constructor -> constructor.payloadArity() == pattern.arguments.size }
+                ?: return emptyList()
 
         return enumConstructor.substitutedPayloadParameterTypes(subjectEnum.declaration, subjectEnum.type)
     }
@@ -4052,11 +4096,17 @@ open class CfirExpressionsResolveTransformer(
         val expectedReturnTypeRef = (targetFunction.returnTypeRef
             .takeUnless { targetFunction is CfirFunction && targetFunction.hasImplicitOrInferredReturnType() } as? CfirResolvedTypeRef)
             ?.takeUnless { it.coneType is ConeErrorType }
-        val resultResolutionMode = expectedReturnTypeRef?.let(::withExpectedType) ?: ResolutionMode.ContextIndependent
+        val pendingLambdaResult = targetFunction.symbol in context.anonymousFunctionsAnalyzedInDependentContext
+        val resultResolutionMode =
+            when {
+                pendingLambdaResult -> ResolutionMode.ContextDependent
+                expectedReturnTypeRef != null -> withExpectedType(expectedReturnTypeRef)
+                else -> ResolutionMode.ContextIndependent
+            }
         context.withExplicitReturnResult {
             returnExpression.transformResult(transformer, resultResolutionMode)
         }
-        returnExpression.result.replaceIdealTypeInPlace()
+        if (!pendingLambdaResult) returnExpression.result.replaceIdealTypeInPlace()
         returnExpression.transformAnnotations(transformer, ResolutionMode.ContextIndependent)
         returnExpression.replaceConeTypeOrNull(ConePrimitiveType.NOTHING)
         components.dataFlowAnalyzer.exitJump(returnExpression)
@@ -5607,11 +5657,11 @@ open class CfirExpressionsResolveTransformer(
             CfirBinaryOpKind.OR,
             -> {
                 components.dataFlowAnalyzer.enterBooleanOperatorExpression(binaryOp)
-                binaryOp.transformLeft(transformer, ResolutionMode.ContextIndependent)
+                binaryOp.transformLeft(transformer, withExpectedType(builtinTypes.boolType))
                 components.dataFlowAnalyzer.exitLeftBooleanOperatorExpressionArgument(binaryOp)
-                binaryOp.transformRight(transformer, ResolutionMode.ContextIndependent)
+                binaryOp.transformRight(transformer, withExpectedType(builtinTypes.boolType))
                 binaryOp.applyLogicalOperatorOperandConstraints()
-                binaryOp.resolveLogicalOperatorType()
+                resolveLogicalOperatorType(binaryOp)
             }
 
             CfirBinaryOpKind.COALESCING -> {
@@ -5639,27 +5689,36 @@ open class CfirExpressionsResolveTransformer(
      * 非法逻辑表达式仍挂在二元表达式根节点上，后续 error collector 会通过统一的
      * `ConeUnresolvedNameError` -> `INVALID_BINARY_OPERATOR` 映射报告操作符诊断。
      */
-    private fun CfirBinaryOp.resolveLogicalOperatorType(): ConeCangJieType {
-        val leftType = left.coneTypeOrNull ?: return builtinTypes.boolType
-        val rightType = right.coneTypeOrNull ?: return builtinTypes.boolType
+    internal fun resolveLogicalOperatorType(binaryOp: CfirBinaryOp): ConeCangJieType {
+        val leftType = binaryOp.left.coneTypeOrNull ?: return builtinTypes.boolType
+        val rightType = binaryOp.right.coneTypeOrNull ?: return builtinTypes.boolType
 
         (leftType.propagatedErrorTypeOrNull() ?: rightType.propagatedErrorTypeOrNull())?.let { errorType ->
             return errorType
         }
 
-        val operatorName = logicalOperatorName()
+        val operatorName = binaryOp.logicalOperatorName()
         val boolType = builtinTypes.boolType
-        if (AbstractTypeChecker.isSubtypeOf(session.typeContext, leftType, boolType) &&
-            AbstractTypeChecker.isSubtypeOf(session.typeContext, rightType, boolType)
-        ) {
+
+        fun acceptsBoolean(type: ConeCangJieType): Boolean {
+            val inference = context.inferenceSession as? CfirPCLAInferenceSession
+            if (type is ConeTypeVariableType && inference != null &&
+                type.typeConstructor in inference.currentCommonSystem.currentStorage().notFixedTypeVariables
+            ) {
+                // primitive 约束已经属于当前 PCLA，未固定的源码参数不应先变成 operator 错误。
+                return inference.currentCommonSystem.getBuilder().isSubtypeConstraintCompatible(type, boolType)
+            }
+            return AbstractTypeChecker.isSubtypeOf(session.typeContext, type, boolType)
+        }
+        if (acceptsBoolean(leftType) && acceptsBoolean(rightType)) {
             return boolType
         }
 
         val diagnostic = ConeUnresolvedNameError(
             operatorName,
             OperatorNameConventions.TOKENS_BY_OPERATOR_NAME.getValue(operatorName),
-            left.invalidBinaryOperatorOperandType(leftType),
-            listOf(right.invalidBinaryOperatorOperandType(rightType)),
+            binaryOp.left.invalidBinaryOperatorOperandType(leftType),
+            listOf(binaryOp.right.invalidBinaryOperatorOperandType(rightType)),
         )
         return ConeErrorType(diagnostic, delegatedType = builtinTypes.boolType)
     }
@@ -6079,7 +6138,11 @@ open class CfirExpressionsResolveTransformer(
             override fun visitElement(element: CfirElement) {
                 if (result != null) return
                 val expression = element as? CfirExpression
-                val errorType = expression?.coneTypeOrNull as? ConeErrorType
+                var errorType: ConeErrorType? = null
+                expression?.coneTypeOrNull?.contains { type ->
+                    if (type is ConeErrorType) errorType = type
+                    errorType != null
+                }
                 if (errorType != null) {
                     result = errorType.diagnostic
                     return
@@ -7188,16 +7251,34 @@ open class CfirExpressionsResolveTransformer(
         val expectedRangeType = data.expectedTypeOrNull?.rangeTypeForExpectedType(session)
         val elementType = expectedRangeType?.typeArguments?.singleOrNull()?.type
         val endpointResolutionMode = elementType?.let(::withExpectedType)
-            ?: ResolutionMode.ContextIndependent
+            ?: ResolutionMode.ContextDependent
         rangeExpression.transformAnnotations(transformer, data)
         if (!CfirMissingRangeEndpoint.isStart(rangeExpression.start)) {
-            rangeExpression.transformStart(transformer, endpointResolutionMode)
+            rangeExpression.transformStart(
+                transformer,
+                if (elementType == null && rangeExpression.start !is CfirLiteralExpression) {
+                    ResolutionMode.ContextIndependent
+                } else {
+                    endpointResolutionMode
+                },
+            )
         }
         if (!CfirMissingRangeEndpoint.isEnd(rangeExpression.end)) {
-            rangeExpression.transformEnd(transformer, endpointResolutionMode)
+            rangeExpression.transformEnd(
+                transformer,
+                if (elementType == null && rangeExpression.end !is CfirLiteralExpression) {
+                    ResolutionMode.ContextIndependent
+                } else {
+                    endpointResolutionMode
+                },
+            )
         }
         rangeExpression.transformStep(transformer, withExpectedType(ConePrimitiveType.INT64))
         val resolvedElementType = elementType ?: inferRangeElementType(rangeExpression)
+        // 类型综合结束后再定型 literal；复用首次求值节点，不重放 CFG 求值事件。
+        for (endpoint in listOf(rangeExpression.start, rangeExpression.end)) {
+            if (endpoint is CfirLiteralExpression) resolveLiteralType(endpoint, withExpectedType(resolvedElementType))
+        }
         // 官方 ChkRangeExpr/SynRangeExpr：端点用推断出的元素类型检查失败（端点为错误表达式）时，
         // 整个 range 表达式为 invalid 类型，而不是 Range<elemTy>。错误类型短路后，
         // 外层对 range 的操作（+、invoke 等）不再产生级联诊断。
@@ -7241,20 +7322,14 @@ open class CfirExpressionsResolveTransformer(
         spawnExpression: CfirSpawnExpression,
         data: ResolutionMode,
     ): CfirExpression {
+        if (spawnExpression.calleeReference is CfirResolvedNamedReference && spawnExpression.coneTypeOrNull != null) return spawnExpression
         spawnExpression.transformAnnotations(transformer, data)
-
-        val expectedFutureType = data.expectedTypeOrNull?.futureTypeOrNull()
-        val expectedTaskReturnType = expectedFutureType?.typeArguments?.singleOrNull()?.type
-        spawnExpression.transformBody(
-            transformer,
-            expectedTaskReturnType?.let(::withExpectedType) ?: ResolutionMode.ContextIndependent,
-        )
         spawnExpression.transformThreadContextArgument(transformer, ResolutionMode.ContextIndependent)
-
-        val resultType = data.expectedTypeOrNull
-            ?.let { spawnExpression.applySpawnExpectedFutureType(it, session) }
-            ?: spawnExpression.synthesizeSpawnType(session)
-        spawnExpression.replaceConeTypeOrNull(resultType)
+        // 独立函数 target 和 tower 上下文来自 RAW task；正文由普通 postponed lambda 完成，
+        // Future<Int8>/Unit 的外部约束在第一次真正正文解析前进入同一候选系统。
+        spawnExpression.transformTask(transformer, ResolutionMode.ContextDependent)
+        components.syntheticCallGenerator.generateCalleeForSpawnExpression(spawnExpression, transformer.resolutionContext, data)
+        components.callCompleter.completeCall(spawnExpression, data, skipEvenPartialCompletion = !data.forceFullCompletion)
         components.dataFlowAnalyzer.exitSpawnExpression(spawnExpression)
         return spawnExpression
     }
@@ -7313,11 +7388,8 @@ open class CfirExpressionsResolveTransformer(
         val lockDeclaration = session.typeResolver.resolveClass(lockClassId)
             ?: return
         if (lockDeclaration !is CfirInterface) return
-        val lockType = ConeClassLikeType(
-            lookupTag = ConeClassLikeLookupTagImpl(lockClassId),
-            typeArguments = emptyList(),
-            isInterface = true,
-        )
+        // 库类型使用固定 symbol lookup tag，必须从真实声明构造，不能手造同名的另一 constructor。
+        val lockType = lockDeclaration.symbol.constructType()
         if (AbstractTypeChecker.isSubtypeOf(session.typeContext, monitorType, lockType) == true) return
         val wrappedMonitor = synchronizedExpression.monitor.asTypeMismatchExpression(lockType, monitorType)
         (synchronizedExpression as CfirSynchronizedExpressionImpl).monitor = wrappedMonitor
@@ -7753,6 +7825,12 @@ open class CfirExpressionsResolveTransformer(
         val actual = actualType ?: return
         if (actual is ConeErrorType) return
         val expected = context.assignmentExpectedTypeForRoot(expression) ?: return
+        // 未固定输入先进入同一赋值约束系统；完成后才发布最终的类型不匹配产品。
+        if (actual.contains { it is ConeTypeVariableType || it is ConeStubType } ||
+            expected.contains { it is ConeTypeVariableType || it is ConeStubType }
+        ) {
+            return
+        }
         if (AbstractTypeChecker.isSubtypeOf(session.typeContext, actual, expected) == true) return
         context.recordExpectedTypeRootMismatch(
             expression = expression,
@@ -7760,6 +7838,20 @@ open class CfirExpressionsResolveTransformer(
             primaryDiagnostic = primaryDiagnostic,
             rhsRootValidity = rhsRootValidity,
         )
+    }
+
+    /** 最终 lhs/rhs 已落树后补齐本次赋值的结果产品，保留已经确定的源码失败。 */
+    internal fun completeAssignmentTypeMismatch(assignment: CfirAssignment) {
+        if (assignment.typeMismatchOutcome != null || assignment.augmentedOperation != null ||
+            assignment.lValue is CfirTupleLiteral
+        ) {
+            return
+        }
+        val outcome =
+            context.withAssignmentRhs(assignment.rValue, assignment.lValue.coneTypeOrNull) {
+                recordAssignmentRhsTypeMismatchIfNeeded(assignment.rValue, assignment.rValue.coneTypeOrNull)
+            }
+        assignment.replaceTypeMismatchOutcome(outcome)
     }
 
     /**

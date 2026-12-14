@@ -408,7 +408,8 @@ protected open fun transformFunctionContent(
                 val declaredReturnTypeRef = function.returnTypeRef
                     .takeUnless { function.hasImplicitOrInferredReturnType() }
                 val bodyResolutionMode = when {
-                    function !is CfirAnonymousFunction && declaredReturnTypeRef?.coneTypeOrNull?.isUnit == true ->
+                    (function !is CfirAnonymousFunction || function.isLambda) &&
+                        declaredReturnTypeRef?.coneTypeOrNull?.isUnit == true ->
                         ResolutionMode.ContextIndependent.ForDiscardedValue
                     declaredReturnTypeRef != null -> withExpectedType(declaredReturnTypeRef)
                     else -> resolutionModeForBody
@@ -418,7 +419,9 @@ protected open fun transformFunctionContent(
             val graphReference = dataFlowAnalyzer.exitFunction(function)
             if (!bodyResolved) function.replaceControlFlowGraphReference(graphReference)
             // compiler BODY 和 LL target BODY 共用完成入口；IMPLICIT_TYPES 的临时完整遍历不提前定型。
-            if (transformer.transformerPhase == CfirResolvePhase.BODY_RESOLVE) {
+            if (transformer.transformerPhase == CfirResolvePhase.BODY_RESOLVE &&
+                function.symbol !in context.anonymousFunctionsAnalyzedInDependentContext
+            ) {
                 val approximator = components.integerLiteralAndOperatorApproximationTransformer
                 function.body?.let { function.replaceBody(it.transformSingle(approximator, function.returnTypeRef.coneTypeOrNull)) }
                 function.valueParameters.forEach { parameter ->
@@ -654,10 +657,17 @@ protected open fun transformFunctionContent(
     ) {
         val anonymousFunction = anonymousFunctionExpression.anonymousFunction
         val expectedReturnTypeRef = expectedReturnTypeFromCallPosition
-            ?: anonymousFunction.returnTypeRef.takeUnless { it is CfirImplicitTypeRef }
-        val actualResolutionModeForBody = resolutionModeForBody
-            ?: expectedReturnTypeRef?.let(::withExpectedType)
-            ?: ResolutionMode.ContextDependent
+            ?: anonymousFunction.returnTypeRef.takeUnless { anonymousFunction.hasImplicitOrInferredReturnType() }
+        // 调用位置给出的返回目标是外部输入；自推断返回槽的来源判据不能撤销这项资格。
+        val actualResolutionModeForBody =
+            if (anonymousFunction.isLambda && expectedReturnTypeFromCallPosition?.coneType?.isUnit == true) {
+                ResolutionMode.ContextIndependent.ForDiscardedValue
+            } else {
+                expectedReturnTypeFromCallPosition?.let(::withExpectedType)
+                    ?: resolutionModeForBody
+                    ?: expectedReturnTypeRef?.let(::withExpectedType)
+                    ?: ResolutionMode.ContextDependent
+            }
 
         if (expectedReturnTypeFromCallPosition == null) {
             context.withLambdaBeingAnalyzedInDependentContext(anonymousFunction.symbol) {
@@ -757,6 +767,7 @@ protected open fun transformFunctionContent(
     private fun ensureDefaultSuperConstructorCall(constructor: CfirConstructor, owner: CfirClass) {
         if (constructor.status.isStatic || owner.symbol.classId == StdlibClassIds.Object) return
         val body = constructor.body ?: return
+        if (constructor.isThisDelegatingConstructor) return
         if (body.statements.firstOrNull()?.delegatedConstructorCallOrNull() != null) return
         var hasSuperCall = false
         body.accept(object : CfirVisitorVoid() {
@@ -1134,14 +1145,13 @@ protected open fun transformFunctionContent(
             context.withFieldInitializer(fieldVariable) {
                 dataFlowAnalyzer.enterVariableInitializer(fieldVariable)
                 val graph: ControlFlowGraph
-                try {
+                run {
                     dataFlowAnalyzer.enterVariableDeclaration(fieldVariable)
                     resolveFieldVariableInitializer(fieldVariable, explicitTypeRef, initializerMode, initializer)
                     fieldVariable.resolveImplicitReturnTypeFromInitializer()
                     dataFlowAnalyzer.exitVariableDeclaration(fieldVariable)
-                } finally {
-                    graph = dataFlowAnalyzer.exitVariableInitializer()
                 }
+                graph = dataFlowAnalyzer.exitVariableInitializer()
                 // 只有成功解析的 initializer 发布图；失败恢复由所属 BODY keeper 负责。
                 fieldVariable.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(graph))
             }
@@ -1200,30 +1210,34 @@ protected open fun transformFunctionContent(
         return fieldVariable
     }
 
-    /** 将字段变量的 initializer 解析、字面量归一和 overload-lambda 失配上报保持为同一实现。 */
+    /**
+     * 对位 K2 property initializer 的 withFullBodyResolve：初始化器的值完成包含其局部声明。
+     * IMPLICIT_TYPES 只限制外层声明的处理范围，不能把嵌套函数/default helper 留在 RAW 后复用值图。
+     */
     private fun resolveFieldVariableInitializer(
         fieldVariable: CfirFieldVariable,
         explicitTypeRef: CfirTypeRef,
         initializerMode: ResolutionMode,
         initializer: CfirExpression,
-    ) {
-        val expectedInitializerType = (explicitTypeRef as? CfirResolvedTypeRef)?.coneType
-        if (expectedInitializerType != null) {
-            context.withInitializerExpectedType(initializer, expectedInitializerType) {
+    ): Unit =
+        withFullBodyResolve {
+            val expectedInitializerType = (explicitTypeRef as? CfirResolvedTypeRef)?.coneType
+            if (expectedInitializerType != null) {
+                context.withInitializerExpectedType(initializer, expectedInitializerType) {
+                    fieldVariable.transformInitializer(transformer, initializerMode)
+                }
+            } else {
                 fieldVariable.transformInitializer(transformer, initializerMode)
             }
-        } else {
-            fieldVariable.transformInitializer(transformer, initializerMode)
+            fieldVariable.initializer?.applySingleQuoteStringConversion(
+                expectedInitializerType,
+                session,
+            )
+            reportInitializerMismatchToOverloadByLambdaCandidate(
+                expectedTypeRef = explicitTypeRef as? CfirResolvedTypeRef,
+                initializer = fieldVariable.initializer,
+            )
         }
-        fieldVariable.initializer?.applySingleQuoteStringConversion(
-            expectedInitializerType,
-            session,
-        )
-        reportInitializerMismatchToOverloadByLambdaCandidate(
-            expectedTypeRef = explicitTypeRef as? CfirResolvedTypeRef,
-            initializer = fieldVariable.initializer,
-        )
-    }
 
     // ── Declaration (generic fallback) ────────────────────────────────────
 
@@ -1355,18 +1369,20 @@ protected open fun transformFunctionContent(
         // pattern variable 是语法容器，后续名称解析实际指向其中的 binding variable。
         // 因此 CFG 必须以这些 binding 为 declaration owner：initializer 在 enter/exit
         // 之间求值，随后每个可见 binding 在同一 initializer/函数 CFG 中取得值事实。
-        try {
+        run {
             bindingVariables.forEach(dataFlowAnalyzer::enterVariableDeclaration)
             val initializer = patternVariable.initializer
             if (initializer != null) {
-                context.withPatternInitializer(patternVariable, bindingVariables) {
-                    val expectedInitializerType = (explicitTypeRef as? CfirResolvedTypeRef)?.coneType
-                    if (expectedInitializerType != null) {
-                        context.withInitializerExpectedType(initializer, expectedInitializerType) {
+                withFullBodyResolve {
+                    context.withPatternInitializer(patternVariable, bindingVariables) {
+                        val expectedInitializerType = (explicitTypeRef as? CfirResolvedTypeRef)?.coneType
+                        if (expectedInitializerType != null) {
+                            context.withInitializerExpectedType(initializer, expectedInitializerType) {
+                                patternVariable.transformInitializer(transformer, initializerMode)
+                            }
+                        } else {
                             patternVariable.transformInitializer(transformer, initializerMode)
                         }
-                    } else {
-                        patternVariable.transformInitializer(transformer, initializerMode)
                     }
                 }
                 reportInitializerMismatchToOverloadByLambdaCandidate(
@@ -1382,13 +1398,9 @@ protected open fun transformFunctionContent(
                 expectedType = patternVariable.returnTypeRef.coneType,
             )
             registerPatternBindings(patternVariable.pattern)
-        } finally {
-            try {
-                bindingVariables.forEach(dataFlowAnalyzer::exitPatternBindingDeclaration)
-            } finally {
-                graph = if (ownsInitializerGraph) dataFlowAnalyzer.exitVariableInitializer() else null
-            }
         }
+        bindingVariables.forEach(dataFlowAnalyzer::exitPatternBindingDeclaration)
+        graph = if (ownsInitializerGraph) dataFlowAnalyzer.exitVariableInitializer() else null
         if (graph != null) patternVariable.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(graph))
 
         if (patternVariable.pattern.bindingVariables().all { it.returnTypeRef is CfirResolvedTypeRef }) {
@@ -1676,20 +1688,6 @@ protected open fun transformFunctionContent(
         val alreadyResolvedReturnTypeRef = (result.returnTypeRef as? ResolvedImplicitTypeRef)?.typeRef
         if (alreadyResolvedReturnTypeRef != null) {
             result.transformReturnTypeRef(transformer, ResolutionMode.UpdateImplicitTypeRef(alreadyResolvedReturnTypeRef))
-        } else if (
-            inferImplicitReturnType &&
-            result.returnTypeRef.isRecursiveImplicitReturnType() &&
-            !result.mustRetainRecursiveImplicitReturnType()
-        ) {
-            // 递归占位会在 call resolution 时立即发布，供依赖调用保持稳定；但若本函数
-            // 最终只因一个独立的源码错误（例如不合法 operator）无法取得类型，那个源码
-            // 错误才是唯一 owner，不能再保留函数名级的递归占位诊断。
-            val inferredType = inferFunctionReturnType(result)
-            val resolved = result.returnTypeRef.resolvedTypeFromPrototype(
-                inferredType,
-                result.returnTypeRef.source,
-            )
-            result.replaceReturnTypeRef(resolved)
         } else if (inferImplicitReturnType && result.returnTypeRef is CfirImplicitTypeRef) {
             val inferredType = inferFunctionReturnType(result)
             // 只有函数体各返回路径没有可见公共类型时，函数返回类型推断本身才拥有该错误，
@@ -1863,17 +1861,23 @@ protected open fun transformFunctionContent(
      * 丢弃该占位并继续依据自身其他返回路径完成，以免循环错误向整个调用链级联。
      */
     private fun CfirExpression.recursionInImplicitTypeErrorOrNull(): ConeErrorType? {
-        (coneTypeOrNull as? ConeErrorType)
-            ?.takeIf { it.isRecursionInImplicitTypeError() }
-            ?.let { return it }
+        fun ConeCangJieType?.recursiveErrorOrNull(): ConeErrorType? {
+            var error: ConeErrorType? = null
+            this?.contains { type ->
+                if (type is ConeErrorType && type.isRecursionInImplicitTypeError()) error = type
+                error != null
+            }
+            return error
+        }
+        coneTypeOrNull.recursiveErrorOrNull()?.let { return it }
 
         var result: ConeErrorType? = null
         acceptChildren(object : CfirVisitorVoid() {
             override fun visitElement(element: CfirElement) {
                 if (result != null) return
                 if (element is CfirExpression) {
-                    val errorType = element.coneTypeOrNull as? ConeErrorType
-                    if (errorType?.isRecursionInImplicitTypeError() == true) {
+                    val errorType = element.coneTypeOrNull.recursiveErrorOrNull()
+                    if (errorType != null) {
                         result = errorType
                         return
                     }
@@ -1890,8 +1894,8 @@ protected open fun transformFunctionContent(
         return diagnostic.kind == DiagnosticKind.RecursionInImplicitTypes
     }
 
-    private fun ConeDiagnostic.unwrapUnreportedDuplicateDiagnostic(): ConeDiagnostic =
-        (this as? ConeUnreportedDuplicateDiagnostic)?.original ?: this
+    private tailrec fun ConeDiagnostic.unwrapUnreportedDuplicateDiagnostic(): ConeDiagnostic =
+        if (this is ConeUnreportedDuplicateDiagnostic) original.unwrapUnreportedDuplicateDiagnostic() else this
 
     /** 返回类型树是否包含隐式返回类型递归占位。 */
     private fun ConeCangJieType.containsRecursiveImplicitReturnType(): Boolean =
@@ -1913,13 +1917,25 @@ protected open fun transformFunctionContent(
      * 这使 `f -> g -> f` 只由环入口 `f` 拥有函数签名诊断，而 `operator f() = ...` 中
      * 已独立失败的源码运算仍能以该运算自身作为诊断 owner。
      */
-    private fun CfirFunction.mustRetainRecursiveImplicitReturnType(): Boolean {
-        val isNonTrivialLoop = (components.returnTypeCalculator as? ReturnTypeCalculatorWithJump)
-            ?.implicitBodyResolveComputationSession
-            ?.belongToSomeNonTrivialLoop(symbol) == true
+    private fun CfirFunction.mustRetainRecursiveImplicitReturnType(computationSession: ImplicitBodyResolveComputationSession): Boolean {
+        val isNonTrivialLoop = computationSession.belongToSomeNonTrivialLoop(symbol)
         return isNonTrivialLoop || collectReturnTypeInputsFromBody().expressions.any { expression ->
             expression.recursionInImplicitTypeErrorOrNull() != null
         }
+    }
+
+    /**
+     * 递归占位的最终归属在同一隐式计算事务内确定；BODY 不得以新的 calculator 重评已发布签名。
+     * 独立源码错误仍由实际表达式承担，非平凡循环则保留入口声明的推断错误。
+     */
+    internal fun completeImplicitFunctionReturnType(
+        function: CfirFunction,
+        computationSession: ImplicitBodyResolveComputationSession,
+    ) {
+        if (!function.returnTypeRef.isRecursiveImplicitReturnType()) return
+        if (function.mustRetainRecursiveImplicitReturnType(computationSession)) return
+        val original = function.returnTypeRef
+        function.replaceReturnTypeRef(original.resolvedTypeFromPrototype(inferFunctionReturnType(function), original.source))
     }
 
     /**

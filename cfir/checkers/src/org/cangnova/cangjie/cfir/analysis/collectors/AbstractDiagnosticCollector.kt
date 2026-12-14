@@ -27,11 +27,15 @@ abstract class AbstractDiagnosticCollector(
     protected val createComponents: (PendingDiagnosticReporter) -> DiagnosticCollectorComponents,
 ) : SessionAndScopeSessionHolder {
     /** 对一个 CFIR 声明子树执行完整诊断收集流程。 */
-    fun collectDiagnostics(cfirDeclaration: CfirDeclaration, reporter: PendingDiagnosticReporter) {
+    fun collectDiagnostics(
+        cfirDeclaration: CfirDeclaration,
+        reporter: PendingDiagnosticReporter,
+        includePostSemaDiagnostics: Boolean = true,
+    ) {
         val components = createComponents(reporter)
         val contextFilePath = runDiagnosticPass(cfirDeclaration, reporter, components)
 
-        if (components.postSemaComponents.isEmpty()) return
+        if (!includePostSemaDiagnostics || components.postSemaComponents.isEmpty()) return
         val file = cfirDeclaration as? CfirFile
         val filePath = if (file != null) file.sourceFile?.path else contextFilePath
         if (filePath == null) return

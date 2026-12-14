@@ -77,15 +77,25 @@ object CfirFunctionBodyTypeMismatchChecker : CfirBasicExpressionChecker(MppCheck
         ) {
             return
         }
-        if (containingFunction.hasImplicitOrInferredReturnType()) return
+        val expectedLambdaType =
+            (containingFunction as? CfirAnonymousFunction)?.lambdaExpectedFunctionType(context)
+        // Lambda 的真实调用目标与源码返回头是不同输入；参数形状失败也不撤销正文返回义务。
+        if (containingFunction.hasImplicitOrInferredReturnType() && expectedLambdaType == null) return
 
         val expectedType = when (containingFunction) {
-            is CfirAnonymousFunction ->
-                containingFunction.lambdaExpectedFunctionType(context)?.returnType
+            is CfirAnonymousFunction -> {
+                expectedLambdaType?.returnType
                     ?: (containingFunction.returnTypeRef as? CfirResolvedTypeRef)?.coneType
                     ?: return
-            is CfirConstructor -> ConePrimitiveType.UNIT
-            else -> (containingFunction.returnTypeRef as? CfirResolvedTypeRef)?.coneType ?: return
+            }
+
+            is CfirConstructor -> {
+                ConePrimitiveType.UNIT
+            }
+
+            else -> {
+                (containingFunction.returnTypeRef as? CfirResolvedTypeRef)?.coneType ?: return
+            }
         }
         if (expectedType is ConeErrorType) return
         if (expectedType.isUnit) return

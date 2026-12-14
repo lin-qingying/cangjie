@@ -2131,7 +2131,8 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
         val copied = context.copyOwned(original) as CfirSpawnExpressionImpl
         copied.replaceAnnotations(original.annotations.map { context.copyOwned(it) }.toMutableOrEmpty())
         copied.replaceMappedExpression(original.mappedExpression?.let { context.copyReferenceElement(it) })
-        copied.body = context.copyOwned(original.body)
+        copied.replaceCalleeReference(context.copyOwned(original.calleeReference))
+        copied.replaceTask(context.copyOwned(original.task))
         copied.threadContextArgument = original.threadContextArgument?.let { context.copyOwned(it) }
         return copied
     }

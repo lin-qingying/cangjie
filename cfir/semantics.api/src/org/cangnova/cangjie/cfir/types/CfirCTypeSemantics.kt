@@ -1,16 +1,17 @@
 package org.cangnova.cangjie.cfir.types
 
-import org.cangnova.cangjie.cfir.symbols.toLookupTag
-
+import org.cangnova.cangjie.annotations.BuiltInAnnotationKind
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
+import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
+import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.isSupportedBuiltinAnnotation
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.languageVersionSettings
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-import org.cangnova.cangjie.annotations.BuiltInAnnotationKind
+import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.name.ClassId
 
 /**
@@ -23,8 +24,14 @@ import org.cangnova.cangjie.name.ClassId
  * 在这里偷偷把它转换成其他类型。
  */
 object CfirCTypeSemantics {
-    /** Native GetCTypeTy 的普通约束目标，供实参检查与正常 completion 共用。 */
-    fun constraintType(): ConeClassLikeType = ConeClassLikeType(StdlibClassIds.CType.toLookupTag(), isInterface = true)
+    /**
+     * Native GetCTypeTy 的约束目标由当前会话的真实核心声明构造。
+     * 上界、实参检查和 completion 必须共享该声明身份；核心声明缺失时保留类型错误。
+     */
+    fun constraintType(session: CfirSession): ConeCangJieType =
+        session.symbolProvider.getClassLikeSymbolByClassId(StdlibClassIds.CType)?.constructType()
+            ?: ConeErrorType(ConeSimpleDiagnostic("`core` package should be imported", DiagnosticKind.NoCoreObject))
+
     /**
      * 官方视为满足 `CType` 的 primitive 类型集合。
      */

@@ -928,9 +928,13 @@ class ControlFlowGraphBuilder private constructor(
             }
             else -> null
         }
-        val reachable = ControlFlowGraphCompletionTraversal(exitNode.owner).returnPredecessors()
-        exitNode.previousNodes.filter { it in reachable }.mapNotNullTo(result) { it.returnInfo() }
-        nonDirectJumps[exitNode].filter { it in reachable }.mapNotNullTo(result) { it.returnInfo() }
+        // 静态返回类型收集保留 dead 分支的函数值；运行时可达性不改变 lambda 的类型义务。
+        // 异常与 finally 的出口不承担普通返回值，非直接 return 由原 jump 产品提供。
+        exitNode.previousNodes.mapNotNullTo(result) {
+            val edge = exitNode.edgeFrom(it)
+            it.takeIf { edge.kind.usedInCfa && edge.label == NormalPath }?.returnInfo()
+        }
+        nonDirectJumps[exitNode].mapNotNullTo(result) { it.returnInfo() }
         return result
     }
 
@@ -1849,6 +1853,25 @@ class ControlFlowGraphBuilder private constructor(
         val splitNode = argumentListSplitNodes.pop()?.also { addNewSimpleNode(it) }
         val exitNode = exitFunctionCallArgumentsNodes.pop()?.also { addNewSimpleNode(it) }
         return splitNode to exitNode
+    }
+
+    /**
+     * callee/参数形态失败在正文分析前正式结束实参：撤销尚未进入的 lambda 的 postponed 资格。
+     * 已进入 lambda 的出口仍属于当前层，不能通过空出口兜底或删除身份不变量消除错误。
+     */
+    fun discardUnanalyzedCallArguments(anonymousFunctions: List<CfirAnonymousFunction>) {
+        val level = postponedLambdaExits.top()
+        for (function in anonymousFunctions) {
+            check(function.isInsideFailedArgumentMapping == true)
+            val nodes =
+                checkNotNull(postponedAnonymousFunctionNodes[function.symbol]) {
+                    "Unchecked argument lambda must belong to its registered call layer"
+                }
+            check(nodes.second == null) { "An analyzed lambda cannot be discarded as an unchecked argument" }
+            check(level.lambdas.remove(function.symbol)) { "Unchecked lambda belongs to a different call layer" }
+            postponedAnonymousFunctionNodes.remove(function.symbol)
+            anonymousFunctionCaptureNodes.remove(function.symbol)
+        }
     }
 
     /** 记录函数调用显式接收者当前出口节点。 */

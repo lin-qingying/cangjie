@@ -56,6 +56,15 @@ object CfirUpperBoundViolatedQualifiedAccessExpressionChecker : CfirQualifiedAcc
         if (typeParameters.isEmpty() || typeArgumentRefs.size != typeParameters.size) return
 
         val typeArguments = typeArgumentRefs.map { it.coneTypeOrNull ?: return }
+        // 显式实参失败有完整的 CS 来源时，先由原调用诊断 owner 发布；typealias 展开同样
+        // 消费该来源，不能在别名名处为同一实参错误再生成一条诊断。
+        val candidateErrors =
+            when (val diagnostic = (expression.calleeReference as? CfirDiagnosticHolder)?.diagnostic) {
+                is ConeConstraintSystemHasContradiction -> diagnostic.candidate.errors
+                is ConeInapplicableCandidateError -> diagnostic.candidate.errors
+                else -> null
+            }
+        if (candidateErrors?.hasExplicitTypeArgumentConstraintMismatch() == true) return
         val typeAliasConstructorInfo = (resolvedSymbol as? CfirConstructorSymbol)?.typeAliasConstructorInfo
         if (typeAliasConstructorInfo != null) {
             val typeAlias = typeAliasConstructorInfo.typeAliasSymbol.cfir
@@ -83,23 +92,16 @@ object CfirUpperBoundViolatedQualifiedAccessExpressionChecker : CfirQualifiedAcc
             return
         }
 
-        // 错误候选已保留显式 type argument 的约束来源时，由 Cone diagnostic mapper
-        // 报告该上界错误；普通已解析访问及独立 typealias 展开继续使用本检查器。
-        val candidateErrors = when (val diagnostic = (expression.calleeReference as? CfirDiagnosticHolder)?.diagnostic) {
-            is ConeConstraintSystemHasContradiction -> diagnostic.candidate.errors
-            is ConeInapplicableCandidateError -> diagnostic.candidate.errors
-            else -> null
-        }
-        if (candidateErrors?.hasExplicitTypeArgumentConstraintMismatch() == true) return
-
-        val substitutor = createGenericUseSiteSubstitutor(
-            typeParameters = typeParameters,
-            resolvedArguments = typeArguments,
-            typeContext = context.session.typeContext,
-            additionalSubstitutions = (resolvedSymbol as? CfirCallableSymbol<*>)
-                ?.let { callable -> expression.receiverTypeParameterSubstitutions(callable) }
-                .orEmpty(),
-        )
+        val substitutor =
+            createGenericUseSiteSubstitutor(
+                typeParameters = typeParameters,
+                resolvedArguments = typeArguments,
+                typeContext = context.session.typeContext,
+                additionalSubstitutions =
+                    (resolvedSymbol as? CfirCallableSymbol<*>)
+                        ?.let { callable -> expression.receiverTypeParameterSubstitutions(callable) }
+                        .orEmpty(),
+            )
 
         checkUpperBoundViolated(
             typeParameters = typeParameters,

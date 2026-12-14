@@ -1,19 +1,17 @@
 package org.cangnova.cangjie.cfir.resolve.inference
 
-import org.cangnova.cangjie.cfir.types.asCone
-
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
+import org.cangnova.cangjie.cfir.diagnostic.AmbiguousArgumentType
+import org.cangnova.cangjie.cfir.diagnostic.ArgumentTypeMismatch
+import org.cangnova.cangjie.cfir.diagnostic.CallableReferenceFailureKind
 import org.cangnova.cangjie.cfir.diagnostic.ConeAmbiguityError
 import org.cangnova.cangjie.cfir.diagnostic.ConeAmbiguousFunctionReferenceError
 import org.cangnova.cangjie.cfir.diagnostic.ConeNoMatchingFunctionReferenceError
-import org.cangnova.cangjie.cfir.diagnostic.CallableReferenceFailureKind
-import org.cangnova.cangjie.cfir.diagnostic.ArgumentTypeMismatch
-import org.cangnova.cangjie.cfir.diagnostic.AmbiguousArgumentType
 import org.cangnova.cangjie.cfir.diagnostic.UnsuccessfulCallableReferenceArgument
-import org.cangnova.cangjie.cfir.expressions.CfirResolvable
-import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
+import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildErrorNamedReference
 import org.cangnova.cangjie.cfir.resolve.body.CallableReferenceResolutionResult
@@ -22,9 +20,9 @@ import org.cangnova.cangjie.cfir.resolve.calls.ConeContextSensitiveAlternativeFo
 import org.cangnova.cangjie.cfir.resolve.calls.ConeLambdaWithTypeVariableAsExpectedTypeAtom
 import org.cangnova.cangjie.cfir.resolve.calls.ConePostponedResolvedAtom
 import org.cangnova.cangjie.cfir.resolve.calls.ConeResolutionAtom
+import org.cangnova.cangjie.cfir.resolve.calls.ConeResolutionAtomWithPostponedChild
 import org.cangnova.cangjie.cfir.resolve.calls.ConeResolvedCallableReferenceAtom
 import org.cangnova.cangjie.cfir.resolve.calls.ConeResolvedLambdaAtom
-import org.cangnova.cangjie.cfir.resolve.calls.ConeResolutionAtomWithPostponedChild
 import org.cangnova.cangjie.cfir.resolve.calls.ConeSimpleNameForContextSensitiveResolution
 import org.cangnova.cangjie.cfir.resolve.calls.ResolutionContext
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.Candidate
@@ -36,18 +34,20 @@ import org.cangnova.cangjie.cfir.resolve.calls.stages.expectedTypeMismatchDiagno
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.resolve.functionTypeForFunctionValueCandidate
 import org.cangnova.cangjie.cfir.resolve.inference.model.ConeArgumentConstraintPosition
+import org.cangnova.cangjie.cfir.resolve.substitution.asCone
 import org.cangnova.cangjie.cfir.resovle.calls.ConeTypeVariableForLambdaReturnType
 import org.cangnova.cangjie.cfir.semantics.ErrorTypeInArguments
 import org.cangnova.cangjie.cfir.session.builtinTypes
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
-import org.cangnova.cangjie.cfir.resolve.substitution.asCone
+import org.cangnova.cangjie.cfir.types.asCone
 import org.cangnova.cangjie.cfir.types.commonSuperTypeOrNull
+import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.typeContext
+import org.cangnova.cangjie.resolve.calls.inference.ConstraintSystemBuilder
 import org.cangnova.cangjie.resolve.calls.inference.addSubtypeConstraintIfCompatible
 import org.cangnova.cangjie.resolve.calls.inference.isSubtypeConstraintCompatible
-import org.cangnova.cangjie.resolve.calls.inference.ConstraintSystemBuilder
 import org.cangnova.cangjie.resolve.calls.inference.model.ConstraintStorage
 import org.cangnova.cangjie.resolve.calls.inference.model.ConstraintSystemImpl
 import org.cangnova.cangjie.source.CjFakeSourceElementKind
@@ -220,6 +220,7 @@ class PostponedArgumentsAnalyzer(
             .filter { candidate -> candidate.symbol.takeIf { it.isBound }?.cfir is CfirFunction }
         if (functionCandidates.size != ambiguity.candidates.size) {
             ArgumentCheckingProcessor.resolveArgumentExpression(
+                topLevelCandidate.system.getBuilder(),
                 topLevelCandidate,
                 atom.fallbackSubAtom,
                 atom.expectedType,
@@ -238,6 +239,7 @@ class PostponedArgumentsAnalyzer(
         )
         if (matchingCandidates == null) {
             ArgumentCheckingProcessor.resolveArgumentExpression(
+                topLevelCandidate.system.getBuilder(),
                 topLevelCandidate,
                 atom.fallbackSubAtom,
                 atom.expectedType,
@@ -262,6 +264,7 @@ class PostponedArgumentsAnalyzer(
             )
             expression.replaceConeTypeOrNull(functionType)
             ArgumentCheckingProcessor.resolveArgumentExpression(
+                topLevelCandidate.system.getBuilder(),
                 topLevelCandidate,
                 ConeResolutionAtom.createRawAtom(expression),
                 atom.expectedType,
@@ -410,7 +413,13 @@ class PostponedArgumentsAnalyzer(
         val lastExpression = atom.anonymousFunction.body
             ?.statements
             ?.lastOrNull() as? org.cangnova.cangjie.cfir.expressions.CfirExpression
-        val isLastExpressionCoercedToUnit = substitutedReturnType.isUnit
+        // 对位 K2：已下传的 Unit 返回目标以及将被 Unit 上界固定的变量都丢弃尾值。
+        // 不能只检查尚未固定的 atom.returnType，否则 Bool 尾值会污染 Future<Unit> 的同一系统。
+        val isLastExpressionCoercedToUnit =
+            substitutedReturnType.isUnit ||
+                atom.anonymousFunction.returnTypeRef.coneTypeOrNull
+                    ?.isUnit == true ||
+                csImpl.hasUpperOrEqualUnitConstraint(substitutedReturnType)
 
         var hasExpressionInReturnArguments = false
         for (returnAtom in returnAtoms) {
@@ -453,7 +462,8 @@ class PostponedArgumentsAnalyzer(
 
             if (!builder.hasContradiction || returnAtom is ConeResolutionAtomWithPostponedChild) {
                 ArgumentCheckingProcessor.resolveArgumentExpression(
-                    candidate = candidate,
+                    csBuilder = builder,
+                    candidate = atom.candidateOfOuterCall ?: candidate,
                     atom = returnAtom,
                     expectedType = substitutedReturnType,
                     sink = checkerSink,

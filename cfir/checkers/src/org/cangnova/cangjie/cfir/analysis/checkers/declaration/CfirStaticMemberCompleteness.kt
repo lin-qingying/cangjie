@@ -14,20 +14,27 @@ import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
-import org.cangnova.cangjie.cfir.resolve.providers.createCallableOwnerUseSiteSubstitutor
+import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
+import org.cangnova.cangjie.cfir.resolve.substitution.substitutorByMap
 import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.scopes.CfirContainingNamesAwareScope
 import org.cangnova.cangjie.cfir.scopes.impl.staticScopeForQualifierType
+import org.cangnova.cangjie.cfir.scopes.impl.CfirFunctionInheritanceScope
+import org.cangnova.cangjie.cfir.scopes.impl.CfirPropertyInheritanceScope
+import org.cangnova.cangjie.cfir.scopes.impl.instantiatedInheritanceOwnerTypeOrNull
 import org.cangnova.cangjie.cfir.scopes.overrideSignatureKey
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
+import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.symbols.CfirPropertyAccessorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.renderForDebugging
+import org.cangnova.cangjie.cfir.types.type
 import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
@@ -37,6 +44,8 @@ import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
 import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.references.CfirReferenceParentType
+import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
 
 /**
@@ -94,6 +103,7 @@ internal object CfirStaticMemberCompleteness {
     fun firstUnimplementedStaticDependency(
         finalQualifierType: ConeCangJieType,
         invokedSymbol: CfirCallableSymbol<*>,
+        invokedParentType: CfirReferenceParentType,
         finalQualifierHasMemberConflict: Boolean = false,
     ): CfirCallableSymbol<*>? {
         val finalInterfaceType = finalQualifierType.fullyExpandedType(context.session)
@@ -109,7 +119,12 @@ internal object CfirStaticMemberCompleteness {
         )
         return scanner.findUnimplementedDependency(
             implementationSymbol = invokedStaticMember,
-            bodyOwnerType = invokedStaticMember.cfir.dispatchReceiverType ?: finalInterfaceType,
+            bodyOwnerType =
+                when (invokedParentType) {
+                    is CfirReferenceParentType.Instantiated -> invokedParentType.type
+                    CfirReferenceParentType.Invalid -> return null
+                    CfirReferenceParentType.Absent -> invokedStaticMember.nonGenericPhysicalOwnerTypeOrNull() ?: return null
+                },
         )
     }
 
@@ -151,10 +166,11 @@ internal object CfirStaticMemberCompleteness {
             implementationSymbol: CfirCallableSymbol<*>,
             bodyOwnerType: ConeCangJieType,
         ): CfirCallableSymbol<*>? {
-            val staticMember = implementationSymbol.staticInterfaceMemberOrNull() ?: return null
+            val staticMember = implementationSymbol.unwrapSubstitutionOverrides().staticInterfaceMemberOrNull() ?: return null
             val declaration = staticMember.cfir as? CfirCallableDeclaration ?: return null
             if (!visitedImplementations.add(staticMember.visitedKey(bodyOwnerType))) return null
             staticMember.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
+            val bodySubstitutor = staticMember.directOwnerSubstitutor(bodyOwnerType)
 
             for (body in declaration.staticImplementationBodies()) {
                 val visitor = object : CfirDefaultVisitorVoid() {
@@ -178,7 +194,13 @@ internal object CfirStaticMemberCompleteness {
                         val referencedSymbol = expression.resolvedCallableSymbolOrNull()
                             ?.staticInterfaceMemberOrNull()
                         if (referencedSymbol != null) {
-                            val referenceOwnerType = expression.explicitReceiver?.coneTypeOrNull ?: bodyOwnerType
+                            val parent = (expression.calleeReference as? CfirResolvedAppliedCallableReference)?.matchedParentType
+                            val referenceOwnerType =
+                                when (parent) {
+                                    is CfirReferenceParentType.Instantiated -> bodySubstitutor.substituteOrSelf(parent.type)
+                                    CfirReferenceParentType.Invalid -> return
+                                    CfirReferenceParentType.Absent, null -> referencedSymbol.nonGenericPhysicalOwnerTypeOrNull() ?: return
+                                }
                             val implementation = implementedStaticMemberOrNull(
                                 finalInterfaceType = finalInterfaceType,
                                 referencedSymbol = referencedSymbol,
@@ -189,8 +211,8 @@ internal object CfirStaticMemberCompleteness {
                                 referencedSymbol
                             } else {
                                 findUnimplementedDependency(
-                                    implementationSymbol = implementation,
-                                    bodyOwnerType = implementation.cfir.dispatchReceiverType ?: finalInterfaceType,
+                                    implementationSymbol = implementation.symbol,
+                                    bodyOwnerType = implementation.bodyOwnerType,
                                 )
                             }
                             if (result != null) return
@@ -219,6 +241,37 @@ internal object CfirStaticMemberCompleteness {
         val bodyOwnerType: String,
     )
 
+    /** 默认实现正文和实例化 owner 一起递归，不能从 static 的空 dispatch receiver 重建 owner。 */
+    private data class StaticImplementation(
+        val symbol: CfirCallableSymbol<*>,
+        val bodyOwnerType: ConeCangJieType,
+    )
+
+    /** 每一步只映射该物理声明自己的类型参数；实际父路径由已完成引用提供。 */
+    context(context: CheckerContext)
+    private fun CfirCallableSymbol<*>.directOwnerSubstitutor(ownerType: ConeCangJieType): ConeSubstitutor {
+        val owner = checkNotNull(context.ownerClassSymbol(unwrapSubstitutionOverrides()))
+        check(ownerType.fullyExpandedType(context.session).toSymbol(context.session) === owner) {
+            "Static body owner is not the physical declaration owner: $ownerType"
+        }
+        val parameters = owner.cfir.typeParameters
+        val arguments = ownerType.fullyExpandedType(context.session).typeArguments
+        check(parameters.size == arguments.size) { "Static body owner does not match its physical declaration: $ownerType" }
+        val substitutions =
+            parameters.zip(arguments).associate { (parameter, argument) ->
+                parameter.symbol to argument.type
+            }
+        return substitutorByMap(substitutions, context.session)
+    }
+
+    /** 无泛型的 Absent 引用没有实参映射需求；泛型引用必须消费 producer 发布的实际父类型。 */
+    context(context: CheckerContext)
+    private fun CfirCallableSymbol<*>.nonGenericPhysicalOwnerTypeOrNull(): ConeCangJieType? {
+        val owner = checkNotNull(context.ownerClassSymbol(unwrapSubstitutionOverrides()))
+        if (owner.cfir.typeParameters.isNotEmpty()) return null
+        return owner.constructType()
+    }
+
     /**
      * 判断 [referencedSymbol] 在最终 interface qualifier 类型上是否有 concrete static 实现。
      */
@@ -228,12 +281,12 @@ internal object CfirStaticMemberCompleteness {
         referencedSymbol: CfirCallableSymbol<*>,
         referenceOwnerType: ConeCangJieType,
         finalQualifierHasMemberConflict: Boolean,
-    ): CfirCallableSymbol<*>? {
+    ): StaticImplementation? {
         if (finalQualifierHasMemberConflict) return null
         val expandedFinalType = finalInterfaceType.fullyExpandedType(context.session)
         val finalInterfaceSymbol = expandedFinalType.toSymbol(context.session) as? CfirClassLikeSymbol<*> ?: return null
         val target = referencedSymbol.staticInterfaceMemberOrNull() ?: return null
-        val ownerSubstitutor = createCallableOwnerUseSiteSubstitutor(context.session, target, referenceOwnerType)
+        val ownerSubstitutor = target.directOwnerSubstitutor(referenceOwnerType)
         val requiredSignature = target.unwrapSubstitutionOverrides().overrideSignatureKey(ownerSubstitutor)
         val scope = finalInterfaceSymbol.staticScopeForQualifierType(
             context.session,
@@ -242,19 +295,39 @@ internal object CfirStaticMemberCompleteness {
             memberRequiredPhase = CfirResolvePhase.STATUS,
         )
 
-        var implementation: CfirCallableSymbol<*>? = null
+        var implementation: StaticImplementation? = null
         when (target.cfir) {
-            is CfirFunction -> scope.processFunctionsByName(target.name) { candidate ->
-                if (candidate.isConcreteStaticImplementationOf(requiredSignature, context)) {
-                    implementation = candidate
-                }
+            is CfirFunction -> {
+                checkNotNull(scope as? CfirFunctionInheritanceScope)
+                    .processFunctionsByNameWithProvenance(target.name) { provenance ->
+                        val candidate = provenance.member
+                        if (candidate.isConcreteStaticImplementationOf(requiredSignature, context)) {
+                            implementation =
+                                StaticImplementation(
+                                    candidate,
+                                    checkNotNull(provenance.instantiatedInheritanceOwnerTypeOrNull()),
+                                )
+                        }
+                    }
             }
-            is CfirProperty -> scope.processPropertiesByName(target.name) { candidate ->
-                if (candidate.isConcreteStaticImplementationOf(requiredSignature, context)) {
-                    implementation = candidate
-                }
+
+            is CfirProperty -> {
+                checkNotNull(scope as? CfirPropertyInheritanceScope)
+                    .processPropertiesByNameWithProvenance(target.name) { provenance ->
+                        val candidate = provenance.member
+                        if (candidate.isConcreteStaticImplementationOf(requiredSignature, context)) {
+                            implementation =
+                                StaticImplementation(
+                                    candidate,
+                                    checkNotNull(provenance.instantiatedInheritanceOwnerTypeOrNull()),
+                                )
+                        }
+                    }
             }
-            else -> Unit
+
+            else -> {
+                Unit
+            }
         }
         return implementation
     }

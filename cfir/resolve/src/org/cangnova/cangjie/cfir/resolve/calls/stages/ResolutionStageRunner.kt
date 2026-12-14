@@ -43,16 +43,21 @@ class ResolutionStageRunner {
                 if (runAdditionalStages) it.resolutionSequenceWithAdditionalStages
                 else it.resolutionSequence
             }
-            val stageLimit = when (context.candidateProcessingMode) {
-                CandidateProcessingMode.FULL -> resolutionSequence.size
-                CandidateProcessingMode.ARGUMENT_SHAPE -> {
-                    val mapArgumentsIndex = resolutionSequence.indexOfFirst {
-                        it == CfirMapArguments || it == CfirInitializeEmptyArgumentMap
+            val stageLimit =
+                when (context.candidateProcessingModeFor(candidate.callInfo.callSite)) {
+                    CandidateProcessingMode.FULL -> {
+                        resolutionSequence.size
                     }
-                    check(mapArgumentsIndex >= 0) { "Argument-shape resolution requires an argument-mapping stage" }
-                    mapArgumentsIndex + 1
+
+                    CandidateProcessingMode.ARGUMENT_SHAPE -> {
+                        val mapArgumentsIndex =
+                            resolutionSequence.indexOfFirst {
+                                it == CfirMapArguments || it == CfirInitializeEmptyArgumentMap
+                            }
+                        check(mapArgumentsIndex >= 0) { "Argument-shape resolution requires an argument-mapping stage" }
+                        mapArgumentsIndex + 1
+                    }
                 }
-            }
             while (candidate.passedStages < stageLimit) {
                 context(context, sink) {
                     val nextStage = resolutionSequence[candidate.passedStages++]

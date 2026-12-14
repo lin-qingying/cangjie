@@ -11,10 +11,11 @@ import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
-import org.cangnova.cangjie.cfir.expressions.CfirBlock
+import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirSpawnExpressionImpl
+import org.cangnova.cangjie.cfir.references.CfirReference
 import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
@@ -29,7 +30,8 @@ class CfirSpawnExpressionBuilder {
     var coneTypeOrNull: ConeCangJieType? = null
     var mappedExpression: CfirExpression? = null
     var overflowStrategy: CangjieOverflowStrategy? = null
-    lateinit var body: CfirBlock
+    var calleeReference: CfirReference = org.cangnova.cangjie.cfir.references.CfirStubReference
+    lateinit var task: CfirAnonymousFunctionExpression
     var threadContextArgument: CfirExpression? = null
 
     @OptIn(CfirImplementationDetail::class)
@@ -40,7 +42,8 @@ class CfirSpawnExpressionBuilder {
             coneTypeOrNull,
             mappedExpression,
             overflowStrategy,
-            body,
+            calleeReference,
+            task,
             threadContextArgument,
         )
 }
@@ -67,7 +70,8 @@ inline fun buildSpawnExpressionCopy(
     copyBuilder.coneTypeOrNull = original.coneTypeOrNull
     copyBuilder.mappedExpression = original.mappedExpression
     copyBuilder.overflowStrategy = original.overflowStrategy
-    copyBuilder.body = original.body
+    copyBuilder.calleeReference = original.calleeReference
+    copyBuilder.task = original.task
     copyBuilder.threadContextArgument = original.threadContextArgument
     return copyBuilder.apply(init).build()
 }

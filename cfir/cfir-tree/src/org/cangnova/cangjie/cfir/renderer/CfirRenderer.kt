@@ -1347,7 +1347,7 @@ class CfirRenderer(
         override fun visitSpawnExpression(spawnExpression: CfirSpawnExpression) {
             println("SPAWN {")
             printer.pushIndent()
-            spawnExpression.body.accept(this)
+            spawnExpression.task.accept(this)
             printer.popIndent()
             println("}")
         }

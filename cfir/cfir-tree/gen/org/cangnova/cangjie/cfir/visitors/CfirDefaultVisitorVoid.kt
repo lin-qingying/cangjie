@@ -90,7 +90,6 @@ import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedSpawnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResumeExpression
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
-import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirStatement
 import org.cangnova.cangjie.cfir.expressions.CfirStringInterpolation
 import org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression
@@ -542,10 +541,6 @@ abstract class CfirDefaultVisitorVoid : CfirVisitorVoid() {
 
     override fun visitIterationOwner(iterationOwner: CfirIterationOwner) {
         visitTargetElement(iterationOwner)
-    }
-
-    override fun visitSpawnExpression(spawnExpression: CfirSpawnExpression) {
-        visitExpression(spawnExpression)
     }
 
     override fun visitSynchronizedExpression(synchronizedExpression: CfirSynchronizedExpression) {

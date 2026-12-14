@@ -742,6 +742,8 @@ fun CfirExpression.qualifierScopeOrNull(
     session: CfirSession,
     scopeSession: ScopeSession,
 ): CfirScope? {
+    // 已失败的 qualifier 只提供自己的结构化诊断；InvalidTy 不生产可用的 static 成员 scope。
+    if (coneTypeOrNull is ConeErrorType) return null
     resolvedQualifierClassifier(session)?.let { classifier ->
         val qualifierType = coneTypeOrNull ?: classifier.constructType()
         return classifier.staticScopeForQualifierType(

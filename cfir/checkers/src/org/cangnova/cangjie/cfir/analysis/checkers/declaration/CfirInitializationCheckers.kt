@@ -630,11 +630,25 @@ private class CfirInitializationFlowAnalyzer(
                     val flow = CfirConstructorInitializationFlow(call, beforeDelegationFields,
                         afterDelegation.fieldStates(fieldSymbols),
                         availability == CfirConstructorInitializationAvailability.COMPLETE && targetHasNormalExit,
-                        call?.origin != CfirFunctionCallOrigin.ConstructorDelegationThis,
-                        initialAnalysis.orderedFields.filter { it.hasInitializerExecutionInput() }, owner.primaryConstructorInitializedFieldsFor(constructor),
-                        if (availability != CfirConstructorInitializationAvailability.COMPLETE) CfirConstructorInitializerStage.UNAVAILABLE
-                        else if (call?.origin == CfirFunctionCallOrigin.ConstructorDelegationThis) CfirConstructorInitializerStage.NONE_THIS
-                        else CfirConstructorInitializerStage.EXECUTE_AFTER_DELEGATION)
+                        !constructor.isThisDelegatingConstructor,
+                        if (constructor.isThisDelegatingConstructor) {
+                            emptyList()
+                        } else {
+                            initialAnalysis.orderedFields.filter { it.hasInitializerExecutionInput() }
+                        },
+                        if (constructor.isThisDelegatingConstructor) {
+                            emptyList()
+                        } else {
+                            owner.primaryConstructorInitializedFieldsFor(constructor)
+                        },
+                        if (availability != CfirConstructorInitializationAvailability.COMPLETE) {
+                            CfirConstructorInitializerStage.UNAVAILABLE
+                        } else if (constructor.isThisDelegatingConstructor) {
+                            CfirConstructorInitializerStage.NONE_THIS
+                        } else {
+                            CfirConstructorInitializerStage.EXECUTE_AFTER_DELEGATION
+                        },
+                    )
                     val analysis = analyzeFunctionBody(constructor, body, owner, collectFunctionExits = true,
                         constructorFlow = flow,
                         preparedReceiver = receiver, fieldAliases = fieldAliases)
@@ -769,7 +783,7 @@ private class CfirInitializationFlowAnalyzer(
                     val target = constructors.single { it.symbol === actual.delegationTarget }
                     after = after.withFieldStates(collect(target).endFields)
                 }
-                val initializesOwner = call?.origin != CfirFunctionCallOrigin.ConstructorDelegationThis
+                val initializesOwner = actual.flow.initializesOwner
                 val flow = CfirConstructorInitializationFlow(call, before, after.fieldStates(symbols),
                     actual.flow.delegationReturnsNormally, initializesOwner,
                     if (initializesOwner) initialAnalysis.orderedFields.filter { it.hasInitializerExecutionInput() } else emptyList(),
@@ -1209,7 +1223,17 @@ private class CfirInitializationFlowAnalyzer(
         val compoundCall = assignment.compoundOperatorCallWithSyntheticReceiverOrNull()
         val afterRightValue = if (compoundCall != null) {
             // 复合赋值先完成左值读取/地址，再求 RHS；写回不再次执行同一个地址表达式。
-            val afterLeft = analyzeExpression(assignment.lValue, state)
+            val access = assignment.lValue as? CfirQualifiedAccessExpression
+            val symbol = access?.resolvedAccessSymbolOrNull()
+            val accessMode =
+                if (symbol is CfirVariableSymbol<*> && state.isInitialized(symbol)) {
+                    // 已初始化存储的复合更新保留左值/地址角色；不能把解糖 receiver 再当作闭包读取。
+                    // 未初始化的 compound lhs 仍按 READ 承担原有 used/capture-before-init 义务。
+                    InitializationAccessMode.WRITE_TARGET
+                } else {
+                    InitializationAccessMode.READ
+                }
+            val afterLeft = analyzeExpression(assignment.lValue, state, accessMode)
             analyzeFunctionCall(compoundCall, afterLeft, evaluatedReceiver = assignment.lValue)
         } else analyzeExpression(assignment.rValue, state)
         val rightValueHasPriorityDiagnostic =
@@ -3301,7 +3325,7 @@ private data class InitializationState(
 
     /** 判断当前是否为 struct 构造器中的嵌套 callable。该规则与字段初始化状态无关。 */
     fun isStructConstructorCaptureContext(): Boolean =
-        expectedReceiver?.cfir is CfirStruct && inNestedFunction
+        expectedReceiver?.cfir is CfirStruct && inNestedFunction && !inMemberInitializer
 
     /**
      * 判断嵌套函数中是否需要报告捕获未初始化存储。
