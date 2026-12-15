@@ -121,11 +121,13 @@ private fun captureReferenceInstantiation(candidate: Candidate, finalSubstitutor
 
     val inheritance =
         (callable as? CfirNamedFunctionSymbol)?.let { member ->
-            (candidate.originScope as? CfirFunctionInheritanceScope)?.functionInheritanceProvenanceOrNull(member)
+            (candidate.originScope as? CfirFunctionInheritanceScope)
+                ?.functionInheritanceProvenanceOrNull(member, candidate.lookupProvenance)
         }
     val propertyInheritance =
         (callable as? CfirPropertySymbol)?.let { member ->
-            (candidate.originScope as? CfirPropertyInheritanceScope)?.propertyInheritanceProvenanceOrNull(member)
+            (candidate.originScope as? CfirPropertyInheritanceScope)
+                ?.propertyInheritanceProvenanceOrNull(member, candidate.lookupProvenance)
         }
     val scope = candidate.originScope as? CfirClassSubstitutionScope
         ?: (inheritance?.baseScope ?: propertyInheritance?.baseScope) as? CfirClassSubstitutionScope

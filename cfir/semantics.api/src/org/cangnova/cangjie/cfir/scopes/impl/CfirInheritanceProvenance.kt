@@ -6,6 +6,12 @@ import org.cangnova.cangjie.cfir.session.ProcessorAction
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeFunctionType
+import org.cangnova.cangjie.cfir.types.ConePointerType
+import org.cangnova.cangjie.cfir.types.ConeTupleType
+import org.cangnova.cangjie.cfir.types.type
+import org.cangnova.cangjie.cfir.types.withArguments
+import org.cangnova.cangjie.cfir.types.withoutAbbreviation
 import org.cangnova.cangjie.name.Name
 
 /**
@@ -45,16 +51,33 @@ fun CfirFunctionInheritanceProvenance.instantiatedInheritanceOwnerTypeOrNull(): 
     return substitutor?.substituteOrSelf(ownerType) ?: ownerType
 }
 
-/** 按最终成员身份读取唯一来源；重载和同名泛型父类型不能互相借用 owner。 */
-fun CfirFunctionInheritanceScope.functionInheritanceProvenanceOrNull(member: CfirNamedFunctionSymbol): CfirFunctionInheritanceProvenance? {
-    var result: CfirFunctionInheritanceProvenance? = null
+/**
+ * 按最终成员身份读取唯一实例化 owner 来源。
+ *
+ * 多条继承/扩展路径（如泛型多上界或同一接口经多个 `extend` 注入）可以到达同一个函数声明；
+ * 允许按 [lookupProvenance] 收窄，并校验剩余路径对实例化后的 inheritance owner 类型保持一致，
+ * 避免不同泛型父类型实例互相借用 owner。
+ */
+fun CfirFunctionInheritanceScope.functionInheritanceProvenanceOrNull(
+    member: CfirNamedFunctionSymbol,
+    lookupProvenance: CfirCallableLookupProvenance? = null,
+): CfirFunctionInheritanceProvenance? {
+    val matches = mutableListOf<CfirFunctionInheritanceProvenance>()
     processFunctionsByNameWithProvenance(member.name) { provenance ->
         if (provenance.member === member) {
-            check(result == null) { "Function inheritance provenance is not unique for $member" }
-            result = provenance
+            matches += provenance
         }
     }
-    return result
+    return selectConsistentInheritanceProvenance(
+        matches = matches,
+        lookupProvenance = lookupProvenance,
+        provenanceLookup = { it.lookupProvenance },
+        instantiatedOwnerType = { it.instantiatedInheritanceOwnerTypeOrNull() },
+        baseScope = { it.baseScope },
+        conflictMessage = { distinctOwners ->
+            "Function inheritance provenance has conflicting instantiated owners for $member: $distinctOwners"
+        },
+    )
 }
 
 /**
@@ -125,14 +148,99 @@ fun CfirPropertyInheritanceProvenance.instantiatedInheritanceOwnerTypeOrNull(): 
     return substitutor?.substituteOrSelf(ownerType) ?: ownerType
 }
 
-/** 静态属性完成同样按已选成员身份取得来源，不能从最终 qualifier 推测物理 owner。 */
-fun CfirPropertyInheritanceScope.propertyInheritanceProvenanceOrNull(member: CfirPropertySymbol): CfirPropertyInheritanceProvenance? {
-    var result: CfirPropertyInheritanceProvenance? = null
+/**
+ * 属性完成按已选成员身份取得唯一实例化 owner 来源，不能从最终 qualifier 推测物理 owner。
+ *
+ * 与函数一致，多条继承/扩展路径到达同一属性声明时允许按 [lookupProvenance] 收窄，并校验
+ * 剩余路径对实例化后的 inheritance owner 类型保持一致。
+ */
+fun CfirPropertyInheritanceScope.propertyInheritanceProvenanceOrNull(
+    member: CfirPropertySymbol,
+    lookupProvenance: CfirCallableLookupProvenance? = null,
+): CfirPropertyInheritanceProvenance? {
+    val matches = mutableListOf<CfirPropertyInheritanceProvenance>()
     processPropertiesByNameWithProvenance(member.name) { provenance ->
         if (provenance.member === member) {
-            check(result == null) { "Property inheritance provenance is not unique for $member" }
-            result = provenance
+            matches += provenance
         }
     }
-    return result
+    return selectConsistentInheritanceProvenance(
+        matches = matches,
+        lookupProvenance = lookupProvenance,
+        provenanceLookup = { it.lookupProvenance },
+        instantiatedOwnerType = { it.instantiatedInheritanceOwnerTypeOrNull() },
+        baseScope = { it.baseScope },
+        conflictMessage = { distinctOwners ->
+            "Property inheritance provenance has conflicting instantiated owners for $member: $distinctOwners"
+        },
+    )
 }
+
+private inline fun <T> selectConsistentInheritanceProvenance(
+    matches: List<T>,
+    lookupProvenance: CfirCallableLookupProvenance?,
+    provenanceLookup: (T) -> CfirCallableLookupProvenance,
+    instantiatedOwnerType: (T) -> ConeCangJieType?,
+    baseScope: (T) -> CfirTypeScope,
+    conflictMessage: (Set<ConeCangJieType>) -> String,
+): T? {
+    if (matches.isEmpty()) return null
+    if (matches.size == 1) return matches.first()
+
+    val narrowed =
+        if (lookupProvenance != null) {
+            matches.filter { provenanceLookup(it) == lookupProvenance }.ifEmpty {
+                matches.filter { provenanceLookup(it).hasSameStructuralPath(lookupProvenance) }.ifEmpty { matches }
+            }
+        } else {
+            matches
+        }
+    if (narrowed.size == 1) return narrowed.first()
+
+    val distinctOwnerTypes =
+        narrowed.mapNotNullTo(linkedSetOf()) {
+            instantiatedOwnerType(it)?.canonicalOwnerTypeForProvenance()
+        }
+    check(distinctOwnerTypes.size <= 1) { conflictMessage(distinctOwnerTypes) }
+
+    return narrowed.firstOrNull { instantiatedOwnerType(it) != null && baseScope(it) is CfirClassSubstitutionScope }
+        ?: narrowed.firstOrNull { instantiatedOwnerType(it) != null }
+        ?: narrowed.firstOrNull { baseScope(it) is CfirClassSubstitutionScope }
+        ?: narrowed.first()
+}
+
+private fun CfirCallableLookupProvenance.hasSameStructuralPath(other: CfirCallableLookupProvenance): Boolean =
+    sourceExtend == other.sourceExtend &&
+        sourceSupertypeDescriptor == other.sourceSupertypeDescriptor &&
+        requirementInterfaceType == other.requirementInterfaceType
+
+private fun ConeCangJieType.canonicalOwnerTypeForProvenance(): ConeCangJieType =
+    when (val base = withoutAbbreviation()) {
+        is ConeFunctionType -> {
+            val params = base.parameterTypes.map { it.canonicalOwnerTypeForProvenance() }
+            val ret = base.returnType.canonicalOwnerTypeForProvenance()
+            if (params.indices.all { params[it] === base.parameterTypes[it] } && ret === base.returnType) {
+                base
+            } else {
+                ConeFunctionType(params, ret, base.isCFunc, base.isClosureType, base.hasVariableLenArg, base.attributes)
+            }
+        }
+
+        is ConeTupleType -> {
+            val elements = base.elementTypes.map { it.canonicalOwnerTypeForProvenance() }
+            if (elements.indices.all { elements[it] === base.elementTypes[it] }) {
+                base
+            } else {
+                ConeTupleType(elements, base.attributes)
+            }
+        }
+
+        is ConePointerType -> {
+            val pointee = base.pointeeType.canonicalOwnerTypeForProvenance()
+            if (pointee === base.pointeeType) base else ConePointerType(pointee, base.attributes)
+        }
+
+        else -> {
+            base.withArguments { it.type.canonicalOwnerTypeForProvenance() }
+        }
+    }

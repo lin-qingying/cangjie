@@ -459,12 +459,13 @@ class CfirClassSubstitutionScope(
                 .processDirectOverriddenFunctionsWithProvenance(functionSymbol, processor)
         }
 
-        val originalProvenance = findVisibleFunctionProvenance(original)
-        return if (processor(originalProvenance) == ProcessorAction.STOP) {
-            ProcessorAction.STOP
-        } else {
-            ProcessorAction.NONE
+        val originalProvenances = findVisibleFunctionProvenances(original)
+        for (originalProvenance in originalProvenances) {
+            if (processor(originalProvenance) == ProcessorAction.STOP) {
+                return ProcessorAction.STOP
+            }
         }
+        return ProcessorAction.NONE
     }
 
     /**
@@ -522,21 +523,19 @@ class CfirClassSubstitutionScope(
         }
 
     /**
-     * 在底层最终可见函数中查找 [functionSymbol] 的来源结果。
+     * 在底层最终可见函数中收集 [functionSymbol] 的全部来源结果。
      */
-    private fun findVisibleFunctionProvenance(functionSymbol: CfirNamedFunctionSymbol): CfirFunctionInheritanceProvenance {
-        var result: CfirFunctionInheritanceProvenance? = null
+    private fun findVisibleFunctionProvenances(functionSymbol: CfirNamedFunctionSymbol): Collection<CfirFunctionInheritanceProvenance> {
+        val matches = linkedSetOf<CfirFunctionInheritanceProvenance>()
         functionInheritanceDelegate().processFunctionsByNameWithProvenance(functionSymbol.name) { provenance ->
             if (provenance.member == functionSymbol) {
-                check(result == null) {
-                    "Function inheritance provenance is not unique for $functionSymbol in $useSiteMemberScope"
-                }
-                result = provenance
+                matches += provenance
             }
         }
-        return checkNotNull(result) {
+        check(matches.isNotEmpty()) {
             "Missing function inheritance provenance for $functionSymbol in $useSiteMemberScope"
         }
+        return matches
     }
 
     /**

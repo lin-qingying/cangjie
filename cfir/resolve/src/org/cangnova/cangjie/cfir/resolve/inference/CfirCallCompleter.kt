@@ -32,7 +32,6 @@ import org.cangnova.cangjie.cfir.resolve.body.CfirAbstractBodyResolveTransformer
 import org.cangnova.cangjie.cfir.resolve.body.CfirAbstractBodyResolveTransformerDispatcher
 import org.cangnova.cangjie.cfir.resolve.calls.ConeAtomWithCandidate
 import org.cangnova.cangjie.cfir.resolve.calls.ConeResolutionAtom
-import org.cangnova.cangjie.cfir.resolve.calls.ConeResolutionAtomWithPostponedChild
 import org.cangnova.cangjie.cfir.resolve.calls.ConeResolvedLambdaAtom
 import org.cangnova.cangjie.cfir.resolve.calls.ConeSimpleLeafResolutionAtom
 import org.cangnova.cangjie.cfir.resolve.calls.ResolutionContext
@@ -337,9 +336,17 @@ class CfirCallCompleter(
             initialType,
         )
         val completionMode = when (computedCompletionMode) {
-            ConstraintSystemCompletionMode.FULL ->
-                inferenceSession.customCompletionModeInsteadOfFull(call) ?: ConstraintSystemCompletionMode.FULL
-            else -> computedCompletionMode
+            ConstraintSystemCompletionMode.FULL -> {
+                if (candidate.requiresIndependentLambdaSynthesis()) {
+                    ConstraintSystemCompletionMode.FULL
+                } else {
+                    inferenceSession.customCompletionModeInsteadOfFull(call) ?: ConstraintSystemCompletionMode.FULL
+                }
+            }
+
+            else -> {
+                computedCompletionMode
+            }
         }
         val analyzer = createPostponedArgumentsAnalyzer(transformer.resolutionContext)
         return when (completionMode) {
@@ -407,6 +414,18 @@ class CfirCallCompleter(
      */
     private fun Candidate.isSyntheticCallForTopLevelLambda(): Boolean =
         callInfo.callSite is CfirAnonymousFunctionExpression
+
+    /** Native SynLamExpr 的自身参数 TyVarScope 必须在无函数目标的定义点求解，不能等另一返回分支。 */
+    private fun Candidate.requiresIndependentLambdaSynthesis(): Boolean {
+        val expression = callInfo.callSite as? CfirAnonymousFunctionExpression ?: return false
+        val function = symbol.cfir as? org.cangnova.cangjie.cfir.declarations.CfirNamedFunction ?: return false
+        return function.origin == CfirDeclarationOrigin.Synthetic.FakeFunction &&
+            function.valueParameters
+                .singleOrNull()
+                ?.returnTypeRef
+                ?.coneTypeOrNull == ConeAnyType &&
+            expression.anonymousFunction.valueParameters.any { it.hasOmittedLambdaParameterType() }
+    }
 
     /**
      * 从解析模式中的期望类型向候选约束系统注入外层上下文约束。
@@ -1165,6 +1184,15 @@ class CfirCallCompleter(
         }
         runCompletionForCall(candidate, ConstraintSystemCompletionMode.FULL, call, initialType, analyzer)
         check(!candidate.isSourceCompletionWithdrawn) { "Source producer was withdrawn during FULL completion" }
+        if (candidate.requiresIndependentLambdaSynthesis() && candidate.usedOuterCs && candidate.isSuccessful) {
+            // 成功的 native 定义将捕获变量约束交回实际 parent；失败产品留在自身候选，不能污染另一分支。
+            // 移交发生在 FULL 凭据创建前，之后的 writer 使用同一候选与已同步的系统。
+            inferenceSession.processPartiallyResolvedCall(
+                call,
+                candidate.callInfo.resolutionMode,
+                ConstraintSystemCompletionMode.FULL,
+            )
+        }
         return FullCompletionAuthority(candidate, call, candidate.system)
     }
 
@@ -1448,7 +1476,7 @@ class CfirCallCompleter(
         )
     }
 
-    /** 首遍与重查共用 CFG 返回集合；已知返回目标不代表延迟子域已经完成。 */
+    /** 首遍与重查共用 CFG 返回集合；有目标时正文已完成子 lambda，不能重新登记 postponed 输入。 */
     private fun collectLambdaReturnArguments(
         lambda: CfirAnonymousFunction,
         expectedReturnType: ConeCangJieType?,
@@ -1457,7 +1485,7 @@ class CfirCallCompleter(
             val rawAtom = ConeResolutionAtom.createRawAtom(returnInfo.expression)
             when {
                 expectedReturnType == null -> rawAtom
-                rawAtom is ConeAtomWithCandidate || rawAtom is ConeResolutionAtomWithPostponedChild -> rawAtom
+                rawAtom is ConeAtomWithCandidate -> rawAtom
                 else -> ConeSimpleLeafResolutionAtom(returnInfo.expression, allowUnresolvedExpression = false)
             }
         }
@@ -1519,9 +1547,8 @@ class CfirCallCompleter(
                     lambda.source?.fakeElement(CjFakeSourceElementKind.ImplicitTypeRef),
                 )
             }
-            if (expectedReturnTypeRef != null) {
-                lambda.replaceReturnTypeRef(expectedReturnTypeRef)
-            }
+            // 对位 Kotlin LambdaAnalyzer：每轮安装本轮目标；没有目标时清除旧输出引用。
+            lambda.replaceReturnTypeRef(expectedReturnTypeRef ?: components.noExpectedType)
 
             /**
              * 只有当 lambda 返回类型已经被当前约束系统定到“可用 expected type”时，

@@ -37,10 +37,7 @@ import org.cangnova.cangjie.cfir.references.CfirReferenceParentType
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.resolve.CfirResolutionSnapshot
-import org.cangnova.cangjie.cfir.resolve.calls.ConeResolutionAtomWithPostponedChild
-import org.cangnova.cangjie.cfir.resolve.calls.ConeResolvedLambdaAtom
 import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
-import org.cangnova.cangjie.cfir.resolve.inference.CfirInferenceLogger
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProviderImpl
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionResult
@@ -317,7 +314,8 @@ class CfirContextualTypeProductsLightTreeTest : AbstractCfirAnalysisResolveTest(
         )
         val function = functions.single()
         assertEquals(true, function.lambdaParameterInferenceFailedAtDefinition)
-        assertEquals(null, function.matchingParameterFunctionType)
+        val completedShape = assertInstanceOf(ConeFunctionType::class.java, function.matchingParameterFunctionType)
+        assertTrue(completedShape.parameterTypes.all { it is ConeErrorType }, completedShape.toString())
         val diagnostics = DiagnosticsCollectorImpl()
         session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
         assertEquals(
@@ -327,13 +325,66 @@ class CfirContextualTypeProductsLightTreeTest : AbstractCfirAnalysisResolveTest(
         )
     }
 
+    /** Coalescing 的 RHS 为 fresh payload 提供真实约束，显式窄整数目标与错误 RHS 分别保留。 */
+    @Test
+    fun coalescingLambdaInfersItsPayloadFromTheActualRightOperand() {
+        val session = createTestSession()
+        val text =
+            """
+            let inferred = { value => value ?? 0 }
+            let narrow: (Option<Int8>) -> Int8 = { value => value ?? 1 }
+            let invalid: (Option<Int8>) -> Int8 = { value => value ?? true }
+            main() { 0 }
+            """.trimIndent()
+        val file = buildFile(session, text)
+        val functions = mutableListOf<CfirAnonymousFunction>()
+        file.accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is CfirAnonymousFunction) functions += element
+                    element.acceptChildren(this)
+                }
+            },
+        )
+        resolveToPhase(file, session, targetPhase)
+        assertEquals(3, functions.size)
+        assertEquals(ConePrimitiveType.INT64, functions[0].returnTypeRef.coneTypeOrNull)
+        assertEquals(
+            ConePrimitiveType.INT64,
+            functions[0]
+                .valueParameters
+                .single()
+                .returnTypeRef
+                .coneTypeOrNull
+                ?.typeArguments
+                ?.single()
+                ?.type,
+        )
+        assertEquals(ConePrimitiveType.INT8, functions[1].returnTypeRef.coneTypeOrNull)
+        assertEquals(
+            ConePrimitiveType.INT8,
+            functions[1]
+                .valueParameters
+                .single()
+                .returnTypeRef
+                .coneTypeOrNull
+                ?.typeArguments
+                ?.single()
+                ?.type,
+        )
+        val diagnostics = DiagnosticsCollectorImpl()
+        session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
+        val errors = diagnostics.diagnostics.filter { it.severity.isError }
+        assertEquals(1, errors.size, diagnostics.diagnostics.joinToString { it.renderMessage() })
+        assertEquals("CFIR_CANNOT_CONVERT_LITERAL", errors.single().factoryName)
+        assertEquals("true", errors.single().firstRange.let { text.substring(it.startOffset, it.endOffset) })
+    }
+
     /** 重查后的嵌套闭包由原根 atom 的新返回集合完成，类型与可变捕获义务分别保留。 */
     @Test
     fun nestedClosureReturnsRetainTheirOriginalCompletionOwner() {
         for ((binding, expectedErrors) in listOf("let" to emptyList(), "var" to listOf("CFIR_USE_FUNC_CAPTURE_VAR_ALONE"))) {
             val session = createTestSession()
-            val logger = CfirInferenceLogger()
-            session.register(CfirInferenceLogger::class, logger)
             val file =
                 buildFile(
                     session,
@@ -372,22 +423,12 @@ class CfirContextualTypeProductsLightTreeTest : AbstractCfirAnalysisResolveTest(
             val returnedType = assertInstanceOf(ConeFunctionType::class.java, outer.returnTypeRef.coneTypeOrNull)
             assertTrue(returnedType.parameterTypes.isEmpty())
             assertEquals(ConePrimitiveType.INT64, returnedType.returnType)
-            assertEquals(null, outer.matchingParameterFunctionType)
-            val candidate =
-                logger.topLevelElements
-                    .mapNotNull { (it.owner as? CfirInferenceLogger.BlockOwner.CandidateOwner)?.candidate }
-                    .distinct()
-                    .single { it.callInfo.callSite === outerExpression }
-            val atom =
-                candidate.postponedAtoms.filterIsInstance<ConeResolvedLambdaAtom>().single {
-                    it.anonymousFunction === outer
-                }
-            assertSame(outer, atom.typeVariableForLambdaReturnType?.argument)
-            val returnedAtom = atom.returnStatements.single { it.expression === innerExpression }
-            val pending = assertInstanceOf(ConeResolutionAtomWithPostponedChild::class.java, returnedAtom)
-            val completedInner = assertInstanceOf(ConeResolvedLambdaAtom::class.java, pending.subAtom)
-            assertSame(inner, completedInner.anonymousFunction)
-            assertEquals(true, completedInner.analyzed)
+            assertEquals(outer.typeRef.coneTypeOrNull, outer.matchingParameterFunctionType)
+            assertSame(outer, outer.controlFlowGraphReference?.controlFlowGraph?.declaration)
+            assertSame(inner, inner.controlFlowGraphReference?.controlFlowGraph?.declaration)
+            val returned = assertInstanceOf(CfirReturnExpression::class.java, outer.body?.statements?.last())
+            assertSame(outer, returned.target.labeledElement)
+            assertSame(innerExpression, returned.result)
         }
     }
 
@@ -1003,12 +1044,14 @@ class CfirContextualTypeProductsLightTreeTest : AbstractCfirAnalysisResolveTest(
             )
         resolveToPhase(file, session, targetPhase)
         val functions = mutableListOf<CfirAnonymousFunction>()
+        val calls = mutableListOf<CfirFunctionCall>()
         file.accept(
             object : CfirVisitorVoid() {
                 override fun visitElement(element: CfirElement) {
                     if (element is CfirAnonymousFunctionExpression) {
                         functions += element.anonymousFunction
                     }
+                    if (element is CfirFunctionCall) calls += element
                     element.acceptChildren(this)
                 }
             },
@@ -1017,13 +1060,136 @@ class CfirContextualTypeProductsLightTreeTest : AbstractCfirAnalysisResolveTest(
         session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
         assertTrue(
             diagnostics.diagnostics.none { it.severity.isError },
-            diagnostics.diagnostics.joinToString { "${it.factoryName}: ${it.renderMessage()} at ${it.firstRange}" },
+            diagnostics.diagnostics.joinToString { "${it.factoryName}: ${it.renderMessage()} at ${it.firstRange}" } +
+                "\n" +
+                calls.joinToString("\n") { call ->
+                    val diagnostic =
+                        (call.calleeReference as? org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder)?.diagnostic
+                    val candidate =
+                        (diagnostic as? org.cangnova.cangjie.cfir.diagnostic.ConeDiagnosticWithSingleCandidate)?.candidate
+                    "call=${call.calleeReference}: ${call.coneTypeOrNull}, " +
+                        "errors=${candidate?.errors?.map { it::class.simpleName }}, diagnostics=${candidate?.diagnostics}"
+                },
         )
         val outer = functions.first()
         assertEquals(ConeFunctionType(emptyList(), ConePrimitiveType.INT32), outer.returnTypeRef.coneTypeOrNull)
         assertEquals(ConePrimitiveType.NOTHING, outer.body?.coneTypeOrNull)
         assertInstanceOf(org.cangnova.cangjie.cfir.expressions.CfirIfExpression::class.java, outer.body?.statements?.last())
         assertTrue(functions.drop(1).all { it.returnTypeRef.coneTypeOrNull == ConePrimitiveType.INT32 })
+    }
+
+    /** 兄弟返回分支的签名不是当前 lambda 的源码目标，不能反向补齐其省略参数。 */
+    @Test
+    fun siblingReturnSignatureDoesNotInferAnUnannotatedLambdaParameter() {
+        val session = createTestSession()
+        val file =
+            buildFile(
+                session,
+                """
+                func idInt(value: (Int64) -> Int64): (Int64) -> Int64 { value }
+                func make(flag: Bool) {
+                    { =>
+                        if (flag) {
+                            return { x => x }
+                        } else {
+                            return idInt({ x => x })
+                        }
+                    }
+                }
+                main() { 0 }
+                """.trimIndent(),
+            )
+        val functions = mutableListOf<CfirAnonymousFunction>()
+        file.accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is CfirAnonymousFunction) functions += element
+                    element.acceptChildren(this)
+                }
+            },
+        )
+        resolveToPhase(file, session, targetPhase)
+        val innerFunctions = functions.filter { it.valueParameters.isNotEmpty() }
+        assertEquals(2, innerFunctions.size)
+        assertInstanceOf(
+            ConeErrorType::class.java,
+            innerFunctions[0]
+                .valueParameters
+                .single()
+                .returnTypeRef
+                .coneTypeOrNull,
+        )
+        assertTrue(innerFunctions[1].lambdaParameterInferenceFailedAtDefinition != true)
+        assertEquals(
+            ConePrimitiveType.INT64,
+            innerFunctions[1]
+                .valueParameters
+                .single()
+                .returnTypeRef.coneTypeOrNull,
+        )
+        val diagnostics = DiagnosticsCollectorImpl()
+        session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
+        assertEquals(
+            listOf("CFIR_LAMBDA_MUST_HAVE_TYPE_ANNOTATION"),
+            diagnostics.diagnostics.filter { it.severity.isError }.map { it.factoryName },
+            diagnostics.diagnostics.joinToString { it.renderMessage() },
+        )
+    }
+
+    /** Native 定义只完成自己的输入，成功时把捕获 parent 的成员约束交回，保留原声明和参数身份。 */
+    @Test
+    fun independentLambdaDefinitionPreservesCapturedParentConstraints() {
+        val session = createTestSession()
+        val file =
+            buildFile(
+                session,
+                """
+                class Textual { let payloadText = "text" }
+                func requireText(value: String): String { value }
+                func requireInt(value: Int64): Int64 { value }
+                let outer = { owner =>
+                    let inner = { value =>
+                        requireText(owner.payloadText)
+                        requireInt(value)
+                    }
+                    inner(1)
+                }
+                main() { outer(Textual()); 0 }
+                """.trimIndent(),
+            )
+        val functions = mutableListOf<CfirAnonymousFunction>()
+        file.accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is CfirAnonymousFunction) functions += element
+                    element.acceptChildren(this)
+                }
+            },
+        )
+        val parameters = functions.map { it.valueParameters.single() }
+        resolveToPhase(file, session, targetPhase)
+        assertEquals(2, functions.size)
+        functions.zip(parameters).forEach { (function, parameter) ->
+            assertSame(parameter, function.valueParameters.single())
+            assertTrue(function.lambdaParameterInferenceFailedAtDefinition != true)
+            assertEquals(ConePrimitiveType.INT64, function.returnTypeRef.coneTypeOrNull)
+        }
+        assertEquals(
+            "Textual",
+            parameters[0]
+                .returnTypeRef
+                .coneTypeOrNull
+                ?.classId
+                ?.shortClassName
+                ?.asString(),
+        )
+        assertEquals(ConePrimitiveType.INT64, parameters[1].returnTypeRef.coneTypeOrNull)
+        val diagnostics = DiagnosticsCollectorImpl()
+        session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
+        assertTrue(
+            diagnostics.diagnostics.none { it.severity.isError },
+            diagnostics.diagnostics.joinToString { it.renderMessage() },
+        )
     }
 
     /** 泛型 CType 约束保留真实上界身份；CPointer 的显式实参不重新制造另一套约束目标。 */

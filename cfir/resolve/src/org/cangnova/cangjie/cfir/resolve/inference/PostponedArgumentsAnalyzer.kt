@@ -375,6 +375,11 @@ class PostponedArgumentsAnalyzer(
         val expectedReturnType = when {
             csImpl.canBeProper(atom.returnType) -> substitute(atom.returnType)
             csImpl.hasUpperOrEqualUnitConstraint(atom.returnType) -> components.session.builtinTypes.unitType
+
+            // 只有实际 PCLA 分析资格才允许非 proper 目标：嵌套返回与外层共享同一 CS。
+            // 普通 lambda 继续综合，不能从兄弟返回分支反推缺失的源码参数标注。
+            withPCLASession -> substitute(atom.returnType)
+
             else -> null
         }
         val result = lambdaAnalyzer.analyzeAndGetLambdaReturnArguments(

@@ -919,8 +919,16 @@ class ControlFlowGraphBuilder private constructor(
         fun CFGNode<*>.returnInfo(): CfirDataFlowAnalyzer.CfirAnonymousFunctionReturnExpressionInfo? = when (this) {
             is BlockExitNode -> {
                 val expression = (fir.statements.lastOrNull() as? CfirExpression)?.takeUnless { it is CfirReturnExpression }
-                if (expression == null || previousNodes.all { it is StubNode }) null
-                else CfirDataFlowAnalyzer.CfirAnonymousFunctionReturnExpressionInfo(expression, isExplicit = false, containingStatement = fir)
+                // 对位 Kotlin：lambda 的末值属于静态函数类型产品；外层 dead 分支不能撤销它。
+                if (expression == null || (!function.isLambda && previousNodes.all { it is StubNode })) {
+                    null
+                } else {
+                    CfirDataFlowAnalyzer.CfirAnonymousFunctionReturnExpressionInfo(
+                        expression,
+                        isExplicit = false,
+                        containingStatement = fir,
+                    )
+                }
             }
             is JumpNode -> {
                 val statement = (fir as? CfirReturnExpression)?.takeIf { it.target.labeledElement.symbol === function.symbol }

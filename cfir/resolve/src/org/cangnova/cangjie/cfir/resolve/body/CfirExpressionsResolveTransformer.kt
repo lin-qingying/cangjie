@@ -4093,16 +4093,20 @@ open class CfirExpressionsResolveTransformer(
     ): CfirExpression {
         components.dataFlowAnalyzer.enterJump(returnExpression)
         val targetFunction = returnExpression.target.labeledElement
-        val expectedReturnTypeRef = (targetFunction.returnTypeRef
-            .takeUnless { targetFunction is CfirFunction && targetFunction.hasImplicitOrInferredReturnType() } as? CfirResolvedTypeRef)
-            ?.takeUnless { it.coneType is ConeErrorType }
         val pendingLambdaResult = targetFunction.symbol in context.anonymousFunctionsAnalyzedInDependentContext
-        val resultResolutionMode =
-            when {
-                pendingLambdaResult -> ResolutionMode.ContextDependent
-                expectedReturnTypeRef != null -> withExpectedType(expectedReturnTypeRef)
-                else -> ResolutionMode.ContextIndependent
-            }
+        val expectedReturnTypeRef =
+            (
+                targetFunction.returnTypeRef.takeUnless {
+                    pendingLambdaResult ||
+                        (
+                            targetFunction is CfirFunction && targetFunction !is CfirAnonymousFunction &&
+                                targetFunction.hasImplicitOrInferredReturnType()
+                        )
+                } as? CfirResolvedTypeRef
+            )?.takeUnless { it.coneType is ConeErrorType }
+        // ReturnExpr 对无目标值执行独立综合；不能让另一返回分支提供后来才出现的 lambda 形参目标。
+        // 实际 call-position 的 lambda 返回槽仍是输入，虽使用 SEMANTIC 引用也必须按该目标检查。
+        val resultResolutionMode = expectedReturnTypeRef?.let(::withExpectedType) ?: ResolutionMode.ContextIndependent
         context.withExplicitReturnResult {
             returnExpression.transformResult(transformer, resultResolutionMode)
         }
@@ -6200,6 +6204,11 @@ open class CfirExpressionsResolveTransformer(
         // （`DiagnoseForBinaryExpr` 遇到 ill-typed operand 直接下钻返回）；右操作数自身的诊断由
         // `CfirCoalescingTypeMismatchChecker` 锚在该操作数上报告，这里只承担类型毒化。
         val rightType = binaryOp.right.coneTypeOrNull
+        if (rightType != null && rightType !is ConeErrorType) {
+            // ChkCoalescingExpr 用实际 RHS 检查 payload 目标；目标含未定变量时也必须提交约束。
+            // 否则只剩 left <: Option<R> 与 R <: R，字面量无法为同一推断系统提供类型锚。
+            components.context.inferenceSession.addSubtypeConstraintIfCompatible(rightType, resultType, binaryOp.right)
+        }
         if (rightType != null && isDefiniteCoalescingRightMismatch(rightType, resultType, session)) {
             return ConeErrorType(
                 ConeCoalescingRightOperandMismatch("coalescing right operand type mismatch", resultType),
