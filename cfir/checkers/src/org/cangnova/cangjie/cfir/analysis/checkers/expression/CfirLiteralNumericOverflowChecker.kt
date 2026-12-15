@@ -9,19 +9,15 @@ import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
 import org.cangnova.cangjie.cfir.expressions.CfirAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirAssignmentTypeMismatchPrimaryDiagnostic
-import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
-import org.cangnova.cangjie.cfir.references.CfirNamedReference
-import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.constants.CfirIntConstantEvalUtils
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
+import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.source.AbstractCjSourceElement
-import org.cangnova.cangjie.name.Name
-import org.cangnova.cangjie.name.OperatorNameConventions
 
 /**
  * 整数字面量范围检查器。
@@ -36,24 +32,24 @@ object CfirLiteralNumericOverflowChecker : CfirLiteralExpressionChecker(MppCheck
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(expression: CfirLiteralExpression) {
+        if (expression.coneTypeOrNull is ConeErrorType) return
         if (context.isAssignmentSpecificLiteralConversion(expression)) return
         if (context.hasTypeConversionOverflow(expression.source)) return
 
         val source = expression.source as? AbstractCjSourceElement ?: return
         val parsed = CfirIntConstantEvalUtils.parseIntLiteral(expression) ?: return
         // 符号已随字面量进入 value：负值用有符号值域，正值用无符号值域，不再回扫源码文本判断符号。
-        val signed = parsed.value.signum() < 0
         val suffixType = expression.explicitIntegerRangeType(parsed.explicitSuffix)
         // 显式声明的目标类型对正负字面量同样有效：`let c: Int64 = 9223372036854775808`
         // 官方按 Int64 报溢出（`ChkLitConstExprRange` 先取 `lce.ty` 再判范围），
         // 正字面量不能因为不带源码负号就跳过显式标注。
         // 未显式标注时该 helper 返回 null，落到字面量自身的 cone 类型。
         val initializerType = context.expectedInitializerTypeFor(source) as? ConePrimitiveType
-        val targetType: ConePrimitiveType = suffixType
-            ?: context.binaryDivisionOperandTargetTypeFor(source, isSigned = signed)
-            ?: initializerType
-            ?: (expression.coneTypeOrNull as? ConePrimitiveType)
-            ?: ConePrimitiveType.INT64
+        val targetType: ConePrimitiveType =
+            suffixType
+                ?: initializerType
+                ?: (expression.coneTypeOrNull as? ConePrimitiveType)
+                ?: ConePrimitiveType.INT64
         val range = suffixType?.let(CfirIntConstantEvalUtils::rangeForLiteralTargetType)
             ?: CfirIntConstantEvalUtils.rangeForIntLiteralValueTargetType(targetType, parsed.value)
             ?: return
@@ -141,47 +137,4 @@ private fun org.cangnova.cangjie.cfir.types.CfirTypeRef.explicitConeTypeOrNull()
 private fun AbstractCjSourceElement?.contains(source: AbstractCjSourceElement): Boolean {
     val container = this ?: return false
     return container.startOffset <= source.startOffset && source.endOffset <= container.endOffset
-}
-
-/**
- * 在除法或取余表达式中推导操作数字面量的目标类型。
- *
- * 右操作数固定按 Int64 检查；左操作数只有在右操作数超出 Int64 且当前 literal 是带符号场景时，
- * 才按 UInt64 特殊语义处理。
- */
-private fun CheckerContext.binaryDivisionOperandTargetTypeFor(
-    source: AbstractCjSourceElement,
-    isSigned: Boolean,
-): ConePrimitiveType? {
-    val binaryCall = containingElements.asReversed()
-        .filterIsInstance<CfirFunctionCall>()
-        .firstOrNull { call ->
-            val operatorName = call.extractOperatorName()
-            (operatorName == OperatorNameConventions.DIV || operatorName == OperatorNameConventions.REM) &&
-                    call.source.contains(source)
-        } ?: return null
-
-    val rightOperand = binaryCall.argumentList.arguments.singleOrNull() ?: return null
-    if (rightOperand.source.contains(source)) {
-        return ConePrimitiveType.INT64
-    }
-
-    val leftOperand = binaryCall.explicitReceiver ?: return null
-    if (!leftOperand.source.contains(source) || !isSigned) return null
-
-    val rightValue = CfirIntConstantEvalUtils.parseSignedIntExpression(rightOperand)?.value ?: return null
-    val int64Range = CfirIntConstantEvalUtils.rangeForLiteralTargetType(ConePrimitiveType.INT64) ?: return null
-    return if (!int64Range.contains(rightValue)) ConePrimitiveType.UINT64 else null
-}
-
-/**
- * 从函数调用引用中提取 operator 名称。
- */
-private fun CfirFunctionCall.extractOperatorName(): Name? {
-    val reference = calleeReference
-    return when (reference) {
-        is CfirResolvedNamedReference -> reference.name
-        is CfirNamedReference -> reference.name
-        else -> null
-    }
 }

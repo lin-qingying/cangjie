@@ -195,10 +195,8 @@ private class GenericInstantiationAnalyzer(
      */
     private val reportedSources = linkedSetOf<SourceKey>()
 
-    /**
-     * 同一 source、函数和成员身份对仅发布一次；其它名字、父路径及真实引用独立发布。
-     */
-    private val reportedMemberInstantiationPairs = linkedSetOf<InstantiationCollisionReportKey>()
+    /** 全部碰撞仍保留在成员比较产品中，正式发布层按真实 trigger/实例化 owner 汇总候选信息。 */
+    private val memberInstantiationDiagnostics = linkedMapOf<InstantiationCollisionReportKey, MemberInstantiationDiagnostic>()
 
     /**
      * 已报告 static 成员不完整类型实参的源码范围。
@@ -219,11 +217,15 @@ private class GenericInstantiationAnalyzer(
      * 从文件顶层声明开始执行实例化分析。
      */
     fun checkFile(file: CfirFile) {
-        for (declaration in file.declarations) {
-            if (infiniteInstantiationOccurred) return
-            processDeclaration(declaration, emptyMap(), instantiationContext = null)
+        try {
+            for (declaration in file.declarations) {
+                if (infiniteInstantiationOccurred) return
+                processDeclaration(declaration, emptyMap(), instantiationContext = null)
+            }
+            if (!infiniteInstantiationOccurred) checkSelectedCommonExtendDeclarations(file)
+        } finally {
+            publishMemberInstantiationDiagnostics()
         }
-        if (!infiniteInstantiationOccurred) checkSelectedCommonExtendDeclarations(file)
     }
 
     /** 已加载 common 文件的真实泛型 receiver 也触发声明检查，沿用现有实例化 owner 筛选。 */
@@ -946,11 +948,17 @@ private class GenericInstantiationAnalyzer(
     ) {
         if (substitutions.isEmpty()) return
         if (triggerSource == null && ownMemberConflictSource == null) return
-        val comparisons = memberInstantiationComparisons.getOrPut(declaration.instantiationKey(substitutions)) {
-            declaration.collectInstantiatedMemberSignatureGroups(substitutions).flatMap(::collectInstantiatedMemberComparisons)
-        }
+        val key = declaration.instantiationKey(substitutions)
+        val comparisons =
+            memberInstantiationComparisons.getOrPut(key) {
+                declaration.collectInstantiatedMemberSignatureGroups(substitutions).flatMap(::collectInstantiatedMemberComparisons)
+            }
         reportInstantiatedMemberSignatureConflicts(
-            comparisons, triggerSource, ownMemberConflictSource, declaration.renderInstantiationName(substitutions),
+            comparisons,
+            triggerSource,
+            ownMemberConflictSource,
+            declaration.renderInstantiationName(substitutions),
+            key,
         )
     }
 
@@ -999,11 +1007,17 @@ private class GenericInstantiationAnalyzer(
         triggerSource: CjSourceElement?,
     ) {
         if (triggerSource == null) return
-        val comparisons = builtinMemberInstantiationComparisons.getOrPut(BuiltinMemberInstantiationKey(targetKey, instantiatedType)) {
-            collectBuiltinExtendMemberSignatureGroups(targetKey, instantiatedType).flatMap(::collectInstantiatedMemberComparisons)
-        }
+        val key = BuiltinMemberInstantiationKey(targetKey, instantiatedType)
+        val comparisons =
+            builtinMemberInstantiationComparisons.getOrPut(key) {
+                collectBuiltinExtendMemberSignatureGroups(targetKey, instantiatedType).flatMap(::collectInstantiatedMemberComparisons)
+            }
         reportInstantiatedMemberSignatureConflicts(
-            comparisons, triggerSource, triggerSource, Name.identifier(instantiatedType.renderForInstantiationDiagnostic()),
+            comparisons,
+            triggerSource,
+            triggerSource,
+            Name.identifier(instantiatedType.renderForInstantiationDiagnostic()),
+            key,
         )
     }
 
@@ -1034,6 +1048,7 @@ private class GenericInstantiationAnalyzer(
         triggerSource: CjSourceElement?,
         ownMemberConflictSource: CjSourceElement?,
         instantiationName: Name,
+        instantiationKey: MemberInstantiationKey,
     ) {
         for ((parent, child) in comparisons) {
             if (!parent.conflictsWith(child)) continue
@@ -1047,9 +1062,9 @@ private class GenericInstantiationAnalyzer(
                 source = diagnosticSource,
                 sourceKey = sourceKey,
                 instantiationName = instantiationName,
+                instantiationKey = instantiationKey,
                 functionName = child.name,
                 candidateFunctions = listOf(parent.function, child.function),
-                memberIdentities = listOfNotNull(parent.inheritedMemberOrigin, child.inheritedMemberOrigin),
             )
         }
     }
@@ -1622,23 +1637,42 @@ private class GenericInstantiationAnalyzer(
         source: CjSourceElement?,
         sourceKey: SourceKey,
         instantiationName: Name,
+        instantiationKey: MemberInstantiationKey,
         functionName: Name,
         candidateFunctions: List<CfirFunction>,
-        memberIdentities: List<InstantiatedMemberOrigin>,
     ) {
         val diagnosticSource = source ?: return
-        if (!reportedMemberInstantiationPairs.add(InstantiationCollisionReportKey(sourceKey, functionName, memberIdentities))) return
+        val key = InstantiationCollisionReportKey(sourceKey, instantiationKey, functionName)
+        val diagnostic =
+            memberInstantiationDiagnostics.getOrPut(key) {
+                MemberInstantiationDiagnostic(diagnosticSource, instantiationName, functionName)
+            }
+        diagnostic.candidateFunctions += candidateFunctions
         checkerContext.recordGenericInstantiationMemberConflict(diagnosticSource)
-        val relatedInformation = candidateFunctions.distinctBy { candidate -> candidate.symbol }
-            .map { candidate -> candidate.relatedInformation("found candidate") }
-        context(checkerContext) {
-            reporter.reportOnWithRelatedInformation(
-                diagnosticSource,
-                CfirErrors.GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS,
-                instantiationName,
-                functionName,
-                relatedInformation,
-            )
+    }
+
+    /**
+     * 官方 CompilerDiagnosticHandler 在发布时按完整 main hint 范围与严重性归并。
+     * 逐 owner、逐函数保存全部碰撞产品，主诊断归并时保留相关候选的完整并集。
+     */
+    private fun publishMemberInstantiationDiagnostics() {
+        val diagnosticsByTrigger = memberInstantiationDiagnostics.entries.groupBy { it.key.source }
+        for (entries in diagnosticsByTrigger.values) {
+            val diagnostic = entries.first().value
+            val relatedInformation =
+                entries
+                    .flatMap { it.value.candidateFunctions }
+                    .distinctBy { it.symbol }
+                    .map { it.relatedInformation("found candidate") }
+            context(checkerContext) {
+                reporter.reportOnWithRelatedInformation(
+                    diagnostic.source,
+                    CfirErrors.GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS,
+                    diagnostic.instantiationName,
+                    diagnostic.functionName,
+                    relatedInformation,
+                )
+            }
         }
     }
 
@@ -2014,7 +2048,7 @@ private data class DeclarationInstantiationKey(
      * 类型实参 key 列表。
      */
     val arguments: List<ConeCangJieType>,
-)
+) : MemberInstantiationKey
 
 /** 原生缓存保存 parent/child 的当前存储签名；两者的声明身份分别保留。 */
 private data class InstantiatedMemberComparison(
@@ -2025,14 +2059,25 @@ private data class InstantiatedMemberComparison(
 private data class BuiltinMemberInstantiationKey(
     val target: CfirExtendTargetKey,
     val instantiatedType: ConeCangJieType,
-)
+) : MemberInstantiationKey
 
-/** 同一触发位置可产生多个真实碰撞对；source 去重不能吞掉其它函数或父路径。 */
+/** 真实实例化 owner 是发布归并的边界，不能仅凭相同源码位置丢弃其它目标的碰撞。 */
+private sealed interface MemberInstantiationKey
+
+/** 同一 owner/trigger 保留每个函数的碰撞产品，不能以位置或 owner 吞掉不同主诊断。 */
 private data class InstantiationCollisionReportKey(
     val source: SourceKey,
+    val instantiation: MemberInstantiationKey,
     val functionName: Name,
-    val members: List<InstantiatedMemberOrigin>,
 )
+
+private class MemberInstantiationDiagnostic(
+    val source: CjSourceElement,
+    val instantiationName: Name,
+    val functionName: Name,
+) {
+    val candidateFunctions = linkedSetOf<CfirFunction>()
+}
 
 /**
  * 源码范围去重 key。

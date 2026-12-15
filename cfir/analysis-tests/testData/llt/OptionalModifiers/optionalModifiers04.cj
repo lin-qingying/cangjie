@@ -2,8 +2,8 @@
 
 
 interface I {
-    open func f() {}
-    mut open prop b: Int64 {
+    <!REDUNDANT_MODIFIER_FOR_TARGET!>open<!> func f() {}
+    mut <!REDUNDANT_MODIFIER_FOR_TARGET!>open<!> prop b: Int64 {
         get() {
             print("get")
             0

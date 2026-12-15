@@ -11,9 +11,11 @@ import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
+import org.cangnova.cangjie.cfir.references.CfirReference
 import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
@@ -27,19 +29,24 @@ class CfirSpawnExpressionImpl @CfirImplementationDetail constructor(
     override var coneTypeOrNull: ConeCangJieType?,
     override var mappedExpression: CfirExpression?,
     override var overflowStrategy: CangjieOverflowStrategy?,
-    override var body: CfirBlock,
+    override var calleeReference: CfirReference,
+    override var task: CfirAnonymousFunctionExpression,
     override var threadContextArgument: CfirExpression?,
 ) : CfirSpawnExpression() {
+    override val body: CfirBlock
+        get() = checkNotNull(task.anonymousFunction.body)
 
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {
         annotations.forEach { it.accept(visitor, data) }
-        body.accept(visitor, data)
+        calleeReference.accept(visitor, data)
+        task.accept(visitor, data)
         threadContextArgument?.accept(visitor, data)
     }
 
     override fun <D> transformChildren(transformer: CfirTransformer<D>, data: D): CfirSpawnExpressionImpl {
         transformAnnotations(transformer, data)
-        transformBody(transformer, data)
+        transformCalleeReference(transformer, data)
+        transformTask(transformer, data)
         transformThreadContextArgument(transformer, data)
         return this
     }
@@ -52,11 +59,19 @@ class CfirSpawnExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformBody(
+    override fun <D> transformCalleeReference(
         transformer: CfirTransformer<D>,
         data: D,
     ): CfirSpawnExpressionImpl {
-        body = body.transform(transformer, data)
+        calleeReference = calleeReference.transform(transformer, data)
+        return this
+    }
+
+    override fun <D> transformTask(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSpawnExpressionImpl {
+        task = task.transform(transformer, data)
         return this
     }
 
@@ -87,5 +102,13 @@ class CfirSpawnExpressionImpl @CfirImplementationDetail constructor(
 
     override fun replaceOverflowStrategy(newOverflowStrategy: CangjieOverflowStrategy?) {
         overflowStrategy = newOverflowStrategy
+    }
+
+    override fun replaceCalleeReference(newCalleeReference: CfirReference) {
+        calleeReference = newCalleeReference
+    }
+
+    override fun replaceTask(newTask: CfirAnonymousFunctionExpression) {
+        task = newTask
     }
 }

@@ -43,10 +43,12 @@ object DiagnosticComponentsFactory {
                 add(CfirCheckerComponentKind.CJMP_BINARY)
             }
         }.toTypedArray()
-        val postSemaComponents = if (mppCheckerKind == MppCheckerKind.Common) arrayOf<AbstractDiagnosticCollectorComponent>(
-            ControlFlowAnalysisDiagnosticComponent(session, reporter),
-            CfirChirArithmeticDiagnosticCollectorComponent(session, reporter),
-        ) else emptyArray()
+        // 是否到达完整 Sema 边界由调用编排决定；Common/Platform 使用相同的后置检查产品。
+        val postSemaComponents =
+            arrayOf<AbstractDiagnosticCollectorComponent>(
+                ControlFlowAnalysisDiagnosticComponent(session, reporter),
+                CfirChirArithmeticDiagnosticCollectorComponent(session, reporter),
+            )
         return DiagnosticCollectorComponents(
             regularComponents = regularComponents,
             postSemaComponents = postSemaComponents,

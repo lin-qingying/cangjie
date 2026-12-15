@@ -432,7 +432,11 @@ class ConeOverloadConflictResolver(
             )?.let { return setOf(it) }
         }
 
-        chooseByCangjieSpecificity(candidates)?.let { return it }
+        chooseByCangjieSpecificity(candidates)?.let { preferred ->
+            // 对位 K2 discrimination 的递归规约：偏好过滤只缩小集合，不能代替剩余签名比较。
+            // 每次返回严格子集，因此重新运行同一阶段序列必然终止，并保留真实不可比较候选。
+            return chooseMaximallySpecificCandidates(preferred, discriminationFlags)
+        }
 
         return candidates
     }

@@ -338,17 +338,20 @@ internal fun CfirCallableSymbol<*>.isOverridableFrom(
     ownerDeclaration: CfirClassLikeDeclaration,
     context: CheckerContext,
 ): Boolean {
-    if (!isBound) return false
+    val declarationSymbol = unwrapSubstitutionOverrides()
+    if (!declarationSymbol.isBound) return false
 
-    val ownerClassId = ownerClassId(context) ?: return false
+    val ownerClassId = declarationSymbol.ownerClassId(context) ?: return false
     val currentClassId = (ownerDeclaration.symbol as? CfirClassLikeSymbol<*>)?.classId ?: return false
     if (ownerClassId == currentClassId) return false
-    if (!isVisibleIn(ownerDeclaration, context)) return false
+    if (!declarationSymbol.isVisibleIn(ownerDeclaration, context)) return false
 
-    if (isAbstractLike(context)) return true
-    if (cfir.status.isOpen || cfir.status.isOverride) return true
+    // substitution override 的 isOverride 表示派生成员产品，不表示原声明允许继续覆盖。
+    // 开放性始终消费物理声明的 STATUS；签名比较继续使用调用方的真实实例化成员。
+    if (declarationSymbol.isAbstractLike(context)) return true
+    if (declarationSymbol.cfir.status.isOpen || declarationSymbol.cfir.status.isOverride) return true
 
-    val ownerClassDeclaration = context.ownerClassSymbol(this)?.cfir
+    val ownerClassDeclaration = context.ownerClassSymbol(declarationSymbol)?.cfir
     return ownerClassDeclaration is CfirInterface
 }
 

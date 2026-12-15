@@ -389,7 +389,7 @@ internal class CfirBuiltInCallResolver(
                 components.resolutionStageRunner.fullyProcessCandidate(candidate, transformer.resolutionContext)
             },
             chooseMostSpecific = { currentCandidates ->
-                if (transformer.resolutionContext.candidateProcessingMode == CandidateProcessingMode.ARGUMENT_SHAPE) {
+                if (transformer.resolutionContext.candidateProcessingModeFor(callInfo.callSite) == CandidateProcessingMode.ARGUMENT_SHAPE) {
                     return@reduceCollectedCandidates currentCandidates
                 }
                 currentCandidates.singleOrNull()?.let(::setOf)

@@ -175,11 +175,10 @@ class ConstraintSystemCompleter(
                 }
             ) continue
 
-            // 官方可见 Join 是 select 自己的结果约束；在固定 R 前消费实际已分析的分支。
+            // 已闭合分支的可见 Join 是 select 自己的类型约束，不属于 FULL 发布产品。
+            // PCLA/PARTIAL 也须在固定 R 前消费它；未完成分支由共享入口保留延期状态。
             // 普通 source generic 的变量仍走下方原来的固定与无法推断路径。
-            if (completionMode == ConstraintSystemCompletionMode.FULL &&
-                constrainCompletedSyntheticSelectResults(topLevelAtoms, context)
-            ) continue
+            if (constrainCompletedSyntheticSelectResults(topLevelAtoms, context, completionMode)) continue
 
             val variableForFixation = findFirstVariableForFixation(
                 topLevelAtoms, completionVariables, postponedArguments, completionMode, topLevelType,
@@ -396,6 +395,7 @@ class ConstraintSystemCompleter(
     private fun ConstraintSystemCompletionContext.constrainCompletedSyntheticSelectResults(
         topLevelAtoms: List<ConeResolutionAtom>,
         context: ResolutionContext,
+        completionMode: ConstraintSystemCompletionMode,
     ): Boolean {
         val builder = getBuilder()
         val storage = builder.currentStorage()
@@ -467,7 +467,12 @@ class ConstraintSystemCompleter(
             val sourceError = (carrier as CfirExpression).firstErrorTypeOrNull(context.session)
             if (sourceError != null && !sourceError.isPostponedInference) continue
             val types = candidate.arguments.map { atom ->
-                completedSelectArgumentType(atom, substitutor, context)
+                completedSelectArgumentType(
+                    atom,
+                    substitutor,
+                    context,
+                    allowLiteralApproximation = completionMode == ConstraintSystemCompletionMode.FULL,
+                )
             }
             if (types.any { it == null }) continue
             val completedTypes = types.filterNotNull()
@@ -498,17 +503,21 @@ class ConstraintSystemCompleter(
         atom: ConeResolutionAtom,
         substitutor: ConeSubstitutor,
         context: ResolutionContext,
+        allowLiteralApproximation: Boolean,
     ): ConeCangJieType? {
         val sourceError = atom.expression.firstErrorTypeOrNull(context.session)
         if (sourceError != null && !sourceError.isPostponedInference) return null
         val type = when (atom) {
             is ConeResolutionAtomWithSingleChild -> {
                 val child = atom.subAtom
-                if (child != null) completedSelectArgumentType(child, substitutor, context)
-                else atom.expression.coneTypeOrNull
+                if (child != null) {
+                    completedSelectArgumentType(child, substitutor, context, allowLiteralApproximation)
+                } else {
+                    atom.expression.coneTypeOrNull
+                }
             }
             is ConeResolutionAtomWithPostponedChild -> atom.subAtom?.let {
-                completedSelectArgumentType(it, substitutor, context)
+                completedSelectArgumentType(it, substitutor, context, allowLiteralApproximation)
             }
             is ConeAtomWithCandidate -> {
                 val actual = atom.candidate
@@ -551,14 +560,14 @@ class ConstraintSystemCompleter(
             is ConeResolvedLambdaAtom -> {
                 if (!atom.analyzed ||
                     (atom.expression as? CfirAnonymousFunctionExpression)?.anonymousFunction !== atom.anonymousFunction ||
-                    atom.returnStatements.any { completedSelectArgumentType(it, substitutor, context) == null }
+                    atom.returnStatements.any { completedSelectArgumentType(it, substitutor, context, allowLiteralApproximation) == null }
                 ) return null
                 val shape = atom.expectedType as? ConeFunctionType ?: return null
                 ConeFunctionType(atom.parameterTypes, atom.returnType, shape.isCFunc, shape.isClosureType,
                     shape.hasVariableLenArg, shape.attributes)
             }
             is ConeLambdaWithTypeVariableAsExpectedTypeAtom -> atom.subAtom?.let {
-                completedSelectArgumentType(it, substitutor, context)
+                completedSelectArgumentType(it, substitutor, context, allowLiteralApproximation)
             }
             is ConeResolvedCallableReferenceAtom -> {
                 if (!atom.analyzed || atom.needsResolution) return null
@@ -573,6 +582,14 @@ class ConstraintSystemCompleter(
         } ?: return null
         val completed = substitutor.substituteOrSelf(type)
         if (completed.contains { it is ConeTypeVariableType || it is ConeErrorType || it is ConeStubType }) return null
+        if (!allowLiteralApproximation) {
+            // 尚未完成的目标可能继续约束字面量；只让真实已定型的分支提前产生 Join。
+            var hasIdealType = false
+            completed.forEachTypeIncludingMetadata {
+                if (it is ConeIdealLiteralType || (it is ConePrimitiveType && it.kind.isIdeal)) hasIdealType = true
+            }
+            if (hasIdealType) return null
+        }
         return IdealTypeResolver.replaceIdealTypes(completed)
     }
 
@@ -704,7 +721,8 @@ class ConstraintSystemCompleter(
 
         // 固定、回滚或重查移除的 VM 不再调度；同名、同声明或替换后的 VM 不能继承旧任务身份。
         completionVariables.entries.removeAll { (constructor, variable) ->
-            allTypeVariables[constructor] !== variable || notFixedTypeVariables[constructor]?.typeVariable !== variable
+            constructor in outerTypeVariables.orEmpty() ||
+                allTypeVariables[constructor] !== variable || notFixedTypeVariables[constructor]?.typeVariable !== variable
         }
         result.addAll(completionVariables.keys)
 
@@ -784,6 +802,8 @@ class ConstraintSystemCompleter(
         for (topLevelAtom in topLevelAtoms) {
             topLevelAtom.collectAllTypeVariables()
         }
+        // Parent constructor 可以作为约束依赖，只由 parent 固定；当前完成边界不得调度它的 VM。
+        result.removeAll(outerTypeVariables.orEmpty())
 
         // 已记录的返回约束可以依赖 scope 产生的变量，而其调用 carrier 已被暂定写回。
         // 完成边界沿当前 CS 的真实约束取得传递依赖；未注册或无关的变量不进入求解集合。
@@ -793,7 +813,11 @@ class ConstraintSystemCompleter(
             for (constraint in notFixedTypeVariables.getValue(variable).constraints) {
                 constraint.type.contains { type ->
                     val constructor = type.typeConstructor()
-                    if (constructor in notFixedTypeVariables && result.add(constructor)) dependencies.addLast(constructor)
+                    if (constructor in notFixedTypeVariables && constructor !in outerTypeVariables.orEmpty() &&
+                        result.add(constructor)
+                    ) {
+                        dependencies.addLast(constructor)
+                    }
                     false
                 }
             }

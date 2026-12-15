@@ -83,6 +83,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.getContainingClass
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingExtend
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingFile
 import org.cangnova.cangjie.cfir.resolve.withExpectedType
+import org.cangnova.cangjie.cfir.resolve.constants.CfirIntConstantEvalUtils
 import org.cangnova.cangjie.cfir.resolve.inference.inferenceComponents
 import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
 import org.cangnova.cangjie.cfir.resovle.calls.ConeTypeParameterBasedTypeVariable
@@ -267,9 +268,10 @@ class CfirCallResolver(
         val probe = buildFunctionCallCopy(functionCall) {}
         transformer.context.implicitTypeComputationScope?.registerDerivedElement(functionCall, probe)
         val callee = probe.calleeReference as? CfirNamedReference ?: return null
-        val collected = transformer.resolutionContext.withCandidateProcessingMode(CandidateProcessingMode.ARGUMENT_SHAPE) {
-            collectFunctionCallCandidates(probe, callee, resolutionMode, collectionLiteralContext = null)
-        }
+        val collected =
+            transformer.resolutionContext.withArgumentShapeProbe(probe) {
+                collectFunctionCallCandidates(probe, callee, resolutionMode, collectionLiteralContext = null)
+            }
         val valueCandidate = if (collected.expectedCallKind == CallKind.NamedValueAccess) {
             collected.expectedCandidates?.singleOrNull()
         } else {
@@ -766,7 +768,7 @@ class CfirCallResolver(
                 components.resolutionStageRunner.fullyProcessCandidate(candidate, transformer.resolutionContext)
             },
             chooseMostSpecific = { currentCandidates ->
-                if (transformer.resolutionContext.candidateProcessingMode == CandidateProcessingMode.ARGUMENT_SHAPE) {
+                if (transformer.resolutionContext.candidateProcessingModeFor(callInfo.callSite) == CandidateProcessingMode.ARGUMENT_SHAPE) {
                     return@reduceCollectedCandidates currentCandidates
                 }
                 val syntaxFilteredCandidates = reduceLambdaCandidatesByParameterType(callInfo, currentCandidates)
@@ -1912,7 +1914,7 @@ class CfirCallResolver(
         )
         // 参数形态阶段尚未创建 fresh substitutor；不能继续读取推断返回类型、解析 lambda
         // body 或登记 expected-return 细化结果。这些步骤属于实参解析后的完整候选阶段。
-        if (resolutionContext.candidateProcessingMode == CandidateProcessingMode.ARGUMENT_SHAPE) return result
+        if (resolutionContext.candidateProcessingModeFor(info.callSite) == CandidateProcessingMode.ARGUMENT_SHAPE) return result
         if (callSite is CfirQualifiedAccessExpression) {
             result = result.reduceCandidatesByLambdaBody(callSite)
         }
@@ -2201,7 +2203,7 @@ class CfirCallResolver(
         info: CallInfo,
         candidates: Set<Candidate>,
     ): Set<Candidate> {
-        if (transformer.resolutionContext.candidateProcessingMode == CandidateProcessingMode.ARGUMENT_SHAPE) {
+        if (transformer.resolutionContext.candidateProcessingModeFor(info.callSite) == CandidateProcessingMode.ARGUMENT_SHAPE) {
             return candidates
         }
         if (candidates.size <= 1 || info.callKind != CallKind.NamedValueAccess) return candidates
@@ -2503,7 +2505,7 @@ class CfirCallResolver(
                 components.resolutionStageRunner.fullyProcessCandidate(candidate, resolutionContext)
             },
             chooseMostSpecific = { candidates ->
-                if (transformer.resolutionContext.candidateProcessingMode == CandidateProcessingMode.ARGUMENT_SHAPE) {
+                if (resolutionContext.candidateProcessingModeFor(info.callSite) == CandidateProcessingMode.ARGUMENT_SHAPE) {
                     return@reduceCollectedCandidates candidates
                 }
                 if (preserveNamedValueCandidateSet) {
@@ -2657,7 +2659,8 @@ class CfirCallResolver(
      *
      * 当 receiver 仍是 lambda 参数 placeholder 时，多个 owner 声明只是在为同一个
      * callable shape 提供接收者类型约束；若参数检查后所有候选的可调用签名完全等价，
-     * 该集合不应退化为普通重载歧义。签名不等价时继续交给普通冲突解析，避免吞掉真实歧义。
+     * 该集合不应退化为普通重载歧义。签名不等价时保留收窄后的集合，不能用普通重载的
+     * 数值偏好猜测尚未确定的接收者类型；后续源码约束才能决定 owner 与成员签名。
      */
     private fun reduceFreshTypeVariableReceiverCandidates(candidates: Set<Candidate>): Set<Candidate>? {
         if (candidates.size <= 1) return null
@@ -2688,7 +2691,7 @@ class CfirCallResolver(
             return setOf(firstShape.candidate)
         }
 
-        return null
+        return ownerFilteredCandidates
     }
 
     /**
@@ -3075,6 +3078,9 @@ class CfirCallResolver(
         val operatorToken = runIf(callInfo.origin == CfirFunctionCallOrigin.Operator) {
             OperatorNameConventions.TOKENS_BY_OPERATOR_NAME[name]
         }
+        if (operatorToken != null && candidates.none { it.isSuccessful }) {
+            completeFailedOperatorLiteralInputs(callInfo)
+        }
         val argumentTypes = callInfo.arguments.mapNotNull { it.coneTypeOrNull }
         val hasInvalidTypeParameterUpperBoundReceiver =
             explicitReceiver?.coneTypeOrNull?.isTypeParameterWithInvalidDeclaredUpperBounds(session) == true
@@ -3350,6 +3356,44 @@ class CfirCallResolver(
         }
 
         return CfirNamedReferenceWithCandidate(source, name, candidate)
+    }
+
+    /**
+     * 普通 operator lookup 失败后，按实际成员发现留下的 receiver 类型依次完成数值输入。
+     * 负字面量自身的综合错误独立保留；左值默认化/值域检查失败则不继续默认化正 RHS。
+     * 本步骤只写类型和结构化错误，不再次求值 receiver、实参或 CFG。
+     */
+    private fun completeFailedOperatorLiteralInputs(callInfo: CallInfo) {
+        if (callInfo.callSite !is CfirFunctionCall || callInfo.arguments.size > 1) return
+        val receiver = callInfo.explicitReceiver ?: return
+        val argument = callInfo.arguments.singleOrNull()
+        if (argument == null) {
+            // UnaryExpr 恢复先正规化真实叶子值；括号中的正 literal 仍承担自身值域失败。
+            completeFailedOperatorLiteral(receiver)
+            return
+        }
+        if (CfirIntConstantEvalUtils.parseSignedIntExpression(argument)?.value?.signum() == -1) {
+            completeFailedOperatorLiteral(argument)
+        }
+        if (completeFailedOperatorLiteral(receiver)) completeFailedOperatorLiteral(argument)
+    }
+
+    /** 字面量的最终类型只来自已选 member owner 或普通 ideal 默认化，值域失败成为该 literal 的错误产品。 */
+    private fun completeFailedOperatorLiteral(expression: CfirExpression): Boolean {
+        if (expression.coneTypeOrNull is ConeErrorType) return false
+        if (expression !is CfirLiteralExpression) return true
+        val parsed = CfirIntConstantEvalUtils.parseIntLiteral(expression) ?: return true
+        val actual = expression.coneTypeOrNull ?: return false
+        val target = IdealTypeResolver.resolveIfIdeal(actual) as? ConePrimitiveType ?: return true
+        expression.replaceConeTypeOrNull(target)
+        if (CfirIntConstantEvalUtils.fitsIntegerLiteralTarget(expression, target)) return true
+        expression.replaceConeTypeOrNull(
+            ConeErrorType(
+                ConeNumericLiteralOverflowError(parsed.originalText, target),
+                delegatedType = target,
+            ),
+        )
+        return false
     }
 
     /**
@@ -3935,7 +3979,7 @@ class CfirCallResolver(
                 components.resolutionStageRunner.fullyProcessCandidate(candidate, transformer.resolutionContext)
             },
             chooseMostSpecific = { currentCandidates ->
-                if (transformer.resolutionContext.candidateProcessingMode == CandidateProcessingMode.ARGUMENT_SHAPE) {
+                if (transformer.resolutionContext.candidateProcessingModeFor(callInfo.callSite) == CandidateProcessingMode.ARGUMENT_SHAPE) {
                     return@reduceCollectedCandidates currentCandidates
                 }
                 reduceConstructorCandidatesByOwnerTypeInference(
@@ -4321,7 +4365,7 @@ class CfirCallResolver(
     private fun ResolutionResult.reduceCandidatesByLambdaBody(
         callSite: CfirQualifiedAccessExpression,
     ): ResolutionResult {
-        if (transformer.resolutionContext.candidateProcessingMode == CandidateProcessingMode.ARGUMENT_SHAPE) {
+        if (transformer.resolutionContext.candidateProcessingModeFor(info.callSite) == CandidateProcessingMode.ARGUMENT_SHAPE) {
             return this
         }
         if (!components.context.shouldReduceOverloadByLambdaCandidates()) return this

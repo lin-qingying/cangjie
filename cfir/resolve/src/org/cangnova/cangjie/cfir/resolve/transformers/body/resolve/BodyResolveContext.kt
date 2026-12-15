@@ -40,7 +40,6 @@ import org.cangnova.cangjie.cfir.resolve.body.*
 import org.cangnova.cangjie.cfir.resolve.body.asTowerDataElement
 import org.cangnova.cangjie.cfir.resolve.body.collectTowerDataElementsForClass
 import org.cangnova.cangjie.cfir.resolve.body.typeParametersForTower
-import org.cangnova.cangjie.cfir.resolve.calls.CandidateProcessingMode
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.Candidate
 import org.cangnova.cangjie.cfir.resolve.codeFragmentContext
 import org.cangnova.cangjie.cfir.resolve.inference.CfirInferenceSession
@@ -188,10 +187,10 @@ class BodyResolveContext(
     }
 
     /**
-     * 所有临时 ResolutionContext 共享同一个候选阶段边界。
-     * 否则参数形态 probe 切换模式后，resolver 新建的上下文会重新执行 FULL 阶段并污染实参。
+     * 同次形态探测中的临时 ResolutionContext 共享真实调用身份。
+     * 该动态资格不属于声明上下文快照，不能被延迟返回类型计算或 lambda 重算保存。
      */
-    internal var candidateProcessingMode: CandidateProcessingMode = CandidateProcessingMode.FULL
+    internal var argumentShapeProbeCall: CfirElement? = null
 
     /**
      * overload-by-lambda 候选分析帧。
@@ -1288,7 +1287,6 @@ class BodyResolveContext(
             copy.fieldInitializerStack.addAll(fieldInitializerStack)
             copy.inferenceSession = inferenceSession
             copy.implicitTypeComputationScope = implicitTypeComputationScope
-            copy.candidateProcessingMode = candidateProcessingMode
             copy.publicApiInlineFunction = publicApiInlineFunction
             copy.targetedLocalClasses = targetedLocalClasses
             copy.anonymousFunctionsAnalyzedInDependentContext.addAll(anonymousFunctionsAnalyzedInDependentContext)

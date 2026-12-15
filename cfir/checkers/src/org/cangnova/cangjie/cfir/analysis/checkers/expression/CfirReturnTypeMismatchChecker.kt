@@ -104,13 +104,9 @@ object CfirReturnTypeMismatchChecker : CfirReturnExpressionChecker(MppCheckerKin
                 return
             }
 
-            if (containingFunction.isLambda) {
-                when {
-                    expectedType.isUnit -> Unit
-                    result.source?.kind is CjFakeSourceElementKind.ImplicitUnit -> Unit
-                    else -> return
-                }
-            }
+            // 仓颉 ChkLamExpr 的返回义务归完整函数值适用性；包括 Unit 目标与显式 return。
+            // 普通函数及非 lambda 匿名函数仍由本 checker 检查源码返回转换。
+            if (containingFunction.isLambda) return
         }
 
         // 复合 return 值由共享 owner 下钻并逐叶裁决错误类型；match 某分支失败不影响其余分支的检查。

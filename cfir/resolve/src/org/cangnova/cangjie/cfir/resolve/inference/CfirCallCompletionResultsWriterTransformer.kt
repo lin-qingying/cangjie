@@ -29,6 +29,7 @@ import org.cangnova.cangjie.cfir.resolvedTypeFromPrototype
 import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
 
 import org.cangnova.cangjie.cfir.resolve.substitution.asCone
+import org.cangnova.cangjie.cfir.resolve.calls.hasUninferredLambdaParameterType
 
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirFunctionTarget
@@ -430,6 +431,18 @@ class CfirCallCompletionResultsWriterTransformer(
             return functionCall
         }
         if (!mayWriteCompletion(calleeReference.candidate)) return functionCall
+        if (mode == Mode.TopLevelSyntheticCallInPclaCompletion) {
+            functionCall.replaceArgumentList(
+                functionCall.argumentList.transformSingle(
+                    this,
+                    calleeReference.candidate.createArgumentsMapping(
+                        forErrorReference = calleeReference.isError,
+                        contextualExpectedType = null,
+                    ),
+                ),
+            )
+            return functionCall
+        }
         val expectedTypeRootMismatchOnly =
             calleeReference.isExpectedTypeRootMismatchOnly(functionCall, context)
         val result = prepareQualifiedTransform(
@@ -529,13 +542,30 @@ class CfirCallCompletionResultsWriterTransformer(
         }
         val builtinSignature = (candidate.symbol.cfir as? CfirNamedFunction)?.builtinOperatorSignature
         if (builtinSignature != null && result.calleeReference is CfirResolvedNamedReference && resultType !is ConeErrorType) {
-            CfirBuiltinOperatorResolver.publishResult(result, builtinSignature, resultType)
-            result.transformSingle(integerOperatorApproximator, callExpectedType)
+            candidate.completedBuiltinOperatorMatchOrNull(result)?.let { match ->
+                CfirBuiltinOperatorResolver.publishResult(result, match.signature, resultType)
+                result.transformSingle(integerOperatorApproximator, callExpectedType)
+            }
         }
         session.lookupTracker?.recordTypeResolveAsLookup(resultType, functionCall.source, context.file.source)
         result.addNonFatalDiagnostics(candidate)
+        recordLambdaParameterInferenceOutcome(candidate, result)
         recordFinalCompletion(candidate, result)
         return result
+    }
+
+    /** synthetic 定义点结果属于真实 FULL owner，nested PCLA 的 PARTIAL 返回不能固化该事实。 */
+    private fun recordLambdaParameterInferenceOutcome(
+        candidate: Candidate,
+        result: CfirFunctionCall,
+    ) {
+        if (completionSystem == null || candidate.callInfo.callSite !is CfirAnonymousFunctionExpression) return
+        val anonymousFunction = (result.argumentList.arguments.single() as CfirAnonymousFunctionExpression).anonymousFunction
+        if (anonymousFunction.lambdaParameterInferenceFailedAtDefinition != null) return
+        val omittedParameters = anonymousFunction.valueParameters.filter { it.hasOmittedLambdaParameterType() }
+        if (omittedParameters.isEmpty()) return
+        anonymousFunction.lambdaParameterInferenceFailedAtDefinition =
+            omittedParameters.any { it.hasUninferredLambdaParameterType() }
     }
 
     /**
@@ -626,7 +656,7 @@ class CfirCallCompletionResultsWriterTransformer(
         resolvedType: ConeCangJieType,
         contextualExpectedType: ConeCangJieType?,
     ): ConeCangJieType {
-        if (callInfo.callKind == CallKind.Function && symbol.cfir is CfirVariable) {
+        if (callInfo.callKind == CallKind.Function && isCallableValueCall) {
             return finallySubstituteOrSelf(substitutedReturnTypeFromCalculator())
         }
         return resolvedType.substituteType(this, contextualExpectedType)
@@ -958,7 +988,8 @@ class CfirCallCompletionResultsWriterTransformer(
             }
             cVariadicArguments?.extraArguments?.forEach { atom ->
                 val expectedType = substituteExplicitTypeArgumentConstraints(
-                    finallySubstituteOrSelf(substitutor.substituteOrSelf(CfirCTypeSemantics.constraintType())))
+                    finallySubstituteOrSelf(substitutor.substituteOrSelf(CfirCTypeSemantics.constraintType(session))),
+                )
                 registerExpectedType(atom.expression, expectedType)
                 val unwrapped = atom.unwrapAtom()
                 if (unwrapped !== atom.expression) registerExpectedType(unwrapped, expectedType)
@@ -998,7 +1029,8 @@ class CfirCallCompletionResultsWriterTransformer(
             !argumentMappingFailed &&
             lambdasReturnType.isEmpty() &&
             arguments.isEmpty() &&
-            argumentReplacements.isNullOrEmpty()
+            argumentReplacements.isNullOrEmpty() &&
+            !forErrorReference
         ) return null
         return ExpectedArgumentType.ArgumentsMap(
             map = arguments,
@@ -1172,7 +1204,10 @@ class CfirCallCompletionResultsWriterTransformer(
     ): CfirExpression {
         assignment.transformChildren(this, data)
         assignment.resolvedSetterCall?.let { assignment.replaceResolvedSetterCall(it.transformSingle(this, data)) }
-        declarationsTransformer.publishAssignmentCanonicalForm(assignment)
+        if (mode == Mode.Normal) {
+            declarationsTransformer.transformer.expressionsTransformer.completeAssignmentTypeMismatch(assignment)
+            declarationsTransformer.publishAssignmentCanonicalForm(assignment)
+        }
         return assignment
     }
 
@@ -1217,6 +1252,9 @@ class CfirCallCompletionResultsWriterTransformer(
             return replacement.transformSingle(this, data)
         }
         if (!prepareCandidateExpressionForCompletion(qualifiedAccessExpression)) return qualifiedAccessExpression
+        if (mode == Mode.TopLevelSyntheticCallInPclaCompletion) {
+            return qualifiedAccessExpression.transformSingle(CfirTypeVariablesAfterPCLATransformer(finalSubstitutor), null)
+        }
 
         restoreExplicitCompletionReference(qualifiedAccessExpression)
         completionCandidates[qualifiedAccessExpression]?.let { if (!mayWriteCompletion(it)) return qualifiedAccessExpression }
@@ -1440,6 +1478,42 @@ class CfirCallCompletionResultsWriterTransformer(
         transformSyntheticCall(tryExpression, data) { checkedTarget ->
             completedTryResultType(this, checkedTarget)
         }
+
+    /** spawn 是原源码 candidate carrier，task 与 Future 结果在同一次真实 FULL 写回中完成。 */
+    override fun transformSpawnExpression(
+        spawnExpression: CfirSpawnExpression,
+        data: ExpectedArgumentType?,
+    ): CfirExpression {
+        if (!prepareCandidateExpressionForCompletion(spawnExpression)) return spawnExpression
+        restoreExplicitCompletionReference(spawnExpression)
+        val reference = spawnExpression.calleeReference as? CfirNamedReferenceWithCandidate ?: return spawnExpression
+        val candidate = reference.candidate
+        if (!mayWriteCompletion(candidate)) return spawnExpression
+        val expectedArguments = candidate.createArgumentsMapping(reference.isError, data?.getExpectedType(spawnExpression))
+        withCallCfgOwner(candidate.callCfgOwner()) {
+            spawnExpression.transformTask(this, expectedArguments)
+        }
+        runPCLARelatedTasksForCandidate(candidate)
+        val resultType = finallySubstituteOrSelf(candidate.substitutedReturnTypeFromCalculator())
+        val diagnostic = reference.callDiagnosticForResultType(ignoreExpectedTypeRootMismatch = false)
+        val taskType = spawnExpression.task.anonymousFunction.typeRef.coneTypeOrNull
+        var taskError: ConeErrorType? = null
+        taskType?.contains { type ->
+            if (type is ConeErrorType) taskError = type
+            taskError != null
+        }
+        val completedType =
+            when {
+                diagnostic != null -> diagnostic.asPropagatedCallErrorType(resultType)
+                taskError != null -> checkNotNull(taskError).diagnostic.asPropagatedCallErrorType(resultType)
+                else -> resultType
+            }
+        if (completionSystem != null || diagnostic != null) spawnExpression.replaceCalleeReference(reference.toResolvedReference())
+        spawnExpression.replaceConeTypeOrNull(completedType)
+        session.lookupTracker?.recordTypeResolveAsLookup(completedType, spawnExpression.source, context.file.source)
+        recordFinalCompletion(candidate, spawnExpression)
+        return spawnExpression
+    }
 
     /**
      * 对位 Kotlin transformSyntheticCall：实际 carrier、子实参和最终引用在同一完成事务中发布。
@@ -1785,9 +1859,12 @@ class CfirCallCompletionResultsWriterTransformer(
                     branch.transformGuard(this, null)
                     branch.transformBody(this, data)
                     branch.replaceConeTypeOrNull(
-                        previousError ?: branch.body.firstErrorTypeOrNull(session) ?: checkNotNull(branch.body.coneTypeOrNull),
+                        previousError ?: branch.body.completedBranchErrorOrNull() ?: checkNotNull(branch.body.coneTypeOrNull),
                     )
                 }
+                syntheticCall.replaceExhaustiveness(
+                    declarationsTransformer.transformer.expressionsTransformer.resolveMatchExhaustiveness(syntheticCall),
+                )
             }
             is CfirTryExpression -> {
                 // 资源/effect try 仍由其已确认的专用 resolver 完成，不向内部 body 注入普通结果目标。
@@ -1800,7 +1877,7 @@ class CfirCallCompletionResultsWriterTransformer(
                     catchClause.transformPattern(this, null)
                     catchClause.transformBody(this, branchData)
                     catchClause.replaceConeTypeOrNull(
-                        previousError ?: catchClause.body.firstErrorTypeOrNull(session) ?: checkNotNull(catchClause.body.coneTypeOrNull),
+                        previousError ?: catchClause.body.completedBranchErrorOrNull() ?: checkNotNull(catchClause.body.coneTypeOrNull),
                     )
                 }
             }
@@ -1828,14 +1905,14 @@ class CfirCallCompletionResultsWriterTransformer(
         tryExpression: CfirTryExpression,
         checkedTarget: ConeCangJieType?,
     ): ConeCangJieType {
-        var sourceError = tryExpression.tryBlock.firstErrorTypeOrNull(session)
+        var sourceError = tryExpression.tryBlock.completedBranchErrorOrNull()
         var joined = if (sourceError == null) checkNotNull(tryExpression.tryBlock.coneTypeOrNull)
             else session.builtinTypes.nothingType
         var firstJoinError: ConeErrorType? = null
         for (catchClause in tryExpression.catches) {
             val bodyError = sequenceOf(
                 catchClause.coneTypeOrNull as? ConeErrorType,
-                catchClause.body.firstErrorTypeOrNull(session),
+                catchClause.body.completedBranchErrorOrNull(),
             ).firstSourceErrorOrPending()
             if (bodyError != null) {
                 sourceError = sequenceOf(sourceError, bodyError).firstSourceErrorOrPending()
@@ -1884,8 +1961,8 @@ class CfirCallCompletionResultsWriterTransformer(
         checkedTarget: ConeCangJieType?,
     ): ConeCangJieType {
         val branchError = sequenceOf(
-            ifExpression.thenBranch.firstErrorTypeOrNull(session),
-            checkNotNull(ifExpression.elseBranch).firstErrorTypeOrNull(session),
+            ifExpression.thenBranch.completedBranchErrorOrNull(),
+            checkNotNull(ifExpression.elseBranch).completedBranchErrorOrNull(),
             ifExpression.condition.coneTypeOrNull as? ConeErrorType,
         ).firstSourceErrorOrPending()
         if (branchError != null) return ConeErrorType(ConeUnreportedDuplicateDiagnostic(branchError.diagnostic))
@@ -1903,6 +1980,13 @@ class CfirCallCompletionResultsWriterTransformer(
     }
 
     /**
+     * Nothing 分支没有向 select 提供返回值；return 的待完成 lambda 属于被绑定的外围函数。
+     * 真实源码错误仍传播，只有该独立返回域的 postponed 产品不取得本 select 的错误所有权。
+     */
+    private fun CfirExpression.completedBranchErrorOrNull(): ConeErrorType? =
+        firstErrorTypeOrNull(session)?.takeUnless { it.isPostponedInference && coneTypeOrNull?.isNothing == true }
+
+    /**
      * 对位 Kotlin completion writer 的字面量近似；暂定 writer 不提前默认化尚未完成的分支。
      * 已固定 selector 和显式后缀类型由原近似器保持，期望类型只约束仍为 ideal 的字面量。
      */
@@ -1912,8 +1996,28 @@ class CfirCallCompletionResultsWriterTransformer(
     ): CfirExpression {
         val expectedType = data?.getExpectedType(literalExpression)?.let(::finallySubstituteOrSelf)
         if (expectedType?.contains { it is ConeTypeVariableType || it is ConeErrorType } == true) return literalExpression
+        // 错误调用没有为该实参提供类型义务；其已综合产品由 source owner 保留，
+        // 不能在最终 writer 再次默认化被 InvalidTy 短路的数值端点。
+        if (expectedType == null && data is ExpectedArgumentType.ArgumentsMap && data.forErrorReference) return literalExpression
         if (expectedType == null && completionSystem == null) return literalExpression
         return literalExpression.transformSingle(integerOperatorApproximator, expectedType)
+    }
+
+    /**
+     * return 结果使用真实目标的完成上下文；匿名函数的独立返回域不被外层遍历重新完成。
+     */
+    override fun transformReturnExpression(
+        returnExpression: CfirReturnExpression,
+        data: ExpectedArgumentType?,
+    ): CfirExpression {
+        val target = returnExpression.target.labeledElement
+        // 对位 K2：匿名函数的返回值由自身 CFG 返回集合完成，普通 body 遍历不重复进入其结果。
+        if (target is CfirAnonymousFunction) return returnExpression
+        val targetData =
+            target.returnTypeRef.coneTypeOrNull?.toExpectedType(
+                argumentReplacements = data?.argumentReplacements,
+            )
+        return super.transformReturnExpression(returnExpression, targetData)
     }
 
     /**
@@ -2040,6 +2144,11 @@ class CfirCallCompletionResultsWriterTransformer(
             reevaluateCoalescingRightOperandMarker(binaryOp, data?.getExpectedType(binaryOp))
         }
         binaryOp.transformChildren(this, data)
+        if (binaryOp.kind == CfirBinaryOpKind.AND || binaryOp.kind == CfirBinaryOpKind.OR) {
+            binaryOp.replaceConeTypeOrNull(
+                declarationsTransformer.transformer.expressionsTransformer.resolveLogicalOperatorType(binaryOp),
+            )
+        }
         return binaryOp
     }
 
@@ -2069,6 +2178,17 @@ class CfirCallCompletionResultsWriterTransformer(
         anonymousFunctionExpression: CfirAnonymousFunctionExpression,
         data: ExpectedArgumentType?
     ): CfirExpression {
+        if (mode == Mode.TopLevelSyntheticCallInPclaCompletion) {
+            // 首轮只消费当前 PCLA 的已固定类型，正文中实际 Candidate/atom 留给正式 FULL 完成。
+            anonymousFunctionExpression.transformSingle(CfirTypeVariablesAfterPCLATransformer(finalSubstitutor), null)
+            val function = anonymousFunctionExpression.anonymousFunction
+            val expectedType = data?.getExpectedType(anonymousFunctionExpression)
+            function.replaceTypeRef(
+                checkNotNull(buildLambdaType(function, expectedType as? ConeFunctionType))
+                    .toCfirResolvedTypeRef(function.typeRef.source, function.typeRef),
+            )
+            return anonymousFunctionExpression
+        }
         if (data?.argumentMappingFailed == true) {
             anonymousFunctionExpression.anonymousFunction.isInsideFailedArgumentMapping = true
         }
@@ -2635,9 +2755,16 @@ class CfirCallCompletionResultsWriterTransformer(
                         }
                     }
                 }
-                if (postponedCall is ConeAtomWithCandidate && postponedCall.candidate.implicitTypeComputationScope == null) {
-                    withUnscopedCompletionEntry(candidate, postponedCall) {
-                        postponedCall.expression.transform<CfirElement, ExpectedArgumentType?>(this, null)
+                if (postponedCall is ConeAtomWithCandidate) {
+                    // 参数替换发生在 rewriteArgumentList 之前，排队的实际调用也必须先取得自身词法 CFG owner。
+                    withCallCfgOwner(postponedCall.candidate.callCfgOwner()) {
+                        if (postponedCall.candidate.implicitTypeComputationScope == null) {
+                            withUnscopedCompletionEntry(candidate, postponedCall) {
+                                postponedCall.expression.transform<CfirElement, ExpectedArgumentType?>(this, null)
+                            }
+                        } else {
+                            postponedCall.expression.transform<CfirElement, ExpectedArgumentType?>(this, null)
+                        }
                     }
                 } else postponedCall.expression.transform<CfirElement, ExpectedArgumentType?>(this, null)
             } else {
@@ -2829,6 +2956,8 @@ class CfirCallCompletionResultsWriterTransformer(
 
         val lastStatement = currentBody.statements.lastOrNull() as? CfirExpression ?: return
         if (lastStatement is CfirReturnExpression) return
+        // 对位 K2：终止正文没有隐式流出值，不能把 Nothing 尾项再造为返回值 owning slot。
+        if (currentBody.coneTypeOrNull?.isNothing == true) return
 
         // BlockEnter/Exit 节点持有当前 block；完成器补写隐式 return 时保持 block 身份，
         // 通过共有语句槽更新尾表达式，避免 AST 被另一份 block 替换后留下旧 CFG 节点。
@@ -3023,6 +3152,12 @@ class CfirCallCompletionResultsWriterTransformer(
         // selects this mode, so this enum value is intentionally unreachable for now.
         /** 预留的委托属性完成模式。 */
         DelegatedPropertyCompletion,
+
+        /**
+         * 顶层 synthetic call 的 PCLA 首轮只写回 lambda 形状和已固定类型。
+         * 保留实际 callee Candidate，让外层 FULL writer 完成引用、操作数与阶段产品。
+         */
+        TopLevelSyntheticCallInPclaCompletion,
     }
 
     /**

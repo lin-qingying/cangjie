@@ -77,7 +77,7 @@ object CfirCFuncCaptureNamedAccessChecker : CfirQualifiedAccessChecker(MppChecke
         if (!context.isInsideCFuncLambda(expression)) return
         if (context.reportCFuncCapturedLocal(
                 target,
-                expression.source ?: expression.calleeReference.source,
+                expression.calleeReference.source ?: expression.source,
                 report = { captured, source ->
                     reporter.reportOn(
                         source = source,

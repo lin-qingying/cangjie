@@ -77,7 +77,11 @@ class CfirClassStaticScope(
     private val delegateScope: CfirContainingNamesAwareScope,
     /** 类型限定符和无 this 的静态语境保留实例成员用于访问错误诊断。 */
     private val includeInstanceMemberDiagnostics: Boolean = true,
-) : CfirTypeScope(), CfirMemberLookupCompletenessScope, CfirCallableLookupProvenanceScope {
+) : CfirTypeScope(),
+    CfirMemberLookupCompletenessScope,
+    CfirCallableLookupProvenanceScope,
+    CfirFunctionInheritanceScope,
+    CfirPropertyInheritanceScope {
     private val staticOnlyView by lazy(LazyThreadSafetyMode.NONE) {
         if (includeInstanceMemberDiagnostics) CfirClassStaticScope(delegateScope, false) else this
     }
@@ -149,6 +153,36 @@ class CfirClassStaticScope(
         )
     }
 
+    /** static 过滤保留已选成员的真实继承路径，完成器和实现义务检查不重新搜索父类型。 */
+    override fun processFunctionsByNameWithProvenance(
+        name: Name,
+        processor: (CfirFunctionInheritanceProvenance) -> Unit,
+    ) {
+        val delegate = delegateScope as? CfirFunctionInheritanceScope ?: return
+        processStaticOrNonStatic(
+            processFromDelegate = { process -> delegate.processFunctionsByNameWithProvenance(name, process) },
+            symbol = { it.member },
+            processor = processor,
+        )
+    }
+
+    /** 声明继承输入保持原图的边与来源，static 包装不修改覆盖关系。 */
+    override fun processUnmergedInheritedFunctionsByNameWithProvenance(
+        name: Name,
+        processor: (CfirFunctionInheritanceProvenance) -> Unit,
+    ) {
+        (delegateScope as? CfirFunctionInheritanceScope)
+            ?.processUnmergedInheritedFunctionsByNameWithProvenance(name, processor)
+    }
+
+    override fun processDirectOverriddenFunctionsWithProvenance(
+        functionSymbol: CfirNamedFunctionSymbol,
+        processor: (CfirFunctionInheritanceProvenance) -> ProcessorAction,
+    ): ProcessorAction =
+        (delegateScope as? CfirFunctionInheritanceScope)
+            ?.processDirectOverriddenFunctionsWithProvenance(functionSymbol, processor)
+            ?: ProcessorAction.NEXT
+
     /**
      * 处理属性候选；static 候选优先，只有同名 static 为空时才保留实例属性用于诊断。
      */
@@ -160,6 +194,26 @@ class CfirClassStaticScope(
         )
     }
 
+    /** 属性也保留原声明的实例化路径，getter 正文不从最终 qualifier 的第一条父边补造。 */
+    override fun processPropertiesByNameWithProvenance(
+        name: Name,
+        processor: (CfirPropertyInheritanceProvenance) -> Unit,
+    ) {
+        val delegate = delegateScope as? CfirPropertyInheritanceScope ?: return
+        processStaticOrNonStatic(
+            processFromDelegate = { process -> delegate.processPropertiesByNameWithProvenance(name, process) },
+            symbol = { it.member },
+            processor = processor,
+        )
+    }
+
+    override fun processUnmergedInheritedPropertiesByNameWithProvenance(
+        name: Name,
+        processor: (CfirPropertyInheritanceProvenance) -> Unit,
+    ) {
+        (delegateScope as? CfirPropertyInheritanceScope)
+            ?.processUnmergedInheritedPropertiesByNameWithProvenance(name, processor)
+    }
     /**
      * 处理 callable 候选；static 候选优先，只有同名 static 为空时才保留实例 callable 用于诊断。
      */

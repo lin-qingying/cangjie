@@ -527,13 +527,28 @@ class Candidate(
     internal fun matchesBuiltinOperatorReference(
         expression: CfirExpression,
         reference: CfirResolvedBuiltinOperatorReference,
-    ): Boolean {
-        if (!symbol.isBound || expression !is CfirFunctionCall) return false
-        val declared = (symbol.cfir as? CfirNamedFunction)?.builtinOperatorSignature ?: return false
-        val signature = reference.signature
-        if (reference.name != declared.name || signature.name != declared.name ||
+    ): Boolean =
+        completedBuiltinOperatorMatchOrNull(expression)?.let { match ->
+            reference.name == match.signature.name && reference.signature == match.signature &&
+                BuiltinPrimitiveOperators.primitiveOperandKind(expression.coneTypeOrNull) == match.signature.returnKind
+        } == true
+
+    /**
+     * 内建引用只在实际 receiver 与实参已经支持已选候选的签名时发布。
+     * PCLA 的声明返回类型可以先成为 Bool，但 fresh 形参仍不构成可发布的内建操作数。
+     */
+    internal fun completedBuiltinOperatorMatchOrNull(expression: CfirExpression): BuiltinPrimitiveOperatorMatch? {
+        if (!symbol.isBound || expression !is CfirFunctionCall) return null
+        val declared = (symbol.cfir as? CfirNamedFunction)?.builtinOperatorSignature ?: return null
+        val receiverType = (expression.explicitReceiver ?: expression.dispatchReceiver)?.coneTypeOrNull ?: return null
+        val argumentTypes = expression.argumentList.arguments.map { it.coneTypeOrNull ?: return null }
+        val match = BuiltinPrimitiveOperators.resolve(callInfo.name, receiverType, argumentTypes) ?: return null
+        val signature = match.signature
+        if (signature.name != declared.name ||
             signature.parameterKinds.size != declared.parameterKinds.size
-        ) return false
+        ) {
+            return null
+        }
 
         fun specializes(original: PrimitiveTypeKind, final: PrimitiveTypeKind): Boolean =
             original == final || original == PrimitiveTypeKind.IDEAL_INT && final.isInteger ||
@@ -542,11 +557,10 @@ class Candidate(
         if (!specializes(declared.receiverKind, signature.receiverKind) ||
             !specializes(declared.returnKind, signature.returnKind) ||
             !declared.parameterKinds.zip(signature.parameterKinds).all { (original, final) -> specializes(original, final) }
-        ) return false
-        val receiverType = (expression.explicitReceiver ?: expression.dispatchReceiver)?.coneTypeOrNull ?: return false
-        val argumentTypes = expression.argumentList.arguments.map { it.coneTypeOrNull ?: return false }
-        return BuiltinPrimitiveOperators.resolve(reference.name, receiverType, argumentTypes)?.signature == signature &&
-            BuiltinPrimitiveOperators.primitiveOperandKind(expression.coneTypeOrNull) == signature.returnKind
+        ) {
+            return null
+        }
+        return match
     }
 
     /** 成功只读 guard 是已有 binding 的佐证，不授予 FULL、terminal 或 writer 权限。 */

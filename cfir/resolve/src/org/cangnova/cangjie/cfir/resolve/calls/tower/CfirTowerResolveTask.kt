@@ -28,6 +28,14 @@ import org.cangnova.cangjie.cfir.calls.ExpressionReceiverValue
 import org.cangnova.cangjie.cfir.calls.ImplicitReceiverValue
 import org.cangnova.cangjie.cfir.calls.qualifierScopeOrNull
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.declarations.builtinOperatorSignature
+import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
+import org.cangnova.cangjie.cfir.types.coneTypeOrNull
+import org.cangnova.cangjie.cfir.types.idealExtendLookupTypes
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.resolve.BodyResolveComponents
 import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataContext
 import org.cangnova.cangjie.cfir.resolve.body.importedPackageQualifierScopeOrNull
@@ -39,6 +47,7 @@ import org.cangnova.cangjie.cfir.resolve.calls.candidate.CandidateFactory
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirCandidateCollector
 import org.cangnova.cangjie.cfir.scopes.CfirImportScope
 import org.cangnova.cangjie.cfir.scopes.CfirScope
+import org.cangnova.cangjie.cfir.scopes.CfirPotentialDirectExtendCallableScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassDeclaredMemberScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassStaticScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirExtendMemberScope
@@ -253,6 +262,7 @@ internal open class CfirTowerResolveTask(
         receiverExpression: CfirExpression,
     ) {
         val explicitReceiver = ExpressionReceiverValue(receiverExpression)
+        explicitReceiver.selectUniqueIdealMemberOwner(info.name)
 
         processLevel(
             FunctionTypeInvokeTowerLevel(receiverExpression),
@@ -297,6 +307,32 @@ internal open class CfirTowerResolveTask(
                 )
             },
         )
+    }
+
+    /**
+     * 对位 GetIdealTypeFuncTargetFromExtend：先由全部普通成员发现确定唯一 receiver owner，
+     * 再交正常候选阶段做访问与实参检查。builtin 语言签名不是普通 extend 声明，不参与该唯一性。
+     */
+    private fun ExpressionReceiverValue.selectUniqueIdealMemberOwner(name: Name) {
+        val possibleTypes = type.idealExtendLookupTypes
+        if (possibleTypes.isEmpty()) return
+        val candidates = linkedMapOf<CfirCallableSymbol<*>, ConePrimitiveType>()
+        (scope(components) as? CfirPotentialDirectExtendCallableScope)?.processPotentialDirectExtendCallablesByName(name) { candidate ->
+            val original = candidate.symbol.unwrapSubstitutionOverrides()
+            if (original.cfir.status.isStatic) return@processPotentialDirectExtendCallablesByName
+            if (original is CfirNamedFunctionSymbol && original.cfir.builtinOperatorSignature != null) {
+                return@processPotentialDirectExtendCallablesByName
+            }
+            val extendedType =
+                candidate.provenance.sourceExtend
+                    ?.extendedTypeRef
+                    ?.coneTypeOrNull
+            val owner =
+                extendedType?.fullyExpandedType(components.session) as? ConePrimitiveType
+                    ?: return@processPotentialDirectExtendCallablesByName
+            if (owner in possibleTypes) candidates[original] = owner
+        }
+        if (candidates.size == 1) receiverExpression.replaceConeTypeOrNull(candidates.values.single())
     }
 
     /**

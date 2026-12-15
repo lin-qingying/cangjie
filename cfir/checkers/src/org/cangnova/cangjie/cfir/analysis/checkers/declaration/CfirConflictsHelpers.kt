@@ -130,8 +130,10 @@ internal class CfirDeclarationCollector<D : CfirBasedSymbol<*>>(
         for (candidate in input.rawCandidates.flatMap { generalCandidates(it, input.scope) }) {
             val names = candidate.names ?: continue
             if (!candidate.declaration.symbol.isCollectable()) continue
-            val previous = declarationsByName.getOrPut(names, ::mutableListOf)
             val kind = candidate.functionKind
+            // 入口和构造器属于独立声明角色，不进入普通名称表；规则不能随声明遍历顺序改变。
+            if (kind == CfirDeclarationPreCheckFunctionKind.CONSTRUCTOR || kind == CfirDeclarationPreCheckFunctionKind.MAIN) continue
+            val previous = declarationsByName.getOrPut(names, ::mutableListOf)
             val functionOverloading = kind != null && kind != CfirDeclarationPreCheckFunctionKind.MACRO &&
                     previous.any { it.functionKind != null && it.functionKind != CfirDeclarationPreCheckFunctionKind.MACRO }
             val macroOverloading = kind == CfirDeclarationPreCheckFunctionKind.MACRO &&
@@ -139,9 +141,7 @@ internal class CfirDeclarationCollector<D : CfirBasedSymbol<*>>(
             // 原生 enum VAR/FUNC 两类构造项可共名；同一类别的后续声明仍进入正常重定义。
             val enumConstructorOverloading = candidate.declaration is org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor &&
                     previous.none { (it.functionKind != null) == (kind != null) }
-            val ignoredHere = functionOverloading || macroOverloading || enumConstructorOverloading ||
-                    kind == CfirDeclarationPreCheckFunctionKind.CONSTRUCTOR ||
-                    kind == CfirDeclarationPreCheckFunctionKind.MAIN
+            val ignoredHere = functionOverloading || macroOverloading || enumConstructorOverloading
             val first = previous.firstOrNull()
             previous += candidate
             if (ignoredHere || first == null || isPackagePeerOutsideDependencyGraph(input, candidate, first) ||

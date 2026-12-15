@@ -721,6 +721,16 @@ class CfirClassUseSiteMemberScope internal constructor(
         }.forEach { processor(it.symbol) }
     }
 
+    override fun processPropertiesByNameWithProvenance(
+        name: Name,
+        processor: (CfirPropertyInheritanceProvenance) -> Unit,
+    ) {
+        if (name !in getCallableNames()) return
+        properties.getOrPut(name) { collectProperties(name) }.forEach {
+            processor(CfirPropertyInheritanceProvenance(it.symbol, it.scope, it.lookupProvenance, it.inheritanceOwnerType))
+        }
+    }
+
     /** 按名称处理归并前的直接继承属性及其来源。 */
     override fun processUnmergedInheritedPropertiesByNameWithProvenance(
         name: Name,
@@ -728,7 +738,7 @@ class CfirClassUseSiteMemberScope internal constructor(
     ) {
         if (name !in getCallableNames()) return
         getUnmergedPropertiesFromParentsByName(name).forEach {
-            processor(CfirPropertyInheritanceProvenance(it.symbol, it.scope, it.lookupProvenance))
+            processor(CfirPropertyInheritanceProvenance(it.symbol, it.scope, it.lookupProvenance, it.inheritanceOwnerType))
         }
     }
 
@@ -749,6 +759,7 @@ class CfirClassUseSiteMemberScope internal constructor(
                         symbol = symbol,
                         scope = this@CfirClassUseSiteMemberScope,
                         lookupProvenance = symbol.localCallableLookupProvenance(),
+                        inheritanceOwnerType = inheritanceProvenanceOwnerType,
                     )
                 )
             }
@@ -840,12 +851,16 @@ class CfirClassUseSiteMemberScope internal constructor(
         return unmergedPropertiesFromParents.getOrPut(name) {
             val parentCandidates = mutableListOf<MemberWithBaseScope<CfirPropertySymbol>>()
             for (parent in parentScopes) {
-                parent.processCallablesByNameWithLookupProvenance(name) { candidate ->
-                    val property = candidate.symbol as? CfirPropertySymbol ?: return@processCallablesByNameWithLookupProvenance
+                val visibleProperties = linkedSetOf<CfirPropertySymbol>()
+                parent.processCallablesByName(name) { if (it is CfirPropertySymbol) visibleProperties += it }
+                checkNotNull(parent as? CfirPropertyInheritanceScope).processPropertiesByNameWithProvenance(name) { candidate ->
+                    // 来源查询补齐 owner，不改变普通 callable 查询的字段遮蔽和成员优先级。
+                    if (candidate.member !in visibleProperties) return@processPropertiesByNameWithProvenance
                     parentCandidates += MemberWithBaseScope(
-                        symbol = property,
-                        scope = parent,
-                        lookupProvenance = candidate.provenance,
+                        symbol = candidate.member,
+                        scope = candidate.baseScope,
+                        lookupProvenance = candidate.lookupProvenance,
+                        inheritanceOwnerType = candidate.inheritanceOwnerType,
                     )
                 }
             }
@@ -1361,6 +1376,8 @@ private data class MemberWithBaseScope<S : CfirCallableSymbol<*>>(
     val scope: CfirTypeScope,
     /** 该成员沿 effective graph 到达当前 scope 的来源身份。 */
     val lookupProvenance: CfirCallableLookupProvenance = CfirCallableLookupProvenance.None,
+    /** 属性声明的实际继承 owner，与函数 provenance 一样随 scope 投影而保留。 */
+    val inheritanceOwnerType: ConeCangJieType? = null,
 )
 
 /**

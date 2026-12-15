@@ -259,6 +259,8 @@ fun CfirSession.runCheckers(
     mppCheckerKind: MppCheckerKind,
     /** 已由更大的编译单元发布 parser 报告时关闭本组重放；语义 checker 始终独立运行。 */
     includeParsingDiagnostics: Boolean = mppCheckerKind == MppCheckerKind.Common,
+    /** 编排多轮语义检查时只在最后一轮进入后置检查；所有轮次共享同一个 collector 的错误事实。 */
+    includePostSemaDiagnostics: Boolean = true,
 ): Map<CfirFile, List<CjDiagnostic>> {
     if (includeParsingDiagnostics) diagnosticsCollector.reportParsingDiagnostics(firFiles)
     val collector = DiagnosticComponentsFactory.create(this, scopeSession, mppCheckerKind)
@@ -270,7 +272,7 @@ fun CfirSession.runCheckers(
     diagnosticsReporter.beginDiagnosticCollection()
     for (file in firFiles) {
         withFileAnalysisExceptionWrapping(file) {
-            collector.collectDiagnostics(file, diagnosticsReporter)
+            collector.collectDiagnostics(file, diagnosticsReporter, includePostSemaDiagnostics)
         }
     }
     if (mppCheckerKind == MppCheckerKind.Common) {

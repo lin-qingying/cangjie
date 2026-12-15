@@ -35,7 +35,8 @@ private class CandidateTraversal(
         candidate.chosenExtensionReceiver?.let(::visitAtom)
         candidate.contextArguments?.forEach(::visitAtom)
         candidate.arguments.forEach(::visitAtom)
-        candidate.postponedAtoms.forEach(::visitAtom)
+        // postponedAtoms 是登记索引；活跃 lambda 只由 arguments/subAtom 及当前返回集合可达。
+        // 把索引再次当根会重新调度恢复前的旧 lambda，并改变同一 CS 的变量固定顺序。
         candidate.postponedPCLACalls.forEach(::visitAtom)
     }
 

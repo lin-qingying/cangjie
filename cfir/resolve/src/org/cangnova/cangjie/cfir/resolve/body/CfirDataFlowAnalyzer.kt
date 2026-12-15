@@ -187,6 +187,13 @@ class CfirDataFlowAnalyzer(
         }
     }
 
+    /** 只在实际 callee/形态拒绝事件中终止未进入的实参 lambda；不解析其正文或制造 CFG。 */
+    fun discardUnanalyzedCallArguments(arguments: List<CfirExpression>) {
+        val functions = collectAnonymousFunctionArguments(arguments)
+        variableAssignmentAnalyzer.discardUnanalyzedCallArguments(functions)
+        if (hasActiveGraph) graphBuilder.discardUnanalyzedCallArguments(functions)
+    }
+
     /**
      * 进入函数调用表达式节点。
      */

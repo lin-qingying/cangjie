@@ -37,9 +37,7 @@ import org.cangnova.cangjie.cfir.declarations.DEFAULT_STATUS_FOR_STATUSLESS_DECL
 import org.cangnova.cangjie.cfir.declarations.builder.buildNamedFunction
 import org.cangnova.cangjie.cfir.declarations.builder.buildTypeParameter
 import org.cangnova.cangjie.cfir.declarations.builder.buildValueParameter
-import org.cangnova.cangjie.cfir.declarations.hasOmittedLambdaParameterType
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
-import org.cangnova.cangjie.cfir.declarations.lambdaParameterInferenceFailedAtDefinition
 import org.cangnova.cangjie.cfir.declarations.lambdaParameterShapeExpectedFunctionType
 import org.cangnova.cangjie.cfir.diagnostic.ArgumentTypeMismatch
 import org.cangnova.cangjie.cfir.diagnostic.ConeInapplicableCandidateError
@@ -49,7 +47,11 @@ import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirIfExpression
 import org.cangnova.cangjie.cfir.expressions.CfirMatchExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.references.CfirStubReference
+import org.cangnova.cangjie.cfir.references.builder.buildErrorNamedReference
+import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
+import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
 import org.cangnova.cangjie.cfir.expressions.builder.buildArgumentList
 import org.cangnova.cangjie.cfir.expressions.builder.buildFunctionCall
 import org.cangnova.cangjie.cfir.expressions.builder.buildFunctionCallCopy
@@ -69,7 +71,11 @@ import org.cangnova.cangjie.cfir.resolve.calls.candidate.createErrorReferenceWit
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.processCandidatesAndPostponedAtoms
 import org.cangnova.cangjie.cfir.resolve.inference.inferenceComponents
 import org.cangnova.cangjie.cfir.resolve.inference.CfirPCLAInferenceSession
+import org.cangnova.cangjie.cfir.resolve.inference.CfirCallCompletionResultsWriterTransformer
 import org.cangnova.cangjie.cfir.session.builtinTypes
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.symbols.constructType
+import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
@@ -172,7 +178,10 @@ class CfirSyntheticCallGenerator(
             val provisionalSubstitutor = reference.candidate.system.currentStorage()
                 .buildCurrentSubstitutor(session.typeContext, emptyMap()).asCone()
             buildFunctionCallCopy(fakeCall) {}.transformSingle(
-                components.callCompleter.createCompletionResultsWriter(provisionalSubstitutor),
+                components.callCompleter.createCompletionResultsWriter(
+                    provisionalSubstitutor,
+                    CfirCallCompletionResultsWriterTransformer.Mode.TopLevelSyntheticCallInPclaCompletion,
+                ),
                 null,
             )
             val inferenceData = CfirLambdaBodyReinferenceData(
@@ -181,35 +190,20 @@ class CfirSyntheticCallGenerator(
                 implicitBodyResolveComputationSession,
                 implicitBodyResolveSnapshot,
                 preRetainedSnapshot,
+                reference.candidate.postponedAtoms
+                    .filterIsInstance<org.cangnova.cangjie.cfir.resolve.calls.ConeResolvedLambdaAtom>()
+                    .single { it.anonymousFunction === anonymousFunction }
+                    .typeVariableForLambdaReturnType,
             )
             inferenceData.reanalyzeTopLevelLambdaBodyIfPossible(reference)
         }
         val resultingCall = components.callCompleter.completeCall(fakeCall, ResolutionMode.ContextIndependent)
-        recordLambdaParameterInferenceOutcome(anonymousFunctionExpression.anonymousFunction)
-        (resultingCall.calleeReference as? CfirDiagnosticHolder)?.diagnostic
-            ?.let { diagnostic ->
-                anonymousFunctionExpression.restoreActualTypeAfterSyntheticTypeMismatch(diagnostic)
-            }
+        (resultingCall.calleeReference as? CfirDiagnosticHolder)
+            ?.diagnostic
+            ?.let { diagnostic -> anonymousFunctionExpression.restoreActualTypeAfterSyntheticTypeMismatch(diagnostic) }
 
         components.dataFlowAnalyzer.exitFunctionCall(resultingCall, callCompleted = true)
         return resultingCall.argumentList.arguments.single()
-    }
-
-    /**
-     * 固化 lambda 定义点的形参推断结论。
-     *
-     * 合成外层调用是 CFIR 承载官方 `SynLamExpr` / `SolveLamExprParamTys` 的位置：官方在
-     * lambda 自身合成完成时决定省略类型形参能否解出，之后语句产生的约束（例如 `g(i)`
-     * 反解同一个 placeholder）不改变该结论。CFIR 的解析会让后续约束改写形参类型，
-     * 因此这里只按第一次完成的结果写一次事实，供 checker 消费，避免用最终类型反推。
-     */
-    private fun recordLambdaParameterInferenceOutcome(anonymousFunction: CfirAnonymousFunction) {
-        if (anonymousFunction.lambdaParameterInferenceFailedAtDefinition != null) return
-        val omittedParameters = anonymousFunction.valueParameters
-            .filter { it.hasOmittedLambdaParameterType() }
-        if (omittedParameters.isEmpty()) return
-        anonymousFunction.lambdaParameterInferenceFailedAtDefinition =
-            omittedParameters.any { it.hasUninferredLambdaParameterType() }
     }
 
     /**
@@ -247,11 +241,9 @@ class CfirSyntheticCallGenerator(
         reference: CfirNamedReferenceWithCandidate,
     ) {
         val lambda = lambdaExpression.anonymousFunction
-        // 官方两遍模型：第一遍逐语句收集约束并在 body 末统一求解，只有形参真的解出来
-        // 才执行 ResetLambdaForReinfer 清空 body 重查第二遍。CFIR 的语句边界钩子只在本
-        // 通道新建的 PCLA 会话里生效，所以首轮重算同时承担官方第一遍的「收集+求解」；
-        // 若形参恰在该轮内由 owner-sum 收敛定型（如 `{x => g29(x.v)}` 解出 x := B29），
-        // 必须再重查一遍，否则体内成员访问会停在形参未知时的歧义结果上。
+        // 首遍在 accept 自己的 PCLA 会话收集并求解。只有完整输入签名已解出，才执行
+        // ResetLambdaForReinfer；部分参数的暂定解不能作为第二遍的源码输入。
+        // 正文内模式绑定本轮变为确定类型时，下一遍消费该完整签名并清除旧成员发现产品。
         var remainingPasses = MAX_LAMBDA_REINFER_PASSES
         while (remainingPasses-- > 0) {
             val parameterTypesBeforePass = lambda.currentInferredBodyTypes()
@@ -323,25 +315,20 @@ class CfirSyntheticCallGenerator(
                     expression,
                     null,
                 )
-                // 官方对无期望类型的 lambda 字面量按 body 结果自推断返回类型；若重算后
-                // 返回占位仍是未固定推断变量而 body 末表达式类型已确定，必须把该类型
-                // 约束到占位上。否则占位变量会随函数值调用的结果类型泄漏给外层调用，
-                // 使 `println(f(...))` 这类重载集合因实参为未固定变量而整体保持"全部
-                // 适用"，最终误报 AMBIGUOUS_FUNCTION_CALL。
-                constrainLambdaReturnPlaceholderFromBody(lambda, pclaInferenceSession)
             }
             pclaInferenceSession.applyResultsToMainCandidate()
+            // 恢复树后旧返回 atom 不再代表本次正文；按正式入口提交新集合，保留根 atom 与原 R。
+            components.callCompleter.applyReanalyzedLambdaBody(candidate, lambda)
         }
         components.context.dropContextForAnonymousFunction(lambda)
         val completedStorage = candidate.system.currentStorage()
         val completedSubstitutor = completedStorage.buildCurrentSubstitutor(session.typeContext, emptyMap()).asCone()
-        applyCompletionResult(
+        return applyCompletionResult(
             substitutor = completedSubstitutor,
             restoreBodyResolveState = false,
             cacheOwner = components.transformer.implicitBodyResolveComputationSession,
             actualSystem = candidate.system,
         )
-        return true
     }
 
     /** lambda 各值形参当前的类型（未解析时为 null）。 */
@@ -372,30 +359,6 @@ class CfirSyntheticCallGenerator(
             after != null && (before == null || before.contains { it is ConeTypeVariableType }) &&
                     !after.contains { it is ConeTypeVariableType }
         }
-    }
-
-    /**
-     * body 重算后把已确定的末表达式类型定型到仍未固定的返回占位。
-     *
-     * 对齐官方 `SynLamExpr`「body 完成即定型返回 tyvar」：约束写入共享系统保证后续
-     * completion 一致，同时直接写回树上的返回类型引用——此后没有完成轮再固定该占位，
-     * 只靠约束会让 `TypeVariable(_R)` 经最终函数类型泄漏给外层重载集合。
-     *
-     * 仅当返回类型仍是推断变量且末表达式类型本身确定（非推断变量、非 error）时才生效；
-     * 其余情况由同一个 synthetic 候选的最终 completion 和正式诊断路径处理。
-     */
-    private fun constrainLambdaReturnPlaceholderFromBody(
-        lambda: org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction,
-        pclaInferenceSession: CfirPCLAInferenceSession,
-    ) {
-        val returnPlaceholder = lambda.returnTypeRef.coneTypeOrNull as? ConeTypeVariableType ?: return
-        val lastExpression = lambda.body?.statements?.lastOrNull() as? CfirExpression ?: return
-        val bodyResultType = lastExpression.coneTypeOrNull ?: return
-        if (bodyResultType is ConeTypeVariableType || bodyResultType is ConeErrorType) return
-        pclaInferenceSession.constrainLambdaReturnPlaceholder(bodyResultType, returnPlaceholder)
-        lambda.replaceReturnTypeRef(
-            bodyResultType.toCfirResolvedTypeRef(lambda.returnTypeRef.source, lambda.returnTypeRef),
-        )
     }
 
     /**
@@ -453,6 +416,71 @@ class CfirSyntheticCallGenerator(
             org.cangnova.cangjie.cfir.resolve.inference.CfirSyntheticCallRole.TRY_SELECT,
         ))
         return tryExpression
+    }
+
+    /**
+     * spawn 保留原 task lambda，借普通候选的 `<T>(() -> T): Future<T>` 传递目标。
+     * Future 身份来自当前会话的真实库声明；没有核心声明时发布结构化错误，不制造类型壳。
+     */
+    fun generateCalleeForSpawnExpression(
+        spawnExpression: CfirSpawnExpression,
+        context: ResolutionContext,
+        resolutionMode: ResolutionMode,
+    ): CfirSpawnExpression {
+        check(spawnExpression.calleeReference === CfirStubReference) { "Spawn task was resolved twice" }
+        val name = Name.special("<synthetic-spawn-task>")
+        val future = session.symbolProvider.getClassLikeSymbolByClassId(StdlibClassIds.Future)
+        if (future == null) {
+            val diagnostic = ConeSimpleDiagnostic("`core` package should be imported", DiagnosticKind.NoCoreObject)
+            spawnExpression.replaceCalleeReference(
+                buildErrorNamedReference {
+                    source = spawnExpression.source
+                    this.name = name
+                    this.diagnostic = diagnostic
+                },
+            )
+            spawnExpression.replaceConeTypeOrNull(ConeErrorType(diagnostic))
+            return spawnExpression
+        }
+        val symbol = CfirNamedFunctionSymbol(CallableId(name))
+        val (parameter, returnType) = generateSyntheticSelectTypeParameter(symbol, spawnExpression.source)
+        val futureType = future.constructType(listOf(returnType))
+        val function =
+            buildNamedFunction {
+                source = spawnExpression.source
+                moduleData = session.moduleData
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Synthetic.FakeFunction
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = true
+                dispatchReceiverType = null
+                status = CfirDeclarationStatusImpl()
+                returnTypeRef = futureType.toCfirResolvedTypeRef()
+                typeParameters += parameter
+                valueParameters +=
+                    buildSyntheticValueParameter(
+                        symbol,
+                        Name.identifier("task"),
+                        ConeFunctionType(emptyList(), returnType),
+                        spawnExpression.task.source,
+                    )
+                this.symbol = symbol
+                this.name = name
+                isMut = false
+            }
+        spawnExpression.replaceCalleeReference(
+            generateCalleeReferenceWithCandidate(
+                spawnExpression,
+                function,
+                listOf(spawnExpression.task),
+                name,
+                context,
+                resolutionMode,
+                CallKind.Function,
+                org.cangnova.cangjie.cfir.resolve.inference.CfirSyntheticCallRole.SPAWN_TASK,
+            ),
+        )
+        return spawnExpression
     }
 
     /** 对位 Kotlin generateSyntheticSelectTypeParameter，声明 T 与实际函数 symbol 绑定。 */

@@ -20,6 +20,8 @@ import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.semantics.AbstractCallCandidate
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
@@ -82,7 +84,7 @@ internal fun ConeCangJieType?.functionTypeForLambdaShape(context: CheckerContext
  * 从包含该 lambda 的变量初始化器恢复目标函数类型。
  *
  * 遍历上下文中最近的、初始化器包含当前 lambda 的变量声明，
- * 用其返回类型规整出函数形状；不匹配时返回 `null` 继续下一来源。
+ * 只读取源码声明的类型目标；变量由初始化器推断出的类型是输出，不授予检查目标资格。
  */
 private fun CfirAnonymousFunction.expectedFunctionTypeFromContainingVariable(
     context: CheckerContext,
@@ -92,10 +94,20 @@ private fun CfirAnonymousFunction.expectedFunctionTypeFromContainingVariable(
         .filterIsInstance<CfirVariableSymbol<*>>()
         .map { it.cfir }
         .firstOrNull { variable ->
-            variable.initializer?.isExpressionForAnonymousFunction(this) == true
+            variable.initializer?.isExpressionForAnonymousFunction(this) == true &&
+                variable.returnTypeRef.hasSourceTypePrototype()
         }
         ?: return null
     return variable.returnTypeRef.coneTypeOrNull.functionTypeForLambdaShape(context)
+}
+
+/** 生成包装保留原类型语法；SEMANTIC 原型表示已知或推断的输出。 */
+private fun CfirTypeRef.hasSourceTypePrototype(): Boolean {
+    var prototype = this
+    while (prototype.typeUseOrigin == CfirTypeRefOrigin.COMPILER_ADDED) {
+        prototype = (prototype as? CfirResolvedTypeRef)?.delegatedTypeRef ?: return false
+    }
+    return prototype.typeUseOrigin == CfirTypeRefOrigin.SOURCE
 }
 
 /**

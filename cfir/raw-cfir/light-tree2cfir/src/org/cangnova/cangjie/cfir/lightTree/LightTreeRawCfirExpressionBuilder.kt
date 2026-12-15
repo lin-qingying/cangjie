@@ -1118,14 +1118,12 @@ class LightTreeRawCfirExpressionBuilder(
 
     /** 转换 spawn 表达式。 */
     private fun convertSpawn(node: LighterASTNode): CfirExpression {
-        val lambdaNode = findLambdaExpression(node)
-        val bodyNode = lambdaNode?.let(::findLambdaBodyBlock)
-        val body = bodyNode?.let { convertBlock(it) }
-            ?: buildBlock { source = (lambdaNode ?: node).toSource() }
+        val lambdaNode = findLambdaExpression(node) ?: return buildErrorExpression(node.toSource(), "spawn requires its task lambda")
+        val task = convertLambda(lambdaNode)
         val threadContextArgument = findFirstValueArgument(node)?.let(::convertValueArgument)
         return buildSpawnExpression {
             source = node.toSource()
-            this.body = body
+            this.task = task
             this.threadContextArgument = threadContextArgument
         }
     }

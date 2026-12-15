@@ -44,7 +44,7 @@ object CfirSpawnSemanticsChecker : CfirBasicExpressionChecker(MppCheckerKind.Com
         if (expression !is CfirSpawnExpression) return
 
         checkSpawnArgument(expression)
-        checkCapturedVariables(expression)
+        checkCapturedBeforeInitialization(expression)
     }
 
     /** 对齐官方 `CheckSpawnArgValid`：参数必须是 `ThreadContext` 子类型并提供调度句柄函数。 */
@@ -89,11 +89,10 @@ object CfirSpawnSemanticsChecker : CfirBasicExpressionChecker(MppCheckerKind.Com
     }
 
     /**
-     * spawn 执行闭包不能脱离调用点捕获外层可变局部变量；同时不能在初始化完成前捕获
-     * 当前正在初始化的局部 `let`。
+     * task 的可变捕获属于通用 closure checker 的函数值产品；这里仅检查当前初始化中的局部 let。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkCapturedVariables(spawn: CfirSpawnExpression) {
+    private fun checkCapturedBeforeInitialization(spawn: CfirSpawnExpression) {
         val localDeclarations = spawn.localVariablesDeclaredInside()
         val initializingVariables = context.callsOrAssignments
             .filterIsInstance<CfirAssignment>()
@@ -107,41 +106,34 @@ object CfirSpawnSemanticsChecker : CfirBasicExpressionChecker(MppCheckerKind.Com
             }
             .toSet()
 
-        var capturesMutableVariable = false
         val reportedBeforeInitialization = mutableSetOf<CfirVariable>()
 
-        spawn.body.acceptChildren(object : CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                when (element) {
-                    is CfirQualifiedAccessExpression -> {
-                        val variableSymbol = element.resolvedVariableSymbolOrNull()
-                            ?.takeIf { it.isBound }
-                        val variable = variableSymbol?.cfir
-                        if (variable != null && variable !in localDeclarations) {
-                            if (variable in initializingVariables && reportedBeforeInitialization.add(variable)) {
-                                reporter.reportOn(
-                                    source = element.calleeReference.source ?: element.source,
-                                    factory = CfirErrors.CAPTURE_BEFORE_INITIALIZATION,
-                                    a = variableSymbol.name,
-                                )
-                            }
-                            if (variable.isVar && variable.isLocal) {
-                                capturesMutableVariable = true
+        spawn.body.acceptChildren(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    when (element) {
+                        is CfirQualifiedAccessExpression -> {
+                            val variableSymbol =
+                                element
+                                    .resolvedVariableSymbolOrNull()
+                                    ?.takeIf { it.isBound }
+                            val variable = variableSymbol?.cfir
+                            if (variable != null && variable !in localDeclarations) {
+                                if (variable in initializingVariables && reportedBeforeInitialization.add(variable)) {
+                                    reporter.reportOn(
+                                        source = element.calleeReference.source ?: element.source,
+                                        factory = CfirErrors.CAPTURE_BEFORE_INITIALIZATION,
+                                        a = variableSymbol.name,
+                                    )
+                                }
                             }
                         }
                     }
+                    element.acceptChildren(this, null)
                 }
-                element.acceptChildren(this, null)
-            }
-        }, null)
-
-        if (capturesMutableVariable) {
-            reporter.reportOn(
-                source = spawn.source,
-                factory = CfirErrors.USE_FUNC_CAPTURE_VAR_ALONE,
-                a = "lambda",
-            )
-        }
+            },
+            null,
+        )
     }
 }
 

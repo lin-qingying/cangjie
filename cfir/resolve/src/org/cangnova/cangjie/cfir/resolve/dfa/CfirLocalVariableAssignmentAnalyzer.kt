@@ -370,6 +370,13 @@ class CfirLocalVariableAssignmentAnalyzer private constructor(
         postponedLambdas.push(lambdaArgs.mapNotNull { getInfoForDeclaration(it.symbol) }.associateWithTo(mutableMapOf()) { false })
     }
 
+    /** 未分析实参没有闭包执行事实；从当前调用分叉撤销其登记，保持调用层 push/pop 平衡。 */
+    fun discardUnanalyzedCallArguments(lambdaArgs: Collection<CfirAnonymousFunction>) {
+        if (rootSymbol == null) return
+        val current = postponedLambdas.top()
+        for (function in lambdaArgs) getInfoForDeclaration(function.symbol)?.let(current::remove)
+    }
+
     /**
      * 退出函数调用；未完成调用的 lambda 会作为 data-flow-only postponed lambda 传播到外层。
      */

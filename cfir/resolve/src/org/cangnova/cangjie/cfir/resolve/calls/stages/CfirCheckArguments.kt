@@ -143,6 +143,7 @@ object CfirCheckArguments : ResolutionStage() {
             return
         }
         ArgumentCheckingProcessor.resolveArgumentExpression(
+            system.getBuilder(),
             this,
             atom,
             expectedType,
@@ -186,7 +187,7 @@ private fun Candidate.prepareExpectedType(
     parameter: CfirValueParameter?,
 ): ConeCangJieType? {
     if (isCVariadicExtra(atom)) {
-        val declared = substitutor.substituteOrSelf(CfirCTypeSemantics.constraintType())
+        val declared = substitutor.substituteOrSelf(CfirCTypeSemantics.constraintType(session))
         return substituteExplicitTypeArgumentConstraints(system.buildCurrentSubstitutor().safeSubstitute(system, declared).asCone())
     }
     if (parameter == null) return null

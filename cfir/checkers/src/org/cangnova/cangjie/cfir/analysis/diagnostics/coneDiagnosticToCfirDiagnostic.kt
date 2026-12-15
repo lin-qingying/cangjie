@@ -302,14 +302,27 @@ private fun ConstraintSystemError.mapConstraintSystemError(
                 }
                 candidate.invalidBinaryOperatorDiagnosticForOperatorCall(source, qualifiedAccessSource, session)
                     ?.let { diagnostic -> return diagnostic }
+                val lambda = (position as? ConeLambdaArgumentConstraintPosition)?.argument
+                val expectedReturnType = upperConeType.substituteTypeVariableTypes(candidate, session)
+                val actualReturnType = lowerConeType.substituteTypeVariableTypes(candidate, session)
                 return argumentTypeMismatch(
                     source = reportOn ?: it.source ?: source,
                     argument = it as? CfirExpression,
-                    expectedType = upperConeType.substituteTypeVariableTypes(candidate, session),
-                    actualType = lowerConeType.substituteTypeVariableTypes(candidate, session),
+                    expectedType =
+                        if (lambda != null) {
+                            lambda.functionTypeForReturnMismatch(expectedReturnType, session, useExpectedParameters = true)
+                        } else {
+                            expectedReturnType
+                        },
+                    actualType =
+                        if (lambda != null) {
+                            lambda.functionTypeForReturnMismatch(actualReturnType, session, useExpectedParameters = false)
+                        } else {
+                            actualReturnType
+                        },
                     isMismatchDueToNullability = false,
                     isInoutArgument = (it as? CfirExpression)?.isInoutArgumentExpression() == true,
-                    anonymousFunction = (position as? ConeLambdaArgumentConstraintPosition)?.argument,
+                    anonymousFunction = lambda,
                     candidate = candidate,
                     session = session,
                 )
@@ -2524,6 +2537,10 @@ private fun ConeDiagnostic.mapOtherDiagnostic(
                 session,
             )
 
+        is ConeNumericLiteralOverflowError -> {
+            CfirErrors.LITERAL_NUMERIC_OVERFLOW.on(diagnosticSource, literalText, targetType, session)
+        }
+
         is ConeCannotInferValueParameterType ->
             CfirErrors.LAMBDA_MUST_HAVE_TYPE_ANNOTATION.on(diagnosticSource, session)
 
@@ -3581,6 +3598,8 @@ private fun AbstractCallCandidate<*>.hasExplicitTypeArgumentsInCall(): Boolean {
  */
 private fun AbstractCallCandidate<*>.hasExplicitCallableTypeArgumentsInCall(): Boolean {
     val callable = symbol.cfir as? CfirCallableDeclaration ?: return false
+    // 仓颉 init 不能声明自有泛型；借用的类型 owner 实参不属于显式泛型函数调用。
+    if (callable is CfirConstructor) return false
     // 内建构造候选为接入统一约束系统而以函数承载类型参数；这些参数属于被构造类型，
     // 不代表源码声明了泛型函数，不能据此改变实参诊断归属。
     when (callable.origin) {

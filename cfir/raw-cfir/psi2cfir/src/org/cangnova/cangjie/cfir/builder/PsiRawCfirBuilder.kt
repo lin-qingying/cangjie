@@ -2858,15 +2858,13 @@ open class PsiRawCfirBuilder(
         /** 转换调用表达式、spawn 表达式和仅带类型实参的 named access。 */
         private fun convertCall(psi: CjCallExpression): CfirExpression {
             if (psi is CjSpawnExpression) {
-                val lambda = psi.lambdaExpression
-                val body = lambda?.bodyExpression?.let { convertBlock(it) } ?: buildBlock {
-                    source = (lambda ?: psi).toRawSourceElement()
-                }
+                val lambda = psi.lambdaExpression ?: return buildErrorExpression(psi.toRawSourceElement(), "spawn requires its task lambda")
+                val task = convertLambda(lambda)
                 val ctxArg = psi.valueArgumentList?.arguments?.firstOrNull()?.getArgumentExpression()
                     ?.let { convertExpression(it) }
                 return buildSpawnExpression {
                     source = psi.toRawSourceElement()
-                    this.body = body
+                    this.task = task
                     this.threadContextArgument = ctxArg
                 }
             }

@@ -52,7 +52,7 @@ import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
 import org.cangnova.cangjie.cfir.types.CfirImplicitTypeRef
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
-import org.cangnova.cangjie.cfir.types.builder.buildErrorTypeRef
+import org.cangnova.cangjie.cfir.types.builder.buildImplicitTypeRef
 import org.cangnova.cangjie.cfir.visitors.transformSingle
 import kotlinx.collections.immutable.toPersistentList
 import org.cangnova.cangjie.cfir.resolve.transformers.ReturnTypeCalculator
@@ -142,9 +142,9 @@ abstract class CfirAbstractBodyResolveTransformer(
         /** 当前可见的局部 scope 栈。 */
         override val localScopes: CfirLocalScopes
             get() = context.towerDataContext.localScopes.toPersistentList()
-        /** 缺失 expected type 时使用的错误类型引用占位。 */
-        override val noExpectedType: CfirTypeRef
-            get() = buildErrorTypeRef { diagnostic = org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic("No expected type") }
+
+        /** 无目标表示尚待综合的隐式类型，不能把正常推断入口标成表达式错误。 */
+        override val noExpectedType: CfirTypeRef = buildImplicitTypeRef()
 
         /** 当前声明返回类型计算器。 */
         override val returnTypeCalculator: ReturnTypeCalculator

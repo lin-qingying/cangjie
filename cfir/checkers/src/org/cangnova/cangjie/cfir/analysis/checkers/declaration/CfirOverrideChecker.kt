@@ -359,34 +359,10 @@ object CfirOverrideChecker : CfirClassChecker(MppCheckerKind.Platform) {
                 return
             }
 
-            if (declaration.shouldReportStaticInterfaceReturnTypeIncompatible(overridden, context)) {
-                reporter.reportOn(
-                    source = (declaration as? CfirNamedFunction)?.functionNameDiagnosticSource() ?: declaration.source,
-                    factory = CfirErrors.RETURN_TYPE_INCOMPATIBLE,
-                    a = overridden.name,
-                )
-                return
-            }
-
-            // 普通函数返回类型不兼容由 CfirInheritanceDeepChecker 统一报告
+            // 实例与 static 函数返回类型不兼容均由 CfirInheritanceDeepChecker 消费正式继承输入并报告
             // RETURN_TYPE_INCOMPATIBLE，对齐官方 StructInheritanceChecker::CheckImplementationRelation。
             return
         }
-    }
-
-    /**
-     * static 成员实现 interface static 要求时，官方走 `sema_return_type_incompatible`。
-     */
-    private fun CfirCallableDeclaration.shouldReportStaticInterfaceReturnTypeIncompatible(
-        overridden: CfirCallableSymbol<*>,
-        context: CheckerContext,
-    ): Boolean {
-        if (this !is CfirNamedFunction) return false
-        if (!status.isStatic) return false
-        if (!overridden.isBound) return false
-        val originalOverridden = overridden.unwrapSubstitutionOverrides()
-        if (!originalOverridden.isBound || !originalOverridden.cfir.status.isStatic) return false
-        return context.ownerClassSymbol(originalOverridden)?.cfir is CfirInterface
     }
 
     /**

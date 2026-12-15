@@ -598,7 +598,8 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                     analyzer.exitSynchronizedExpression(expression)
                 }
                 is CfirExportSourcePayload.Spawn -> {
-                    visit(payload.body); payload.contextArgument?.let(::visit)
+                    visit(payload.task)
+                    payload.contextArgument?.let(::visit)
                     analyzer.exitSpawnExpression(expression as CfirSpawnExpression)
                 }
                 is CfirExportSourcePayload.ArrayLiteral -> payload.elements.forEach(::visit)

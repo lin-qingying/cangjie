@@ -21,6 +21,8 @@ import org.cangnova.cangjie.cfir.references.CfirResolvedErrorReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
@@ -34,6 +36,7 @@ import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeTypeVariableType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.contains
+import org.cangnova.cangjie.cfir.patterns.CfirEnumPattern
 import org.cangnova.cangjie.cfir.types.isTypeParameterWithInvalidDeclaredUpperBounds
 
 /**
@@ -95,6 +98,15 @@ object CfirGenericBareClassifierAccessChecker : CfirQualifiedAccessChecker(MppCh
         val ownerSymbol = context.session.cfirProvider.getContainingClass(symbol) ?: return
         val ownerTypeParameters = ownerSymbol.cfir.typeParameters.mapTo(mutableSetOf()) { it.symbol }
         if (ownerTypeParameters.isEmpty()) return
+        // 已确认的 enum 模式 constructor 由 selector 类型完成 owner 实参；声明自身的 T
+        // 是真实模式输入，不能当成等待调用推断的裸 owner。其它 enum 访问仍执行原缺参规则。
+        val pattern = context.containingElements.filterIsInstance<CfirEnumPattern>().lastOrNull()
+        val patternType = pattern?.semanticTypeRef?.coneTypeOrNull?.fullyExpandedType(context.session)
+        if (pattern?.constructor === this && patternType?.toSymbol(context.session) === ownerSymbol &&
+            coneTypeOrNull?.fullyExpandedType(context.session) == patternType
+        ) {
+            return
+        }
         // 参数默认值、返回值等 target-typed 位置可以从目标 enum 类型确定 owner 的类型实参。
         // 这种定型即使仍保留词法 owner 参数（例如 `A<T>`）也不是“裸泛型”错误。
         val expectedType = expectedTypeFromTargetContext(context)

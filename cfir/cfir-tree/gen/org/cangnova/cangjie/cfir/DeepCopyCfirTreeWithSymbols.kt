@@ -3868,7 +3868,8 @@ class DeepCopyCfirTreeWithSymbols(
             coneTypeOrNull = source.coneTypeOrNull?.let { value -> context.type(value) },
             mappedExpression = source.mappedExpression?.let { value -> context.state.copyOwned(value) },
             overflowStrategy = source.overflowStrategy,
-            body = context.state.copyOwned(source.body),
+            calleeReference = context.state.copyOwned(source.calleeReference),
+            task = context.state.copyOwned(source.task),
             threadContextArgument = source.threadContextArgument?.let { value -> context.state.copyOwned(value) },
         )
         context.state.remember(source, target)
@@ -3883,7 +3884,8 @@ class DeepCopyCfirTreeWithSymbols(
         }
         source.coneTypeOrNull?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.CONE_TYPE, it, ::scanOwned) }
         source.mappedExpression?.let(::scanOwned)
-        scanOwned(source.body)
+        scanOwned(source.calleeReference)
+        scanOwned(source.task)
         source.threadContextArgument?.let(::scanOwned)
     }
 

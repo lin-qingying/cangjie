@@ -874,23 +874,6 @@ class CfirPCLAInferenceSession(
         return accepted
     }
 
-    /**
-     * 把重算后的末表达式类型约束到返回占位，返回该约束是否被接受。
-     *
-     * `false` 表示与共享系统既有约束冲突而被丢弃——这正是返回占位以
-     * TypeVariable 泄漏给外层调用的直接来源。
-     */
-    fun constrainLambdaReturnPlaceholder(
-        lowerType: ConeCangJieType,
-        upperPlaceholder: ConeCangJieType,
-    ): Boolean {
-        return currentCommonSystem.addSubtypeConstraintIfCompatible(
-            lowerType,
-            upperPlaceholder,
-            ConeExpectedTypeConstraintPosition,
-        )
-    }
-
     /** 把 PCLA body 内部新建的结构化推断变量纳入当前 common system。 */
     override fun registerInferenceVariable(variable: TypeVariableMarker) {
         val constructor = with(currentCommonSystem) { variable.freshTypeConstructor() }

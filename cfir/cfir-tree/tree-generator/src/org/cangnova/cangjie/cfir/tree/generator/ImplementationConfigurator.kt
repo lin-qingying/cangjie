@@ -76,6 +76,10 @@ object ImplementationConfigurator : AbstractCfirTreeImplementationConfigurator()
         impl(annotationCall) {
             default("arguments", "argumentList.arguments", withGetter = true)
         }
+        impl(spawnExpression) {
+            publicImplementation()
+            default("body", "checkNotNull(task.anonymousFunction.body)", withGetter = true)
+        }
 
         // ---------- constructor 拆分为两个具名实现 ----------
         impl(constructor) {
@@ -585,7 +589,6 @@ object ImplementationConfigurator : AbstractCfirTreeImplementationConfigurator()
         rangeExpression,
         arrayLiteral,
         tupleLiteral,
-        spawnExpression,
         inoutArgumentExpression,
         synchronizedExpression,
         unsafeExpression,

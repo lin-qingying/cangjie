@@ -1,7 +1,7 @@
 
 
 func r(a: Future<Unit>): Bool {
-    r(<!TYPE_MISMATCH!>spawn {
+    r(spawn <!TYPE_MISMATCH!>{
         =>
         if (true) {
             return false

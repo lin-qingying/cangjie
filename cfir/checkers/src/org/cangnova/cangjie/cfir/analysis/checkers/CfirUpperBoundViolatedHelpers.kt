@@ -81,12 +81,13 @@ internal fun checkUpperBoundViolated(
  * 这与 [checkUpperBoundViolated] 的报告职责分离：上界检查器仍负责产生唯一的
  * `GENERIC_TYPE_ARGUMENT_NOT_MATCH_CONSTRAINT`；使用点检查器消费此结果判断后续语义，
  * 包括父接口实例化合法性，以及表达式中的 classifier/interface 调用检查。
+ * 未解析或歧义的类型是独立的签名错误，不证明某个已确定泛型实例违反上界。
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
 internal fun CfirTypeRef.hasInvalidGenericTypeArgument(): Boolean {
-    if (this is CfirErrorTypeRef) return true
+    if (this is CfirErrorTypeRef) return false
     val resolvedTypeRef = this as? CfirResolvedTypeRef ?: return false
-    if (resolvedTypeRef.coneType is ConeErrorType) return true
+    if (resolvedTypeRef.coneType is ConeErrorType) return false
     val result = checkUpperBoundViolated(
         typeRef = resolvedTypeRef,
         reportDiagnostics = false,

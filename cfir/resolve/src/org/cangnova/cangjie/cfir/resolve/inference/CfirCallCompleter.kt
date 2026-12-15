@@ -9,7 +9,9 @@ import org.cangnova.cangjie.cfir.CfirLookupTrackerComponent
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.SessionHolder
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirErrorFunction
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.hasOmittedLambdaParameterType
@@ -21,6 +23,7 @@ import org.cangnova.cangjie.cfir.diagnostic.ConeUnableToInferExpressionTypeError
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
 import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.lookupTracker
@@ -91,6 +94,7 @@ import org.cangnova.cangjie.cfir.resolve.substitution.asCone
 import org.cangnova.cangjie.cfir.types.builder.buildErrorTypeRef
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.classId
+import org.cangnova.cangjie.cfir.types.asCone
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.coneTypeSafe
 import org.cangnova.cangjie.cfir.types.contains
@@ -113,6 +117,7 @@ import org.cangnova.cangjie.source.CjSourceElement
 import org.cangnova.cangjie.source.fakeElement
 import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.cangnova.cangjie.type.model.TypeConstructorMarker
+import org.cangnova.cangjie.type.model.safeSubstitute
 import org.cangnova.cangjie.types.TypeApproximatorConfiguration
 import org.cangnova.cangjie.utils.runIf
 
@@ -284,9 +289,21 @@ class CfirCallCompleter(
                 return call.transformSingle(createCompletionResultsWriter(ConeSubstitutor.Empty), null)
             }
             when (candidate.argumentMappingOutcome?.hasMappingFailure) {
-                true -> return call.transformSingle(createCompletionResultsWriter(ConeSubstitutor.Empty), null)
-                null -> return call
-                false -> Unit
+                true -> {
+                    return call.transformSingle(createCompletionResultsWriter(ConeSubstitutor.Empty), null)
+                }
+
+                null -> {
+                    if (candidate.symbol.cfir !is CfirErrorFunction ||
+                        candidate.callInfo.origin != CfirFunctionCallOrigin.Operator
+                    ) {
+                        return call
+                    }
+                }
+
+                false -> {
+                    Unit
+                }
             }
         }
 
@@ -319,9 +336,17 @@ class CfirCallCompleter(
             initialType,
         )
         val completionMode = when (computedCompletionMode) {
-            ConstraintSystemCompletionMode.FULL ->
-                inferenceSession.customCompletionModeInsteadOfFull(call) ?: ConstraintSystemCompletionMode.FULL
-            else -> computedCompletionMode
+            ConstraintSystemCompletionMode.FULL -> {
+                if (candidate.requiresIndependentLambdaSynthesis()) {
+                    ConstraintSystemCompletionMode.FULL
+                } else {
+                    inferenceSession.customCompletionModeInsteadOfFull(call) ?: ConstraintSystemCompletionMode.FULL
+                }
+            }
+
+            else -> {
+                computedCompletionMode
+            }
         }
         val analyzer = createPostponedArgumentsAnalyzer(transformer.resolutionContext)
         return when (completionMode) {
@@ -347,7 +372,13 @@ class CfirCallCompleter(
                     val finalSubstitutor = candidate.system.currentStorage()
                         .buildCurrentSubstitutor(session.typeContext, emptyMap())
                         .asCone()
-                    call.transformSingle(createCompletionResultsWriter(finalSubstitutor), null)
+                    call.transformSingle(
+                        createCompletionResultsWriter(
+                            finalSubstitutor,
+                            CfirCallCompletionResultsWriterTransformer.Mode.TopLevelSyntheticCallInPclaCompletion,
+                        ),
+                        null,
+                    )
                 } else {
                     call
                 }
@@ -383,6 +414,18 @@ class CfirCallCompleter(
      */
     private fun Candidate.isSyntheticCallForTopLevelLambda(): Boolean =
         callInfo.callSite is CfirAnonymousFunctionExpression
+
+    /** Native SynLamExpr 的自身参数 TyVarScope 必须在无函数目标的定义点求解，不能等另一返回分支。 */
+    private fun Candidate.requiresIndependentLambdaSynthesis(): Boolean {
+        val expression = callInfo.callSite as? CfirAnonymousFunctionExpression ?: return false
+        val function = symbol.cfir as? org.cangnova.cangjie.cfir.declarations.CfirNamedFunction ?: return false
+        return function.origin == CfirDeclarationOrigin.Synthetic.FakeFunction &&
+            function.valueParameters
+                .singleOrNull()
+                ?.returnTypeRef
+                ?.coneTypeOrNull == ConeAnyType &&
+            expression.anonymousFunction.valueParameters.any { it.hasOmittedLambdaParameterType() }
+    }
 
     /**
      * 从解析模式中的期望类型向候选约束系统注入外层上下文约束。
@@ -1141,6 +1184,15 @@ class CfirCallCompleter(
         }
         runCompletionForCall(candidate, ConstraintSystemCompletionMode.FULL, call, initialType, analyzer)
         check(!candidate.isSourceCompletionWithdrawn) { "Source producer was withdrawn during FULL completion" }
+        if (candidate.requiresIndependentLambdaSynthesis() && candidate.usedOuterCs && candidate.isSuccessful) {
+            // 成功的 native 定义将捕获变量约束交回实际 parent；失败产品留在自身候选，不能污染另一分支。
+            // 移交发生在 FULL 凭据创建前，之后的 writer 使用同一候选与已同步的系统。
+            inferenceSession.processPartiallyResolvedCall(
+                call,
+                candidate.callInfo.resolutionMode,
+                ConstraintSystemCompletionMode.FULL,
+            )
+        }
         return FullCompletionAuthority(candidate, call, candidate.system)
     }
 
@@ -1424,6 +1476,42 @@ class CfirCallCompleter(
         )
     }
 
+    /** 首遍与重查共用 CFG 返回集合；有目标时正文已完成子 lambda，不能重新登记 postponed 输入。 */
+    private fun collectLambdaReturnArguments(
+        lambda: CfirAnonymousFunction,
+        expectedReturnType: ConeCangJieType?,
+    ): List<ConeResolutionAtom> =
+        components.dataFlowAnalyzer.returnExpressionsOfAnonymousFunction(lambda).map { returnInfo ->
+            val rawAtom = ConeResolutionAtom.createRawAtom(returnInfo.expression)
+            when {
+                expectedReturnType == null -> rawAtom
+                rawAtom is ConeAtomWithCandidate -> rawAtom
+                else -> ConeSimpleLeafResolutionAtom(returnInfo.expression, allowUnresolvedExpression = false)
+            }
+        }
+
+    /** 重查只替换原 atom 的返回产品，复用正式约束提交入口与原返回变量，不另建完成 owner。 */
+    internal fun applyReanalyzedLambdaBody(
+        candidate: Candidate,
+        lambda: CfirAnonymousFunction,
+    ) {
+        val atom =
+            candidate.postponedAtoms.filterIsInstance<ConeResolvedLambdaAtom>().single {
+                it.anonymousFunction === lambda
+            }
+        val system = candidate.system
+        val substitutor = system.buildCurrentSubstitutor()
+        createPostponedArgumentsAnalyzer(transformer.resolutionContext)
+            .applyResultsOfAnalyzedLambdaToCandidateSystem(
+                system,
+                atom,
+                candidate,
+                ReturnArgumentsAnalysisResult(collectLambdaReturnArguments(lambda, null), additionalConstraints = null),
+            ) { type ->
+                substitutor.safeSubstitute(system, type).asCone()
+            }
+    }
+
     /**
      * 约束系统完成期间使用的 lambda 分析器实现。
      *
@@ -1459,9 +1547,8 @@ class CfirCallCompleter(
                     lambda.source?.fakeElement(CjFakeSourceElementKind.ImplicitTypeRef),
                 )
             }
-            if (expectedReturnTypeRef != null) {
-                lambda.replaceReturnTypeRef(expectedReturnTypeRef)
-            }
+            // 对位 Kotlin LambdaAnalyzer：每轮安装本轮目标；没有目标时清除旧输出引用。
+            lambda.replaceReturnTypeRef(expectedReturnTypeRef ?: components.noExpectedType)
 
             /**
              * 只有当 lambda 返回类型已经被当前约束系统定到“可用 expected type”时，
@@ -1485,7 +1572,7 @@ class CfirCallCompleter(
                         ),
                     )
                 }
-                ?: ResolutionMode.ContextIndependent
+                ?: ResolutionMode.ContextDependent
             var additionalConstraints: ConstraintStorage? = null
 
             transformer.context.withAnonymousFunctionTowerDataContext(lambda.symbol) {
@@ -1496,7 +1583,7 @@ class CfirCallCompleter(
                 // 首轮任务也必须归该 Candidate，不能写入随后不会被其 reset 清理的 enclosing 队列。
                 // 归属由真实 callSite/body 身份和 enclosing 的 exact outerCandidate 判定，不由名字或目标类型推导。
                 val needsOwnedSyntheticSession = candidate.callInfo.callSite === lambdaExpression &&
-                        enclosingPclaSession != null && !enclosingPclaSession.isOuterCandidate(candidate)
+                    (enclosingPclaSession == null || !enclosingPclaSession.isOuterCandidate(candidate))
                 val pclaInferenceSession = runIf(withPCLASession || needsOwnedSyntheticSession) {
                     candidate.lambdasAnalyzedWithPCLA += lambda
                     /*
@@ -1548,16 +1635,7 @@ class CfirCallCompleter(
             }
             transformer.context.dropContextForAnonymousFunction(lambda)
 
-            val returnArguments = components.dataFlowAnalyzer
-                .returnExpressionsOfAnonymousFunction(lambda)
-                .map { returnInfo ->
-                    val rawAtom = ConeResolutionAtom.createRawAtom(returnInfo.expression)
-                    when {
-                        expectedReturnType == null -> rawAtom
-                        rawAtom is ConeAtomWithCandidate -> rawAtom
-                        else -> ConeSimpleLeafResolutionAtom(returnInfo.expression, allowUnresolvedExpression = false)
-                    }
-                }
+            val returnArguments = collectLambdaReturnArguments(lambda, expectedReturnType)
 
             return ReturnArgumentsAnalysisResult(returnArguments, additionalConstraints)
         }

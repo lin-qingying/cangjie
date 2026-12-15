@@ -1220,8 +1220,15 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             }
             if (preparedPair && ownInfo.kind == "property" && childHeader != null && parentHeader != null) {
                 val mismatch = ownInfo.propertyTypeMismatch(superInfo)
-                if (mismatch != null && reportedPropertyTypeConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))) reporter.reportOn(ownInfo.source?.firstCharacterDiagnosticSource(),
-                    CfirErrors.PROPERTY_OVERRIDE_IMPLEMENT_TYPE_DIFF, mismatch.implementationType, mismatch.baseType, ownInfo.name)
+                if (mismatch != null && reportedPropertyTypeConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))) {
+                    reporter.reportOn(
+                        ownInfo.nameSource ?: ownInfo.source ?: subject.source,
+                        CfirErrors.PROPERTY_OVERRIDE_IMPLEMENT_TYPE_DIFF,
+                        mismatch.implementationType,
+                        mismatch.baseType,
+                        ownInfo.name,
+                    )
+                }
                 if (childHeader.flags.isVar != parentHeader.flags.isVar && reportedPropertyMutabilityConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))) reporter.reportOn(ownInfo.source,
                     if (parentHeader.flags.isVar) CfirErrors.PROPERTY_HAVE_SAME_DECLARATION_IN_INHERIT_MUT else CfirErrors.PROPERTY_HAVE_SAME_DECLARATION_IN_INHERIT_IMMUT,
                     ownInfo.name)
@@ -1298,7 +1305,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
 
             if (!hasStaticConflict && ownInfo.kind == "variable" && reportedVariableShadows.add(ownInfo.name)) {
                 reporter.reportOn(
-                    source = ownInfo.source?.firstCharacterDiagnosticSource() ?: subject.source,
+                    source = ownInfo.source ?: ownInfo.nameSource ?: subject.source,
                     factory = CfirErrors.MEMBER_VARIABLE_CAN_NOT_SHADOW,
                     a = ownInfo.name,
                 )

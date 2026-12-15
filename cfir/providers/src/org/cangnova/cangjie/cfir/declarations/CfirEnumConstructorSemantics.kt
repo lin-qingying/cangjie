@@ -210,3 +210,19 @@ fun CfirEnumPattern.ownerQualifierMatchesSubject(subjectType: ConeCangJieType, s
             AbstractTypeChecker.equalTypes(session.typeContext, qualifierArgument.type, subjectArgument.type)
         }
 }
+
+/**
+ * Native SetTyForEnumPatternConstructor 的载荷类型来源与最终 selector 匹配相互独立。
+ * 显式实例化限定符保留自己的 owner；只有同一声明的裸限定符从 selector 补全实参。
+ */
+fun CfirEnumPattern.payloadOwnerType(
+    subjectType: ConeCangJieType,
+    session: CfirSession,
+): ConeCangJieType? {
+    val qualifier = ownerQualifier ?: return subjectType
+    val classifier = qualifier.resolvedQualifierClassifier(session) ?: return null
+    val instantiated = qualifier.instantiatedTypeQualifierTypeOrNull(session)
+    if (instantiated != null) return instantiated
+    val subject = subjectType.fullyExpandedType(session)
+    return subject.takeIf { classifier.classId == it.classIdOrPrimitiveClassId }
+}

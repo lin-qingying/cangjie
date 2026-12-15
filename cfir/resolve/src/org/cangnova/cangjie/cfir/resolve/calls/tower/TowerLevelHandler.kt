@@ -30,6 +30,10 @@ import org.cangnova.cangjie.cfir.calls.ExpressionReceiverValue
 import org.cangnova.cangjie.cfir.calls.ReceiverValue
 import org.cangnova.cangjie.cfir.calls.qualifierScopeOrNull
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.builtinOperatorSignature
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
+import org.cangnova.cangjie.cfir.types.ConeIdealLiteralType
 import org.cangnova.cangjie.cfir.declarations.exportFacts
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
@@ -191,6 +195,15 @@ internal class ScopeBasedTowerLevel(
         processor: TowerLevelProcessor,
         lookupProvenance: CfirCallableLookupProvenance = CfirCallableLookupProvenance.None,
     ): CallableCandidateDiscovery {
+        val receiverType = dispatchReceiver?.type
+        if (processor.callInfo.origin == CfirFunctionCallOrigin.Operator &&
+            (receiverType is ConePrimitiveType || receiverType is ConeIdealLiteralType) &&
+            symbol is CfirNamedFunctionSymbol && symbol.isBound && symbol.cfir.builtinOperatorSignature != null
+        ) {
+            // 闭合 primitive 的语言运算已由 binary producer 处理。其失败后的普通成员查找
+            // 只枚举真实声明；synthetic 语言签名不能被当成用户 extend 再次重检数值字面量。
+            return CallableCandidateDiscovery.NOT_DISCOVERABLE
+        }
         // 官方 LookUpImpl::FindRealResult 在变量 initializer 子树中排除当前 VarDecl，
         // 但仍继续向父 scope 查找同名声明。对应到 tower，必须在成员 scope 的候选
         // 消费前排除当前字段或模式绑定自身；否则该候选会使 tower 提前停止，

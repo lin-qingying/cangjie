@@ -3,7 +3,7 @@
 class A<T> {
     static prop test: Int64 {
         get() {
-            <!USED_BEFORE_INITIALIZATION!>c<!>
+            <!GLOBAL_VAR_USED_BEFORE_INITIALIZATION!>c<!>
         }
     }
     mut static prop foo: Int64 {
@@ -11,7 +11,7 @@ class A<T> {
             1
         }
         set(v) {
-            <!USED_BEFORE_INITIALIZATION!>b<!>
+            <!GLOBAL_VAR_USED_BEFORE_INITIALIZATION!>b<!>
         }
     }
     static var b: Int64

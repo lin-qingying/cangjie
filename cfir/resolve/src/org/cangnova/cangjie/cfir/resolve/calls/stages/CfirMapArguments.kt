@@ -2,6 +2,7 @@ package org.cangnova.cangjie.cfir.resolve.calls.stages
 
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirErrorFunction
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.diagnostic.ArgumentPassedTwice
@@ -87,6 +88,14 @@ object CfirMapArguments : ResolutionStage() {
     context(sink: CheckerSink, context: ResolutionContext)
     override suspend fun check(candidate: Candidate) {
         val argumentAtoms = candidate.callInfo.arguments.map(ConeResolutionAtom::createRawAtom)
+        // 未找到声明的 operator 仍综合各操作数；ErrorFunction 没有正式签名，
+        // 空形参不表示零参函数，不能制造 mapping failure 而阻断原 postponed lambda。
+        if (candidate.symbol.cfir is CfirErrorFunction &&
+            candidate.callInfo.origin == CfirFunctionCallOrigin.Operator
+        ) {
+            candidate.initializeArgumentMapping(argumentAtoms, linkedMapOf())
+            return
+        }
 
         if (candidate.hasTerminalPreArgumentMappingDiagnostic()) {
             if (!candidate.argumentMappingInitialized) {

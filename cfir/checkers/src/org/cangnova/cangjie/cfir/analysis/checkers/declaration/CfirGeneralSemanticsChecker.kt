@@ -794,8 +794,16 @@ private object CfirStaticGenericDependencySemantics {
                 }
                 val previousQualifiedAccessSource = currentQualifiedAccessSource
                 currentQualifiedAccessSource = expression.source
-                expression.acceptChildren(this, null)
-                currentQualifiedAccessSource = previousQualifiedAccessSource
+                try {
+                    // 对应源码 RefExpr/MemberAccess/CallExpr 的子树；CFIR 补入的隐式 dispatch/
+                    // extension receiver 不是用户写出的泛型引用，不能把普通静态字段写入改成 owner 依赖。
+                    expression.annotations.forEach { it.accept(this, null) }
+                    expression.typeArguments.forEach { it.accept(this, null) }
+                    expression.explicitReceiver?.accept(this, null)
+                    (expression as? CfirFunctionCall)?.argumentList?.accept(this, null)
+                } finally {
+                    currentQualifiedAccessSource = previousQualifiedAccessSource
+                }
             }
         }, null)
     }

@@ -949,7 +949,7 @@ private class CanonicalGraphAssertions(
         val taskLambdaId = argument(taskArgumentId)
         val lambda = payload<SourcePayload.Lambda>(taskLambdaId)
         val task = assertInstanceOf(CfirAnonymousFunction::class.java, lambda.function.owner)
-        generated(task, function)
+        assertSame(originalSpawn.task.anonymousFunction, task, "读侧直接消费 RAW/BODY 的真实 task")
         assertSame(function, graph.functionContexts.getValue(task).outerFunction, "task 的词法外层是原 submit 函数")
         assertSame(function, export.nativeOuterOf(task))
         assertTrue(task.valueParameters.isEmpty())
@@ -1010,7 +1010,7 @@ private class CanonicalGraphAssertions(
         val enclosingLambdaExpression =
             normalElements(function)
                 .filterIsInstance<CfirAnonymousFunctionExpression>()
-                .single()
+                .single { expression -> originalSpawns.none { it.task === expression } }
         val enclosingLambda =
             payload<SourcePayload.Lambda>(graph.expressionOf(enclosingLambdaExpression)).function
         val enclosingFunction = assertInstanceOf(CfirFunction::class.java, enclosingLambda.owner)
@@ -1047,7 +1047,7 @@ private class CanonicalGraphAssertions(
             assertEquals(formalTaskType.isCFunc, lambdaType.isCFunc)
             assertEquals(formalTaskType.hasVariableLenArg, lambdaType.hasVariableLenArg)
             val task = assertInstanceOf(CfirAnonymousFunction::class.java, lambda.function.owner)
-            generated(task, enclosingFunction)
+            assertSame(sourceSpawn.task.anonymousFunction, task, "嵌套 task 不在读侧重新制造 owner")
             assertSame(
                 function,
                 export.nativeOuterOf(task),
