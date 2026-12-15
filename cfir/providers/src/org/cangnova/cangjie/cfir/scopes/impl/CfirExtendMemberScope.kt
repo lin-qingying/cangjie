@@ -193,7 +193,18 @@ class CfirExtendMemberScope internal constructor(
         val peerInheritedInterfaces: Map<Pair<CfirExtend, CfirExtend>, List<InheritedInterfaceInput>>,
         val nominalInheritanceMembers: List<CfirMappedInheritedMember> = emptyList(),
         val eligiblePeers: Map<CfirExtend, List<CfirExtend>> = emptyMap(),
-    )
+    ) {
+        /**
+         * owner 的发布查询只消费本轮完整准备的 peer 域。
+         *
+         * relatedExtends 表示请求的语义关系，eligiblePeers 表示已具备成员、映射和接口图的输入；
+         * 两者共同决定查询域，域内的 peerOwners / peerInheritedInterfaces 仍按完整性不变量读取。
+         */
+        fun preparedRelatedExtends(
+            owner: CfirExtend,
+            relatedExtends: Set<CfirExtend>,
+        ): List<CfirExtend> = eligiblePeers.getValue(owner).filter { it in relatedExtends }
+    }
 
     /** provider 已完成的每条接口来源及其父成员图，不在名字查询期间重新生产父树。 */
     internal data class InheritedInterfaceInput(
@@ -566,7 +577,16 @@ class CfirExtendMemberScope internal constructor(
             invisible.addAll(invisibleDeclarations.snapshot())
             visible.removeAbstractMembers()
             invisible.removeAbstractMembers()
-            visible.addAll(scopeInput.nominalInheritanceMembers)
+            // extend 的继承实现域不拥有目标类的 private 成员；实例化检查仍保留原完整名义表。
+            visible.addAll(
+                scopeInput.nominalInheritanceMembers.filter { member ->
+                    member.flags.visibility != Visibilities.Private &&
+                        (
+                            member.flags.visibility == Visibilities.Protected ||
+                                session.accessibilityChecker.isCallableVisibleFromPackage(member.declaration, owner.getDeclarationPackage())
+                        )
+                },
+            )
             val initialVisible = visible.snapshot()
             // 自身 peer 是按原声明结构准备的检查域；published 接口表只授予 use-site 成员可用性。
             val ownInterfaces = scopeInput.peerInheritedInterfaces.getValue(owner to owner)
@@ -670,8 +690,9 @@ class CfirExtendMemberScope internal constructor(
         val visibleInterfaces = CfirFunctionInstantiationTableBuilder(session, scopeOwner.extendOwner)
         val visibleFunctions = CfirFunctionInstantiationTableBuilder(session, scopeOwner.extendOwner)
         val ownerPackage = owner.getDeclarationPackage()
-        for (peer in relatedExtends.filter { it in scopeInput.instantiationOwners &&
-            (it === owner || scopeInput.peerOwners.getValue(owner to it).visible) }) {
+        for (peer in scopeInput.preparedRelatedExtends(owner, relatedExtends).filter {
+            it in scopeInput.instantiationOwners && (it === owner || scopeInput.peerOwners.getValue(owner to it).visible)
+        }) {
             if (peer === owner) continue
             val peerInterfaces = inheritedInterfaceTableForInputs(name, peer,
                 scopeInput.peerInheritedInterfaces.getValue(owner to peer)).finish(CfirFunctionMemberTableKind.INTERFACE)

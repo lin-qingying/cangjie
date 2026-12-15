@@ -356,7 +356,8 @@ object InapplicableCandidate : ResolutionDiagnostic(CandidateApplicability.INAPP
  * 此诊断由返回类型预筛阶段产生。它仍使候选不适用于 overload 选择，但保留失败来源，
  * 以便显式目标类型的消费点在调用完成后恢复已解析 callee 并报告 TYPE_MISMATCH。
  */
-object InapplicableCandidateByExpectedReturnType : ResolutionDiagnostic(CandidateApplicability.INAPPLICABLE)
+object InapplicableCandidateByExpectedReturnType :
+    ResolutionDiagnostic(CandidateApplicability.INAPPLICABLE_BY_EXPECTED_RETURN_TYPE)
 
 /**
  * 函数引用候选本身可以形成有效函数类型，但该类型与上下文目标类型不兼容。

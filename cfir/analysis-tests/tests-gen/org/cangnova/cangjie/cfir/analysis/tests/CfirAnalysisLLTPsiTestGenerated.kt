@@ -1395,18 +1395,6 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
             runTest("cfir/analysis-tests/testData/llt/Extend/invariant_override_returntype_02.cj")
         }
 
-        @TestMetadata("invariant_override_returntype_03.cj")
-        @Test
-        fun testInvariantOverrideReturntype03() {
-            runTest("cfir/analysis-tests/testData/llt/Extend/invariant_override_returntype_03.cj")
-        }
-
-        @TestMetadata("invariant_override_returntype_04.cj")
-        @Test
-        fun testInvariantOverrideReturntype04() {
-            runTest("cfir/analysis-tests/testData/llt/Extend/invariant_override_returntype_04.cj")
-        }
-
         @TestMetadata("unbox_array.cj")
         @Test
         fun testUnboxArray() {

@@ -464,10 +464,14 @@ internal object ArgumentCheckingProcessor {
         }
         val expandedExpectedType = targetExpectedType.fullyExpandedType(session)
         val currentSourceType = functionCall.coneTypeOrNull?.fullyExpandedType(session)
+        val precollectedDiscoveries =
+            context.bodyResolveComponents.callResolver
+                .expectedTypeRefinementDiscovery(functionCall)
+        val hasExpectedTypeRefinementChoices = precollectedDiscoveries != null && precollectedDiscoveries.size > 1
         // 对位 K2 resolvedType：已完成且结果闭合的源码调用只提供当前类型。
         // 外层候选不能重新执行其 lambda/字面量推断来改变已经完成的产品，
         // 目标不兼容由当前 outer 适用性检查承担；真正未完成的 candidate 继续合入原子系统。
-        if (!isCallableAmbiguity && reference is CfirResolvedNamedReference &&
+        if (!isCallableAmbiguity && !hasExpectedTypeRefinementChoices && reference is CfirResolvedNamedReference &&
             reference !is CfirDiagnosticHolder && currentSourceType?.isClosedOperatorInputType() == true
         ) return NestedCallResolutionResult(atom)
         val expectedOwnerClassId = expandedExpectedType.classIdOrPrimitiveClassId
@@ -519,8 +523,6 @@ internal object ArgumentCheckingProcessor {
             ) return NestedCallResolutionResult(atom)
         }
 
-        val precollectedDiscoveries = context.bodyResolveComponents.callResolver
-            .expectedTypeRefinementDiscovery(functionCall)
         val resolutionSnapshot = CfirResolutionSnapshot.capture(functionCall)
         val resolvedProbe = try {
             context.bodyResolveComponents.dataFlowAnalyzer.withIsolatedContext {
@@ -576,17 +578,8 @@ internal object ArgumentCheckingProcessor {
                     )
                 }
 
-                val contextIndependentProbe = if (currentSymbol == null) {
-                    resolveProbe(ResolutionMode.ContextIndependent)
-                } else {
-                    null
-                }
-                if (contextIndependentProbe?.first?.isSuccessful == true) {
-                    contextIndependentProbe
-                } else {
-                    contextIndependentProbe?.let { resolutionSnapshot.restore() }
-                    resolveProbe(withExpectedType(targetExpectedType)) ?: contextIndependentProbe
-                }
+                // 每个外层候选拥有自己的返回目标，不能先用无目标的数值偏好删掉词法重载选择。
+                resolveProbe(withExpectedType(targetExpectedType))
             }
         } finally {
             // buildFunctionCallCopy 会共享内层实参节点；下一 outer candidate 检查前必须恢复共享状态。

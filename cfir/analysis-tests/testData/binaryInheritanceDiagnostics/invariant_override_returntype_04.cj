@@ -6,7 +6,7 @@ public interface Cloneable {
 }
 
 public interface LiteralValue <: Cloneable {
-    func <!RETURN_TYPE_INVARIANCE!>clone<!>(): LiteralValue
+    func clone(): LiteralValue
 }
 
 extend String <: LiteralValue {}

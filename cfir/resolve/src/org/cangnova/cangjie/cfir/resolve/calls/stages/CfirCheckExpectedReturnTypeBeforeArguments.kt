@@ -3,6 +3,7 @@ package org.cangnova.cangjie.cfir.resolve.calls.stages
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
+import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.diagnostic.NonGenericFunctionWithTypeArguments
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
 import org.cangnova.cangjie.cfir.resolve.expectedType
@@ -25,6 +26,7 @@ import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.ConeTypeVariableType
 import org.cangnova.cangjie.cfir.types.contains
 import org.cangnova.cangjie.resolve.calls.inference.addEqualityConstraintIfCompatible
+import org.cangnova.cangjie.resolve.calls.inference.addSubtypeConstraintIfCompatible
 
 /**
  * 在解析实参前为泛型候选注入 expected return type 约束。
@@ -98,11 +100,21 @@ object CfirCheckExpectedReturnTypeBeforeArguments : ResolutionStage() {
             candidate.system.isProperType(expectedType) &&
             !expectedType.hasUncertainExpectedTypeCompatibilityShape()
         ) {
-            candidate.system.addSubtypeConstraint(
-                candidateReturnType,
-                expectedType,
-                ConeExpectedTypeConstraintPosition,
-            )
+            if (candidate.callInfo.callSite is CfirSpawnExpression) {
+                // ChkSpawnExprSimple：不能从目标取得 Future 类型时，先综合 task，
+                // 再由原 spawn 消费点比较整体结果；不把该比较变成 task 泛型推断矛盾。
+                candidate.system.addSubtypeConstraintIfCompatible(
+                    candidateReturnType,
+                    expectedType,
+                    ConeExpectedTypeConstraintPosition,
+                )
+            } else {
+                candidate.system.addSubtypeConstraint(
+                    candidateReturnType,
+                    expectedType,
+                    ConeExpectedTypeConstraintPosition,
+                )
+            }
         }
     }
 

@@ -85,6 +85,236 @@ import java.io.File
 
 /** LightTree 首轮验证真实类型产品：候选确定后定型 literal，库 nominal 身份来自正式 symbol。 */
 class CfirContextualTypeProductsLightTreeTest : AbstractCfirAnalysisResolveTest() {
+    /** cjc 的异型 overload 必须有机会接收 native 窄整数试算中越界的 literal。 */
+    @Test
+    fun aToEUserOverloadsSurviveFailedNativeLiteralTrials() {
+        val text =
+            """
+            extend Int8 {
+                operator func +(value: Int64): Int8 {
+                    return this
+                }
+            }
+            main() {
+                var a: Int8 = 1
+                let b = a + 128
+                0
+            }
+            """.trimIndent()
+        val session = createTestSession()
+        val file = buildFile(session, text)
+        resolveToPhase(file, session, targetPhase)
+        val diagnostics = DiagnosticsCollectorImpl()
+        session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
+        assertTrue(diagnostics.diagnostics.none { it.severity.isError }, diagnostics.diagnostics.joinToString { it.renderMessage() })
+        val calls = mutableListOf<CfirFunctionCall>()
+        file.accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is CfirFunctionCall) calls += element
+                    element.acceptChildren(this)
+                }
+            },
+        )
+        val call =
+            calls.single {
+                val symbol =
+                    (it.calleeReference as? CfirResolvedNamedReference)
+                        ?.resolvedSymbol as? org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol<*>
+                symbol?.name == OperatorNameConventions.PLUS
+            }
+        val target = (call.calleeReference as CfirResolvedNamedReference).resolvedSymbol
+        val function = assertInstanceOf(CfirNamedFunction::class.java, target.cfir)
+        assertEquals(
+            ConePrimitiveType.INT64,
+            function.valueParameters
+                .single()
+                .returnTypeRef.coneTypeOrNull,
+        )
+        assertEquals(
+            ConePrimitiveType.INT64,
+            call.argumentList.arguments
+                .single()
+                .coneTypeOrNull,
+        )
+        assertEquals(ConePrimitiveType.INT8, call.coneTypeOrNull)
+    }
+
+    /** 原初始化器拥有整体类型不匹配，派生 getter 与 spawn task 保留自然结果类型。 */
+    @Test
+    fun aToERootMismatchesKeepTheirActualExpressionProducts() {
+        val text =
+            """
+            var values: Array<Int64> = [1, 5]
+            var value: Int32 = values[0]
+            var asyncValue: Int64 = spawn {}
+            """.trimIndent()
+        val session = createTestSession()
+        val file = buildFile(session, text)
+        val subscripts = mutableListOf<org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression>()
+        val spawns = mutableListOf<CfirSpawnExpression>()
+        file.accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression) subscripts += element
+                    if (element is CfirSpawnExpression) spawns += element
+                    element.acceptChildren(this)
+                }
+            },
+        )
+        resolveToPhase(file, session, targetPhase)
+        val diagnostics = DiagnosticsCollectorImpl()
+        session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
+        val errors = diagnostics.diagnostics.filter { it.severity.isError }
+        val variables = file.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirVariable>()
+        val products =
+            variables.joinToString("\n") { variable ->
+                val initializer = variable.initializer
+                val diagnostic = (initializer?.coneTypeOrNull as? ConeErrorType)?.diagnostic
+                val candidate =
+                    (diagnostic as? org.cangnova.cangjie.cfir.diagnostic.ConeInapplicableCandidateError)
+                        ?.candidate
+                val ambiguity =
+                    (diagnostic as? org.cangnova.cangjie.cfir.diagnostic.ConeAmbiguityError)
+                        ?.candidatesWithErrors
+                        ?.keys
+                        ?.filterIsInstance<org.cangnova.cangjie.cfir.semantics.AbstractCallCandidate<*>>()
+                        ?.joinToString { alternative ->
+                            val parameters = alternative.argumentMapping.values.map { it.returnTypeRef.coneTypeOrNull }
+                            "${alternative.symbol}: parameters=$parameters, " +
+                                "diagnostics=${alternative.diagnostics.map { it::class.simpleName }}, errors=${alternative.errors}"
+                        }
+                "${variable.symbol.name}: initializer=${initializer?.coneTypeOrNull}, diagnostic=$diagnostic, " +
+                    "symbol=${candidate?.symbol}, diagnostics=${candidate?.diagnostics}, errors=${candidate?.errors}, " +
+                    "parameters=${candidate?.argumentMapping?.values?.map { it.returnTypeRef.coneTypeOrNull }}, ambiguity=$ambiguity"
+            }
+        assertEquals(
+            listOf("CFIR_TYPE_MISMATCH", "CFIR_TYPE_MISMATCH"),
+            errors.map { it.factoryName },
+            errors.joinToString { it.renderMessage() } + "\n" + products,
+        )
+        val subscript = subscripts.single()
+        assertEquals(ConePrimitiveType.INT64, subscript.coneTypeOrNull)
+        val getter = checkNotNull(subscript.resolvedGetCall)
+        assertInstanceOf(CfirResolvedNamedReference::class.java, getter.calleeReference)
+        assertEquals(ConePrimitiveType.INT64, getter.coneTypeOrNull)
+        val spawn = spawns.single()
+        assertEquals(org.cangnova.cangjie.cfir.types.StdlibClassIds.Future, spawn.coneTypeOrNull?.classId)
+        assertEquals(ConePrimitiveType.UNIT, spawn.task.anonymousFunction.returnTypeRef.coneTypeOrNull)
+    }
+
+    /** 构造器源码实参只应用一次；同一真实外层 T 不会被 owner 映射再次替换成 String。 */
+    @Test
+    fun aToEConstructorArgumentsKeepTheRealOuterTypeParameter() {
+        val session = createTestSession()
+        val text =
+            File("cfir/analysis-tests/testData/llt/call/call_inference_05.cj")
+                .readText(Charsets.UTF_8)
+                .replace("\r\n", "\n")
+        val file = buildFile(session, text)
+        resolveToPhase(file, session, targetPhase)
+        val diagnostics = DiagnosticsCollectorImpl()
+        session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
+        assertTrue(diagnostics.diagnostics.none { it.severity.isError }, diagnostics.diagnostics.joinToString { it.renderMessage() })
+        val owner = file.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirClass>().single()
+        val outerParameter = owner.typeParameters.first().symbol
+        val member = owner.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "test" }
+        val constructorCalls = mutableListOf<CfirFunctionCall>()
+        member.accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is CfirFunctionCall &&
+                        (element.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol is
+                            org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
+                    ) {
+                        constructorCalls += element
+                    }
+                    element.acceptChildren(this)
+                }
+            },
+        )
+        assertEquals(2, constructorCalls.size)
+        for (call in constructorCalls) {
+            val result = checkNotNull(call.coneTypeOrNull)
+            val parameter =
+                assertInstanceOf(
+                    org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType::class.java,
+                    result.typeArguments[1].type,
+                )
+            assertSame(outerParameter, parameter.lookupTag.typeParameterSymbol)
+        }
+    }
+
+    /** 泛型子接口覆盖默认实现后，extend 消费一份真实函数表，不凭复制参数身份制造实现义务。 */
+    @Test
+    fun genericInterfaceDefaultsRetainTheirActualImplementationProducts() {
+        val session = createTestSession()
+        val text =
+            File("cfir/analysis-tests/testData/llt/Extend/generic_param_decl_call_in_member_func/generics_00051.cj")
+                .readText(Charsets.UTF_8)
+                .replace(Regex("<![^>]*!>|<!>"), "")
+        val file = buildFile(session, text)
+        resolveToPhase(file, session, targetPhase)
+        val extend = file.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirExtend>().single()
+        val childInterface =
+            file.declarations
+                .filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirInterface>()
+                .single { it.name.asString() == "A2" }
+        val declarationType = childInterface.symbol.constructType(childInterface.typeParameters.map { it.symbol.constructType() })
+        val actualType =
+            childInterface.symbol.constructType(
+                listOf(
+                    extend.typeParameters
+                        .single()
+                        .symbol
+                        .constructType(),
+                ),
+            )
+        val nominalScope =
+            session.cangjieScopeProvider.getUseSiteMemberScope(
+                classSymbol = childInterface.symbol,
+                useSiteSession = session,
+                scopeSession = ScopeSession(),
+                ownerType = actualType,
+                inheritanceProvenanceOwnerType = declarationType,
+                dispatchReceiverType = actualType,
+                scopeKind = CfirClassMemberScopeKind.DECLARATION_SITE,
+                memberRequiredPhase = CfirResolvePhase.IMPLICIT_TYPES,
+                scopeOwner = org.cangnova.cangjie.cfir.scopes.CfirMemberScopeOwner.DeclarationOnlyInstantiation,
+                memberScopeView = org.cangnova.cangjie.cfir.scopes.impl.CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
+            )
+        for (name in listOf("test", "static_test", "static_generic_test")) {
+            val table = nominalScope.publishedFunctionMemberTable(Name.identifier(name))
+            assertEquals(
+                1,
+                table.members.size,
+                table.members.joinToString("\n") {
+                    "${it.declaration} parameters=${it.parameterTypes} struct=${it.structType} " +
+                        "default=${it.isDefault} needsImplementation=${it.shouldBeImplemented}"
+                },
+            )
+        }
+        val input = checkNotNull(session.cangjieScopeProvider.getDeclarationInheritanceInput(extend, session, ScopeSession()))
+
+        fun describe(member: org.cangnova.cangjie.cfir.scopes.CfirMappedInheritedMember): String =
+            "${member.name} kind=${member.kind} parameters=${member.parameterTypes} return=${member.returnType} " +
+                "owner=${member.logicalOwner?.symbol} physical=${member.physicalOwner?.symbol} struct=${member.structType} " +
+                "default=${member.flags.isDefault} abstract=${member.flags.isAbstract} needsImplementation=${member.shouldBeImplemented}"
+        val products =
+            "requirements:\n" + input.interfaceRequirements.joinToString("\n", transform = ::describe) +
+                "\nimplementations:\n" + input.visibleImplementations.joinToString("\n", transform = ::describe) +
+                "\nfinal:\n" + input.finalMembers.joinToString("\n", transform = ::describe)
+        val diagnostics = DiagnosticsCollectorImpl()
+        session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
+        assertTrue(
+            diagnostics.diagnostics.none { it.severity.isError },
+            diagnostics.diagnostics.joinToString { it.renderMessage() } + "\n" + products,
+        )
+        val functions = input.finalMembers.filter { it.kind == org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind.FUNCTION }
+        assertTrue(functions.none { it.shouldBeImplemented }, products)
+        assertTrue(functions.groupBy { it.name }.values.all { it.size == 1 }, products)
+    }
+
     @BeforeEach
     fun setUpFixture() = setUp()
 

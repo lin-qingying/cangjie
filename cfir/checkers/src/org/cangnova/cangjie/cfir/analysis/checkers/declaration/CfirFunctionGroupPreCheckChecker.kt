@@ -126,9 +126,8 @@ private object CfirFunctionGroupPreCheckChecker {
 
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun checkStaticFunctions(group: CfirDeclarationPreCheckFunctionGroup, owner: CfirDeclaration) {
-        val nonConstructorFunctions = group.candidates.filter { it.functionKind != CfirDeclarationPreCheckFunctionKind.CONSTRUCTOR }
-        val firstNonStatic = nonConstructorFunctions.firstOrNull { !it.attributes.isStatic } ?: return
-        for (candidate in nonConstructorFunctions.filter { it.attributes.isStatic }) {
+        val firstNonStatic = group.staticConflictAnchor ?: return
+        for (candidate in group.staticConflictCandidates) {
             if (!belongsToCheckedOwner(candidate, owner)) continue
             val information = firstNonStatic.declaration.relatedInformation("conflict with the declaration")
             val reportContext = context.forDiagnosticSourceOwner(candidate.declaration.symbol, candidate.declaration.source)

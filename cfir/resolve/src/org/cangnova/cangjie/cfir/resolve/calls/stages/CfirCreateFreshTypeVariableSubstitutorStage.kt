@@ -644,6 +644,8 @@ object CfirCreateFreshTypeVariableSubstitutorStage : ResolutionStage() {
             } else {
                 declaredTypeParameters.ownTypeParameters
             }
+        // 属性值查找及其访问器复用 owner 映射，不拥有函数调用的裸 qualifier 泛型推断域。
+        if (declaration is CfirProperty || declaration is CfirPropertyAccessor) return ownTypeParameters
         if (declaration is CfirEnumConstructor) {
             // 声明 refs 与 payload/return signature 共用实际 enum 参数，不丢成 ClassId 后重查。
             val receiver = candidate.bareStaticQualifierExpression()
@@ -710,6 +712,7 @@ object CfirCreateFreshTypeVariableSubstitutorStage : ResolutionStage() {
         candidate: Candidate,
         declaration: Any?,
     ): List<CfirTypeParameterRef> {
+        if (declaration is CfirProperty || declaration is CfirPropertyAccessor) return emptyList()
         val callable = declaration as? CfirCallableDeclaration ?: return emptyList()
         if (!callable.status.isStatic) return emptyList()
 
