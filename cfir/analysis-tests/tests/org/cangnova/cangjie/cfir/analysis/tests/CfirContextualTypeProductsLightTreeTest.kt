@@ -33,6 +33,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.lightTree.LightTree2Cfir
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
+import org.cangnova.cangjie.cfir.references.CfirNamedReference
 import org.cangnova.cangjie.cfir.references.CfirReferenceParentType
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
@@ -86,6 +87,81 @@ import java.io.File
 
 /** LightTree 首轮验证真实类型产品：候选确定后定型 literal，库 nominal 身份来自正式 symbol。 */
 class CfirContextualTypeProductsLightTreeTest : AbstractCfirAnalysisResolveTest() {
+    /** 非 class/interface 的名义上界仍提供真实成员，类别错误不能撤销其已解析类型。 */
+    @Test
+    fun aToEInvalidNominalBoundKindsKeepResolvedMemberProducts() {
+        val text =
+            File("cfir/analysis-tests/testData/llt/array/array_access3.cj")
+                .readText(Charsets.UTF_8)
+                .replace("\r\n", "\n")
+                .replace(Regex("<![^>]*>"), "")
+        val session = createTestSession()
+        val file = buildFile(session, text)
+        resolveToPhase(file, session, targetPhase)
+        val subscripts = mutableListOf<org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression>()
+        val calls = mutableListOf<CfirFunctionCall>()
+        file.accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression) subscripts += element
+                    if (element is CfirFunctionCall) calls += element
+                    element.acceptChildren(this)
+                }
+            },
+        )
+        val subscript = subscripts.single()
+        val isEmpty = calls.single { (it.calleeReference as? CfirNamedReference)?.name?.asString() == "isEmpty" }
+        val diagnostics = DiagnosticsCollectorImpl()
+        session.runCheckers(
+            ScopeSession(),
+            listOf(file),
+            diagnostics,
+            MppCheckerKind.Common,
+            includePostSemaDiagnostics = false,
+        )
+        session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Platform)
+        val errors = diagnostics.diagnostics.filter { it.severity.isError }
+        val products =
+            "isEmpty=${isEmpty.coneTypeOrNull}, reference=${isEmpty.calleeReference}; " +
+                "subscript=${subscript.coneTypeOrNull}, get=${subscript.resolvedGetCall?.calleeReference}"
+        assertEquals(
+            listOf("UPPER_BOUND_MUST_BE_CLASS_OR_INTERFACE"),
+            errors.map { it.factoryName.removePrefix("CFIR_") },
+            errors.joinToString { it.renderMessage() } + "\n" + products,
+        )
+        assertEquals(ConePrimitiveType.BOOLEAN, isEmpty.coneTypeOrNull)
+        assertInstanceOf(CfirResolvedNamedReference::class.java, isEmpty.calleeReference)
+        assertEquals(ConePrimitiveType.BOOLEAN, subscript.coneTypeOrNull)
+        val getCall = checkNotNull(subscript.resolvedGetCall)
+        val getReference = assertInstanceOf(CfirResolvedNamedReference::class.java, getCall.calleeReference)
+        assertEquals(
+            OperatorNameConventions.GET,
+            assertInstanceOf(CfirNamedFunctionSymbol::class.java, getReference.resolvedSymbol).name,
+        )
+        assertEquals(ConePrimitiveType.BOOLEAN, getCall.coneTypeOrNull)
+        assertEquals(ConePrimitiveType.INT64, subscript.indices.single().coneTypeOrNull)
+        assertSame(subscript.receiver, getCall.explicitReceiver)
+        val function = file.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "test" }
+        val receiver =
+            assertInstanceOf(
+                org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType::class.java,
+                subscript.receiver.coneTypeOrNull,
+            )
+        assertSame(function.typeParameters.single().symbol, receiver.lookupTag.typeParameterSymbol)
+        val isEmptyReceiver =
+            assertInstanceOf(
+                org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType::class.java,
+                isEmpty.explicitReceiver?.coneTypeOrNull,
+            )
+        assertSame(function.typeParameters.single().symbol, isEmptyReceiver.lookupTag.typeParameterSymbol)
+        val caller = calls.single { (it.calleeReference as? CfirNamedReference)?.name?.asString() == "test" }
+        assertSame(
+            function.symbol,
+            assertInstanceOf(CfirResolvedNamedReference::class.java, caller.calleeReference).resolvedSymbol,
+        )
+        assertEquals(ConePrimitiveType.BOOLEAN, caller.coneTypeOrNull)
+    }
+
     /** 解糖 operator 的失败属于原调用，普通函数及函数值仍保留真实返回类型产品。 */
     @Test
     fun aToEOperatorInvokeFailuresKeepTheOriginalCallDiagnosticOwner() {

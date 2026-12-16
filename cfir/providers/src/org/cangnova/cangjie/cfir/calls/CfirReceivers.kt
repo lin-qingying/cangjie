@@ -639,9 +639,9 @@ private fun collectTypeParameterBoundsScopes(
 ) {
     if (!visitedTypeParameters.add(lookupTag)) return
     val typeParameterType = org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl(lookupTag)
-    if (typeParameterType.hasInvalidDeclaredUpperBounds(session)) return
+    if (typeParameterType.hasInconsistentDeclaredClassUpperBounds(session)) return
     val bounds = collectTypeParameterUpperBounds(typeParameterType)
-    bounds.forEach {
+    bounds.mapNotNull { it.declaredUpperBoundMemberLookupTypeOrNull(session) }.forEach {
         collectTypeScopes(
             session,
             scopeSession,

@@ -57,7 +57,8 @@ import org.cangnova.cangjie.cfir.types.ConeTypeVariableType
 import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.collectUpperBounds
 import org.cangnova.cangjie.cfir.types.extendTargetKey
-import org.cangnova.cangjie.cfir.types.hasInvalidDeclaredUpperBounds
+import org.cangnova.cangjie.cfir.types.declaredUpperBoundMemberLookupTypeOrNull
+import org.cangnova.cangjie.cfir.types.hasInconsistentDeclaredClassUpperBounds
 import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
@@ -334,13 +335,15 @@ private fun CfirTypeParameterSymbol.preparedStaticScopeForQualifierType(
     memberRequiredPhase: CfirResolvePhase?,
 ): CfirPreparedScopeProduct<CfirContainingNamesAwareScope> {
     val type = constructType() as ConeTypeParameterType
-    if (type.hasInvalidDeclaredUpperBounds(session)) {
-        // 无效上界不生产重型缓存产品；空作用域常量没有基础 scope 依赖。
+    if (type.hasInconsistentDeclaredClassUpperBounds(session)) {
+        // 不一致的 class 上界没有可发布的成员关系；类别诊断本身不撤销实际上界。
         return CfirPreparedScopeProduct(CfirEmptyContainingNamesAwareScope, emptySet())
     }
     return cachedUpperBoundScope(type, session, scopeSession, memberScopeView) {
         type.collectUpperBounds(session.typeContext).mapNotNull {
-            it.staticScopeForUpperBound(session, scopeSession, memberScopeView, memberRequiredPhase)
+            it
+                .declaredUpperBoundMemberLookupTypeOrNull(session)
+                ?.staticScopeForUpperBound(session, scopeSession, memberScopeView, memberRequiredPhase)
         }
     }
 }
