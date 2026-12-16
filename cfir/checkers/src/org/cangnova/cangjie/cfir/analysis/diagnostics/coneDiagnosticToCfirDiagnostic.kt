@@ -743,6 +743,11 @@ private fun ConeInapplicableCandidateError.mapInapplicableCandidateError(
     }
     val diagnostics = candidate.diagnostics.filter { !it.isSuccess }.coalesceArgumentTypeMismatches().mapNotNull { rootCause ->
         when (rootCause) {
+            // 解糖候选无独立 sourceExpr 返回诊断；原调用主错误由下方 invoke mapper 发布。
+            InapplicableOperatorInvokeByExpectedReturnType -> {
+                null
+            }
+
             ErrorTypeInArguments -> {
                 suppressedErrorTypeInArguments = true
                 null
@@ -1192,77 +1197,108 @@ private fun List<ResolutionDiagnostic>.mapCangjieVariadicRegularCallDiagnostics(
     qualifiedAccessSource: CjSourceElement?,
     candidate: AbstractCallCandidate<*>,
     preferCallSourceForTooManyArguments: Boolean = false,
-): List<CjDiagnostic> = coalesceArgumentMappingDiagnostics().mapNotNull { diagnostic ->
-    when (diagnostic) {
-        is ArgumentTypeMismatch -> argumentTypeMismatch(
-            source = diagnostic.argument.source ?: source,
-            argument = diagnostic.argument,
-            expectedType = diagnostic.expectedType.substituteTypeVariableTypes(candidate, session),
-            actualType = diagnostic.actualType.substituteTypeVariableTypes(candidate, session),
-            isMismatchDueToNullability = diagnostic.isMismatchDueToNullability,
-            isInoutArgument = diagnostic.isInoutArgument,
-            anonymousFunction = diagnostic.anonymousFunctionIfReturnExpression,
-            candidate = candidate,
-            session = session,
+): List<CjDiagnostic> {
+    // 普通数组调用失败后的变参试算只改变尝试形式；回放仍由同一泛型候选拥有。
+    // 必须在回放列表上执行正式泛型分类，不能被后继试算的 diagnostics 覆盖。
+    if (candidate.hasGenericInferenceArgumentMismatch(session, this)) {
+        return listOfNotNull(
+            ConeConstraintSystemHasContradiction(candidate)
+                .unableToInferGenericFunctionDiagnostic(source, qualifiedAccessSource, session),
         )
+    }
+    return coalesceArgumentMappingDiagnostics().mapNotNull { diagnostic ->
+        when (diagnostic) {
+            is ArgumentTypeMismatch -> {
+                argumentTypeMismatch(
+                    source = diagnostic.argument.source ?: source,
+                    argument = diagnostic.argument,
+                    expectedType = diagnostic.expectedType.substituteTypeVariableTypes(candidate, session),
+                    actualType = diagnostic.actualType.substituteTypeVariableTypes(candidate, session),
+                    isMismatchDueToNullability = diagnostic.isMismatchDueToNullability,
+                    isInoutArgument = diagnostic.isInoutArgument,
+                    anonymousFunction = diagnostic.anonymousFunctionIfReturnExpression,
+                    candidate = candidate,
+                    session = session,
+                )
+            }
 
-        is ArgumentPassedTwice -> CfirErrors.ARGUMENT_PASSED_TWICE.on(
-            diagnostic.source,
-            session,
-        )
+            is ArgumentPassedTwice -> {
+                CfirErrors.ARGUMENT_PASSED_TWICE.on(
+                    diagnostic.source,
+                    session,
+                )
+            }
 
-        is MixingNamedAndPositionalArguments -> CfirErrors.MIXING_NAMED_AND_POSITIONAL_ARGUMENTS.on(
-            diagnostic.argument.source ?: source ?: qualifiedAccessSource ?: return@mapNotNull null,
-            session,
-        )
+            is MixingNamedAndPositionalArguments -> {
+                CfirErrors.MIXING_NAMED_AND_POSITIONAL_ARGUMENTS.on(
+                    diagnostic.argument.source ?: source ?: qualifiedAccessSource ?: return@mapNotNull null,
+                    session,
+                )
+            }
 
-        is NamedArgumentsNotAllowed -> CfirErrors.NAMED_ARGUMENTS_NOT_ALLOWED.on(
-            diagnostic.source,
-            diagnostic.targetDescription,
-            session,
-        )
+            is NamedArgumentsNotAllowed -> {
+                CfirErrors.NAMED_ARGUMENTS_NOT_ALLOWED.on(
+                    diagnostic.source,
+                    diagnostic.targetDescription,
+                    session,
+                )
+            }
 
-        is NamedParameterNotFound -> CfirErrors.UNKNOWN_NAMED_ARGUMENT.on(
-            diagnostic.source,
-            diagnostic.name,
-            session,
-        )
+            is NamedParameterNotFound -> {
+                CfirErrors.UNKNOWN_NAMED_ARGUMENT.on(
+                    diagnostic.source,
+                    diagnostic.name,
+                    session,
+                )
+            }
 
-        is NeedNamedArgument -> CfirErrors.NEED_NAMED_ARGUMENT.on(
-            diagnostic.argument.source ?: source ?: qualifiedAccessSource ?: return@mapNotNull null,
-            diagnostic.parameter.name,
-            session,
-        )
+            is NeedNamedArgument -> {
+                CfirErrors.NEED_NAMED_ARGUMENT.on(
+                    diagnostic.argument.source ?: source ?: qualifiedAccessSource ?: return@mapNotNull null,
+                    diagnostic.parameter.name,
+                    session,
+                )
+            }
 
-        is TrailingLambdaCannotUsedForNonFunction ->
-            CfirErrors.TRAILING_LAMBDA_CANNOT_USED_FOR_NON_FUNCTION.on(
-                diagnostic.source,
-                diagnostic.parameterType,
-                session,
-            )
+            is TrailingLambdaCannotUsedForNonFunction -> {
+                CfirErrors.TRAILING_LAMBDA_CANNOT_USED_FOR_NON_FUNCTION.on(
+                    diagnostic.source,
+                    diagnostic.parameterType,
+                    session,
+                )
+            }
 
-        is NoValueForParameter -> CfirErrors.NO_VALUE_FOR_PARAMETER.on(
-            qualifiedAccessSource ?: source ?: return@mapNotNull null,
-            diagnostic.valueParameter.name,
-            session,
-        )
+            is NoValueForParameter -> {
+                CfirErrors.NO_VALUE_FOR_PARAMETER.on(
+                    qualifiedAccessSource ?: source ?: return@mapNotNull null,
+                    diagnostic.valueParameter.name,
+                    session,
+                )
+            }
 
-        is TooManyArguments -> CfirErrors.TOO_MANY_ARGUMENTS.on(
-            diagnostic.tooManyArgumentsSource(
-                source,
-                qualifiedAccessSource,
-                preferCallSource = preferCallSourceForTooManyArguments,
-            ) ?: return@mapNotNull null,
-            diagnostic.targetName,
-            session,
-        )
+            is TooManyArguments -> {
+                CfirErrors.TOO_MANY_ARGUMENTS.on(
+                    diagnostic.tooManyArgumentsSource(
+                        source,
+                        qualifiedAccessSource,
+                        preferCallSource = preferCallSourceForTooManyArguments,
+                    ) ?: return@mapNotNull null,
+                    diagnostic.targetName,
+                    session,
+                )
+            }
 
-        is WrongNumberOfArguments -> CfirErrors.WRONG_NUMBER_OF_ARGUMENTS.on(
-            diagnostic.source,
-            session,
-        )
+            is WrongNumberOfArguments -> {
+                CfirErrors.WRONG_NUMBER_OF_ARGUMENTS.on(
+                    diagnostic.source,
+                    session,
+                )
+            }
 
-        else -> null
+            else -> {
+                null
+            }
+        }
     }
 }
 
@@ -3221,13 +3257,19 @@ private fun AbstractCallCandidate<*>.callableConstraintOwnerType(session: CfirSe
 /**
  * 判断隐式泛型调用是否因实参类型涉及声明类型参数而产生推断不匹配。
  */
-private fun AbstractCallCandidate<*>.hasGenericInferenceArgumentMismatch(session: CfirSession): Boolean {
+private fun AbstractCallCandidate<*>.hasGenericInferenceArgumentMismatch(
+    session: CfirSession,
+    diagnosticsToClassify: List<ResolutionDiagnostic> = diagnostics,
+): Boolean {
+    if (diagnosticsToClassify.any { it.isArgumentMappingDiagnostic }) return false
     val declaredTypeParameters = genericInferenceDeclaredTypeParameters(session)
     if (declaredTypeParameters.isEmpty()) return false
     if (hasExplicitTypeArgumentsInCall()) return false
 
-    val argumentMismatches = diagnostics.filterIsInstance<ArgumentTypeMismatch>()
-        .filter { it.argument !is CfirAnonymousFunctionExpression }
+    val argumentMismatches =
+        diagnosticsToClassify
+            .filterIsInstance<ArgumentTypeMismatch>()
+            .filter { it.argument !is CfirAnonymousFunctionExpression }
     return argumentMismatches.any { diagnostic ->
         diagnostic.expectedType.referencesDeclaredTypeParameter(declaredTypeParameters) ||
             argumentMapping.entries.any { (atom, parameter) ->

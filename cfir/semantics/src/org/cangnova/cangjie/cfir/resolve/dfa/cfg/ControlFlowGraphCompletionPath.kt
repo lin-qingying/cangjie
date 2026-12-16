@@ -28,7 +28,7 @@ data class ControlFlowGraphCompletionPath(
 
     /**
      * runtimeMatch 的 null 表示保留有序 InstanceOf 的两种运行时结果。
-     * includeDead 仅供诊断在已拒绝的结构区域收集 source，正常流分析始终传 false。
+     * includeDead 供静态类型收集与诊断遍历不可达分支，正常流分析始终传 false。
      */
     fun successors(
         runtimeMatch: (ExceptionDispatchNode) -> Boolean? = { null },
@@ -146,12 +146,22 @@ class ControlFlowGraphCompletionTraversal(val graph: ControlFlowGraph) {
      * 从本次执行的实际出口转移收集 return。
      * finally 覆盖旧 return 后，旧 JumpNode 即使仍在 nonDirectJumps 中也不能贡献返回类型。
      */
-    fun returnPredecessors(): Set<CFGNode<*>> {
-        val reachable = collect(Unit, { _, state -> state }, { _, _ -> Unit }).keys
+    fun returnPredecessors(includeDeadBranches: Boolean = false): Set<CFGNode<*>> {
+        val visited = mutableSetOf<ControlFlowGraphCompletionPath>()
+        val worklist = ArrayDeque<ControlFlowGraphCompletionPath>()
+        worklist.add(ControlFlowGraphCompletionPath(graph.enterNode))
         val result = linkedSetOf<CFGNode<*>>()
-        for (path in reachable) {
-            for (next in successors(path)) {
-                if (next.node !== graph.exitNode) continue
+        while (worklist.isNotEmpty()) {
+            val path = worklist.removeFirst()
+            if (!visited.add(path)) continue
+            for (next in successors(path, includeDead = includeDeadBranches)) {
+                // 常量条件未选中的分支仍有静态类型义务。跳转或抛出后的占位边
+                // 则不能恢复正常完成，更不能让已被 finally 覆盖的返回值重新出现。
+                if (next.node is StubNode) continue
+                if (next.node !== graph.exitNode) {
+                    worklist.add(next)
+                    continue
+                }
                 val jump = next.abruptJump
                 if (jump != null) {
                     val statement = jump.fir as? CfirReturnExpression ?: continue

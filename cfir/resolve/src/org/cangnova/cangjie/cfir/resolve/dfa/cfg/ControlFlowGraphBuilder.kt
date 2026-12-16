@@ -919,8 +919,7 @@ class ControlFlowGraphBuilder private constructor(
         fun CFGNode<*>.returnInfo(): CfirDataFlowAnalyzer.CfirAnonymousFunctionReturnExpressionInfo? = when (this) {
             is BlockExitNode -> {
                 val expression = (fir.statements.lastOrNull() as? CfirExpression)?.takeUnless { it is CfirReturnExpression }
-                // 对位 Kotlin：lambda 的末值属于静态函数类型产品；外层 dead 分支不能撤销它。
-                if (expression == null || (!function.isLambda && previousNodes.all { it is StubNode })) {
+                if (expression == null || previousNodes.all { it is StubNode }) {
                     null
                 } else {
                     CfirDataFlowAnalyzer.CfirAnonymousFunctionReturnExpressionInfo(
@@ -936,13 +935,10 @@ class ControlFlowGraphBuilder private constructor(
             }
             else -> null
         }
-        // 静态返回类型收集保留 dead 分支的函数值；运行时可达性不改变 lambda 的类型义务。
-        // 异常与 finally 的出口不承担普通返回值，非直接 return 由原 jump 产品提供。
-        exitNode.previousNodes.mapNotNullTo(result) {
-            val edge = exitNode.edgeFrom(it)
-            it.takeIf { edge.kind.usedInCfa && edge.label == NormalPath }?.returnInfo()
-        }
-        nonDirectJumps[exitNode].mapNotNullTo(result) { it.returnInfo() }
+        // 保留外层不可达分支中的 lambda 类型，同时按实际完成路径处理 finally。
+        val reachable = ControlFlowGraphCompletionTraversal(exitNode.owner).returnPredecessors(includeDeadBranches = true)
+        exitNode.previousNodes.filter { it in reachable }.mapNotNullTo(result) { it.returnInfo() }
+        nonDirectJumps[exitNode].filter { it in reachable }.mapNotNullTo(result) { it.returnInfo() }
         return result
     }
 

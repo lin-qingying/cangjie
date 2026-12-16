@@ -28,6 +28,8 @@ internal fun CfirNamedReferenceWithCandidate.isExpectedTypeRootMismatchOnly(
     expression: CfirExpression,
     context: BodyResolveContext,
 ): Boolean {
+    // 用户 operator invoke 的解糖失败归原调用 no-match，不取得函数值的根返回恢复权限。
+    if (candidate.isUserDefinedOperatorInvoke) return false
     // 显式 return 的结果在 resolve 阶段通过 ResolutionMode.WithExpectedType 携带函数返回
     // 类型，但不会建立 assignment/initializer 专用 root frame。expected-return filter
     // 产生的候选失败仍必须保留为已解析调用，让 CfirReturnTypeMismatchChecker 在统一的

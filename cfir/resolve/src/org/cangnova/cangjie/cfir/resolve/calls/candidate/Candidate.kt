@@ -1408,6 +1408,19 @@ class Candidate(
                         ?.fullyExpandedType(callInfo.session) is ConeFunctionType
         }
 
+    /**
+     * 用户声明的 `operator ()` 通过原对象调用语法解糖进入候选检查。
+     *
+     * 此调用仍按目标返回类型选择重载，但解糖候选的返回失败属于原调用的
+     * no-match；函数类型 synthetic invoke 则保留函数值调用的返回不匹配语义。
+     */
+    val isUserDefinedOperatorInvoke: Boolean
+        get() {
+            if (callInfo.callSite !is CfirFunctionCall || isFunctionTypeCallableValueCall) return false
+            val function = symbol.takeIf { it.isBound }?.cfir as? CfirNamedFunction ?: return false
+            return function.name == OperatorNameConventions.INVOKE && function.status.isOperator
+        }
+
     /** 函数类型 receiver 上合成的 `invoke` 候选。 */
     private fun isSyntheticFunctionTypeInvoke(): Boolean {
         val function = symbol.takeIf { it.isBound }?.cfir as? CfirNamedFunction ?: return false

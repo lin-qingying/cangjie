@@ -137,7 +137,7 @@ class CfirClassSubstitutionScope(
         callableSymbol: CfirCallableSymbol<*>,
         typeParameterSymbol: CfirTypeParameterSymbol,
     ): ConeCangJieType? =
-        computeCallableSubstitutor(callableSymbol)
+        computeDeclarationOwnerSubstitutor(callableSymbol)
             ?.substituteOrNull(typeParameterSymbol.constructType())
 
     /**
@@ -865,10 +865,21 @@ class CfirClassSubstitutionScope(
      * 计算 callable 使用的 owner substitutor。
      */
     private fun computeCallableSubstitutor(symbol: CfirCallableSymbol<*>): ConeSubstitutor? {
+        // 继承 scope 已投影的签名处于当前声明域；再次按 physical owner 重建映射
+        // 无法替换其中的 provenance 参数。对位 K2，在这一层只应用当前 scope 的实际映射。
+        if (symbol.unwrapSubstitutionOverrides() !== symbol) return substitutor
+        return computeDeclarationOwnerSubstitutor(symbol)
+    }
+
+    /** 原始 owner 参数查询和未投影的声明签名共用 physical → logical → actual 的单次映射。 */
+    private fun computeDeclarationOwnerSubstitutor(symbol: CfirCallableSymbol<*>): ConeSubstitutor? {
         val receiverType = substitutionOwnerType ?: dispatchReceiverType
+        // 父 scope 的成员 owner 与 dispatch owner 可以不同：先按真实成员 owner 的
+        // provenance 类型建立 logical → use-site 映射，再让 family 映射 physical 参数。
+        val declarationOwnerSubstitutor = createCallableOwnerUseSiteSubstitutor(session, symbol, receiverType)
         return (useSiteMemberScope as? CfirCjmpMemberSubstitutorProvider)
-            ?.cjmpOwnerSubstitutorFor(symbol)
-            ?: createCallableOwnerUseSiteSubstitutor(session, symbol, receiverType)
+            ?.cjmpOwnerSubstitutorFor(symbol, declarationOwnerSubstitutor)
+            ?: declarationOwnerSubstitutor
     }
 
     /**

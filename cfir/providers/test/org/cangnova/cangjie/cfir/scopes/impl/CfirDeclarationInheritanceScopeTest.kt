@@ -30,6 +30,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.*
 import org.cangnova.cangjie.cfir.resolve.services.CfirExtendIndexStore
 import org.cangnova.cangjie.cfir.resolve.services.CfirExtendRuleQueryServiceImpl
 import org.cangnova.cangjie.cfir.resolve.services.CfirTypeAwareSupertypeProviderImpl
+import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCompilerFieldLookupCandidate
 import org.cangnova.cangjie.cfir.scopes.CfirCompilerFieldLookupScope
@@ -842,6 +843,208 @@ class CfirDeclarationInheritanceScopeTest {
         assertSame(provenance, function.lookupProvenance, label)
     }
 
+    /** 多层父声明已把 R 映射为 Box.T，最外层替换必须继续消费这一签名域。 */
+    @Test
+    fun multiLevelGenericPropertiesAndFieldsKeepFinalSignaturesAndExtendRequirements() {
+        val fixture = Fixture()
+        val root = fixture.projectionOwner("VariableRoot", "R", false)
+        val r =
+            root.typeParameters
+                .single()
+                .symbol
+                .constructType()
+        val field = fixture.field("storage", r, root, isVar = true)
+        val value = fixture.property("value", r, root, isMut = true, getterField = field.symbol)
+        (root.declarations as MutableList<CfirDeclaration>).addAll(listOf(value, field))
+        val middle = fixture.projectionOwner("VariableMiddle", "M", false)
+        val m =
+            middle.typeParameters
+                .single()
+                .symbol
+                .constructType()
+        (middle.superTypeRefs as MutableList<CfirTypeRef>).apply {
+            clear()
+            add(fixture.ref(fixture.type(root, m)))
+        }
+        (fixture.box.superTypeRefs as MutableList<CfirTypeRef>).apply {
+            clear()
+            add(fixture.ref(fixture.type(middle, fixture.boxParameterType())))
+        }
+
+        val contract = fixture.projectionOwner("ValueRequirement", "R", true)
+        val requirementType =
+            contract.typeParameters
+                .single()
+                .symbol
+                .constructType()
+        val requirement = fixture.property("value", requirementType, contract, isMut = true)
+        requirement.replaceStatus(fixture.status(isMut = true, isAbstract = true))
+        for (accessor in listOfNotNull(requirement.getter, requirement.setter)) {
+            accessor.replaceStatus(fixture.status(isAbstract = true))
+            accessor.replaceBody(null)
+        }
+        (contract.declarations as MutableList<CfirDeclaration>).add(requirement)
+        val intermediateContract = fixture.projectionOwner("IntermediateValueRequirement", "M", true)
+        val contractParameter =
+            intermediateContract.typeParameters
+                .single()
+                .symbol
+                .constructType()
+        (intermediateContract.superTypeRefs as MutableList<CfirTypeRef>).apply {
+            clear()
+            add(fixture.ref(fixture.type(contract, contractParameter)))
+        }
+        val owner =
+            fixture.extend(
+                fixture.intBox,
+                emptyList(),
+                interfaces = listOf(fixture.type(intermediateContract, ConePrimitiveType.INT64)),
+            )
+        fixture.install(owner)
+        val originalProperty = OriginalProperty(value)
+        val originalField = OriginalField(field)
+        val requirementRef = requirement.returnTypeRef
+        val requirementGetter = requirement.getter
+        val requirementSetter = requirement.setter
+        val storage = ScopeSession()
+        val integer = fixture.instantiationScopes(fixture.box, fixture.intBox, storage)
+
+        // 冷查询先读 Box<T> 父成员，证明具体查询消费的是已经发生继承投影的 symbol。
+        val rawValue = projectedVariable(integer.raw, value, fixture.boxParameterType())
+        val rawField = projectedVariable(integer.raw, field, fixture.boxParameterType())
+        assertNotSame(value.symbol, rawValue)
+        assertNotSame(field.symbol, rawField)
+        val integerValue = projectedVariable(integer.substituted, value, ConePrimitiveType.INT64)
+        val integerField = projectedVariable(integer.substituted, field, ConePrimitiveType.INT64)
+        assertNotSame(rawValue, integerValue)
+        assertNotSame(rawField, integerField)
+        repeat(3) {
+            assertSame(integerValue, projectedVariable(integer.substituted, value, ConePrimitiveType.INT64))
+            assertSame(integerField, projectedVariable(integer.substituted, field, ConePrimitiveType.INT64))
+            assertSame(rawValue, projectedVariable(integer.raw, value, fixture.boxParameterType()))
+            assertSame(rawField, projectedVariable(integer.raw, field, fixture.boxParameterType()))
+            assertSame(integer, fixture.instantiationScopes(fixture.box, fixture.intBox, storage))
+        }
+        val boolean = fixture.instantiationScopes(fixture.box, fixture.boxType(ConePrimitiveType.BOOLEAN), storage)
+        assertNotSame(integer.substituted, boolean.substituted)
+        assertNotSame(integerValue, projectedVariable(boolean.substituted, value, ConePrimitiveType.BOOLEAN))
+        assertNotSame(integerField, projectedVariable(boolean.substituted, field, ConePrimitiveType.BOOLEAN))
+        assertSame(integerValue, projectedVariable(integer.substituted, value, ConePrimitiveType.INT64))
+        assertSame(integerField, projectedVariable(integer.substituted, field, ConePrimitiveType.INT64))
+
+        // 接口要求来自真正的 extend 父 scope，不能用普通名称查询的结果代替声明继承产品。
+        val input = fixture.inheritance(owner, storage)
+        assertTrue(input.steps.isEmpty())
+        val required = input.interfaceRequirements.single()
+        assertSame(requirement.symbol, required.declaration.unwrapSubstitutionOverrides())
+        assertEquals(CfirInheritanceMemberKind.PROPERTY, required.kind)
+        assertEquals(ConePrimitiveType.INT64, required.returnType)
+        assertEquals(fixture.type(intermediateContract, ConePrimitiveType.INT64), required.structType)
+        assertSame(contract, required.physicalOwner)
+        assertSame(contract, required.logicalOwner)
+        assertTrue(required.flags.isAbstract)
+        assertTrue(required.flags.isMut)
+        assertTrue(required.flags.hasGetter)
+        assertTrue(required.flags.hasSetter)
+        assertTrue(required.flags.isInterfaceOwner)
+        assertTrue(required.isInheritedInterface)
+        assertNull(required.function)
+        assertSame(owner.superTypeRefs.single(), input.requirementSources.getValue(required))
+        for ((declaration, kind) in listOf(value to CfirInheritanceMemberKind.PROPERTY, field to CfirInheritanceMemberKind.VARIABLE)) {
+            val inherited = input.visibleImplementations.single { it.name == declaration.symbol.name }
+            assertSame(declaration.symbol, inherited.declaration.unwrapSubstitutionOverrides())
+            assertSame(root, inherited.physicalOwner)
+            assertSame(root, inherited.logicalOwner)
+            assertEquals(kind, inherited.kind)
+            assertEquals(ConePrimitiveType.INT64, inherited.returnType)
+            assertEquals(fixture.intBox, inherited.structType)
+            assertNull(inherited.function)
+            assertNull(inherited.sourceExtend)
+            val final = input.finalMembers.single { it.name == declaration.symbol.name }
+            assertSame(declaration.symbol, final.declaration.unwrapSubstitutionOverrides())
+            assertEquals(ConePrimitiveType.INT64, final.returnType)
+            assertTrue(final.inconsistentTypes.isEmpty())
+        }
+        repeat(3) {
+            assertSame(input, fixture.inheritance(owner, storage))
+            assertSame(required, input.interfaceRequirements.single())
+            assertEquals(ConePrimitiveType.INT64, required.returnType)
+        }
+        originalProperty.assertUnchanged()
+        originalField.assertUnchanged()
+        assertSame(requirementRef, requirement.returnTypeRef)
+        assertEquals(requirementType, requirement.returnTypeRef.coneTypeOrNull)
+        assertSame(requirementGetter, requirement.getter)
+        assertSame(requirementSetter, requirement.setter)
+        assertNull(requirementGetter?.body)
+        assertNull(requirementSetter?.body)
+    }
+
+    /** 公开 scope 查询验证最终变量签名，同时保留 accessor 和字段的真实种类。 */
+    private fun projectedVariable(
+        scope: CfirTypeScope,
+        original: CfirCallableDeclaration,
+        expectedType: ConeCangJieType,
+    ): CfirCallableSymbol<*> {
+        val symbols = mutableListOf<CfirCallableSymbol<*>>()
+        scope.processCallablesByName(original.symbol.name, symbols::add)
+        val symbol = symbols.single()
+        assertSame(original.symbol, symbol.unwrapSubstitutionOverrides())
+        val declaration = symbol.cfir
+        assertEquals(expectedType, declaration.returnTypeRef.coneTypeOrNull)
+        if (original is CfirProperty) {
+            val property = assertInstanceOf(CfirProperty::class.java, declaration)
+            val properties = mutableListOf<CfirPropertySymbol>()
+            scope.processPropertiesByName(original.name, properties::add)
+            assertSame(symbol, properties.single())
+            assertEquals(original.status.isMut, property.status.isMut)
+            val getter = checkNotNull(property.getter)
+            assertSame(property.symbol, getter.propertySymbol)
+            assertEquals(expectedType, getter.returnTypeRef.coneTypeOrNull)
+            property.setter?.let { setter ->
+                assertSame(property.symbol, setter.propertySymbol)
+                assertEquals(
+                    expectedType,
+                    setter.valueParameters
+                        .single()
+                        .returnTypeRef
+                        .coneTypeOrNull,
+                )
+                assertSame(setter.symbol, setter.valueParameters.single().containingDeclarationSymbol)
+            }
+        } else {
+            val field = assertInstanceOf(CfirFieldVariable::class.java, declaration)
+            assertEquals((original as CfirFieldVariable).isVar, field.isVar)
+        }
+        return symbol
+    }
+
+    /** raw 名称查询保留 physical 声明；owner 映射由独立接口提供，不能提前改写属性签名。 */
+    private fun rawMovedProperty(
+        scope: CfirTypeScope,
+        original: CfirProperty,
+        physicalReturnType: ConeCangJieType,
+        physicalParameter: ConeCangJieType,
+        logicalParameter: ConeCangJieType,
+        actualArgument: ConeCangJieType,
+    ): CfirPropertySymbol {
+        val symbol =
+            assertInstanceOf(
+                CfirPropertySymbol::class.java,
+                projectedVariable(scope, original, physicalReturnType),
+            )
+        assertSame(original.symbol, symbol)
+        assertSame(original.returnTypeRef, symbol.cfir.returnTypeRef)
+        assertSame(original.getter, symbol.cfir.getter)
+        assertSame(original.setter, symbol.cfir.setter)
+        val provider = assertInstanceOf(CfirCjmpMemberSubstitutorProvider::class.java, scope)
+        val declarationMapping = checkNotNull(provider.cjmpOwnerSubstitutorFor(symbol, ConeSubstitutor.Empty))
+        assertEquals(logicalParameter, declarationMapping.substituteOrSelf(physicalParameter))
+        val actualMapping = checkNotNull(provider.cjmpOwnerSubstitutorFor(symbol))
+        assertEquals(actualArgument, actualMapping.substituteOrSelf(physicalParameter))
+        return symbol
+    }
+
     @Test
     fun movedCommonNominalMemberKeepsBothOwnersThroughColdAndWarmParentProjection() = assertMovedParent(false)
 
@@ -855,7 +1058,8 @@ class CfirDeclarationInheritanceScopeTest {
         val physical = common.projectionOwner(name, "C", isInterface, commonRole = true)
         val c = physical.typeParameters.single().symbol.constructType()
         val moved = common.ownerIdentityFunction(physical, "choose", c, commonRole = true)
-        (physical.declarations as MutableList<CfirDeclaration>).add(moved)
+        val movedValue = common.property("movedValue", common.type(physical, c), physical, isMut = true, commonRole = true)
+        (physical.declarations as MutableList<CfirDeclaration>).addAll(listOf(moved, movedValue))
         common.install()
         val actual = Fixture(common)
         val logical = actual.projectionOwner(name, "S", isInterface, specificRole = true)
@@ -868,6 +1072,7 @@ class CfirDeclarationInheritanceScopeTest {
         val owner = actual.extend(actual.intBox, listOf(own))
         actual.install(owner)
         val originals = listOf(moved, own).map(::OriginalFunction)
+        val originalValue = OriginalProperty(movedValue)
         val physicalMembers = physical.declarations.toList()
         val logicalMembers = logical.declarations.toList()
         val storage = ScopeSession()
@@ -876,7 +1081,15 @@ class CfirDeclarationInheritanceScopeTest {
         assertSame(logical, family.logicalOwnerFor(moved))
         assertEquals(mapOf(physical.typeParameters.single() to logical.typeParameters.single()), family.ownerTypeParameterMappingFor(moved))
         assertTrue(family.mergedDeclarationsFor(logical).any { it === moved })
+        assertSame(physical, family.physicalOwnerFor(movedValue))
+        assertSame(logical, family.logicalOwnerFor(movedValue))
+        assertEquals(
+            mapOf(physical.typeParameters.single() to logical.typeParameters.single()),
+            family.ownerTypeParameterMappingFor(movedValue),
+        )
+        assertTrue(family.mergedDeclarationsFor(logical).any { it === movedValue })
         assertFalse(logical.declarations.any { it === moved }, "逻辑移入不能修改 specific 的原物理声明体")
+        assertFalse(logical.declarations.any { it === movedValue })
 
         val direct = actual.instantiationScopes(logical, actual.type(logical, ConePrimitiveType.INT64), storage)
         val rawTable = direct.raw.publishedFunctionMemberTable(moved.name)
@@ -894,6 +1107,11 @@ class CfirDeclarationInheritanceScopeTest {
         assertEquals(isInterface, projected.isInterfaceOwner)
         assertFunctionOwnerProjection(direct.raw, moved.symbol, physical, logical)
         assertFunctionOwnerProjection(direct.substituted, moved.symbol, physical, logical)
+        val rawValue = rawMovedProperty(direct.raw, movedValue, common.type(physical, c), c, s, ConePrimitiveType.INT64)
+        val projectedValue = projectedVariable(direct.substituted, movedValue, actual.type(logical, ConePrimitiveType.INT64))
+        assertNotSame(rawValue, projectedValue)
+        assertFunctionOwnerProjection(direct.raw, rawValue, physical, logical)
+        assertFunctionOwnerProjection(direct.substituted, projectedValue, physical, logical)
 
         // 先冷名称查询，再查询同一替换 symbol 的 owner；热查询保持实例与完整签名。
         val symbols = mutableListOf<CfirNamedFunctionSymbol>()
@@ -913,6 +1131,9 @@ class CfirDeclarationInheritanceScopeTest {
             assertEquals(projected, member)
             assertEquals(listOf(ConePrimitiveType.INT64), member.parameterTypes)
             assertEquals(ConePrimitiveType.INT64, member.returnType)
+            assertSame(rawValue, rawMovedProperty(direct.raw, movedValue, common.type(physical, c), c, s, ConePrimitiveType.INT64))
+            assertSame(projectedValue, projectedVariable(direct.substituted, movedValue, actual.type(logical, ConePrimitiveType.INT64)))
+            assertFunctionOwnerProjection(direct.substituted, projectedValue, physical, logical)
             assertSame(direct, actual.instantiationScopes(logical, actual.type(logical, ConePrimitiveType.INT64), storage))
         }
         val boolean = actual.instantiationScopes(logical, actual.type(logical, ConePrimitiveType.BOOLEAN), storage)
@@ -924,6 +1145,9 @@ class CfirDeclarationInheritanceScopeTest {
         assertEquals(ConePrimitiveType.BOOLEAN, boolMember.returnType)
         assertEquals(actual.type(logical, ConePrimitiveType.BOOLEAN), boolMember.structType)
         assertFunctionOwnerProjection(boolean.substituted, moved.symbol, physical, logical)
+        val booleanValue = projectedVariable(boolean.substituted, movedValue, actual.type(logical, ConePrimitiveType.BOOLEAN))
+        assertNotSame(projectedValue, booleanValue)
+        assertFunctionOwnerProjection(boolean.substituted, booleanValue, physical, logical)
 
         // 真正经 Box<T> 父 scope wrapper 捕获的继承输入，不把 logical owner 改写为 Box/extend。
         val input = actual.inheritance(owner, storage)
@@ -940,10 +1164,26 @@ class CfirDeclarationInheritanceScopeTest {
         assertInstanceOf(CfirClassSubstitutionScope::class.java, inherited.baseScope)
         assertFunctionOwnerProjection(inherited.baseScope, moved.symbol, physical, logical)
         assertTrue(input.steps.single().invisibleParents.isEmpty())
+        val inheritedValue = input.visibleImplementations.single { it.name == movedValue.name }
+        assertSame(movedValue.symbol, inheritedValue.declaration.unwrapSubstitutionOverrides())
+        assertSame(physical, inheritedValue.physicalOwner)
+        assertSame(logical, inheritedValue.logicalOwner)
+        assertEquals(CfirInheritanceMemberKind.PROPERTY, inheritedValue.kind)
+        assertEquals(actual.type(logical, ConePrimitiveType.INT64), inheritedValue.returnType)
+        assertEquals(actual.intBox, inheritedValue.structType)
+        assertTrue(inheritedValue.flags.isMut)
+        assertTrue(inheritedValue.flags.hasGetter)
+        assertTrue(inheritedValue.flags.hasSetter)
+        assertEquals(isInterface, inheritedValue.flags.isInterfaceOwner)
+        assertNull(inheritedValue.function)
+        assertNull(inheritedValue.sourceExtend)
+        assertFunctionOwnerProjection(inheritedValue.baseScope, inheritedValue.declaration, physical, logical)
         repeat(3) {
             assertSame(input, actual.inheritance(owner, storage))
             assertSame(inherited, input.steps.single().visibleParents.single())
             assertEquals(ConePrimitiveType.INT64, inherited.returnType)
+            assertSame(inheritedValue, input.visibleImplementations.single { it.name == movedValue.name })
+            assertEquals(actual.type(logical, ConePrimitiveType.INT64), inheritedValue.returnType)
         }
         if (!isInterface) {
             val constructor = direct.substituted.constructorInstantiationTable().members.single()
@@ -960,11 +1200,16 @@ class CfirDeclarationInheritanceScopeTest {
         val rawNames = mutableListOf<CfirNamedFunctionSymbol>()
         raw.processFunctionsByName(moved.name, rawNames::add)
         assertTrue(rawNames.isEmpty(), "RAW 不得取得 INST 的 moved header 产品")
+        val rawValues = mutableListOf<CfirPropertySymbol>()
+        raw.processPropertiesByName(movedValue.name, rawValues::add)
+        assertTrue(rawValues.isEmpty(), "RAW 不得取得 INST 的 moved 属性")
         actual.assertOrdinaryFunctions(storage, listOf(own), listOf(own.name))
         assertEquals(physicalMembers, physical.declarations)
         assertEquals(logicalMembers, logical.declarations)
         assertEquals(c, moved.returnTypeRef.coneTypeOrNull)
         assertEquals(listOf(c), moved.valueParameters.map { it.returnTypeRef.coneTypeOrNull })
+        assertEquals(common.type(physical, c), movedValue.returnTypeRef.coneTypeOrNull)
+        originalValue.assertUnchanged()
         originals.forEach(OriginalFunction::assertUnchanged)
     }
 
@@ -1066,7 +1311,11 @@ class CfirDeclarationInheritanceScopeTest {
     private class OriginalProperty(private val property: CfirProperty) {
         private val returnRef = property.returnTypeRef
         private val status = property.status
+        private val attributes = property.attributes
+        private val receiver = property.dispatchReceiverType
+        private val phase = property.resolvePhase
         private val getter = checkNotNull(property.getter)
+        private val getterReturnRef = getter.returnTypeRef
         private val getterBody = checkNotNull(getter.body)
         private val statements = getterBody.statements.toList()
         private val setter = property.setter
@@ -1078,7 +1327,11 @@ class CfirDeclarationInheritanceScopeTest {
         fun assertUnchanged() {
             assertSame(returnRef, property.returnTypeRef)
             assertSame(status, property.status)
+            assertSame(attributes, property.attributes)
+            assertSame(receiver, property.dispatchReceiverType)
+            assertEquals(phase, property.resolvePhase)
             assertSame(getter, property.getter)
+            assertSame(getterReturnRef, getter.returnTypeRef)
             assertSame(getterBody, getter.body)
             assertEquals(statements.size, getterBody.statements.size)
             statements.forEachIndexed { index, statement -> assertSame(statement, getterBody.statements[index]) }
@@ -1088,6 +1341,29 @@ class CfirDeclarationInheritanceScopeTest {
                 assertSame(setterParameter, setter.valueParameters.single())
                 assertEquals(returnRef.coneTypeOrNull, setterParameter?.returnTypeRef?.coneTypeOrNull)
             }
+        }
+    }
+
+    /** 字段签名投影不能修改原声明的类型引用、状态、接收者和 initializer。 */
+    private class OriginalField(
+        private val field: CfirFieldVariable,
+    ) {
+        private val returnRef = field.returnTypeRef
+        private val status = field.status
+        private val attributes = field.attributes
+        private val receiver = field.dispatchReceiverType
+        private val initializer = field.initializer
+        private val isVar = field.isVar
+        private val phase = field.resolvePhase
+
+        fun assertUnchanged() {
+            assertSame(returnRef, field.returnTypeRef)
+            assertSame(status, field.status)
+            assertSame(attributes, field.attributes)
+            assertSame(receiver, field.dispatchReceiverType)
+            assertSame(initializer, field.initializer)
+            assertEquals(isVar, field.isVar)
+            assertEquals(phase, field.resolvePhase)
         }
     }
 
@@ -1489,7 +1765,18 @@ class CfirDeclarationInheritanceScopeTest {
             result: ConeCangJieType,
             owner: CfirClassDeclaration,
             isMut: Boolean,
-        ): CfirProperty = property(name, result, owner.symbol, type(owner), isMut)
+            commonRole: Boolean = false,
+            getterField: CfirFieldVariableSymbol? = null,
+        ): CfirProperty =
+            property(
+                name,
+                result,
+                owner.symbol,
+                type(owner, *owner.typeParameters.map { it.symbol.constructType() }.toTypedArray()),
+                isMut,
+                commonRole,
+                getterField,
+            )
 
         private fun property(
             name: String,
@@ -1497,6 +1784,8 @@ class CfirDeclarationInheritanceScopeTest {
             owner: CfirThisOwnerSymbol<*>,
             receiver: ConeSimpleCangJieType,
             isMut: Boolean,
+            commonRole: Boolean = false,
+            getterField: CfirFieldVariableSymbol? = null,
         ): CfirProperty {
             val propertySymbol =
                 CfirPropertySymbol(
@@ -1515,7 +1804,7 @@ class CfirDeclarationInheritanceScopeTest {
                     resolvePhase = CfirResolvePhase.BODY_RESOLVE
                     origin = CfirDeclarationOrigin.Source
                     attributes = CfirDeclarationAttributes()
-                    status = status()
+                    status = status(commonRole = commonRole, commonDefault = commonRole)
                     isLocal = false
                     dispatchReceiverType = receiver
                     symbol = accessorSymbol
@@ -1523,11 +1812,36 @@ class CfirDeclarationInheritanceScopeTest {
                     this.isGetter = isGetter
                     returnTypeRef = ref(if (isGetter) result else ConePrimitiveType.UNIT)
                     if (isGetter) {
-                        val expression = if (result == ConePrimitiveType.BOOLEAN) falseLiteral() else buildThisReceiverExpression {
-                            source = ModelSource("body:this")
-                            coneTypeOrNull = result
-                            calleeReference = buildThisReference { boundSymbol = owner; isImplicit = false }
-                        }
+                        val expression =
+                            when {
+                                getterField != null -> {
+                                    buildNamedAccessExpression {
+                                        source = ModelSource("body:field:${getterField.name}")
+                                        coneTypeOrNull = getterField.cfir.returnTypeRef.coneTypeOrNull
+                                        calleeReference =
+                                            buildResolvedNamedReference {
+                                                this.name = getterField.name
+                                                resolvedSymbol = getterField
+                                            }
+                                    }
+                                }
+
+                                result == ConePrimitiveType.BOOLEAN -> {
+                                    falseLiteral()
+                                }
+
+                                else -> {
+                                    buildThisReceiverExpression {
+                                        source = ModelSource("body:this")
+                                        coneTypeOrNull = result
+                                        calleeReference =
+                                            buildThisReference {
+                                                boundSymbol = owner
+                                                isImplicit = false
+                                            }
+                                    }
+                                }
+                            }
                         body = block(result, expression)
                     } else {
                         valueParameters += valueParameter("v", result, accessorSymbol)
@@ -1542,7 +1856,7 @@ class CfirDeclarationInheritanceScopeTest {
                 origin = CfirDeclarationOrigin.Source
                 attributes = CfirDeclarationAttributes()
                 deprecationsProvider = EmptyDeprecationsProvider
-                status = status(isMut = isMut)
+                status = status(isMut = isMut, commonRole = commonRole, commonDefault = commonRole)
                 isLocal = false
                 dispatchReceiverType = receiver
                 symbol = propertySymbol
@@ -1552,6 +1866,29 @@ class CfirDeclarationInheritanceScopeTest {
                 if (isMut) setter = accessor(false)
             }
         }
+
+        /** 完整 Source 字段声明只登记输入，继承投影由正式 scope provider 生成。 */
+        fun field(
+            name: String,
+            result: ConeCangJieType,
+            owner: CfirClassDeclaration,
+            isVar: Boolean,
+        ): CfirFieldVariable =
+            buildFieldVariable {
+                source = ModelSource("field:$name")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes()
+                deprecationsProvider = EmptyDeprecationsProvider
+                status = status()
+                isLocal = false
+                dispatchReceiverType = type(owner, *owner.typeParameters.map { it.symbol.constructType() }.toTypedArray())
+                symbol = CfirFieldVariableSymbol(CallableId(owner.symbol.classId, Name.identifier(name)))
+                this.name = Name.identifier(name)
+                this.isVar = isVar
+                returnTypeRef = ref(result)
+            }
 
         private fun valueParameter(name: String, type: ConeCangJieType, owner: CfirBasedSymbol<*>): CfirValueParameter = buildValueParameter {
             source = ModelSource("value-parameter:$name")

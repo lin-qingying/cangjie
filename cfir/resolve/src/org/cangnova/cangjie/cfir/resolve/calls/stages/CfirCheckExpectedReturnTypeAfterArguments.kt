@@ -3,6 +3,7 @@ package org.cangnova.cangjie.cfir.resolve.calls.stages
 import org.cangnova.cangjie.cfir.types.asCone
 
 import org.cangnova.cangjie.cfir.diagnostic.InapplicableCandidateByExpectedReturnType
+import org.cangnova.cangjie.cfir.diagnostic.InapplicableOperatorInvokeByExpectedReturnType
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
 import org.cangnova.cangjie.cfir.resolve.expectedType
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
@@ -69,7 +70,13 @@ object CfirCheckExpectedReturnTypeAfterArguments : ResolutionStage() {
         if (currentExpectedType.hasUncertainExpectedTypeCompatibilityShape()) return
 
         if (!AbstractTypeChecker.isSubtypeOf(context.session.typeContext, candidateReturnType, currentExpectedType)) {
-            sink.yieldDiagnostic(InapplicableCandidateByExpectedReturnType)
+            sink.yieldDiagnostic(
+                if (candidate.isUserDefinedOperatorInvoke) {
+                    InapplicableOperatorInvokeByExpectedReturnType
+                } else {
+                    InapplicableCandidateByExpectedReturnType
+                },
+            )
         }
     }
 }

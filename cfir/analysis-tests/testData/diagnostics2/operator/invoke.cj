@@ -65,7 +65,7 @@ func testInvokeReturnValue(): Unit {
 
 func testInvokeReturnTypeMismatch(): Unit {
     let d = D()
-    let _: Float64 = <!NO_MATCHING_OPERATOR_INVOKE, UNRESOLVED_REFERENCE!>d<!>(10)
+    let _: Float64 = <!NO_MATCHING_OPERATOR_INVOKE!>d<!>(10)
 
 }
 

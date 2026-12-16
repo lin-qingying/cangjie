@@ -11,8 +11,6 @@ import org.cangnova.cangjie.cfir.resolve.match.CfirMatchPatternKind
 import org.cangnova.cangjie.cfir.resolve.match.CfirMatrix
 import org.cangnova.cangjie.cfir.resolve.match.isNonExhaustiveEnum
 import org.cangnova.cangjie.cfir.resolve.match.isTypePatternOrdinarySubtypeOf
-import org.cangnova.cangjie.cfir.resolve.match.resolveTypePatternMatchingKind
-import org.cangnova.cangjie.cfir.patterns.CfirTypePatternMatchingKind
 import org.cangnova.cangjie.cfir.resolve.match.exhaustive.CheckSource
 import org.cangnova.cangjie.cfir.resolve.match.exhaustive.ExhaustivenessChecker
 import org.cangnova.cangjie.cfir.resolve.match.exhaustive.ExhaustivenessResult
@@ -231,8 +229,8 @@ private fun CfirMatchPattern.isUnreachableTypePattern(context: MatchExhaustivene
     val patternType = (kind as? CfirMatchPatternKind.Type)?.type ?: return false
     if (patternType.isNothing) return true
     val goalType = type
-    // 内部泛型参数不改变两个 final 名义外壳的身份；复用正式类型模式结论后再保守检查开放形状。
-    if (resolveTypePatternMatchingKind(goalType, patternType, context.session) == CfirTypePatternMatchingKind.NEVER) return true
+    // 运行时类型判定的 NEVER 由后置 CFG 组件消费；不能据此提前发布 Sema 覆盖警告。
+    // 泛型模式的源覆盖仍按矩阵判断，后置阶段在完整 Sema 无错误时才报告静态不可达。
     if (goalType.hasOpenTypeShape() || patternType.hasOpenTypeShape()) return false
     if (!goalType.isSealedLikeForTypePattern(context) || !patternType.isSealedLikeForTypePattern(context)) return false
 
