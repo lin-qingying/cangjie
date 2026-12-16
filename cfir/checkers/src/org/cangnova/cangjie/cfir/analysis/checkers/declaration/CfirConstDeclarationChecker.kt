@@ -587,7 +587,7 @@ private class CfirConstExpressionEvaluator(
 
         val receiver = expression.explicitReceiver ?: expression.dispatchReceiver
         if (receiver != null) {
-            if (isStaticConstAccess(receiver, target)) return true
+            if (isStaticConstAccess(receiver, target, expression.explicitReceiver == null)) return true
 
             if (!checkReceiverForMemberAccess(receiver, isWeak)) {
                 if (receiver is CfirThisReceiverExpression || receiver is CfirSuperReceiverExpression) {
@@ -975,11 +975,19 @@ private class CfirConstExpressionEvaluator(
     /**
      * 判断访问是否是 class/file receiver 上的 static const 成员访问。
      */
-    private fun isStaticConstAccess(receiver: CfirExpression, target: CfirBasedSymbol<*>): Boolean {
+    private fun isStaticConstAccess(
+        receiver: CfirExpression,
+        target: CfirBasedSymbol<*>,
+        isImplicitReceiver: Boolean,
+    ): Boolean {
+        // 裸名称的隐式 this 只承担成员发现，static const 的求值资格属于实际目标声明。
+        // 显式运行时接收者仍必须经过原 receiver 检查，static 非 const 成员不取得该资格。
+        val callable = target as? CfirCallableSymbol<*>
+        if (isImplicitReceiver && callable?.cfir?.status?.let { it.isConst && it.isStatic } == true) return true
         val receiverSymbol = receiver.resolvedSymbolOrNull()
         if (receiverSymbol !is CfirClassLikeSymbol<*> && receiverSymbol !is CfirFileSymbol) return false
         if (target is CfirEnumConstructorSymbol) return true
-        val callable = target as? CfirCallableSymbol<*> ?: return false
+        if (callable == null) return false
         return callable.cfir.status.isConst && callable.cfir.status.isStatic
     }
 

@@ -34,9 +34,9 @@ extend A <: I {
         }
         set(v) {}
     }<!>
-    static prop <!PROPERTY_OVERRIDE_IMPLEMENT_TYPE_DIFF, WEAK_VISIBILITY!>p5<!>: Int64 {
+    <!PROPERTY_HAVE_SAME_DECLARATION_IN_INHERIT_MUT!>static prop <!PROPERTY_OVERRIDE_IMPLEMENT_TYPE_DIFF, WEAK_VISIBILITY!>p5<!>: Int64 {
         get() {
             0
         }
-    }
+    }<!>
 }

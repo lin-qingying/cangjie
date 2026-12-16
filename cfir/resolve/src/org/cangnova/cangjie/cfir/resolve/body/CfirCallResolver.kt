@@ -3079,7 +3079,7 @@ class CfirCallResolver(
             OperatorNameConventions.TOKENS_BY_OPERATOR_NAME[name]
         }
         if (operatorToken != null && candidates.none { it.isSuccessful }) {
-            completeFailedOperatorLiteralInputs(callInfo)
+            completeFailedOperatorLiteralInputs(callInfo, candidates)
         }
         val argumentTypes = callInfo.arguments.mapNotNull { it.coneTypeOrNull }
         val hasInvalidTypeParameterUpperBoundReceiver =
@@ -3363,8 +3363,34 @@ class CfirCallResolver(
      * 负字面量自身的综合错误独立保留；左值默认化/值域检查失败则不继续默认化正 RHS。
      * 本步骤只写类型和结构化错误，不再次求值 receiver、实参或 CFG。
      */
-    private fun completeFailedOperatorLiteralInputs(callInfo: CallInfo) {
+    private fun completeFailedOperatorLiteralInputs(
+        callInfo: CallInfo,
+        candidates: Collection<Candidate>,
+    ) {
         if (callInfo.callSite !is CfirFunctionCall || callInfo.arguments.size > 1) return
+        // 值域失败属于实际 literal；候选已检查出的共同目标不能在失败调用恢复时被 ideal 默认化擦除。
+        val failures = candidates.flatMap { it.diagnostics.filterIsInstance<LiteralNumericOverflow>() }.groupBy { it.literal }
+        for ((literal, errors) in failures) {
+            val targets = errors.map { it.targetType }.distinct()
+            if (targets.size != 1) continue
+            val failure = errors.first()
+            // 共享 literal 只有在本组全部相关候选对同一目标给出相同值域失败时才可提交。
+            // 仅失败子集中的数值 overload 不拥有其它候选的实参类型。
+            if (candidates.any { candidate ->
+                    candidate.diagnostics.none { diagnostic ->
+                        diagnostic is LiteralNumericOverflow && diagnostic.literal === literal && diagnostic.targetType == targets.single()
+                    }
+                }
+            ) {
+                continue
+            }
+            literal.replaceConeTypeOrNull(
+                ConeErrorType(
+                    ConeNumericLiteralOverflowError(failure.literalText, targets.single()),
+                    delegatedType = targets.single(),
+                ),
+            )
+        }
         val receiver = callInfo.explicitReceiver ?: return
         val argument = callInfo.arguments.singleOrNull()
         if (argument == null) {
@@ -3706,6 +3732,8 @@ class CfirCallResolver(
         val callable = symbol.cfir as? CfirCallableDeclaration ?: return false
         if (callable is CfirConstructor) return false
         if (callable is CfirEnumConstructor) return false
+        // 属性值及其访问器属于成员查找/派生完成域，不是用户的裸泛型函数调用。
+        if (callable is CfirProperty || callable is CfirPropertyAccessor) return false
         if (!callable.status.isStatic) return false
 
         val receiver = callInfo.explicitReceiver as? CfirQualifiedAccessExpression ?: return false
@@ -3912,17 +3940,10 @@ class CfirCallResolver(
                 classifier.cfir.scopeProvider
                     .getTypealiasConstructorScope(classifier.cfir, session, components.scopeSession)
             } else {
-                val typeParameters = actualDeclaration.typeParameters
-                val sourceTypeArguments = functionCall.typeArguments
-                val explicitTypeArguments = sourceTypeArguments.mapNotNull { it.coneTypeOrNull }
-                // 继承作用域要求 owner 的实参与声明槽位一一对应。调用现场的实参仍由候选阶段检查，
-                // 错误元数和未解析类型引用只参与候选诊断，构造器查找使用声明的参数形态。
-                val ownerTypeArguments =
-                    if (sourceTypeArguments.size == typeParameters.size && explicitTypeArguments.size == sourceTypeArguments.size) {
-                        explicitTypeArguments
-                    } else {
-                        typeParameters.map { it.symbol.constructType() }
-                    }
+                // 对位 K2 ConstructorProcessing.scopeForConstructors：名字发现使用声明模板与词法代换。
+                // 源码实参属于 MapTypeArguments / Fresh 阶段；不能先在 scope 应用一次，
+                // 再把调用处同身份的外层类型参数作为原 owner 参数进行第二次签名代换。
+                val ownerTypeArguments = actualDeclaration.typeParameters.map { it.symbol.constructType() }
                 val constructedType =
                     classifierSubstitutorForCall(functionCall, classifier)
                         .substituteOrSelf(actualClassifier.constructType(ownerTypeArguments))

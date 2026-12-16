@@ -1495,7 +1495,12 @@ class CfirCallCompletionResultsWriterTransformer(
         }
         runPCLARelatedTasksForCandidate(candidate)
         val resultType = finallySubstituteOrSelf(candidate.substitutedReturnTypeFromCalculator())
-        val diagnostic = reference.callDiagnosticForResultType(ignoreExpectedTypeRootMismatch = false)
+        // spawn 与普通调用共用实际根目标检查；Future 结果不匹配不能退化为未解析调用。
+        val expectedTypeRootMismatchOnly = reference.isExpectedTypeRootMismatchOnly(spawnExpression, context)
+        val diagnostic =
+            reference.callDiagnosticForResultType(
+                ignoreExpectedTypeRootMismatch = expectedTypeRootMismatchOnly,
+            )
         val taskType = spawnExpression.task.anonymousFunction.typeRef.coneTypeOrNull
         var taskError: ConeErrorType? = null
         taskType?.contains { type ->
@@ -1504,12 +1509,26 @@ class CfirCallCompletionResultsWriterTransformer(
         }
         val completedType =
             when {
-                diagnostic != null -> diagnostic.asPropagatedCallErrorType(resultType)
                 taskError != null -> checkNotNull(taskError).diagnostic.asPropagatedCallErrorType(resultType)
+                diagnostic != null -> diagnostic.asPropagatedCallErrorType(resultType)
                 else -> resultType
             }
-        if (completionSystem != null || diagnostic != null) spawnExpression.replaceCalleeReference(reference.toResolvedReference())
+        if (completionSystem != null || diagnostic != null) {
+            // task 的原类型错误拥有源诊断；spawn 完成候选不能把它改写为新的未解析调用错误。
+            val completedReference =
+                if (taskError != null) {
+                    reference.toErrorReference(
+                        ConeUnreportedDuplicateDiagnostic(checkNotNull(taskError).diagnostic.unwrapUnreportedDuplicateDiagnostic()),
+                    )
+                } else {
+                    reference.toResolvedReference(preserveResolvedReference = expectedTypeRootMismatchOnly)
+                }
+            spawnExpression.replaceCalleeReference(
+                completedReference,
+            )
+        }
         spawnExpression.replaceConeTypeOrNull(completedType)
+        recordExpectedTypeRootMismatch(spawnExpression, completedType, expectedTypeRootMismatchOnly)
         session.lookupTracker?.recordTypeResolveAsLookup(completedType, spawnExpression.source, context.file.source)
         recordFinalCompletion(candidate, spawnExpression)
         return spawnExpression

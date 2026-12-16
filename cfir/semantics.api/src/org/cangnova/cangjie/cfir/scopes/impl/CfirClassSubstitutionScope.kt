@@ -764,13 +764,17 @@ class CfirClassSubstitutionScope(
 
     /**
      * 对齐 Kotlin `FirClassSubstitutionScope.createSubstitutedData`：
-     * substitution override 必须重新创建 callable 自身类型参数，并把旧类型参数、
-     * owner 类型参数同时替换到 bounds、形参和返回类型中。
+     * 跨 owner 的 substitution override 才强制重新创建 callable 类型参数；
+     * 同一 owner 的实例化保留原参数身份，避免把调用处外层参数再次捕获为构造器副本。
      */
     private fun CfirCallableDeclaration.createSubstitutedTypeParameters(
         copiedSymbol: CfirBasedSymbol<*>,
         ownerSubstitutor: ConeSubstitutor,
     ): TypeParameterSubstitutionData {
+        val memberOwnerType =
+            if (this is CfirConstructor) returnTypeRef.coneTypeOrNull else dispatchReceiverType
+        val memberOwnerLookupTag = memberOwnerType?.substitutionOwnerLookupTagOrNull()
+        val substitutedOwnerLookupTag = this@CfirClassSubstitutionScope.dispatchReceiverType.substitutionOwnerLookupTagOrNull()
         val (newTypeParameters, substitutor) =
             CfirFakeOverrideGenerator.createNewTypeParametersAndSubstitutor(
                 session,
@@ -778,9 +782,19 @@ class CfirClassSubstitutionScope(
                 copiedSymbol,
                 ownerSubstitutor,
                 substitutionOverrideOrigin(symbol),
+                forceTypeParametersRecreation =
+                    memberOwnerLookupTag == null ||
+                        substitutedOwnerLookupTag == null || substitutedOwnerLookupTag != memberOwnerLookupTag,
             )
         return TypeParameterSubstitutionData(newTypeParameters, substitutor)
     }
+
+    /** class、struct、enum 保留真实 lookup tag；primitive 的名义 owner 使用既有内建 ClassId。 */
+    private fun ConeCangJieType.substitutionOwnerLookupTagOrNull(): ConeClassLikeLookupTag? =
+        when (this) {
+            is ConeLookupTagBasedType -> lookupTag as? ConeClassLikeLookupTag
+            else -> classIdOrPrimitiveClassId?.let(::ConeClassLikeLookupTagImpl)
+        }
 
     /**
      * 计算 callable 返回类型替换数据。

@@ -1006,6 +1006,17 @@ private fun ConeInapplicableCandidateError.mapInapplicableCandidateError(
         }
     }
 
+    if (diagnostics.isNotEmpty() && !suppressedErrorTypeInCandidateSignature && !suppressedErrorTypeInArguments &&
+        (
+            ConeConstraintSystemHasContradiction(candidate).hasGenericInferenceConstraintMismatch(session) ||
+                candidate.hasGenericInferenceArgumentMismatch(session)
+        )
+    ) {
+        // 当前泛型候选的初始约束拥有推断失败；具体化后的实参类型不能抢占其主诊断。
+        return listOfNotNull(
+            ConeConstraintSystemHasContradiction(candidate).unableToInferGenericFunctionDiagnostic(source, qualifiedAccessSource, session),
+        )
+    }
     if (diagnostics.isNotEmpty()) {
         val hasCallLevelArityDiagnostic = candidate.diagnostics.any { it is WrongNumberOfArguments }
         return listOfNotNull(
@@ -1351,6 +1362,9 @@ private fun ConeInapplicableCandidateError.genericInferenceInapplicableDiagnosti
     qualifiedAccessSource: CjSourceElement?,
 ): CjDiagnostic? {
     val contradiction = ConeConstraintSystemHasContradiction(candidate)
+    if (contradiction.hasGenericInferenceConstraintMismatch(session)) {
+        return contradiction.unableToInferGenericFunctionDiagnostic(source, qualifiedAccessSource, session)
+    }
     val hasInferenceConstraintDiagnostic = !candidate.hasExplicitTypeArgumentsInCall() &&
         candidate.diagnostics.any { it is InferenceConstraintError }
     if (!candidate.hasGenericInferenceArgumentMismatch(session) &&
@@ -2964,10 +2978,26 @@ private fun ConeCangJieType.substituteTypeVariableTypes(
 private fun ConeConstraintSystemHasContradiction.hasGenericInferenceConstraintMismatch(session: CfirSession): Boolean {
     if (candidate.symbol !is CfirCallableSymbol<*>) return false
     if (candidate.symbol is CfirEnumConstructorSymbol) return false
-    if (candidate.genericInferenceDeclaredTypeParameters(session).isEmpty()) return false
+    val declaredParameters = candidate.genericInferenceDeclaredTypeParameters(session)
+    if (declaredParameters.isEmpty()) return false
     if (candidate.hasExplicitTypeArgumentsInCall()) return false
 
-    return candidate.errors.any { it is ConstraintMismatch }
+    val ownVariables =
+        candidate.system
+            .asReadOnlyStorage()
+            .allTypeVariables.values
+            .filterIsInstance<ConeTypeParameterBasedTypeVariable>()
+            .filter { it.typeParameterSymbol in declaredParameters }
+            .mapTo(hashSetOf()) { it.typeConstructor }
+    return candidate.errors.filterIsInstance<ConstraintMismatch>().any { error ->
+        val initial = error.position.initialConstraint
+        listOf(initial.a, initial.b).any { original ->
+            (original as? ConeCangJieType)?.contains { type ->
+                (type is ConeTypeVariableType && type.typeConstructor in ownVariables) ||
+                    (type is ConeTypeParameterType && type.lookupTag.typeParameterSymbol in declaredParameters)
+            } == true
+        }
+    }
 }
 
 /**
@@ -3199,8 +3229,13 @@ private fun AbstractCallCandidate<*>.hasGenericInferenceArgumentMismatch(session
     val argumentMismatches = diagnostics.filterIsInstance<ArgumentTypeMismatch>()
         .filter { it.argument !is CfirAnonymousFunctionExpression }
     return argumentMismatches.any { diagnostic ->
-        diagnostic.expectedType.referencesDeclaredTypeParameter(declaredTypeParameters)
-    } || argumentMismatches.size >= 2
+        diagnostic.expectedType.referencesDeclaredTypeParameter(declaredTypeParameters) ||
+            argumentMapping.entries.any { (atom, parameter) ->
+                // 完成后的 expectedType 已可能固定；原实参 atom 的正式映射保留泛型来源。
+                atom.expression === diagnostic.argument &&
+                    parameter.returnTypeRef.coneTypeOrNull?.referencesDeclaredTypeParameter(declaredTypeParameters) == true
+            }
+    }
 }
 
 /**
@@ -3846,14 +3881,20 @@ private fun CfirBasedSymbol<*>.memberDeclarationNameOrNull(): Name? = when (this
 private fun ConeCangJieType.referencesDeclaredTypeParameter(
     declaredTypeParameters: Set<CfirTypeParameterSymbol>,
 ): Boolean {
-    return when (this) {
-        is ConeTypeParameterType -> lookupTag.typeParameterSymbol in declaredTypeParameters
-        is ConeClassLikeType -> typeArguments.any { projection ->
-            val nestedType = projection.type
-            nestedType.referencesDeclaredTypeParameter(declaredTypeParameters)
+    return contains { type ->
+        when (type) {
+            is ConeTypeParameterType -> {
+                type.lookupTag.typeParameterSymbol in declaredTypeParameters
+            }
+
+            is ConeTypeVariableType -> {
+                type.typeConstructor.originalTypeParameter?.asDeclaredTypeParameterSymbolOrNull() in declaredTypeParameters
+            }
+
+            else -> {
+                false
+            }
         }
-        is ConeTypeAliasType -> expandedType?.referencesDeclaredTypeParameter(declaredTypeParameters) == true
-        else -> false
     }
 }
 

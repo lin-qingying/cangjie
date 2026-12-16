@@ -87,6 +87,28 @@ class CfirDeclarationPreCheckFunctionGroup(
 ) {
     val rawCandidates: List<CfirDeclarationPreCheckCandidate> = frozenPreCheckList(rawCandidates)
     val candidates: List<CfirDeclarationPreCheckCandidate> = frozenPreCheckList(candidates)
+
+    /** 混合同名组的 static 参与者由原生 static 预检查拥有，不能再次进入普通重载冲突图。 */
+    val staticConflictAnchor: CfirDeclarationPreCheckCandidate? =
+        this.candidates.firstOrNull {
+            it.functionKind != CfirDeclarationPreCheckFunctionKind.CONSTRUCTOR && !it.attributes.isStatic
+        }
+    val staticConflictCandidates: List<CfirDeclarationPreCheckCandidate> =
+        frozenPreCheckList(
+            if (staticConflictAnchor == null) {
+                emptyList()
+            } else {
+                this.candidates.filter {
+                    it.functionKind != CfirDeclarationPreCheckFunctionKind.CONSTRUCTOR && it.attributes.isStatic
+                }
+            },
+        )
+    val ordinaryOverloadCandidates: List<CfirDeclarationPreCheckCandidate> =
+        frozenPreCheckList(
+            this.candidates.filter { candidate ->
+                staticConflictCandidates.none { it.declaration.symbol === candidate.declaration.symbol }
+            },
+        )
 }
 
 /** 单次作用域输入；general 重定义消费 rawCandidates，不套函数整组 COMMON 删除。 */

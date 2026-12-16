@@ -162,7 +162,13 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             }
             for (member in members) {
                 if (member.kind == CfirInheritanceMemberKind.PROPERTY && member.inconsistentTypes.isNotEmpty()) {
-                    reporter.reportOn(input.owner.source, CfirErrors.INHERIT_MEMBER_TYPE_INCONSISTENT, "types", "property", name)
+                    reporter.reportOn(
+                        input.owner.extendKeywordDiagnosticSource() ?: input.owner.source,
+                        CfirErrors.INHERIT_MEMBER_TYPE_INCONSISTENT,
+                        "types",
+                        "property",
+                        name,
+                    )
                 }
             }
         }
@@ -1109,7 +1115,6 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         val reportedInvalidAbstractOverrides = mutableSetOf<String>()
         val reportedWeakVisibilities = mutableSetOf<String>()
         val reportedExtendOverrides = mutableSetOf<String>()
-        val reportedPeerShadows = mutableSetOf<String>()
         val reportedPropertyTypeConflicts = mutableSetOf<String>()
         val reportedPropertyMutabilityConflicts = mutableSetOf<String>()
         val reportedNamedConflicts = mutableSetOf<String>()
@@ -1137,12 +1142,8 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                     if (subject.isExtendSubject &&
                         superClassId != null && superInfo.requiresExtendShadowDiagnostic(inheritedSource, superClassId, context)
                     ) {
-                        reporter.reportOn(
-                            source = ownInfo.nameSource ?: subject.source,
-                            factory = CfirErrors.EXTEND_MEMBER_CANNOT_SHADOW,
-                            a = ownInfo.name,
-                            b = parentName,
-                        )
+                        // 名义目标的 shadow 由 ExtendExtraChecker 的完整规则独立拥有，
+                        // 这里不再把同一关系作为第二条继承诊断发布。
                     } else {
                         reporter.reportOn(
                             source = ownInfo.nameSource ?: subject.source,
@@ -1190,9 +1191,11 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 if (reportedMutConflicts.add(key)) {
                     reporter.reportOn(
                         source =
-                            ownInfo.source
-                                ?: ownInfo.nameSource
-                                ?: subject.source,
+                            if (prepared != null && ownInfo.mapped?.logicalOwner !== prepared.owner) {
+                                prepared.owner.source
+                            } else {
+                                ownInfo.source ?: ownInfo.nameSource ?: subject.source
+                            },
                         factory = CfirErrors.INCOMPATIBLE_MUT_MODIFIER_BETWEEN_STRUCT_AND_INTERFACE,
                     )
                 }
@@ -1213,11 +1216,8 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                     )
                 }
             }
-            if (preparedPair && superInfo.mapped?.sourceExtend != null &&
-                (ownInfo.kind == "property" || sameSignature) && reportedPeerShadows.add(ownInfo.overrideDiagnosticKey(superInfo))) {
-                reporter.reportOn(ownInfo.nameSource ?: ownInfo.source ?: subject.source, CfirErrors.EXTEND_MEMBER_CANNOT_SHADOW,
-                    ownInfo.name, parentName)
-            }
+            // 同签名 extend shadow 同样由 ExtendExtraChecker 统一判定；
+            // private、语言 builtin 与 peer 顺序资格不能在此路径重新解释。
             if (preparedPair && ownInfo.kind == "property" && childHeader != null && parentHeader != null) {
                 val mismatch = ownInfo.propertyTypeMismatch(superInfo)
                 if (mismatch != null && reportedPropertyTypeConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))) {
@@ -1278,7 +1278,12 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 val key = ownInfo.overrideDiagnosticKey(superInfo)
                 if (reportedWeakVisibilities.add(key)) {
                     reporter.reportOn(
-                        source = ownInfo.nameSource ?: ownInfo.source ?: subject.source,
+                        source =
+                            if (prepared != null && ownInfo.mapped?.logicalOwner !== prepared.owner) {
+                                prepared.owner.extendedTypeRef.source ?: prepared.owner.source
+                            } else {
+                                ownInfo.nameSource ?: ownInfo.source ?: subject.source
+                            },
                         factory = CfirErrors.WEAK_VISIBILITY,
                         a = superInfo.name,
                         b = superInfo.visibility,
@@ -1351,6 +1356,8 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 for (implementation in prepared.visibleImplementations) {
                     if (implementation.name != requirement.name) continue
                     if (implementation.declaration === requirement.declaration && implementation.structType == requirement.structType) continue
+                    // 引入接口时已有异种成员的 own 冲突由原声明负责；当前 extend 只保留未实现义务。
+                    if (implementation.logicalOwner !== prepared.owner && implementation.kind != requirement.kind) continue
                     diagnose(implementation.inheritanceInfo(context), requirement.inheritanceInfo(context),
                         InheritedMemberSource(prepared.requirementSources.getValue(requirement), false, false),
                         requirement.structType.classIdOrPrimitiveClassId, requirement.structType)

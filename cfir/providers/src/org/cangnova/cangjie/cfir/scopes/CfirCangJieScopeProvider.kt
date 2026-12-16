@@ -770,7 +770,18 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                 request.dispatchType != null && symbol.isBound && symbol.cfir.typeParameters.isNotEmpty() &&
                 (parentType as? ConeLookupTagBasedType)?.typeArguments?.isNotEmpty() == true
             ) {
-                val wrapper = getClassSubstitutionScope(sources.session, scopeSession, ::prepareParent, request.dispatchType, parentType)
+                // 实例化发布表先在当前声明的 provenance 域归并父成员与 own header。
+                // 若先把父表投影到 actual receiver，父参数与 own 参数会分属两个域，
+                // 同一默认实现会被保留成两条，外围投影后再误判为独立 default 碰撞。
+                val dispatchType =
+                    if (request.view == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) {
+                        checkNotNull(request.provenanceType)
+                    } else {
+                        request.dispatchType
+                    }
+                val substitutionOwnerType =
+                    if (request.view == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) descriptor.provenanceType else parentType
+                val wrapper = getClassSubstitutionScope(sources.session, scopeSession, ::prepareParent, dispatchType, substitutionOwnerType)
                 dependencies.addAll(wrapper.dependencies)
                 wrapper.value
             } else parent
@@ -1205,10 +1216,17 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                         val seenInterfaces = linkedSetOf<ConeCangJieType>()
                         input.superTypeRefs.mapNotNull { ref ->
                             val type = ref.coneTypeOrNull ?: return@mapNotNull null
+                            if (type.containsErrorType()) return@mapNotNull null
                             val concrete =
                                 substitutor
                                     .substituteOrSelf(type)
                                     .fullyExpandedTypeUsingAbbreviation(sources.session, sources.symbols, aliasExpansion)
+                            // 失败别名的 delegated classifier 不是合法接口边，不能授予实现/可见性检查资格。
+                            if (concrete.containsErrorType() ||
+                                concrete !is ConeClassLikeType || !concrete.isInterface
+                            ) {
+                                return@mapNotNull null
+                            }
                             if (!seenInterfaces.add(concrete)) return@mapNotNull null
                             val parent =
                                 prepareParent(concrete, CfirMemberScopeOwner.DeclarationOnlyInstantiation)
@@ -1231,6 +1249,11 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                 val peerInterfaces =
                     members.peerOwners.mapValues { (pair, input) ->
                         input.interfaces.mapNotNull { (ref, concrete) ->
+                            if (ref.coneTypeOrNull?.containsErrorType() == true ||
+                                concrete.containsErrorType() || concrete !is ConeClassLikeType || !concrete.isInterface
+                            ) {
+                                return@mapNotNull null
+                            }
                             val parent =
                                 prepareParent(concrete, CfirMemberScopeOwner.DeclarationOnlyInstantiation) ?: return@mapNotNull null
                             CfirExtendMemberScope.InheritedInterfaceInput(
@@ -1277,7 +1300,12 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         val prepared = CfirPreparedScopeProduct(PreparedExtendScopeInput(request, completedMembers), dependencies)
         if (refreshPartition(scopeSession, sources, partition) != epoch.generation || !prepared.isCurrent()) return prepared
         val previous = partition.extensions[request]
-        if (previous != null && previous != completedMembers) retirePartition(scopeSession, sources, partition)
+        if (previous != null && previous != completedMembers) {
+            // 退役后旧输入及其父 scope 证明一起失效；外层按旧 epoch 拒绝本次产品并重新准备。
+            // 不能把旧代 scope 身份写回新分区，否则新父 scope 与旧输入会相互触发永久退役。
+            retirePartition(scopeSession, sources, partition)
+            return prepared
+        }
         partition.extensions[request] = completedMembers
         return prepared
     }

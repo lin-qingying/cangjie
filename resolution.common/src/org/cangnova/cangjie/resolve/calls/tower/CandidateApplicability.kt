@@ -68,6 +68,12 @@ enum class CandidateApplicability {
     INAPPLICABLE,
 
     /**
+     * 参数映射和实参类型已匹配，只有返回结果不满足当前消费目标。
+     * 该候选优先于实参不匹配的 overload，但仍是不成功候选，不能终止外层查找或伪造完成结果。
+     */
+    INAPPLICABLE_BY_EXPECTED_RETURN_TYPE,
+
+    /**
      * 候选函数不可见。
      * 例如：访问了 private 或 internal 修饰的函数。
      * 触发：INVISIBLE_REFERENCE 诊断。

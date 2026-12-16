@@ -26,6 +26,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
 import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResolvable
+import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.lookupTracker
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
 import org.cangnova.cangjie.cfir.resolve.body.CfirAbstractBodyResolveTransformer
@@ -98,6 +99,9 @@ import org.cangnova.cangjie.cfir.types.asCone
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.coneTypeSafe
 import org.cangnova.cangjie.cfir.types.contains
+import org.cangnova.cangjie.cfir.types.arrayLiteralElementType
+import org.cangnova.cangjie.cfir.types.isOption
+import org.cangnova.cangjie.cfir.types.optionElementType
 import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
 import org.cangnova.cangjie.cfir.types.expandedClassIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.type
@@ -106,6 +110,7 @@ import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.cfir.visitors.transformSingle
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.resolve.calls.inference.addEqualityConstraintIfCompatible
+import org.cangnova.cangjie.resolve.calls.inference.addSubtypeConstraintIfCompatible
 import org.cangnova.cangjie.resolve.calls.inference.buildAbstractResultingSubstitutor
 import org.cangnova.cangjie.resolve.calls.inference.buildCurrentSubstitutor
 import org.cangnova.cangjie.resolve.calls.inference.components.ConstraintSystemCompletionMode
@@ -464,11 +469,17 @@ class CfirCallCompleter(
         }
         val system = candidate.system
 
-        if (candidate.addBuiltinArrayConstructorExpectedElementConstraint(expectedType)) return
+        if (candidate.addBuiltinArrayConstructorExpectedElementConstraint(initialType, expectedType)) return
         if (candidate.addBuiltinPointerConstructorExpectedPointeeConstraint(initialType, expectedType)) return
         if (candidate.addExpectedEnumOwnerConstraints(initialType, expectedType, session)) return
 
         when {
+            candidate.callInfo.callSite is CfirSpawnExpression -> {
+                // 与首轮 task 候选使用同一 ChkSpawnExpr 资格；无法提供 Future 目标时
+                // 保留自然综合结果，整体不匹配由原表达式的初始化/返回检查负责。
+                system.addSubtypeConstraintIfCompatible(initialType, expectedType, ConeExpectedTypeConstraintPosition)
+            }
+
             resolutionMode.fromCast -> {
                 if (candidate.isFunctionForExpectTypeFromCastFeature()) {
                     system.addSubtypeConstraint(initialType, expectedType, ConeExpectedTypeConstraintPosition)
@@ -499,15 +510,20 @@ class CfirCallCompleter(
      * 初始化表达式整体检查，不能再反向制造调用推断错误。
      */
     private fun Candidate.addBuiltinArrayConstructorExpectedElementConstraint(
+        initialType: ConeCangJieType,
         expectedType: ConeCangJieType,
     ): Boolean {
         val callable = symbol.takeIf { it.isBound }?.cfir as? CfirFunction ?: return false
         if (callable.origin != CfirDeclarationOrigin.Synthetic.BuiltinArrayConstructor) return false
         if (hasSourceTypeArguments()) return false
 
-        val expectedElementType = expectedType.expandedArrayLiteralElementType(session) ?: return false
-        val elementVariableType = freshVariables.singleOrNull()?.defaultType as? ConeCangJieType ?: return false
-        system.addSubtypeConstraint(elementVariableType, expectedElementType, ConeExpectedTypeConstraintPosition)
+        var arrayTarget = expectedType.fullyExpandedType()
+        while (arrayTarget.isOption) {
+            arrayTarget = arrayTarget.optionElementType ?: return false
+        }
+        if (arrayTarget.arrayLiteralElementType == null) return false
+        // Array/VArray 的名义目标保留元素不变性与容量关系；单独的 T 上界会丢失嵌套 Option 装箱目标。
+        system.addSubtypeConstraint(initialType, arrayTarget, ConeExpectedTypeConstraintPosition)
         return true
     }
 

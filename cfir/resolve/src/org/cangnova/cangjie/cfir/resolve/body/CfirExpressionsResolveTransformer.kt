@@ -73,6 +73,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.scopeTraversalTypeOrNull
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirSpecificTypeResolverTransformer
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirUnanalyzedCallArgumentTransformer
 import org.cangnova.cangjie.cfir.resolve.inference.CfirPCLAInferenceSession
+import org.cangnova.cangjie.cfir.resolve.inference.isExpectedTypeRootMismatchOnly
 import org.cangnova.cangjie.cfir.resolve.inference.CfirInferenceVariableRole
 import org.cangnova.cangjie.cfir.resolve.substitution.asCone
 import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.CfirTowerDataMode
@@ -1342,6 +1343,7 @@ open class CfirExpressionsResolveTransformer(
         val resultType = functionCall.coneTypeOrNull as? ConeErrorType ?: return functionCall
         val receiver = functionCall.explicitReceiver ?: return functionCall
         val operatorToken = OperatorNameConventions.TOKENS_BY_OPERATOR_NAME[callee.name] ?: return functionCall
+        functionCall.completeFailedNativeOperatorLiteralInputs(data)
         val operandError = receiver.rootErrorDiagnosticOrNull()
             ?: functionCall.argumentList.arguments.firstNotNullOfOrNull { it.rootErrorDiagnosticOrNull() }
         val expectedType = data.expectedTypeOrNull
@@ -1379,6 +1381,46 @@ open class CfirExpressionsResolveTransformer(
         return functionCall
     }
 
+    /**
+     * 普通 operator 候选已经全部失败后，才提交原生签名的 literal 失败。
+     * 源接收者、同型形参和实际结果目标共同确定检查域；合法异型 overload 不会被早期试算截断。
+     */
+    private fun CfirFunctionCall.completeFailedNativeOperatorLiteralInputs(data: ResolutionMode) {
+        val receiver = explicitReceiver ?: return
+        val name = (calleeReference as? CfirNamedReference)?.name ?: return
+        val target =
+            receiver
+                .takeUnless { it.isSoftOperatorLiteral() }
+                ?.coneTypeOrNull
+                ?.concretePrimitiveOperatorCheckTargetOrNull() ?: return
+        if (!hasSameOperandBuiltinOperatorSignature(target)) return
+        val signatures =
+            BuiltinPrimitiveOperators
+                .signaturesForOperator(name, argumentList.arguments.size)
+                .filter { it.receiverKind == target.kind && it.parameterKinds.all { kind -> kind == target.kind } }
+        val expected =
+            (data.expectedTypeOrNull ?: context.assignmentExpectedTypeForRoot(this))
+                ?.fullyExpandedType(session)
+        if (expected != null && !expected.isClosedOperatorInputType()) return
+        if (expected != null &&
+            signatures.none { AbstractTypeChecker.isSubtypeOf(session.typeContext, ConePrimitiveType(it.returnKind), expected) }
+        ) {
+            return
+        }
+        for (argument in argumentList.arguments) {
+            var operand = argument
+            while (operand is CfirWrappedExpression) operand = operand.expression
+            val literal = operand as? CfirLiteralExpression ?: continue
+            val explicitType = literal.explicitNumericLiteralType()
+            if (explicitType != null && explicitType != target) continue
+            if (!CfirIntConstantEvalUtils.isOutOfRangeForExpectedType(literal, target)) continue
+            val parsed = checkNotNull(CfirIntConstantEvalUtils.parseIntLiteral(literal))
+            literal.replaceConeTypeOrNull(
+                ConeErrorType(ConeNumericLiteralOverflowError(parsed.originalText, target), delegatedType = target),
+            )
+        }
+    }
+
     /** 尝试直接解析内建操作符调用，避免进入普通 overload resolution。 */
     private fun tryResolveBuiltinOperatorCall(
         functionCall: CfirFunctionCall,
@@ -1387,6 +1429,8 @@ open class CfirExpressionsResolveTransformer(
         if (functionCall.origin != CfirFunctionCallOrigin.Operator) return null
         val callee = functionCall.calleeReference as? CfirNamedReference ?: return null
         val explicitReceiver = functionCall.explicitReceiver ?: return null
+        // 非法声明上界已由普通名字解析建立支配诊断，内建快路径不能绕过该源错误的 owner。
+        if (explicitReceiver.coneTypeOrNull?.isTypeParameterWithInvalidDeclaredUpperBounds(session) == true) return null
         functionCall.tryResolveBuiltinOperatorWithFreshLambdaOperands(callee.name, data.expectedTypeOrNull)
             ?.let { return it }
         functionCall.tryResolveOperatorWithOnlyFreshLambdaOperands(callee.name)?.let { return it }
@@ -6945,19 +6989,35 @@ open class CfirExpressionsResolveTransformer(
             }
             origin = CfirFunctionCallOrigin.Operator
         }
+        context.implicitTypeComputationScope?.registerDerivedElement(subscriptExpression, getCall)
 
-        val resolvedCall = callResolver.resolveCallAndSelectCandidate(getCall, data)
-        (resolvedCall.calleeReference as? CfirDiagnosticHolder)?.diagnostic?.let { diagnostic ->
-            return ConeErrorType(diagnostic.normalizedSubscriptGetDiagnostic(receiverType, argTypes))
+        fun resolveGetCall(): ConeCangJieType {
+            val resolvedCall = callResolver.resolveCallAndSelectCandidate(getCall, data)
+            val expectedTypeRootMismatchOnly =
+                (resolvedCall.calleeReference as? CfirNamedReferenceWithCandidate)
+                    ?.isExpectedTypeRootMismatchOnly(resolvedCall, context) == true
+            (resolvedCall.calleeReference as? CfirDiagnosticHolder)?.diagnostic?.let { diagnostic ->
+                if (!expectedTypeRootMismatchOnly) {
+                    return ConeErrorType(diagnostic.normalizedSubscriptGetDiagnostic(receiverType, argTypes))
+                }
+            }
+
+            val completedCall = components.callCompleter.completeCall(resolvedCall, data)
+            (completedCall.calleeReference as? CfirDiagnosticHolder)?.diagnostic?.let { diagnostic ->
+                return ConeErrorType(diagnostic.normalizedSubscriptGetDiagnostic(receiverType, argTypes))
+            }
+
+            subscriptExpression.replaceResolvedGetCall(completedCall)
+            return completedCall.coneTypeOrNull ?: errorType("no subscript operator for: $receiverType")
         }
 
-        val completedCall = components.callCompleter.completeCall(resolvedCall, data)
-        (completedCall.calleeReference as? CfirDiagnosticHolder)?.diagnostic?.let { diagnostic ->
-            return ConeErrorType(diagnostic.normalizedSubscriptGetDiagnostic(receiverType, argTypes))
+        // 源下标是目标类型的消费根；派生 getter 完成沿用该真实目标，之后仍由源下标报告不匹配。
+        val rootExpectedType = context.expectedTypeForRoot(subscriptExpression)
+        return if (rootExpectedType != null) {
+            context.withInitializerExpectedType(getCall, rootExpectedType, ::resolveGetCall)
+        } else {
+            resolveGetCall()
         }
-
-        subscriptExpression.replaceResolvedGetCall(completedCall)
-        return completedCall.coneTypeOrNull ?: errorType("no subscript operator for: $receiverType")
     }
 
     /**

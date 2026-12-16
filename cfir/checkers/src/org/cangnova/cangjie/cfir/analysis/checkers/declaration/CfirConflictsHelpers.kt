@@ -100,7 +100,7 @@ internal class CfirDeclarationCollector<D : CfirBasedSymbol<*>>(
         hasLogicalMemberRedeclarationContext = input.isCjmpActualized
         collectGeneralRedeclarations(input, reported)
         for (group in input.functionGroups) {
-            val functions = group.candidates.filter { it.declaration.symbol.isCollectable() }
+            val functions = group.ordinaryOverloadCandidates.filter { it.declaration.symbol.isCollectable() }
             for (index in functions.indices) {
                 val current = functions[index]
                 for (previous in functions.take(index)) {

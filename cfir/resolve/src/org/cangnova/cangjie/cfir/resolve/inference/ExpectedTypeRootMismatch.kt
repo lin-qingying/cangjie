@@ -5,6 +5,7 @@ import org.cangnova.cangjie.cfir.diagnostic.ConeConstraintSystemHasContradiction
 import org.cangnova.cangjie.cfir.diagnostic.ConeInapplicableCandidateError
 import org.cangnova.cangjie.cfir.semantics.ErrorTypeInArguments
 import org.cangnova.cangjie.cfir.diagnostic.InapplicableCandidateByExpectedReturnType
+import org.cangnova.cangjie.cfir.diagnostic.InferenceConstraintError
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirErrorReferenceWithCandidate
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.Candidate
@@ -12,6 +13,9 @@ import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirNamedReferenceWithC
 import org.cangnova.cangjie.cfir.resolve.inference.model.ConeExpectedTypeConstraintPosition
 import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.BodyResolveContext
 import org.cangnova.cangjie.resolve.calls.inference.model.ConstraintMismatch
+import org.cangnova.cangjie.cfir.types.ConeTypeVariableType
+import org.cangnova.cangjie.cfir.types.contains
+import org.cangnova.cangjie.cfir.types.containsErrorType
 
 /**
  * 判断不可适用候选是否仅由显式目标类型消费点的根约束造成。
@@ -38,8 +42,35 @@ internal fun CfirNamedReferenceWithCandidate.isExpectedTypeRootMismatchOnly(
 
     val expectedReturnFilterMismatch = candidate.diagnostics.singleOrNull() === InapplicableCandidateByExpectedReturnType &&
         candidate.errors.isEmpty()
-    return (expectedReturnFilterMismatch || candidate.hasExplicitTypeArgumentExpectedTypeMismatch()) &&
+    return (
+        expectedReturnFilterMismatch ||
+            candidate.hasExplicitTypeArgumentExpectedTypeMismatch() ||
+            candidate.hasProperResultExpectedTypeMismatch()
+    ) &&
         candidate.argumentMappingOutcome?.hasMappingFailure != true
+}
+
+/**
+ * receiver 的实例化也可以确定返回类型，不能只把源码类型实参当作确定结果的凭据。
+ * 只有已确定结果、全部 CS 错误均属于根目标、且不存在实参失败时，消费点才拥有该不匹配。
+ */
+private fun Candidate.hasProperResultExpectedTypeMismatch(): Boolean {
+    if (errors.isEmpty() ||
+        errors.any { it !is ConstraintMismatch || it.position.from !is ConeExpectedTypeConstraintPosition }
+    ) {
+        return false
+    }
+    if (!diagnostics.all {
+            it === InapplicableCandidateByExpectedReturnType || it is InferenceConstraintError
+        }
+    ) {
+        return false
+    }
+    // FULL writer 消费 frozen 存储；不能为了检查结果资格重新进入 mutable CS。
+    val resultType = substitutedReturnTypeFromCalculator()
+    val registeredVariables = system.asReadOnlyStorage().allTypeVariables.keys
+    return !resultType.containsErrorType() &&
+        !resultType.contains { it is ConeTypeVariableType && it.typeConstructor in registeredVariables }
 }
 
 /**
