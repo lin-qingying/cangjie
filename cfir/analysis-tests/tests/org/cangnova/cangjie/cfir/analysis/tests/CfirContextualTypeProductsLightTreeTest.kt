@@ -72,6 +72,7 @@ import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.parsing.CangJieLightParser
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
+import org.cangnova.cangjie.source.text
 import org.cangnova.cangjie.source.toSourceLinesMapping
 import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.junit.jupiter.api.AfterEach
@@ -85,6 +86,75 @@ import java.io.File
 
 /** LightTree 首轮验证真实类型产品：候选确定后定型 literal，库 nominal 身份来自正式 symbol。 */
 class CfirContextualTypeProductsLightTreeTest : AbstractCfirAnalysisResolveTest() {
+    /** 解糖 operator 的失败属于原调用，普通函数及函数值仍保留真实返回类型产品。 */
+    @Test
+    fun aToEOperatorInvokeFailuresKeepTheOriginalCallDiagnosticOwner() {
+        val text =
+            """
+            class Handler {
+                public operator func ()(value: Int64): Int64 { value }
+                public operator func ()(value: Bool): Bool { value }
+            }
+            class OnlyBool {
+                public operator func ()(value: Bool): Bool { value }
+            }
+            func ordinary(): Bool { true }
+            func invoke(value: Bool): Bool { value }
+            func check(): Unit {
+                let handler = Handler()
+                let valid: Int64 = handler(1)
+                let overloaded: Int64 = handler(true)
+                let single = OnlyBool()
+                let singleMismatch: Int64 = single(true)
+                let functionValue: (Bool) -> Bool = { value: Bool => value }
+                let functionMismatch: Int64 = functionValue(true)
+                let directMismatch: Int64 = ordinary()
+                let namedMismatch: Int64 = invoke(true)
+            }
+            """.trimIndent()
+        val session = createTestSession()
+        val file = buildFile(session, text)
+        resolveToPhase(file, session, targetPhase)
+        val diagnostics = DiagnosticsCollectorImpl()
+        session.runCheckers(ScopeSession(), listOf(file), diagnostics, MppCheckerKind.Common)
+        val errors = diagnostics.diagnostics.filter { it.severity.isError }
+        val rendered =
+            errors.joinToString("\n") { "${it.factoryName}: ${it.renderMessage()} at ${it.firstRange}" }
+        assertEquals(6, errors.size, rendered)
+        assertEquals(2, errors.count { it.factoryName.endsWith("NO_MATCHING_OPERATOR_INVOKE") }, rendered)
+        assertEquals(1, errors.count { it.factoryName.endsWith("CANNOT_CONVERT_LITERAL") }, rendered)
+        assertEquals(3, errors.count { it.factoryName.endsWith("TYPE_MISMATCH") }, rendered)
+
+        val calls = mutableListOf<CfirFunctionCall>()
+        file.accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is CfirFunctionCall) calls += element
+                    element.acceptChildren(this)
+                }
+            },
+        )
+        for (sourceText in listOf("functionValue(true)", "ordinary()", "invoke(true)")) {
+            val call = calls.single { it.source?.text?.toString() == sourceText }
+            assertInstanceOf(CfirResolvedNamedReference::class.java, call.calleeReference)
+            assertEquals(ConePrimitiveType.BOOLEAN, call.coneTypeOrNull)
+        }
+        val overloaded = calls.single { it.source?.text?.toString() == "handler(true)" }
+        val diagnostic =
+            assertInstanceOf(
+                org.cangnova.cangjie.cfir.diagnostic.ConeInapplicableCandidateError::class.java,
+                (overloaded.calleeReference as org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder).diagnostic,
+            )
+        val candidate = diagnostic.candidate
+        assertEquals(
+            ConePrimitiveType.INT64,
+            candidate.argumentMapping.values
+                .single()
+                .returnTypeRef.coneTypeOrNull,
+        )
+        assertTrue(candidate.diagnostics.any { it is org.cangnova.cangjie.cfir.diagnostic.ArgumentTypeMismatch })
+    }
+
     /** cjc 的异型 overload 必须有机会接收 native 窄整数试算中越界的 literal。 */
     @Test
     fun aToEUserOverloadsSurviveFailedNativeLiteralTrials() {

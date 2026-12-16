@@ -1429,16 +1429,18 @@ open class CfirExpressionsResolveTransformer(
         if (functionCall.origin != CfirFunctionCallOrigin.Operator) return null
         val callee = functionCall.calleeReference as? CfirNamedReference ?: return null
         val explicitReceiver = functionCall.explicitReceiver ?: return null
-        // 非法声明上界已由普通名字解析建立支配诊断，内建快路径不能绕过该源错误的 owner。
-        if (explicitReceiver.coneTypeOrNull?.isTypeParameterWithInvalidDeclaredUpperBounds(session) == true) return null
-        functionCall.tryResolveBuiltinOperatorWithFreshLambdaOperands(callee.name, data.expectedTypeOrNull)
+        functionCall
+            .tryResolveBuiltinOperatorWithFreshLambdaOperands(callee.name, data.expectedTypeOrNull)
             ?.let { return it }
         functionCall.tryResolveOperatorWithOnlyFreshLambdaOperands(callee.name)?.let { return it }
         // 官方 SynLiteralInBinaryExprFromRight 在右侧泛型类型无法提供 primitive target 时结束综合。
         // 左侧已经综合出的 primitive 不能把本次综合改成目标检查；外层真实 expected type 仍可检查上界。
         if (data.expectedTypeOrNull == null) {
-            val rightOperand = functionCall.argumentList.arguments.singleOrNull()?.coneTypeOrNull
-                ?.classifyOperatorOperand(session)
+            val rightOperand =
+                functionCall.argumentList.arguments
+                    .singleOrNull()
+                    ?.coneTypeOrNull
+                    ?.classifyOperatorOperand(session)
             if (rightOperand is ConeOperatorOperandClassification.PrimitiveUpperBoundTypeParameter &&
                 rightOperand.hasInvalidDeclaredUpperBounds
             ) return functionCall.invalidPrimitiveBoundBinaryOperatorOrNull(callee)
@@ -1448,6 +1450,21 @@ open class CfirExpressionsResolveTransformer(
             (data.expectedTypeOrNull ?: context.assignmentExpectedTypeForRoot(functionCall))
                 ?.concretePrimitiveOperatorCheckTargetOrNull()
                 ?.takeIf { functionCall.hasHomogeneousBuiltinOperatorSignature(it) }
+        // 非法 primitive 上界不把泛型值变成 primitive，但仍可检查到直接上界对应的
+        // 具体右操作数类型；裸 literal 在这个综合入口使用其默认 Int64 / Float64。
+        val primitiveBoundReceiver =
+            explicitReceiver.coneTypeOrNull?.classifyOperatorOperand(session) as?
+                ConeOperatorOperandClassification.PrimitiveUpperBoundTypeParameter
+        val rightCheckTarget =
+            if (primitiveBoundReceiver?.hasInvalidDeclaredUpperBounds == true) {
+                functionCall.argumentList.arguments
+                    .singleOrNull()
+                    ?.coneTypeOrNull
+                    ?.primitiveOperatorCheckTargetOrNull()
+                    ?.takeIf { functionCall.hasSameOperandBuiltinOperatorSignature(it) }
+            } else {
+                null
+            }
         val sourceTarget = explicitReceiver.takeUnless { it.isSoftOperatorLiteral() }?.coneTypeOrNull
             ?.concretePrimitiveOperatorCheckTargetOrNull()
             ?.takeIf { functionCall.hasSameOperandBuiltinOperatorSignature(it) }
@@ -1455,6 +1472,7 @@ open class CfirExpressionsResolveTransformer(
                 ?.concretePrimitiveOperatorCheckTargetOrNull()
                 ?.takeIf { functionCall.hasSameOperandBuiltinOperatorSignature(it) }
             ?: outerExpectedTarget
+            ?: rightCheckTarget
         if (sourceTarget == null) explicitReceiver.completePendingOperatorOperand(null)
         val receiverValue = explicitReceiver.coneTypeOrNull
         if (receiverValue?.isClosedOperatorInputType() == true &&

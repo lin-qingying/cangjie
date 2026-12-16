@@ -411,7 +411,7 @@ object CfirFakeOverrideGenerator {
         deprecationsProvider = baseConstructor.deprecationsProvider
     }.apply { originalForSubstitutionOverrideAttr = baseConstructor }
 
-    /** 自有映射 → owner 映射 → constructed-class 映射；顺序避免把 owner 上界捕获成副本的自循环。 */
+    /** 自有及未绑定 borrowed 参数先重命名，再应用 owner 映射；已绑定结果不再被副本参数捕获。 */
     fun createNewTypeParametersAndSubstitutor(
         useSiteSession: CfirSession,
         original: CfirTypeParameterRefsOwner,
@@ -438,8 +438,11 @@ object CfirFakeOverrideGenerator {
         val (own, constructed) = original.typeParameters.zip(newParameters).partition { it.first !is CfirConstructedClassTypeParameterRef }
         fun substitutorFrom(pairs: List<Pair<CfirTypeParameterRef, CfirTypeParameterBuilder>>): ConeSubstitutor =
             substitutorByMap(pairs.associate { (originalParameter, copy) -> originalParameter.symbol to copy.symbol.constructType() }, useSiteSession)
-        val combined = ChainedSubstitutor(substitutorFrom(own), ChainedSubstitutor(substitutor, substitutorFrom(constructed)))
-        var changed = forceTypeParametersRecreation
+        // 借用的类参数在副本中必须有独立声明。先重命名未绑定参数，再应用类映射，
+        // 避免把映射结果中来自调用处的同名义类参数重新捕获为副本参数。
+        val unbound = constructed.filter { (ref, _) -> substitutor.substituteOrNull(ref.symbol.constructType()) == null }
+        val combined = ChainedSubstitutor(substitutorFrom(own + unbound), substitutor)
+        var changed = forceTypeParametersRecreation || constructed.isNotEmpty()
         newParameters.zip(original.typeParameters).forEach { (copy, originalParameter) ->
             originalParameter.symbol.resolvedBounds.forEach { bound ->
                 val type = checkNotNull(bound.coneTypeOrNull)

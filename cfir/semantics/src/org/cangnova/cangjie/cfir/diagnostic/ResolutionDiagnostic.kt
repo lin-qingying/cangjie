@@ -360,6 +360,15 @@ object InapplicableCandidateByExpectedReturnType :
     ResolutionDiagnostic(CandidateApplicability.INAPPLICABLE_BY_EXPECTED_RETURN_TYPE)
 
 /**
+ * 用户 `operator ()` 的解糖候选不能满足原调用的目标返回类型。
+ *
+ * 官方 CheckCandidate 对带 sourceExpr 的解糖调用只保留 no-match，不能用这个返回失败
+ * 抢占其它候选的实参错误。它与普通不可适用候选同组，由既有目标类型规约选择诊断候选。
+ */
+object InapplicableOperatorInvokeByExpectedReturnType :
+    ResolutionDiagnostic(CandidateApplicability.INAPPLICABLE)
+
+/**
  * 函数引用候选本身可以形成有效函数类型，但该类型与上下文目标类型不兼容。
  *
  * 该分类对应官方 `ChkRefExpr` 的 `validCandidateTy`：它与参数形状不匹配、递归隐式

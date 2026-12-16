@@ -467,13 +467,19 @@ internal object ArgumentCheckingProcessor {
         val precollectedDiscoveries =
             context.bodyResolveComponents.callResolver
                 .expectedTypeRefinementDiscovery(functionCall)
-        val hasExpectedTypeRefinementChoices = precollectedDiscoveries != null && precollectedDiscoveries.size > 1
-        // 对位 K2 resolvedType：已完成且结果闭合的源码调用只提供当前类型。
-        // 外层候选不能重新执行其 lambda/字面量推断来改变已经完成的产品，
-        // 目标不兼容由当前 outer 适用性检查承担；真正未完成的 candidate 继续合入原子系统。
-        if (!isCallableAmbiguity && !hasExpectedTypeRefinementChoices && reference is CfirResolvedNamedReference &&
+        // 词法发现也包含实参检查已淘汰的声明。闭合调用只有在另一声明的确定返回类型
+        // 能满足外层目标时才重新筛选；未完成调用和真实歧义仍由下方候选系统求解。
+        if (!isCallableAmbiguity && reference is CfirResolvedNamedReference &&
             reference !is CfirDiagnosticHolder && currentSourceType?.isClosedOperatorInputType() == true
-        ) return NestedCallResolutionResult(atom)
+        ) {
+            val hasAlternative =
+                precollectedDiscoveries.orEmpty().any { discovery ->
+                    val returnType = discovery.deterministicReturnType ?: return@any false
+                    discovery.symbol !== currentSymbol &&
+                        AbstractTypeChecker.isSubtypeOf(session.typeContext, returnType, expandedExpectedType)
+                }
+            if (!hasAlternative) return NestedCallResolutionResult(atom)
+        }
         val expectedOwnerClassId = expandedExpectedType.classIdOrPrimitiveClassId
         if (!isCallableAmbiguity && atom is ConeAtomWithCandidate &&
             currentCandidate === atom.candidate && currentCandidate.isSuccessful

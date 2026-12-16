@@ -441,6 +441,9 @@ class CfirCallCompletionResultsWriterTransformer(
                     ),
                 ),
             )
+            // synthetic accept 已选定调用目标，正文仍只写入已固定类型。实际候选由队列 atom 持有，
+            // FULL writer 经 restoreExplicitCompletionReference 核验目标后再恢复候选并发布完成结果。
+            functionCall.replaceCalleeReference(calleeReference.toResolvedReference())
             return functionCall
         }
         val expectedTypeRootMismatchOnly =
@@ -3173,8 +3176,8 @@ class CfirCallCompletionResultsWriterTransformer(
         DelegatedPropertyCompletion,
 
         /**
-         * 顶层 synthetic call 的 PCLA 首轮只写回 lambda 形状和已固定类型。
-         * 保留实际 callee Candidate，让外层 FULL writer 完成引用、操作数与阶段产品。
+         * 顶层 synthetic call 的 PCLA 首轮发布调用目标、lambda 形状和已固定类型。
+         * 正文内的候选、操作数与阶段产品由外层 FULL writer 完成。
          */
         TopLevelSyntheticCallInPclaCompletion,
     }

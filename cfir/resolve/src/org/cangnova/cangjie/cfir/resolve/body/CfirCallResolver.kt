@@ -3083,7 +3083,8 @@ class CfirCallResolver(
         }
         val argumentTypes = callInfo.arguments.mapNotNull { it.coneTypeOrNull }
         val hasInvalidTypeParameterUpperBoundReceiver =
-            explicitReceiver?.coneTypeOrNull?.isTypeParameterWithInvalidDeclaredUpperBounds(session) == true
+            operatorToken == null &&
+                explicitReceiver?.coneTypeOrNull?.isTypeParameterWithInvalidDeclaredUpperBounds(session) == true
         val memberLookupDominatingDiagnostic = if (candidates.isEmpty()) {
             explicitReceiver?.receiverErrorRootDiagnosticOrNull()
                 ?: forwardedDiagnostics.memberLookupDominatingDiagnostic(callInfo, source)
