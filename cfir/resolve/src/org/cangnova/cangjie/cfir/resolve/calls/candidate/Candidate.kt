@@ -409,7 +409,7 @@ class Candidate(
         implicitTypeComputationScope?.let { scope ->
             if (scope.mode == org.cangnova.cangjie.cfir.resolve.inference.CfirImplicitTypeComputationMode.FORMAL) {
                 scope.graph.storageForFormalCandidate(scope, this)?.let { retained ->
-                    if (retained.usesOuterCs) {
+                    if (retained.usesOuterCs || retained.notFixedTypeVariables.isNotEmpty()) {
                         val owner = checkNotNull(scope.graph.constraintSystemOwner)
                         check(owner.allTypeVariables.keys.containsAll(retained.allTypeVariables.keys)) {
                             "Retained shared variables were not transferred to the active parent"

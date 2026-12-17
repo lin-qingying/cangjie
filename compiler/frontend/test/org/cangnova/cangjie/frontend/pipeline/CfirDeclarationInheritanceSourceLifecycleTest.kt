@@ -751,10 +751,10 @@ class CfirDeclarationInheritanceSourceLifecycleTest {
         )),
         PROPERTY("property-type-var-shadow", "invisible_peer_property", PROPERTY_SOURCE, 16, listOf(
             Expected("EXTEND_MEMBER_CANNOT_SHADOW", Side.PEER, range(8, 21, 8, 26)),
-            Expected("PROPERTY_OVERRIDE_IMPLEMENT_TYPE_DIFF", Side.PEER, range(8, 5, 8, 6)),
+            Expected("PROPERTY_OVERRIDE_IMPLEMENT_TYPE_DIFF", Side.PEER, range(8, 21, 8, 26)),
             Expected("PROPERTY_HAVE_SAME_DECLARATION_IN_INHERIT_IMMUT", Side.PEER, range(8, 5, 13, 6)),
             Expected("EXTEND_MEMBER_CANNOT_SHADOW", Side.CURRENT, range(17, 17, 17, 22)),
-            Expected("PROPERTY_OVERRIDE_IMPLEMENT_TYPE_DIFF", Side.CURRENT, range(17, 5, 17, 6)),
+            Expected("PROPERTY_OVERRIDE_IMPLEMENT_TYPE_DIFF", Side.CURRENT, range(17, 17, 17, 22)),
             Expected("PROPERTY_HAVE_SAME_DECLARATION_IN_INHERIT_MUT", Side.CURRENT, range(17, 5, 21, 6)),
         )),
     }

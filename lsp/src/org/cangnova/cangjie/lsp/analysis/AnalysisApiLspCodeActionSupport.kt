@@ -22,6 +22,8 @@ import org.eclipse.lsp4j.CodeActionKind
 import org.eclipse.lsp4j.CodeActionParams
 import org.eclipse.lsp4j.Command
 import org.eclipse.lsp4j.Diagnostic
+import org.eclipse.lsp4j.TextEdit
+import org.eclipse.lsp4j.WorkspaceEdit
 import org.eclipse.lsp4j.jsonrpc.messages.Either
 import java.awt.EventQueue
 import java.lang.reflect.InvocationTargetException
@@ -110,7 +112,14 @@ internal class AnalysisApiLspCodeActionSupport(
                         continue
                     }
 
-                    preparedActions += PreparedAction(modCommandAction, actionContext, lspDiagnostic, snapshot.psiFile)
+                    preparedActions +=
+                        PreparedAction(
+                            modCommandAction,
+                            actionContext,
+                            lspDiagnostic,
+                            diagnostic.factoryName,
+                            snapshot.psiFile,
+                        )
                 }
             }
             preparedActions
@@ -140,6 +149,15 @@ internal class AnalysisApiLspCodeActionSupport(
                         codeAction.title = chain.combinedPresentationNames()
                         codeAction.kind = CodeActionKind.QuickFix
                         codeAction.setDiagnostics(listOf(candidate.diagnostic))
+                        codeAction.data =
+                            mapOf(
+                                "documentUri" to document.uri,
+                                "diagnosticFactoryName" to candidate.factoryName,
+                                "startLine" to candidate.diagnostic.range.start.line,
+                                "startCharacter" to candidate.diagnostic.range.start.character,
+                                "endLine" to candidate.diagnostic.range.end.line,
+                                "endCharacter" to candidate.diagnostic.range.end.character,
+                            )
                         codeAction.command = Command(chain.combinedPresentationNames(), LspQuickFixCommands.APPLY_MOD_COMMAND,
                             listOf(commandData.toJson()))
                         actions += candidate.action.javaClass.name to codeAction
@@ -155,6 +173,7 @@ internal class AnalysisApiLspCodeActionSupport(
         val action: ModCommandAction,
         val context: ActionContext,
         val diagnostic: Diagnostic,
+        val factoryName: String,
         val file: PsiFile,
     )
 
@@ -181,12 +200,63 @@ internal class AnalysisApiLspCodeActionSupport(
         return checkNotNull(result)
     }
 
-    /** quick-fix 编辑已随列表阶段生成的 command 传输，resolve 不再二次选择动作。 */
+    /** 依据 quick-fix command 携带的 ModCommandData 为 `codeAction/resolve` 物化 WorkspaceEdit。 */
     fun resolve(
         context: CangjieAnalysisRequestContext,
         document: LspTextDocument,
         action: CodeAction,
-    ): CodeAction = action
+    ): CodeAction {
+        if (action.edit != null) return action
+        val commandPayload =
+            action.command
+                ?.takeIf { it.command == LspQuickFixCommands.APPLY_MOD_COMMAND }
+                ?.arguments
+                ?.firstOrNull()
+                ?: return action
+        val commandData = ModCommandData.parse(commandPayload) ?: return action
+        if (!commandData.hasEffect() || !commandData.isApplicableTo(context.documentStore)) return action
+
+        val changes = linkedMapOf<String, MutableList<TextEdit>>()
+
+        fun collectUpdates(data: ModCommandData) {
+            when (data) {
+                is ModCommandData.Composite -> {
+                    data.commands.forEach(::collectUpdates)
+                }
+
+                is ModCommandData.UpdateFileText -> {
+                    if (data.oldText == data.newText) return
+                    val currentDocument = context.documentStore.get(data.documentUri)
+                    val targetDocument =
+                        currentDocument?.withText(
+                            newText = data.oldText,
+                            newVersion = currentDocument.version,
+                        ) ?: LspTextDocument(
+                            uri = data.documentUri,
+                            languageId = document.languageId,
+                            version = data.documentVersion ?: 0,
+                            text = data.oldText,
+                        )
+                    val edits =
+                        runCatching {
+                            LspTextEditsComputer.computeTextEdits(targetDocument, data.oldText, data.newText)
+                        }.getOrDefault(emptyList())
+                    if (edits.isNotEmpty()) {
+                        changes.getOrPut(data.documentUri) { mutableListOf() }.addAll(edits)
+                    }
+                }
+
+                else -> {
+                    Unit
+                }
+            }
+        }
+        collectUpdates(commandData)
+        if (changes.isNotEmpty()) {
+            action.edit = WorkspaceEdit(changes)
+        }
+        return action
+    }
 
     private fun overlaps(a: org.eclipse.lsp4j.Range, b: org.eclipse.lsp4j.Range): Boolean =
         positionAtOrBefore(a.start, b.end) && positionAtOrBefore(b.start, a.end)

@@ -1643,25 +1643,22 @@ private class GenericInstantiationAnalyzer(
     ) {
         val diagnosticSource = source ?: return
         val key = InstantiationCollisionReportKey(sourceKey, instantiationKey, functionName)
-        val diagnostic =
-            memberInstantiationDiagnostics.getOrPut(key) {
-                MemberInstantiationDiagnostic(diagnosticSource, instantiationName, functionName)
-            }
-        diagnostic.candidateFunctions += candidateFunctions
+        if (key !in memberInstantiationDiagnostics) {
+            memberInstantiationDiagnostics[key] =
+                MemberInstantiationDiagnostic(diagnosticSource, instantiationName, functionName).apply {
+                    this.candidateFunctions += candidateFunctions
+                }
+        }
         checkerContext.recordGenericInstantiationMemberConflict(diagnosticSource)
     }
 
     /**
-     * 官方 CompilerDiagnosticHandler 在发布时按完整 main hint 范围与严重性归并。
-     * 逐 owner、逐函数保存全部碰撞产品，主诊断归并时保留相关候选的完整并集。
+     * 逐 (trigger, instantiation, functionName) 发布碰撞诊断，保留各函数独立的有效候选集。
      */
     private fun publishMemberInstantiationDiagnostics() {
-        val diagnosticsByTrigger = memberInstantiationDiagnostics.entries.groupBy { it.key.source }
-        for (entries in diagnosticsByTrigger.values) {
-            val diagnostic = entries.first().value
+        for (diagnostic in memberInstantiationDiagnostics.values) {
             val relatedInformation =
-                entries
-                    .flatMap { it.value.candidateFunctions }
+                diagnostic.candidateFunctions
                     .distinctBy { it.symbol }
                     .map { it.relatedInformation("found candidate") }
             context(checkerContext) {

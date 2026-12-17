@@ -4,12 +4,15 @@ import org.cangnova.cangjie.cfir.resolve.substitution.asCone
 
 import org.cangnova.cangjie.cfir.copyWithNewSource
 import org.cangnova.cangjie.cfir.resolvedTypeFromPrototype
+import org.cangnova.cangjie.cfir.declarations.CfirBuiltInDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterLookupTag
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
+import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.types.builder.buildErrorTypeRef
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
@@ -203,9 +206,8 @@ fun ConeCangJieType.classifyOperatorOperand(session: CfirSession): ConeOperatorO
 /**
  * 判断类型参数声明侧 upper bounds 是否已经违反 class/interface 上界规则。
  *
- * 官方 `GenericsTy::isUpperBoundLegal` 会阻断基于非法上界的成员查找，避免在根因
- * 上界错误之后继续报告访问/调用级联错误。CFIR 不存储该标志，因此在类型系统层
- * 从已解析 bounds 派生相同语义，供 receiver scope、static qualifier 和调用解析共享。
+ * 此判据描述声明及约束的合法性，不等同于成员查找资格。官方 SanityCheckForOneGenericTy
+ * 报告上界类别错误后仍保留实际上界；成员作用域只在上界关系本身不一致时封闭。
  */
 fun ConeTypeParameterType.hasInvalidDeclaredUpperBounds(session: CfirSession): Boolean =
     lookupTag.hasInvalidDeclaredUpperBounds(session)
@@ -236,8 +238,56 @@ fun ConeTypeParameterLookupTag.hasInvalidDeclaredUpperBounds(session: CfirSessio
 
     if (bounds.any { !it.isLegalDeclaredUpperBound(session) }) return true
 
-    val classBounds = bounds.mapNotNull { it.declaredClassUpperBoundOrNull(session) }
+    return bounds.hasInconsistentDeclaredClassUpperBounds(session)
+}
+
+/**
+ * 判断声明的 class 上界是否无法形成一致的成员关系。
+ *
+ * 对位官方 CheckAndReduceUpperBounds：不相容 class 上界会清空成员关系；单纯的上界
+ * 类别错误不会。递归上界由 TYPES 的结构化错误引用切断，成员收集继续过滤这些错误引用。
+ */
+fun ConeTypeParameterType.hasInconsistentDeclaredClassUpperBounds(session: CfirSession): Boolean =
+    lookupTag
+        .declaredUpperBoundRefsAfterTypeResolve()
+        .mapNotNull { it.declaredUpperBoundConeTypeOrNull() }
+        .filterNot { it is ConeErrorType }
+        .hasInconsistentDeclaredClassUpperBounds(session)
+
+private fun List<ConeCangJieType>.hasInconsistentDeclaredClassUpperBounds(session: CfirSession): Boolean {
+    // 官方先报告类别错误并结束 sanity check，此时不执行多个 class 上界的归并规则。
+    if (any { !it.isLegalDeclaredUpperBound(session) }) return false
+    val classBounds = mapNotNull { it.declaredClassUpperBoundOrNull(session) }
     return classBounds.size > 1 && !classBounds.areInSingleInheritanceChain(session)
+}
+
+/**
+ * 取得可提供泛型上界成员目标的实际类型。
+ *
+ * 对位官方 GetUpperBoundTargets 的 class/interface/struct/enum/array/primitive 分支。
+ * Pointer、VArray、函数与元组的普通 receiver 能力不授予泛型上界成员查找。
+ */
+fun ConeCangJieType.declaredUpperBoundMemberLookupTypeOrNull(session: CfirSession): ConeCangJieType? {
+    val expanded = fullyExpandedType(session)
+    val declaration =
+        expanded.classIdOrPrimitiveClassId
+            ?.let { session.symbolProvider.getClassLikeSymbolByClassId(it)?.cfir }
+    // Analysis 的内建公开视图使用合成 ClassId；资格判断必须复用其真实语义类型构造。
+    val semanticType =
+        if (declaration is CfirBuiltInDeclaration) {
+            declaration.symbol.constructType(expanded.typeArguments.map { it.type })
+        } else {
+            expanded
+        }
+    return when (semanticType) {
+        is ConeClassLikeType,
+        is ConeStructType,
+        is ConeEnumType,
+        is ConePrimitiveType,
+        -> expanded
+
+        else -> null
+    }
 }
 
 /**

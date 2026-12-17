@@ -260,6 +260,15 @@ interface CangjieAnalysisFacade : AutoCloseable {
     ): List<TextEdit>
 
     /**
+     * 计算指定范围格式化产生的文本编辑。
+     */
+    fun rangeFormatting(
+        context: CangjieAnalysisRequestContext,
+        document: LspTextDocument,
+        params: org.eclipse.lsp4j.DocumentRangeFormattingParams,
+    ): List<TextEdit> = emptyList()
+
+    /**
      * 执行重命名并返回工作区编辑。
      */
     fun rename(

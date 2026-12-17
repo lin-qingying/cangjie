@@ -254,11 +254,8 @@ class LspIntegrationTestConnection private constructor(
     }
 
     /** 发起 prepareRename 请求并等待结果。 */
-    fun prepareRename(
-        params: PrepareRenameParams,
-    ): Either3<Range, PrepareRenameResult, PrepareRenameDefaultBehavior> {
-        return awaitFuture(serverProxy.textDocumentService.prepareRename(params))
-    }
+    fun prepareRename(params: PrepareRenameParams): Either3<Range, PrepareRenameResult, PrepareRenameDefaultBehavior>? =
+        awaitFuture(serverProxy.textDocumentService.prepareRename(params))
 
     /** 发起 foldingRange 请求并等待结果。 */
     fun foldingRange(params: FoldingRangeRequestParams): List<FoldingRange> {

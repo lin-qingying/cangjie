@@ -24,6 +24,7 @@ import org.cangnova.cangjie.cfir.resolve.calls.stages.fullyProcessCandidate
 import org.cangnova.cangjie.cfir.symbols.CfirBuiltInTypeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
+import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
 import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
 import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
@@ -31,6 +32,7 @@ import org.cangnova.cangjie.cfir.types.ConeVArrayType
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
+import org.cangnova.cangjie.cfir.types.contains
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.resolve.calls.tower.ApplicabilityDetail
 import org.cangnova.cangjie.resolve.calls.tower.CandidateApplicability
@@ -256,15 +258,28 @@ internal class CfirBuiltInCallResolver(
             typeArguments = appliedArguments,
         )
         val expandedType = aliasType.fullyExpandedType(session) as? ConeVArrayType ?: return null
+        // 官方仓颉在省略泛型实参调用 typealias 时直接展开到目标类型，未在 RHS 中出现的
+        // alias 类型参数不参与调用推断；显式传入类型实参时仍按 alias 声明全量检查个数。
+        val effectiveTypeParameters =
+            if (typeArgumentRefs.isEmpty()) {
+                alias.typeParameters.filter { parameter ->
+                    expandedType.contains {
+                        it is ConeTypeParameterType && it.lookupTag.typeParameterSymbol == parameter.symbol
+                    }
+                }
+            } else {
+                alias.typeParameters
+            }
         return BuiltinArrayConstructorTarget.VArray(
             sizeLiteral = "$${expandedType.size}",
             elementType = expandedType.elementType,
-            typeParameters = alias.typeParameters.map { typeParameter ->
-                BuiltinConstructorTypeParameter(
-                    name = typeParameter.name,
-                    originalSymbol = typeParameter.symbol,
-                )
-            },
+            typeParameters =
+                effectiveTypeParameters.map { typeParameter ->
+                    BuiltinConstructorTypeParameter(
+                        name = typeParameter.name,
+                        originalSymbol = typeParameter.symbol,
+                    )
+                },
         )
     }
 
@@ -283,14 +298,25 @@ internal class CfirBuiltInCallResolver(
             typeArguments = appliedArguments,
         )
         val expandedType = aliasType.fullyExpandedType(session) as? ConePointerType ?: return null
+        val effectiveTypeParameters =
+            if (typeArgumentRefs.isEmpty()) {
+                alias.typeParameters.filter { parameter ->
+                    expandedType.contains {
+                        it is ConeTypeParameterType && it.lookupTag.typeParameterSymbol == parameter.symbol
+                    }
+                }
+            } else {
+                alias.typeParameters
+            }
         return BuiltinPointerConstructorTarget(
             pointeeType = expandedType.pointeeType,
-            typeParameters = alias.typeParameters.map { typeParameter ->
-                BuiltinConstructorTypeParameter(
-                    name = typeParameter.name,
-                    originalSymbol = typeParameter.symbol,
-                )
-            },
+            typeParameters =
+                effectiveTypeParameters.map { typeParameter ->
+                    BuiltinConstructorTypeParameter(
+                        name = typeParameter.name,
+                        originalSymbol = typeParameter.symbol,
+                    )
+                },
         )
     }
 

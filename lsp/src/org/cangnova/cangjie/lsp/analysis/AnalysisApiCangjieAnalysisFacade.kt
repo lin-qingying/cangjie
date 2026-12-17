@@ -11,6 +11,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.Computable
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.codeStyle.CodeStyleSettings
 import org.cangnova.cangjie.analysis.api.CaNonPublicApi
 import org.cangnova.cangjie.analysis.api.CaSession
@@ -47,6 +48,7 @@ import org.cangnova.cangjie.ide.completion.impl.cfir.cfirCompletionServiceOrNull
 import org.cangnova.cangjie.ide.completion.impl.shared.PlatformCompletionRequest
 import org.cangnova.cangjie.ide.completion.impl.shared.dummy.CompletionDummyIdentifierProvider
 import org.cangnova.cangjie.ide.completion.impl.shared.resolve.completionDeclarationResolverOrNull
+import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.lsp.capabilities.CangjieLspFeatureSet
 import org.cangnova.cangjie.lsp.completion.LspCompletionCommands
 import org.cangnova.cangjie.lsp.completion.LspCompletionItemConverter
@@ -60,6 +62,7 @@ import org.cangnova.cangjie.lsp.state.LspTextDocument
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.*
 import org.cangnova.cangjie.psi.psiUtil.collectDescendantsOfType
+import org.cangnova.cangjie.psi.psiUtil.getAssignmentByLHS
 import org.cangnova.cangjie.psi.psiUtil.getChildrenOfType
 import org.eclipse.lsp4j.*
 import org.eclipse.lsp4j.jsonrpc.messages.Either
@@ -196,13 +199,20 @@ class AnalysisApiCangjieAnalysisFacade(
         document: LspTextDocument,
     ): List<Diagnostic> = semanticSupport.analyzeSnapshot(document) { snapshot ->
         val diagnostics = snapshot.psiFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        AnalysisApiDiagnostics.toLspDiagnostics(
-            document = document,
-            source = context.descriptor.diagnosticIdentifier,
-            diagnostics = diagnostics,
-            showDiagnosticFactoryNames =
-                context.workspaceState.projectConfiguration().showDiagnosticFactoryNames,
-        )
+        val semanticDiagnostics =
+            AnalysisApiDiagnostics.toLspDiagnostics(
+                document = document,
+                source = context.descriptor.diagnosticIdentifier,
+                diagnostics = diagnostics,
+                showDiagnosticFactoryNames =
+                    context.workspaceState.projectConfiguration().showDiagnosticFactoryNames,
+            )
+        semanticDiagnostics +
+            collectSyntaxDiagnostics(
+                document = document,
+                psiFile = snapshot.psiFile,
+                source = context.descriptor.diagnosticIdentifier,
+            )
     }
 
     /**
@@ -223,7 +233,12 @@ class AnalysisApiCangjieAnalysisFacade(
                         diagnostics = collected,
                         showDiagnosticFactoryNames =
                             context.workspaceState.projectConfiguration().showDiagnosticFactoryNames,
-                    )
+                    ) +
+                        collectSyntaxDiagnostics(
+                            document = workspaceFile.analysisDocument,
+                            psiFile = workspaceFile.psiFile,
+                            source = context.descriptor.diagnosticIdentifier,
+                        )
                 }
             }
 
@@ -279,6 +294,7 @@ class AnalysisApiCangjieAnalysisFacade(
         val setupStartedNanos = System.nanoTime()
         val uri = document.uri
         val analysisText = document.analysisText
+        if (analysisText.isEmpty()) return emptyList()
         val caret = document.analysisOffsetAt(params.position).coerceIn(0, analysisText.length)
 
         // 副本文本 = 文档文本 + 光标处的 dummy 标记（IDE 侧由平台插入，无头宿主自己插）。
@@ -815,7 +831,7 @@ class AnalysisApiCangjieAnalysisFacade(
                                 rangeSource.textRange.startOffset,
                                 rangeSource.textRange.endOffset,
                             )
-                            kind = DocumentHighlightKind.Text
+                            kind = highlightKindFor(referenceLike)
                         },
                     )
                 }
@@ -927,6 +943,35 @@ class AnalysisApiCangjieAnalysisFacade(
     ): List<TextEdit> {
         val psiFile = psiDocumentFactory.upsertSnapshot(document)
         val formattedText = CangJieFormatter.format(psiFile, params.toCodeStyleSettings())
+        return if (formattedText == document.analysisText) {
+            emptyList()
+        } else {
+            listOf(
+                TextEdit(
+                    document.analysisRangeOf(0, document.analysisText.length),
+                    formattedText,
+                ),
+            )
+        }
+    }
+
+    override fun rangeFormatting(
+        context: CangjieAnalysisRequestContext,
+        document: LspTextDocument,
+        params: DocumentRangeFormattingParams,
+    ): List<TextEdit> {
+        val psiFile = psiDocumentFactory.upsertSnapshot(document)
+        val startOffset = document.analysisOffsetAt(params.range.start).coerceIn(0, document.analysisText.length)
+        val endOffset = document.analysisOffsetAt(params.range.end).coerceIn(startOffset, document.analysisText.length)
+        val settings =
+            CangJieCodeStyleSettingsFactory.createDefaultSettings().apply {
+                val common = cangjieCommonSettings
+                common.indentOptions?.INDENT_SIZE = params.options.tabSize
+                common.indentOptions?.CONTINUATION_INDENT_SIZE = params.options.tabSize
+                common.indentOptions?.TAB_SIZE = params.options.tabSize
+                common.indentOptions?.USE_TAB_CHARACTER = !params.options.isInsertSpaces
+            }
+        val formattedText = CangJieFormatter.formatRange(psiFile, startOffset, endOffset, settings)
         return if (formattedText == document.analysisText) {
             emptyList()
         } else {
@@ -1405,6 +1450,38 @@ class AnalysisApiCangjieAnalysisFacade(
         return collect(file, ownerName = null)
     }
 
+    private fun collectSyntaxDiagnostics(
+        document: LspTextDocument,
+        psiFile: CjFile,
+        source: String,
+    ): List<Diagnostic> =
+        psiFile.collectDescendantsOfType<PsiErrorElement>().map { errorElement ->
+            val textRange = errorElement.textRange
+            Diagnostic().apply {
+                range = document.analysisRangeOf(textRange.startOffset, textRange.endOffset)
+                severity = DiagnosticSeverity.Error
+                this.source = source
+                code = Either.forLeft("SYNTAX_ERROR")
+                setMessage(errorElement.errorDescription.ifBlank { "Syntax error" })
+            }
+        }
+
+    private fun highlightKindFor(referenceLike: PsiElement): DocumentHighlightKind {
+        val expression = referenceLike as? CjExpression ?: return DocumentHighlightKind.Text
+        val accessTarget: CjExpression =
+            (expression.parent as? CjQualifiedExpression)
+                ?.takeIf { it.selectorExpression === expression }
+                ?: expression
+        if (accessTarget.getAssignmentByLHS() != null) return DocumentHighlightKind.Write
+        val unaryParent = accessTarget.parent as? CjUnaryExpression
+        if (unaryParent != null &&
+            (unaryParent.operationToken == CjTokens.PLUSPLUS || unaryParent.operationToken == CjTokens.MINUSMINUS)
+        ) {
+            return DocumentHighlightKind.Write
+        }
+        return DocumentHighlightKind.Read
+    }
+
     /**
      * 将仓颉 PSI 声明分类为 LSP 符号类型。
      */
@@ -1414,8 +1491,9 @@ class AnalysisApiCangjieAnalysisFacade(
         is CjInterface -> SymbolKind.Interface
         is CjEnum -> SymbolKind.Enum
         is CjTypeAlias -> SymbolKind.TypeParameter
-        is CjNamedFunction -> SymbolKind.Function
+        is CjNamedFunction -> if (declaration.parent is CjAbstractClassBody) SymbolKind.Method else SymbolKind.Function
         is CjProperty -> SymbolKind.Property
+        is CjFieldVariable -> SymbolKind.Field
         is CjVariableDeclaration -> SymbolKind.Variable
         is CjParameter -> SymbolKind.Variable
         else -> SymbolKind.Object
@@ -1431,6 +1509,7 @@ class AnalysisApiCangjieAnalysisFacade(
         SymbolKind.Enum -> CompletionItemKind.Enum
         SymbolKind.Function, SymbolKind.Method -> CompletionItemKind.Function
         SymbolKind.Property -> CompletionItemKind.Property
+        SymbolKind.Field -> CompletionItemKind.Field
         SymbolKind.Variable -> CompletionItemKind.Variable
         else -> CompletionItemKind.Text
     }

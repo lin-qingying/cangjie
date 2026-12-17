@@ -135,7 +135,55 @@ class CaAnalysisApiEnvironmentManagerImpl(
         if (!System.getenv("CANGJIE_STDLIB_MODULE").isNullOrBlank()) return
 
         val resolvedRoot = resolveStdlibRoot() ?: return
-        System.setProperty(stdlibModulePropertyName, resolvedRoot.absolutePath)
+        val roots =
+            buildList {
+                add(resolvedRoot.absolutePath)
+                resolveStdxRoot()?.let { add(it.absolutePath) }
+            }
+        System.setProperty(stdlibModulePropertyName, roots.joinToString(File.pathSeparator))
+    }
+
+    /**
+     * 发现本机已安装的真实 `stdx` `.cjo` 根目录（如 `CANGJIE_STDX_PATH`、`CANGJIE_PATH` 或 `~/.cangjie/stdx`）。
+     */
+    private fun resolveStdxRoot(): File? {
+        val explicitPaths =
+            listOfNotNull(
+                System.getProperty("cangjie.stdx.path"),
+                System.getenv("CANGJIE_STDX_PATH"),
+                System.getenv("CANGJIE_PATH"),
+            ).flatMap { it.split(File.pathSeparatorChar) }
+                .filter { it.isNotBlank() }
+                .map(::File)
+
+        val userHomeStdxBase = File(System.getProperty("user.home"), ".cangjie/stdx")
+        val discoveredDirs =
+            if (userHomeStdxBase.isDirectory) {
+                userHomeStdxBase
+                    .listFiles()
+                    ?.filter { it.isDirectory }
+                    ?.sortedByDescending { it.name }
+                    ?.flatMap { versionDir ->
+                        listOf(
+                            File(versionDir, "dynamic/stdx"),
+                            File(versionDir, "static/stdx"),
+                            File(versionDir, "dynamic"),
+                            File(versionDir, "static"),
+                            versionDir,
+                        )
+                    }.orEmpty()
+            } else {
+                emptyList()
+            }
+
+        return (explicitPaths + discoveredDirs)
+            .asSequence()
+            .filter { it.isDirectory }
+            .firstOrNull { dir ->
+                File(dir, "stdx.effect.cjo").isFile || File(dir, "stdx/stdx.effect.cjo").isFile
+            }?.let { dir ->
+                if (File(dir, "stdx.effect.cjo").isFile) dir.parentFile ?: dir else dir
+            }
     }
 
     /**

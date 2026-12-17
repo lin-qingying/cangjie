@@ -23,6 +23,7 @@ import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.lexer.cdoc.lexer.CDocTokens
 import org.cangnova.cangjie.lexer.cdoc.lexer.CDocTokens.CDOC_HIGHLIGHT_TOKENS
 import org.cangnova.cangjie.lexer.cdoc.psi.impl.CDocLink
+import org.cangnova.cangjie.psi.CjAbstractClassBody
 import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjBinaryExpression
 import org.cangnova.cangjie.psi.CjAnnotation
@@ -414,7 +415,13 @@ object CangJieSemanticTokenCollector {
             }
 
             override fun visitNamedFunction(function: CjNamedFunction) {
-                addDeclarationToken(destination, function.nameIdentifier, CangJieSemanticTokenType.FUNCTION, range)
+                val tokenType =
+                    if (function.parent is CjAbstractClassBody) {
+                        CangJieSemanticTokenType.METHOD
+                    } else {
+                        CangJieSemanticTokenType.FUNCTION
+                    }
+                addDeclarationToken(destination, function.nameIdentifier, tokenType, range)
                 super.visitNamedFunction(function)
             }
 

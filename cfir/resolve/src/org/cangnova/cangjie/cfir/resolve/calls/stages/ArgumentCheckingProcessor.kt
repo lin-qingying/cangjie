@@ -8,6 +8,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRefsOwner
 import org.cangnova.cangjie.cfir.declarations.lambdaParameterShapeExpectedFunctionType
 import org.cangnova.cangjie.cfir.declarations.utils.ownTypeParameters
 import org.cangnova.cangjie.cfir.diagnostic.ArgumentTypeMismatch
@@ -472,13 +473,17 @@ internal object ArgumentCheckingProcessor {
         if (!isCallableAmbiguity && reference is CfirResolvedNamedReference &&
             reference !is CfirDiagnosticHolder && currentSourceType?.isClosedOperatorInputType() == true
         ) {
+            val hasImplicitGenericInferenceMismatch =
+                (currentDeclaration as? CfirTypeParameterRefsOwner)?.typeParameters?.isNotEmpty() == true &&
+                    functionCall.typeArguments.all { it.source == null } &&
+                    !AbstractTypeChecker.isSubtypeOf(session.typeContext, currentSourceType, expandedExpectedType)
             val hasAlternative =
                 precollectedDiscoveries.orEmpty().any { discovery ->
                     val returnType = discovery.deterministicReturnType ?: return@any false
                     discovery.symbol !== currentSymbol &&
                         AbstractTypeChecker.isSubtypeOf(session.typeContext, returnType, expandedExpectedType)
                 }
-            if (!hasAlternative) return NestedCallResolutionResult(atom)
+            if (!hasAlternative && !hasImplicitGenericInferenceMismatch) return NestedCallResolutionResult(atom)
         }
         val expectedOwnerClassId = expandedExpectedType.classIdOrPrimitiveClassId
         if (!isCallableAmbiguity && atom is ConeAtomWithCandidate &&

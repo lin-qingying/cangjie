@@ -39,6 +39,7 @@ class LspQuickFixCommandHandler(
     private val supportsApplyEdit: () -> Boolean,
     private val supportsDocumentChanges: () -> Boolean,
     private val supportsResourceOperation: (String) -> Boolean,
+    private val supportsShowDocument: () -> Boolean = { false },
 ) {
     fun applyModCommand(arguments: List<Any>): CompletableFuture<Any> {
         val command = ModCommandData.parse(arguments.firstOrNull())
@@ -247,6 +248,9 @@ class LspQuickFixCommandHandler(
         client: LanguageClient,
         changedFiles: Map<String, String>,
     ): CompletableFuture<Any> {
+        if (!supportsShowDocument()) {
+            return CompletableFuture.completedFuture(true)
+        }
         val document = documentStore.get(command.documentUri)
         val text = changedFiles[command.documentUri]
             ?: document?.text

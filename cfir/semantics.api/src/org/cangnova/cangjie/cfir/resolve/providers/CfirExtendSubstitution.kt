@@ -33,7 +33,8 @@ import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.collectUpperBounds
 import org.cangnova.cangjie.cfir.types.forEachType
-import org.cangnova.cangjie.cfir.types.hasInvalidDeclaredUpperBounds
+import org.cangnova.cangjie.cfir.types.declaredUpperBoundMemberLookupTypeOrNull
+import org.cangnova.cangjie.cfir.types.hasInconsistentDeclaredClassUpperBounds
 import org.cangnova.cangjie.cfir.types.idealExtendLookupTypes
 import org.cangnova.cangjie.cfir.types.type
 import org.cangnova.cangjie.cfir.types.typeContext
@@ -127,8 +128,12 @@ fun findExtendDeclarationSubstitution(
         if (typeParameterReceiver != null) {
             // 类型参数的成员查找来自声明上界；官方 GenerateTypeMappingForUpperBounds
             // 同样从实际上界生成 extend 映射，不能用尚未实例化的 extend owner 类型代替。
-            if (!typeParameterReceiver.hasInvalidDeclaredUpperBounds(session)) {
-                queue.addAll(typeParameterReceiver.collectUpperBounds(session.typeContext))
+            if (!typeParameterReceiver.hasInconsistentDeclaredClassUpperBounds(session)) {
+                queue.addAll(
+                    typeParameterReceiver
+                        .collectUpperBounds(session.typeContext)
+                        .mapNotNull { it.declaredUpperBoundMemberLookupTypeOrNull(session) },
+                )
             }
             continue
         }
