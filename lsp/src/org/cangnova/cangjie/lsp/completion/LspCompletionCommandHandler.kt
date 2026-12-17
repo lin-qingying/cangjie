@@ -85,7 +85,7 @@ class LspCompletionCommandHandler(
 
         val insertStartedNanos = System.nanoTime()
         val edits = try {
-            editsFor(session, item, document.text)
+            editsFor(session, item, document.analysisText)
         } catch (failure: Exception) {
             // 区间越界/导入冲突等都在这里变成明确失败：绝不带着可疑区间去写文档。
             return failed("计算插入编辑失败：${failure.message}")

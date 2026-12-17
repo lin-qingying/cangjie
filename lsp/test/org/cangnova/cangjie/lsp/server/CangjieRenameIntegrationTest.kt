@@ -52,9 +52,9 @@ class CangjieRenameIntegrationTest : AbstractLspIntegrationTest() {
                     ),
                 )
 
-                val prepareResult = prepareRename.second
+                val prepareResult = prepareRename?.second
                 assertNotNull(prepareResult, "prepareRename 必须返回真实可编辑范围。")
-                assertEquals("message", prepareResult.placeholder)
+                assertEquals("message", prepareResult!!.placeholder)
 
                 val changes = edit.changes ?: emptyMap()
                 assertFalse(changes.isEmpty(), "rename 必须返回真实 WorkspaceEdit。")

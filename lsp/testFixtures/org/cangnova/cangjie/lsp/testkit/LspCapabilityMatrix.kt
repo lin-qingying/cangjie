@@ -461,7 +461,7 @@ object LspCapabilityMatrix {
                 id = "rangeFormatting",
                 protocolMethod = "textDocument/rangeFormatting",
                 feature = "formatting",
-                facadeEntry = null,
+                facadeEntry = "rangeFormatting",
                 advertised = { it.documentRangeFormattingProvider.advertises() },
                 invoke = { session, target ->
                     session.rangeFormatting(
@@ -530,8 +530,7 @@ object LspCapabilityMatrix {
                     )
                 },
                 neutral = { result ->
-                    val prepared = result as Either3<*, *, *>
-                    assertTrue(prepared.isFirst, "不可重命名位置必须回落到 Range 分支")
+                    assertNull(result, "不可重命名位置必须返回 null")
                 },
                 semantic = "CangjieRenameIntegrationTest#rename returns declaration and reference workspace edits",
                 status = LspCapabilityStatus.CONTRACT_AND_SEMANTIC,

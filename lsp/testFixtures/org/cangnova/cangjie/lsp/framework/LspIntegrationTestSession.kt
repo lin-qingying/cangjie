@@ -119,9 +119,8 @@ class LspIntegrationTestSession(
     fun rename(params: RenameParams): WorkspaceEdit = connection.rename(params)
 
     /** 发起 prepareRename 请求。 */
-    fun prepareRename(
-        params: PrepareRenameParams,
-    ): Either3<Range, PrepareRenameResult, PrepareRenameDefaultBehavior> = connection.prepareRename(params)
+    fun prepareRename(params: PrepareRenameParams): Either3<Range, PrepareRenameResult, PrepareRenameDefaultBehavior>? =
+        connection.prepareRename(params)
 
     /** 发起 foldingRange 请求。 */
     fun foldingRange(params: FoldingRangeRequestParams): List<FoldingRange> = connection.foldingRange(params)

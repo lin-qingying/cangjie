@@ -1,5 +1,9 @@
 # SOURCE 回归以固定输入字节验收，Windows checkout 必须保留 UTF-8/LF。
 cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/*.cj text eol=lf
+cfir/analysis-tests/testData/diagnostics2/common-specific/source-c-ellipsis/*.cj text eol=lf
+cfir/analysis-tests/testData/diagnostics2/common-specific/source-frozen-types/*.cj text eol=lf
+cfir/analysis-tests/testData/ownedGraphAnalysis/*.cj text eol=lf
+cfir/analysis-tests/testData/source-cjo-consumption/*.cj text eol=lf
 
 # 官方编译输入和原始 JSON 的 SHA/字节数属于测试夹具合同，checkout 不能转换换行。
 compiler/frontend/testData/forward-initialization/native/**/*.cj -text

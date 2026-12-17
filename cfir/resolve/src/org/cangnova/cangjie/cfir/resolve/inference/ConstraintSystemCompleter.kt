@@ -464,6 +464,26 @@ class ConstraintSystemCompleter(
             if (branches.isEmpty() || candidate.arguments.size != branches.size ||
                 candidate.arguments.zip(branches).any { (atom, branch) -> atom.expression !== branch }
             ) continue
+            val allBranchesNothing = branches.all { it.coneTypeOrNull?.isNothing == true }
+            if (allBranchesNothing) {
+                if (constraints.constraints.none { constraint ->
+                        constraint.kind == ConstraintKind.EQUALITY &&
+                            AbstractTypeChecker.equalTypes(
+                                context.session.typeContext,
+                                constraint.type.asCone(),
+                                ConePrimitiveType.NOTHING,
+                            )
+                    }
+                ) {
+                    builder.addEqualityConstraint(
+                        variable.defaultType,
+                        ConePrimitiveType.NOTHING,
+                        ConeArgumentConstraintPosition(carrier),
+                    )
+                    addedConstraint = true
+                }
+                continue
+            }
             val sourceError = (carrier as CfirExpression).firstErrorTypeOrNull(context.session)
             if (sourceError != null && !sourceError.isPostponedInference) continue
             val types = candidate.arguments.map { atom ->

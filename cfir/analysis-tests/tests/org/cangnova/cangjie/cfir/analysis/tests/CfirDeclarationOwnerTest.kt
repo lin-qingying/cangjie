@@ -1187,6 +1187,36 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
                         .single()
                         .returnTypeRef.coneType as ConeFunctionType
                 ).parameterTypes.single()
+            val dbgChoose =
+                phaseIdentityElements(overloadRoot.body!!)
+                    .filterIsInstance<CfirFunctionCall>()
+                    .single { (it.calleeReference as CfirNamedReference).name.asString() == "choose" }
+            val dbgDiag = (dbgChoose.calleeReference as? org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder)?.diagnostic
+            val dbgCand = (dbgDiag as? org.cangnova.cangjie.cfir.diagnostic.ConeDiagnosticWithSingleCandidate)?.candidate
+            val dbgCalls =
+                phaseIdentityElements(overloadRoot.body!!)
+                    .filterIsInstance<CfirFunctionCall>()
+                    .joinToString("\n") { c ->
+                        "call=${c.calleeReference} type=${c.coneTypeOrNull} args=${c.argumentList.arguments.map { it.coneTypeOrNull }}"
+                    }
+            val dbgVars =
+                phaseIdentityElements(overloadRoot.body!!)
+                    .filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirVariable>()
+                    .joinToString("\n") { v ->
+                        "var=${v.name} type=${v.returnTypeRef.coneTypeOrNull} init=${v.initializer?.coneTypeOrNull}"
+                    }
+            val dbgFns =
+                phaseFunctionDeclarations(overloadRoot).joinToString("\n") { f ->
+                    "fn=${(f as? CfirNamedFunction)?.name ?: f.valueParameters.map { it.name }} " +
+                        "ret=${f.returnTypeRef.coneTypeOrNull} body=${f.body?.coneTypeOrNull} cfg=${f.controlFlowGraphReference != null}"
+                }
+            if (overloadRoot.returnTypeRef.coneType != ConePrimitiveType.INT64) {
+                throw AssertionError(
+                    "DBG overloadRoot=${overloadRoot.returnTypeRef.coneType}\nchooseDiag=$dbgDiag\n" +
+                        "candDiags=${dbgCand?.diagnostics}\ncandErrors=${dbgCand?.errors}\n" +
+                        "FNS:\n$dbgFns\nVARS:\n$dbgVars\nCALLS:\n$dbgCalls",
+                )
+            }
             assertFinalSignatureBodyGraphPhase(overloadRoot, rawObl, mapOf("item" to expectedInput, "extra" to ConePrimitiveType.INT64))
             assertFinalSignatureBodyGraphPhase(
                 pclaRoot,

@@ -123,6 +123,9 @@ object CompletionDummyIdentifierProvider {
     ): CjElement? {
         if (!kind.needsCallablePlaceholder) return null
         val expression = position as? CjExpression ?: position.parent as? CjExpression ?: return null
+        // 已经是调用表达式的被调名（例如 `square.IntellijIdeaRulezzzarea()`），无需再包一层占位调用。
+        val callParent = expression.parent as? org.cangnova.cangjie.psi.CjCallExpression
+        if (callParent != null && callParent.calleeExpression === expression) return null
         val start = expression.textRange.startOffset
         val end = expression.textRange.endOffset
         if (end <= start) return null

@@ -206,6 +206,10 @@ private fun PsiElement.codeFragmentKindOrNull(): CompletionPositionKind? {
                 current = parent
                 continue
             }
+            if (parent is org.cangnova.cangjie.psi.CjCallExpression && parent.calleeExpression === current) {
+                current = parent
+                continue
+            }
             val qualifier = parent as? CjDotQualifiedExpression ?: return null
             // 只在光标落在选择器一侧时判定为成员访问：落在接收者一侧属于普通表达式位置。
             val selector = qualifier.selectorExpression ?: return null

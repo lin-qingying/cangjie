@@ -81,6 +81,32 @@ abstract class RenameCangJiePsiProcessor : RenamePsiElementProcessor() {
     }
 
     /**
+     * 检查同一声明作用域内是否已存在同名冲突声明，避免重命名后产生重复声明。
+     */
+    override fun findExistingNameConflicts(
+        element: PsiElement,
+        newName: String,
+        conflicts: com.intellij.util.containers.MultiMap<PsiElement, String>,
+        allRenames: MutableMap<PsiElement, String>,
+    ) {
+        val declaration = element as? CjNamedDeclaration ?: return
+        val parent = declaration.parent ?: return
+        val siblings = parent.children.filterIsInstance<CjNamedDeclaration>()
+        for (sibling in siblings) {
+            if (sibling === declaration) continue
+            if (sibling.name != newName) continue
+            if (declaration is org.cangnova.cangjie.psi.CjNamedFunction &&
+                sibling is org.cangnova.cangjie.psi.CjNamedFunction
+            ) {
+                val declParamTypes = declaration.valueParameters.map { it.typeReference?.text?.trim() }
+                val siblingParamTypes = sibling.valueParameters.map { it.typeReference?.text?.trim() }
+                if (declParamTypes != siblingParamTypes) continue
+            }
+            conflicts.putValue(sibling, "A declaration named '$newName' already exists in the same scope")
+        }
+    }
+
+    /**
      * 在指定作用域内查找指向目标元素的仓颉引用。
      */
     override fun findReferences(

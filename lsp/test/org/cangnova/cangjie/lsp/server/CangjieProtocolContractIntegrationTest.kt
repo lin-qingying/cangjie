@@ -130,7 +130,7 @@ class CangjieProtocolContractIntegrationTest : AbstractLspIntegrationTest() {
             assertTrue(facade.wasInvoked("semanticTokensRange"))
             assertTrue(facade.wasInvoked("inlayHint"))
             assertTrue(facade.wasInvoked("collectDiagnostics"))
-            assertFalse(facade.wasInvoked("rangeFormatting"))
+            assertTrue(facade.wasInvoked("rangeFormatting"))
         }
     }
 

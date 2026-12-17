@@ -1115,12 +1115,20 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         val reportedInvalidAbstractOverrides = mutableSetOf<String>()
         val reportedWeakVisibilities = mutableSetOf<String>()
         val reportedExtendOverrides = mutableSetOf<String>()
+        val reportedPeerShadows = mutableSetOf<String>()
         val reportedPropertyTypeConflicts = mutableSetOf<String>()
         val reportedPropertyMutabilityConflicts = mutableSetOf<String>()
         val reportedNamedConflicts = mutableSetOf<String>()
         val reportedThisConflicts = mutableSetOf<String>()
-        fun diagnose(ownInfo: InheritedMemberInfo, superInfo: InheritedMemberInfo,
-            inheritedSource: InheritedMemberSource, superClassId: ClassId?, superType: ConeCangJieType) {
+
+        fun diagnose(
+            ownInfo: InheritedMemberInfo,
+            superInfo: InheritedMemberInfo,
+            inheritedSource: InheritedMemberSource,
+            superClassId: ClassId?,
+            superType: ConeCangJieType,
+            isInvisiblePeerParent: Boolean = false,
+        ) {
             val classDecl = subject.classLikeDeclaration
             val parentName = superInfo.ownerName ?: superClassId?.shortClassName ?: Name.identifier("extended type")
             val hasStaticConflict = ownInfo.isStatic != superInfo.isStatic
@@ -1216,8 +1224,19 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                     )
                 }
             }
-            // 同签名 extend shadow 同样由 ExtendExtraChecker 统一判定；
-            // private、语言 builtin 与 peer 顺序资格不能在此路径重新解释。
+            // 可见 peer extend 的 shadow 由 ExtendExtraChecker 统一判定；
+            // 不可见泛型 peer extend（如 where 约束不满足的对等 extend）不会进入 use-site scope，
+            // 必须在此处沿 prepared.steps.invisibleParents 报告 EXTEND_MEMBER_CANNOT_SHADOW。
+            if (isInvisiblePeerParent && preparedPair && superInfo.mapped?.sourceExtend != null &&
+                (ownInfo.kind == "property" || sameSignature) && reportedPeerShadows.add(ownInfo.overrideDiagnosticKey(superInfo))
+            ) {
+                reporter.reportOn(
+                    ownInfo.nameSource ?: ownInfo.source ?: subject.source,
+                    CfirErrors.EXTEND_MEMBER_CANNOT_SHADOW,
+                    ownInfo.name,
+                    parentName,
+                )
+            }
             if (preparedPair && ownInfo.kind == "property" && childHeader != null && parentHeader != null) {
                 val mismatch = ownInfo.propertyTypeMismatch(superInfo)
                 if (mismatch != null && reportedPropertyTypeConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))) {
@@ -1343,10 +1362,27 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         }
         prepared?.steps?.forEach { step ->
             val child = step.member.inheritanceInfo(context)
-            for (parent in step.visibleParents + step.invisibleParents) {
+            for (parent in step.visibleParents) {
                 if (parent.logicalOwner === step.member.logicalOwner) continue
-                diagnose(child, parent.inheritanceInfo(context), InheritedMemberSource(prepared.owner.extendedTypeRef, false, false),
-                    parent.structType.classIdOrPrimitiveClassId, parent.structType)
+                diagnose(
+                    child,
+                    parent.inheritanceInfo(context),
+                    InheritedMemberSource(prepared.owner.extendedTypeRef, false, false),
+                    parent.structType.classIdOrPrimitiveClassId,
+                    parent.structType,
+                    isInvisiblePeerParent = false,
+                )
+            }
+            for (parent in step.invisibleParents) {
+                if (parent.logicalOwner === step.member.logicalOwner) continue
+                diagnose(
+                    child,
+                    parent.inheritanceInfo(context),
+                    InheritedMemberSource(prepared.owner.extendedTypeRef, false, false),
+                    parent.structType.classIdOrPrimitiveClassId,
+                    parent.structType,
+                    isInvisiblePeerParent = true,
+                )
             }
         }
         if (prepared != null) {

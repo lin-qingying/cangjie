@@ -98,6 +98,36 @@ object CangJieFormatter {
     }
 
     /**
+     * 使用指定代码风格格式化仓颉 PSI 文件的指定偏移区间，并返回格式化后的整文件文本。
+     */
+    fun formatRange(
+        file: CjFile,
+        startOffset: Int,
+        endOffset: Int,
+        settings: CodeStyleSettings = CangJieCodeStyleSettingsFactory.createDefaultSettings(),
+    ): String {
+        ensureFormattingModelRegistered()
+
+        val action = {
+            val workingFile = file.copy() as CjFile
+            val clampedStart = startOffset.coerceIn(0, workingFile.textLength)
+            val clampedEnd = endOffset.coerceIn(clampedStart, workingFile.textLength)
+            val projectSettingsManager = ensureProjectCodeStyleSettingsManager(workingFile.project)
+            projectSettingsManager.computeWithLocalSettings(settings) {
+                CodeFormatterFacade(settings, CangJieLanguage).processRange(workingFile.node, clampedStart, clampedEnd)
+                workingFile.text
+            }
+        }
+        val application = runCatching { ApplicationManager.getApplication() }.getOrNull()
+
+        return if (application != null) {
+            runInEdtWriteAction(application, action)
+        } else {
+            action()
+        }
+    }
+
+    /**
      * 原地重排仓颉 PSI 文件格式（不创建副本），供 headless 写路径复用。
      *
      * 与 [format] 不同：这里直接修改传入文件的 AST，调用方负责持有 PSI 引用与读写一致性。

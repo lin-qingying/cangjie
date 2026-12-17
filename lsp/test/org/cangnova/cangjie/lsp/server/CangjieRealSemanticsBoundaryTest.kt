@@ -125,11 +125,11 @@ class CangjieRealSemanticsBoundaryTest : AbstractLspIntegrationTest() {
 
                 val identifier = positionOf(modelText, "func twice", delta = 5)
                 val identifierResult = session.prepareRename(PrepareRenameParams(TextDocumentIdentifier(modelUri), identifier))
-                val identifierRange = rangeOf(identifierResult)
+                val identifierRange = identifierResult?.let(::rangeOf)
                 assertNotNull(
                     identifierRange,
-                    "可重命名的标识符必须给出范围；实际分支 first=${identifierResult.isFirst} " +
-                        "second=${identifierResult.isSecond} third=${identifierResult.isThird} 结果=$identifierResult",
+                    "可重命名的标识符必须给出范围；实际分支 first=${identifierResult?.isFirst} " +
+                        "second=${identifierResult?.isSecond} third=${identifierResult?.isThird} 结果=$identifierResult",
                 )
                 assertTrue(
                     covers(identifierRange!!, identifier),
@@ -137,9 +137,10 @@ class CangjieRealSemanticsBoundaryTest : AbstractLspIntegrationTest() {
                 )
 
                 val keyword = positionOf(modelText, "class Square", delta = 1)
-                val keywordRange = rangeOf(
-                    session.prepareRename(PrepareRenameParams(TextDocumentIdentifier(modelUri), keyword)),
-                )
+                val keywordRange =
+                    session
+                        .prepareRename(PrepareRenameParams(TextDocumentIdentifier(modelUri), keyword))
+                        ?.let(::rangeOf)
                 if (keywordRange != null) {
                     assertTrue(
                         covers(keywordRange, keyword),

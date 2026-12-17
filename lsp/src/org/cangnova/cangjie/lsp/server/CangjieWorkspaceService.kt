@@ -133,8 +133,22 @@ class CangjieWorkspaceService(
                 ?.capabilities?.workspace?.workspaceEdit?.documentChanges == true
         },
         supportsResourceOperation = { operation ->
-            operation in serverContext.workspaceState.initializeParams()
-                ?.capabilities?.workspace?.workspaceEdit?.resourceOperations.orEmpty()
+            operation in
+                serverContext.workspaceState
+                    .initializeParams()
+                    ?.capabilities
+                    ?.workspace
+                    ?.workspaceEdit
+                    ?.resourceOperations
+                    .orEmpty()
+        },
+        supportsShowDocument = {
+            serverContext.workspaceState
+                .initializeParams()
+                ?.capabilities
+                ?.window
+                ?.showDocument
+                ?.isSupport() == true
         },
     )
 

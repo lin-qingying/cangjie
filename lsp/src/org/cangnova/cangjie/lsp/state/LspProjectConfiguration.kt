@@ -131,21 +131,47 @@ data class LspProjectConfiguration(
                 }
             }
 
-            return rawMultiModule.entries.mapNotNull { (moduleUri, moduleValue) ->
-                val moduleRootUri = moduleUri as? String ?: return@mapNotNull null
-                val moduleMap = moduleValue as? Map<*, *> ?: return@mapNotNull null
-                val sourceRootUris = parseSourceRootUris(moduleMap, moduleRootUri)
-                val packageSearchPaths = parsePackageSearchPaths(moduleMap)
-                LspWorkspaceModuleDefinition(
-                    name = moduleMap["name"].asNonBlankStringOrNull() ?: inferWorkspaceName(moduleRootUri),
-                    sourceRootUris = sourceRootUris.ifEmpty { listOf(moduleRootUri) },
-                    packageSearchPaths = packageSearchPaths,
-                    requiredModuleNames = parseRequiredModuleNames(moduleMap),
-                    dependsOnModuleNames = parseDependsOnModuleNames(moduleMap),
-                    cjmpCompilationMode = parseCjmpCompilationMode(moduleMap["cjmp_mode"]),
-                )
-            }
+            val configuredModules =
+                rawMultiModule.entries.mapNotNull { (moduleUri, moduleValue) ->
+                    val moduleRootUri = moduleUri as? String ?: return@mapNotNull null
+                    val moduleMap = moduleValue as? Map<*, *> ?: return@mapNotNull null
+                    val sourceRootUris = parseSourceRootUris(moduleMap, moduleRootUri)
+                    val packageSearchPaths = parsePackageSearchPaths(moduleMap)
+                    LspWorkspaceModuleDefinition(
+                        name = moduleMap["name"].asNonBlankStringOrNull() ?: inferWorkspaceName(moduleRootUri),
+                        sourceRootUris = sourceRootUris.ifEmpty { listOf(moduleRootUri) },
+                        packageSearchPaths = packageSearchPaths,
+                        requiredModuleNames = parseRequiredModuleNames(moduleMap),
+                        dependsOnModuleNames = parseDependsOnModuleNames(moduleMap),
+                        cjmpCompilationMode = parseCjmpCompilationMode(moduleMap["cjmp_mode"]),
+                    )
+                }
+            val coveredRoots =
+                rawMultiModule.keys
+                    .filterIsInstance<String>()
+                    .map(::normalizeUriForComparison)
+                    .toSet() +
+                    configuredModules.flatMap { it.sourceRootUris }.map(::normalizeUriForComparison).toSet()
+            val extraFolderModules =
+                workspaceFolders
+                    .filter { folder ->
+                        val folderUri = normalizeUriForComparison(folder.uri)
+                        coveredRoots.none { root ->
+                            root == folderUri ||
+                                root.startsWith("$folderUri/") ||
+                                folderUri.startsWith("$root/")
+                        }
+                    }.map { folder ->
+                        LspWorkspaceModuleDefinition(
+                            name = folder.name.ifBlank { inferWorkspaceName(folder.uri) },
+                            sourceRootUris = listOf(folder.uri),
+                            packageSearchPaths = emptyList(),
+                        )
+                    }
+            return configuredModules + extraFolderModules
         }
+
+        private fun normalizeUriForComparison(uri: String): String = uri.trimEnd('/').lowercase()
 
         /**
          * 解析模块依赖的其它工作区模块名。

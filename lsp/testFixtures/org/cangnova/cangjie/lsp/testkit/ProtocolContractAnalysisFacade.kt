@@ -524,6 +524,15 @@ class ProtocolContractAnalysisFacade(
         }
     }
 
+    override fun rangeFormatting(
+        context: CangjieAnalysisRequestContext,
+        document: LspTextDocument,
+        params: DocumentRangeFormattingParams,
+    ): List<TextEdit> {
+        record("rangeFormatting", document.uri)
+        return listOf(TextEdit(params.range, "formattedRange"))
+    }
+
     /**
      * 记录一次协议入口调用，统一保存入口名称和可选文档 URI。
      *

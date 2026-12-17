@@ -360,12 +360,15 @@ class CangjieTextDocumentService(
 
     /**
      * 处理范围格式化请求。
-     *
-     * 当前范围格式化尚未接入，返回空编辑列表。
      */
     override fun rangeFormatting(params: org.eclipse.lsp4j.DocumentRangeFormattingParams): CompletableFuture<List<TextEdit>> {
         logger.info("====> rangeFormatting: ${params.textDocument.uri}")
-        return completed(emptyList())
+        val document = serverContext.documentStore.get(params.textDocument.uri) ?: return completed(emptyList())
+        if (!serverContext.enabledFeatures.formatting) return completed(emptyList())
+        return serverContext.requestExecutor
+            .compute(CangjieLspRequest.RANGE_FORMATTING) {
+                serverContext.analysisFacade.rangeFormatting(serverContext.requestContext(), document, params)
+            }.also { it.thenAccept { logger.info("<==== rangeFormatting") } }
     }
 
     /**
@@ -384,20 +387,22 @@ class CangjieTextDocumentService(
     /**
      * 处理 prepareRename 请求。
      */
+    @Suppress("UNCHECKED_CAST")
     override fun prepareRename(
         params: PrepareRenameParams,
     ): CompletableFuture<Either3<Range, PrepareRenameResult, PrepareRenameDefaultBehavior>> {
         logger.info("====> prepareRename: ${params.textDocument.uri}")
         val document = serverContext.documentStore.get(params.textDocument.uri)
-            ?: return completed(emptyPrepareRenameResult())
-        if (!serverContext.enabledFeatures.rename) return completed(emptyPrepareRenameResult())
+            ?: return CompletableFuture.completedFuture(null)
+        if (!serverContext.enabledFeatures.rename) return CompletableFuture.completedFuture(null)
         return serverContext.requestExecutor.compute(CangjieLspRequest.PREPARE_RENAME) {
             serverContext.analysisFacade.prepareRename(
                 serverContext.requestContext(),
                 document,
                 RenameParams(params.textDocument, params.position, ""),
-            ) ?: emptyPrepareRenameResult()
+            )
         }.also { it.thenAccept { logger.info("<==== prepareRename") } }
+            as CompletableFuture<Either3<Range, PrepareRenameResult, PrepareRenameDefaultBehavior>>
     }
 
     /**
