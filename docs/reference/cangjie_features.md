@@ -6,7 +6,7 @@
 
 - 本页汇总常用语言主题，不能替代官方手册或标准库 API 文档。
 - 修改本页的语义或示例前，应复核相应官方章节；有歧义时用最小程序经 `cjc` 编译验证。
-- 编译器实现和测试数据还应遵循[语言规范白皮书](cangjie-language-spec-whitepaper.md)与[测试约定](../TESTING_CONVENTIONS.md)。
+- 编译器实现和测试数据还应遵循[语言规范白皮书](cangjie-language-spec-whitepaper.md)与[测试约定](../../TESTING_CONVENTIONS.md)。
 
 ---
 

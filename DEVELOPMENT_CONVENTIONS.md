@@ -27,4 +27,4 @@ These conventions apply to every first-party module included by settings.gradle.
 
 ## Documentation ownership
 
-The module list is maintained in [docs/module-catalog.md](docs/module-catalog.md). Documentation validation is part of the root Gradle check lifecycle.
+The module list is maintained in [the module catalog](docs/architecture/module-catalog.md). Documentation validation is part of the root Gradle check lifecycle.

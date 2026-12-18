@@ -7,7 +7,7 @@
 ![Analysis API](https://img.shields.io/badge/API-Analysis%20API-1976D2)
 ![LSP / IDE](https://img.shields.io/badge/Tooling-LSP%20%2F%20IDE-5C6BC0)
 
-[中文](README.zh-CN.md) · [Documentation](docs/README.md) · [Compiler stages](docs/cjfir-compiler-stages.md) · [Module catalog](docs/module-catalog.md) · [Official Cangjie compiler](https://gitcode.com/Cangjie/cangjie_compiler)
+[中文](README.zh-CN.md) · [Documentation](docs/README.md) · [Compiler stages](docs/guide/cjfir-compiler-stages.en.md) · [Module catalog](docs/architecture/module-catalog.md) · [Official Cangjie compiler](https://gitcode.com/Cangjie/cangjie_compiler)
 
 > A Kotlin/JVM implementation of the Cangjie frontend and language-tooling infrastructure.
 
@@ -17,7 +17,7 @@ Cangjie provides the compiler-facing and IDE-facing layers for the Cangjie langu
 
 The main build is a reusable frontend and tooling codebase, not a standalone replacement for the official `cjc` distribution. It supplies the components that a compiler host, an IDE, an LSP host, or a test environment needs to understand Cangjie source code.
 
-Its independently built host integrations are documented in the [IntelliJ Platform guide](docs/intellij-ide.md) and [DevEco guide](docs/deveco.md). Their separate checkouts conventionally use `intellij-ide/` and `deveco/`. Public frontend and test-framework artifacts are assembled by [`prepare/`](prepare/README.md).
+Its independently built host integrations are documented in the [IntelliJ Platform guide](docs/tools/intellij-ide.en.md) and [DevEco guide](docs/tools/deveco.en.md). Their separate checkouts conventionally use `intellij-ide/` and `deveco/`. Public frontend and test-framework artifacts are assembled by [`prepare/`](prepare/README.md).
 
 ## Key capabilities
 
@@ -29,7 +29,7 @@ Its independently built host integrations are documented in the [IntelliJ Platfo
 | Extensible integrations | Macro execution, CHIR, JVM/LLVM code generation, and LLVM interoperation behind separate module boundaries |
 | IDE integrations | Independently built IntelliJ Platform and DevEco Studio projects consuming frontend and tooling artifacts |
 
-The project keeps source representation, semantic resolution, diagnostics, APIs, and host integrations in separate Gradle modules. `settings.gradle.kts` defines the main build; the [module catalog](docs/module-catalog.md) maps every included module to its responsibility and owner documentation.
+The project keeps source representation, semantic resolution, diagnostics, APIs, and host integrations in separate Gradle modules. `settings.gradle.kts` defines the main build; the [module catalog](docs/architecture/module-catalog.md) maps every included module to its responsibility and owner documentation.
 
 ## Architecture
 
@@ -50,7 +50,7 @@ PSI / LightTree ──► Raw CFIR ──► macro preparation (when needed)
              Analysis API / LSP         .cjo integration       CHIR / backends
 ```
 
-Macro preparation is outside the ordinary `CfirResolvePhase` sequence. The resolve phases end at body resolution; `:cfir:checkers` then runs the diagnostics pipeline with the resolve information it needs. See [compiler stages](docs/cjfir-compiler-stages.md) for the verified pipeline and [the architecture diagram](docs/project-architecture-diagram.md) for module ownership.
+Macro preparation is outside the ordinary `CfirResolvePhase` sequence. The resolve phases end at body resolution; `:cfir:checkers` then runs the diagnostics pipeline with the resolve information it needs. See [compiler stages](docs/guide/cjfir-compiler-stages.en.md) for the verified pipeline and [the architecture diagram](docs/guide/project-architecture-diagram.en.md) for module ownership.
 
 ## Build from source
 
@@ -121,9 +121,9 @@ The [publication guide](prepare/README.md) lists the complete artifact set, incl
 ## Documentation
 
 - [Documentation index](docs/README.md) — architecture, governance, module, and language-reference entry points
-- [Compiler stages](docs/cjfir-compiler-stages.md) — frontend flow, resolve phases, macro boundary, and diagnostics boundary
-- [Architecture diagram](docs/project-architecture-diagram.md) — subsystem ownership and integration points
-- [Module catalog](docs/module-catalog.md) — all Gradle modules in the main build
+- [Compiler stages](docs/guide/cjfir-compiler-stages.en.md) — frontend flow, resolve phases, macro boundary, and diagnostics boundary
+- [Architecture diagram](docs/guide/project-architecture-diagram.en.md) — subsystem ownership and integration points
+- [Module catalog](docs/architecture/module-catalog.md) — all Gradle modules in the main build
 - [Development conventions](DEVELOPMENT_CONVENTIONS.md) — repository-wide implementation and change rules
 - [Testing conventions](TESTING_CONVENTIONS.md) — test organization and acceptance expectations
 

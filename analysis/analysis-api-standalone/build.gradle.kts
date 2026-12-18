@@ -112,7 +112,7 @@ class StandaloneApiSurfaceExtractor(
                 if (index > 0) appendLine()
                 append(rendered)
             }
-        }.trimEnd() + System.lineSeparator()
+        }.trimEnd() + "\n"
     }
 
     private fun renderFile(file: File): String? {
@@ -296,6 +296,8 @@ class StandaloneApiSurfaceExtractor(
         endIndex: Int,
         candidate: String,
     ): Boolean {
+        // 先保留跨行继承头，再规范化签名；冒号不是完整声明的结束。
+        if (candidate.trimEnd().endsWith(":")) return false
         val normalized = normalizeDeclarationHead(candidate)
         if (normalized.isBlank()) return false
         if (!startsWithDeclarationHead(normalized)) return false
@@ -540,7 +542,7 @@ abstract class CheckStandaloneApiSurfaceDumpTask : DefaultTask() {
             "缺少 API surface dump：${expectedFile.invariantSeparatorsPath}。请先运行 generateApiSurfaceDump。"
         }
 
-        val expected = expectedFile.readText(Charsets.UTF_8)
+        val expected = expectedFile.readText(Charsets.UTF_8).replace("\r\n", "\n")
         val actual = StandaloneApiSurfaceExtractor(sourceRoot.get().asFile).buildDump(moduleLabel.get())
         check(expected == actual) {
             buildString {
@@ -567,9 +569,10 @@ val checkApiSurfaceDump by tasks.registering(CheckStandaloneApiSurfaceDumpTask::
     group = "verification"
     description = "校验 analysis-api-standalone 当前源码与公开 API surface dump 一致。"
     moduleLabel.set("analysis-api-standalone")
-    projectPathLabel.set(path)
+    projectPathLabel.set(project.path)
     sourceRoot.set(apiSourceRoot)
-    dumpFile.set(generateApiSurfaceDump.flatMap { it.outputFile })
+    // 校验只读已提交基线，更新由 generateApiSurfaceDump 显式执行。
+    dumpFile.set(apiSurfaceDumpFile)
 }
 
 tasks.named("check") {
