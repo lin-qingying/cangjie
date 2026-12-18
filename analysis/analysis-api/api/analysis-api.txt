@@ -285,9 +285,8 @@ CaScopeProvider.public fun CjFile.getFileScope(): CaScope
 CaScopeProvider.public fun getPackageScope(packageFqName: FqName): CaScope?
 CaScopeProvider.public val CaPackageSymbol.packageScope: CaScope
 CaScopeProvider.public val CaDeclarationContainerSymbol.combinedDeclaredMemberScope: CaScope
-CaScopeProvider.public val CaClassLikeSymbol.declaredMemberScope: CaScope
+CaScopeProvider.public val CaDeclarationContainerSymbol.declaredMemberScope: CaScope
 CaScopeProvider.public val CaExtendSymbol.declaredMemberScope: CaScope
-CaScopeProvider.public val CaClassLikeSymbol.memberScope: CaScope
 CaScopeProvider.public val CaDeclarationContainerSymbol.memberScope: CaScope
 CaScopeProvider.public val CaType.scope: CaScope?
 CaScopeProvider.public val CaType.instanceMemberScope: CaScope?
@@ -302,9 +301,8 @@ public fun CjFile.getFileScope(): CaScope
 public fun getPackageScope(packageFqName: FqName): CaScope?
 public val CaPackageSymbol.packageScope: CaScope
 public val CaDeclarationContainerSymbol.combinedDeclaredMemberScope: CaScope
-public val CaClassLikeSymbol.declaredMemberScope: CaScope
+public val CaDeclarationContainerSymbol.declaredMemberScope: CaScope
 public val CaExtendSymbol.declaredMemberScope: CaScope
-public val CaClassLikeSymbol.memberScope: CaScope
 public val CaDeclarationContainerSymbol.memberScope: CaScope
 public val CaType.scope: CaScope?
 ## org/cangnova/cangjie/analysis/api/components/CaSignatureSubstitutor.kt
@@ -662,6 +660,7 @@ public interface CaDanglingFileModule : CaSourceModule
 CaDanglingFileModule.public val file: CjFile
 CaDanglingFileModule.public val files: List<CjFile>
 CaDanglingFileModule.public val contextModule: CaModule
+CaDanglingFileModule.public override val cjmpCompilationMode: CaCjmpCompilationMode?
 CaDanglingFileModule.public val resolutionMode: CaDanglingFileResolutionMode
 CaDanglingFileModule.public val isCodeFragment: Boolean
 CaDanglingFileModule.public val isValid: Boolean
@@ -685,12 +684,14 @@ package org.cangnova.cangjie.analysis.api.projectStructure
 public interface CaLibrarySourceModule : CaModule
 CaLibrarySourceModule.public val libraryName: String
 CaLibrarySourceModule.public val binaryLibraryModule: CaLibraryModule
+CaLibrarySourceModule.public override val cjmpCompilationMode: CaCjmpCompilationMode?
 CaLibrarySourceModule.public val sourceRoots: List<PsiFileSystemItem>
 CaLibrarySourceModule.public override val moduleDescription: String
 CaLibrarySourceModule.public override val stableModuleName: String?
 ## org/cangnova/cangjie/analysis/api/projectStructure/CaModule.kt
 package org.cangnova.cangjie.analysis.api.projectStructure
 public interface CaModule
+CaModule.public val cjmpCompilationMode: CaCjmpCompilationMode?
 CaModule.public val directRegularDependencies: List<CaModule>
 CaModule.public val directDependsOnDependencies: List<CaModule>
 CaModule.public val transitiveDependsOnDependencies: List<CaModule>
@@ -722,7 +723,6 @@ package org.cangnova.cangjie.analysis.api.projectStructure
 public interface CaSourceModule : CaModule
 CaSourceModule.public val name: String
 CaSourceModule.public val languageVersionSettings: LanguageVersionSettings
-CaSourceModule.public val cjmpCompilationMode: CaCjmpCompilationMode?
 CaSourceModule.public val psiRoots: List<PsiFileSystemItem>
 CaSourceModule.public override val moduleDescription: String
 CaSourceModule.public override val stableModuleName: String?
@@ -1127,9 +1127,9 @@ CaFunctionCall.public val valueArgumentMapping: Map<CjExpression, CaVariableSign
 CaFunctionCall.public val combinedArgumentMapping: Map<CjExpression, CaVariableSignature<CaParameterSymbol>>
 CaFunctionCall.public val argumentMapping: Map<CjExpression, CaVariableSignature<CaValueParameterSymbol>>
 CaFunctionCall.public override val partiallyAppliedSymbol: CaPartiallyAppliedSymbol<S, CaFunctionSignature<S>>
-public interface CaEnumConstructorCall<S : CaEnumConstructorSymbol>
-public val payloadArgumentMapping: Map<CjExpression, CaType>
-public override val partiallyAppliedSymbol: CaPartiallyAppliedSymbol<S, CaEnumConstructorSignature<S>>
+public interface CaEnumConstructorCall<S : CaEnumConstructorSymbol> : CaSingleCall<S, CaEnumConstructorSignature<S>>, CaCallableMemberCall<S, CaEnumConstructorSignature<S>>
+CaEnumConstructorCall.public val payloadArgumentMapping: Map<CjExpression, CaType>
+CaEnumConstructorCall.public override val partiallyAppliedSymbol: CaPartiallyAppliedSymbol<S, CaEnumConstructorSignature<S>>
 public sealed interface CaSingleOrMultiCall : CaLifetimeOwner
 public interface CaSingleCall<S : CaCallableSymbol, C : CaCallableSignature<S>> : CaSingleOrMultiCall
 CaSingleCall.public val signature: C
@@ -1390,7 +1390,7 @@ CaFieldSymbol.public abstract val isStatic: Boolean
 CaFieldSymbol.public abstract val isConst: Boolean
 ## org/cangnova/cangjie/analysis/api/symbols/CaFileSymbol.kt
 package org.cangnova.cangjie.analysis.api.symbols
-public interface CaFileSymbol : CaSymbol, CaDeclarationContainerSymbol, CaNamedSymbol
+public interface CaFileSymbol : CaSymbol, CaNamedSymbol
 CaFileSymbol.public val file: CjFile
 CaFileSymbol.public val packageFqName: FqName
 CaFileSymbol.public override val name: Name
@@ -1459,7 +1459,7 @@ public abstract class CaPropertySetterSymbol : CaPropertyAccessorSymbol()
 CaPropertySetterSymbol.public abstract val parameter: CaValueParameterSymbol
 ## org/cangnova/cangjie/analysis/api/symbols/CaPropertySymbol.kt
 package org.cangnova.cangjie.analysis.api.symbols
-public abstract class CaPropertySymbol : CaVariableSymbol(), CaTypeParameterOwnerSymbol, CaDeclarationContainerSymbol
+public abstract class CaPropertySymbol : CaVariableSymbol(), CaTypeParameterOwnerSymbol
 CaPropertySymbol.public abstract override fun createPointer(): CaSymbolPointer<CaPropertySymbol>
 CaPropertySymbol.public abstract val isStatic: Boolean
 CaPropertySymbol.public abstract val isConst: Boolean

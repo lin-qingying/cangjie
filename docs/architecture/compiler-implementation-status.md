@@ -166,9 +166,9 @@
 
 ## 相关文档
 
-- [编译阶段](cjfir-compiler-stages.md)
+- [编译阶段](../guide/cjfir-compiler-stages.en.md)
 - [模块目录](module-catalog.md)
-- [宏展开基线](macro-construction-baseline.md)
-- [官方诊断目录](official-compiler-diagnostics.md)
-- [Analysis 性能已知问题](../analysis/docs/analysis-performance-known-issues.md)
-- [PSI 解析器对比](../psi/docs/psi-parser-comparison.md)
+- [宏展开基线](../internal/macro-construction-baseline.md)
+- [官方诊断源码](https://gitcode.com/Cangjie/cangjie_compiler)
+- [Analysis 性能已知问题](../../analysis/docs/analysis-performance-known-issues.md)
+- [PSI 解析器对比](../../psi/docs/psi-parser-comparison.md)

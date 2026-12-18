@@ -162,8 +162,9 @@ abstract class ValidateDocumentationTask : DefaultTask() {
             val content = document.readText(Charsets.UTF_8).removePrefix("\uFEFF")
             val prose = content.stripMarkdownCode()
 
-            if (!h1Pattern.containsMatchIn(prose)) {
-                errors += "$relativePath: maintained Markdown documents must contain one H1 heading."
+            // Fumadocs 的目录页用 frontmatter title 作为正式标题，正文页仍使用 H1。
+            if (!h1Pattern.containsMatchIn(prose) && !frontmatterTitlePattern.containsMatchIn(prose)) {
+                errors += "$relativePath: maintained Markdown documents must contain an H1 heading or frontmatter title."
             }
 
             if (absoluteWorkspacePathPattern.containsMatchIn(prose.stripInlineCode())) {
@@ -255,16 +256,17 @@ abstract class ValidateDocumentationTask : DefaultTask() {
         val settingsModules = includePattern.findAll(settingsFile.get().asFile.readText(Charsets.UTF_8).removePrefix("\uFEFF"))
             .map { match -> match.groupValues[1].trim().let { if (it.startsWith(':')) it else ":$it" } }
             .toSet()
-        val catalog = rootDirectory.resolve("docs/module-catalog.md")
+        val catalogPath = "docs/architecture/module-catalog.md"
+        val catalog = rootDirectory.resolve(catalogPath)
         if (!catalog.isFile) {
-            errors += "docs/module-catalog.md is required."
+            errors += "$catalogPath is required."
             return
         }
         val catalogSection = catalog.readText(Charsets.UTF_8).removePrefix("\uFEFF")
             .substringAfter("<!-- module-catalog:start -->", missingDelimiterValue = "")
             .substringBefore("<!-- module-catalog:end -->", missingDelimiterValue = "")
         if (catalogSection.isBlank()) {
-            errors += "docs/module-catalog.md: module-catalog markers are required."
+            errors += "$catalogPath: module-catalog markers are required."
             return
         }
         val catalogModules = catalogModulePattern.findAll(catalogSection)
@@ -272,8 +274,8 @@ abstract class ValidateDocumentationTask : DefaultTask() {
             .toSet()
         val missing = settingsModules - catalogModules
         val stale = catalogModules - settingsModules
-        if (missing.isNotEmpty()) errors += "docs/module-catalog.md: missing Gradle modules ${missing.sorted().joinToString()}."
-        if (stale.isNotEmpty()) errors += "docs/module-catalog.md: stale Gradle modules ${stale.sorted().joinToString()}."
+        if (missing.isNotEmpty()) errors += "$catalogPath: missing Gradle modules ${missing.sorted().joinToString()}."
+        if (stale.isNotEmpty()) errors += "$catalogPath: stale Gradle modules ${stale.sorted().joinToString()}."
     }
 
     private fun String.stripMarkdownCode(): String =
@@ -299,6 +301,7 @@ abstract class ValidateDocumentationTask : DefaultTask() {
 
     private companion object {
         val h1Pattern = Regex("(?m)^#\\s+\\S")
+        val frontmatterTitlePattern = Regex("\\A---\\r?\\n(?:(?!---)[^\\n]*\\n)*title:\\s*\\S[^\\n]*\\n(?:(?!---)[^\\n]*\\n)*---")
         val headingRegex = Regex("^#{1,6}\\s+(.+?)\\s*$")
         val markdownLinkPattern = Regex("(?m)(?<![!\\`])\\[[^]]+]\\(([^)\\s]+)(?:\\s+[^)]*)?\\)")
         val windowsAbsolutePathPattern = Regex("(?i)^[a-z]:[\\\\/]")
@@ -311,11 +314,11 @@ abstract class ValidateDocumentationTask : DefaultTask() {
             "DEVELOPMENT_CONVENTIONS.md" to "DEVELOPMENT_CONVENTIONS.zh-CN.md",
             "TESTING_CONVENTIONS.md" to "TESTING_CONVENTIONS.zh-CN.md",
             "docs/README.md" to "docs/README.zh-CN.md",
-            "docs/cjfir-compiler-stages.md" to "docs/cjfir-compiler-stages.zh-CN.md",
-            "docs/project-architecture-diagram.md" to "docs/project-architecture-diagram.zh-CN.md",
+            "docs/guide/cjfir-compiler-stages.en.md" to "docs/guide/cjfir-compiler-stages.md",
+            "docs/guide/project-architecture-diagram.en.md" to "docs/guide/project-architecture-diagram.md",
             // 独立宿主 checkout 各自版本管理；前端工作树的双语集成合同由本仓库 docs 拥有。
-            "docs/intellij-ide.md" to "docs/intellij-ide.zh-CN.md",
-            "docs/deveco.md" to "docs/deveco.zh-CN.md",
+            "docs/tools/intellij-ide.en.md" to "docs/tools/intellij-ide.md",
+            "docs/tools/deveco.en.md" to "docs/tools/deveco.md",
         )
     }
 }
@@ -354,6 +357,8 @@ val validateDocumentation by tasks.registering(ValidateDocumentationTask::class)
                 "deveco/README*.md",
             )
             exclude(
+                // docs/internal 是归档设计与过程材料；维护中的入口/教程/架构仍完整检查。
+                "docs/internal/**",
                 "**/build/**",
                 "**/bin/**",
                 "**/out/**",
@@ -374,6 +379,8 @@ val validateDocumentation by tasks.registering(ValidateDocumentationTask::class)
     )
     settingsFile.set(layout.projectDirectory.file("settings.gradle.kts"))
     repositoryRoot.set(layout.projectDirectory)
+    // 归档目录中的唯一有效实施方案仍属于维护文档。
+    documentationFiles.from(layout.projectDirectory.file("docs/internal/cjmp-active-plan.md"))
 }
 
 tasks.named("check") {

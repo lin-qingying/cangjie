@@ -1,6 +1,6 @@
 # DevEco Studio 集成
 
-[English](deveco.md) | [文档索引](README.zh-CN.md) | [前端工件](../prepare/README.md)
+[English](deveco.en.md) | [文档索引](../README.zh-CN.md) | [前端工件](../../prepare/README.md)
 
 DevEco 宿主是独立版本管理的 Gradle 构建，通常以 `deveco/` 的目录名放在前端模块旁边，拥有自己的 settings 与产品。本指南由前端仓库维护，使未附带宿主 checkout 的前端工作树也能读取共享集成合同及中英文导航。
 
@@ -8,7 +8,7 @@ DevEco 宿主是独立版本管理的 Gradle 构建，通常以 `deveco/` 的目
 
 ## 职责与目录
 
-前端[模块目录](module-catalog.md)定义共享的语言、分析、引用和编辑器服务。宿主领域与 IDE 模块把这些服务接入产品；`modules/deveco-bridge/` 拥有 DevEco 专用平台集成；`product/` 拥有描述符、前端运行时 classpath、模板和随包构建支撑资源。
+前端[模块目录](../architecture/module-catalog.md)定义共享的语言、分析、引用和编辑器服务。宿主领域与 IDE 模块把这些服务接入产品；`modules/deveco-bridge/` 拥有 DevEco 专用平台集成；`product/` 拥有描述符、前端运行时 classpath、模板和随包构建支撑资源。
 
 当前宿主 settings 在启用源码前端替换时使用 `includeBuild("../")`。产品还从宿主根目录的父目录计算前端运行时路径。因此宿主放在前端模块旁边；两条路径都必须指向本次构建使用的前端。
 
@@ -40,7 +40,7 @@ $devEcoCheckout = '<DevEco-宿主-checkout>'
 .\gradlew-queue.bat -p $devEcoCheckout :product:checkCangjieFrontendRuntime
 ```
 
-[发布工件门面](../prepare/README.md)描述前端聚合工件。变更的单个前端模块可通过其 `:<module>:jar` 任务构建。准备完整的产品运行时清单后，再次执行检查。
+[发布工件门面](../../prepare/README.md)描述前端聚合工件。变更的单个前端模块可通过其 `:<module>:jar` 任务构建。准备完整的产品运行时清单后，再次执行检查。
 
 ## 产品打包
 
@@ -57,8 +57,8 @@ $devEcoInstallation = '<DevEco-Studio-安装目录>'
 
 ## 验证
 
-按[测试约定](../TESTING_CONVENTIONS.zh-CN.md)运行受影响的前端测试。在宿主 checkout 中，选择已配置测试框架支持的模块和平台测试；运行时及打包检查失败应保留为待修复结果。
+按[测试约定](../../TESTING_CONVENTIONS.zh-CN.md)运行受影响的前端测试。在宿主 checkout 中，选择已配置测试框架支持的模块和平台测试；运行时及打包检查失败应保留为待修复结果。
 
 在所选平台沙箱中核验语言服务、SDK 根、库加载、诊断、宏及变更的编辑器或工程操作。把生成发行包安装到目标 DevEco 产品，验收其扩展点、模板、工程模型和构建环境集成。前端测试、宿主打包、沙箱行为和安装产品行为分别记录。
 
-[编译阶段](cjfir-compiler-stages.zh-CN.md)和[架构图](project-architecture-diagram.zh-CN.md)描述产品消费的共享前端。
+[编译阶段](../guide/cjfir-compiler-stages.md)和[架构图](../guide/project-architecture-diagram.md)描述产品消费的共享前端。

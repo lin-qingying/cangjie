@@ -1,6 +1,6 @@
 # IntelliJ Platform integration
 
-[中文](intellij-ide.md) | [Documentation](README.md) | [Frontend artifacts](../../prepare/README.md)
+[中文](intellij-ide.md) | [Documentation](../README.md) | [Frontend artifacts](../../prepare/README.md)
 
 The IntelliJ host lives in a separately versioned repository and can be cloned on its own. When a local clone is placed beside the frontend as `intellij-ide/`, the main repository ignores that directory. This guide is maintained in the frontend repository so both checkouts can read the artifact contract and bilingual entry points.
 
@@ -53,4 +53,4 @@ For an interactive development IDE, run `./gradlew runIde` in the host checkout.
 
 Macro integration tests can inject the protocol-level executor. Actual macro execution additionally requires the configured SDK macro service. Keep protocol tests and execution with that service distinct when reporting results.
 
-The [compiler stages](../guide/cjfir-compiler-stages.md) and [architecture diagram](../guide/project-architecture-diagram.en.md) describe the frontend boundaries consumed by this host.
+The [compiler stages](../guide/cjfir-compiler-stages.en.md) and [architecture diagram](../guide/project-architecture-diagram.en.md) describe the frontend boundaries consumed by this host.

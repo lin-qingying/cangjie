@@ -86,6 +86,8 @@ CangJieDeclarationProvider.public fun getTopLevelProperties(callableId: Callable
 CangJieDeclarationProvider.public fun getTopLevelPatternBindings(callableId: CallableId): Collection<CjNamedPattern>
 CangJieDeclarationProvider.public fun getTopLevelFunctions(callableId: CallableId): Collection<CjNamedFunction>
 CangJieDeclarationProvider.public fun getTopLevelMacros(callableId: CallableId): Collection<CjMacroDeclaration>
+CangJieDeclarationProvider.public fun getTopLevelEnumConstructors(callableId: CallableId): Collection<CjEnumConstructor>
+CangJieDeclarationProvider.public fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name>
 CangJieDeclarationProvider.public fun getTopLevelCallableFiles(callableId: CallableId): Collection<CjFile>
 CangJieDeclarationProvider.public fun getTopLevelExtends(): Collection<CjExtend>
 CangJieDeclarationProvider.public fun getTopLevelExtendFiles(): Collection<CjFile>
@@ -124,6 +126,8 @@ CangJieEmptyDeclarationProvider.public override fun getTopLevelProperties(callab
 CangJieEmptyDeclarationProvider.public override fun getTopLevelPatternBindings(callableId: CallableId): List<CjNamedPattern>
 CangJieEmptyDeclarationProvider.public override fun getTopLevelFunctions(callableId: CallableId): List<CjNamedFunction>
 CangJieEmptyDeclarationProvider.public override fun getTopLevelMacros(callableId: CallableId): List<CjMacroDeclaration>
+CangJieEmptyDeclarationProvider.public override fun getTopLevelEnumConstructors(callableId: CallableId): List<CjEnumConstructor>
+CangJieEmptyDeclarationProvider.public override fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name>
 CangJieEmptyDeclarationProvider.public override fun getTopLevelCallableFiles(callableId: CallableId): List<CjFile>
 CangJieEmptyDeclarationProvider.public override fun getTopLevelExtends(): List<CjExtend>
 CangJieEmptyDeclarationProvider.public override fun getTopLevelExtendFiles(): List<CjFile>
@@ -422,6 +426,7 @@ CaProjectStructureSnapshot.public fun getModuleByDescription(moduleDescription: 
 public interface CangJieProjectStructureProvider
 CangJieProjectStructureProvider.public fun getModule(element: PsiElement, useSiteModule: CaModule?): CaModule
 CangJieProjectStructureProvider.public fun getImplementingModules(module: CaModule): List<CaModule>
+CangJieProjectStructureProvider.public fun getCjmpCompilationMode(module: CaModule): CaCjmpCompilationMode
 CangJieProjectStructureProvider.public val globalLanguageVersionSettings: LanguageVersionSettings
 CangJieProjectStructureProvider.public val libraryLanguageVersionSettings: LanguageVersionSettings
 CangJieProjectStructureProvider.public companion object

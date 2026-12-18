@@ -1,6 +1,6 @@
 # DevEco Studio integration
 
-[中文](deveco.zh-CN.md) | [Documentation](README.md) | [Frontend artifacts](../prepare/README.md)
+[中文](deveco.md) | [Documentation](../README.md) | [Frontend artifacts](../../prepare/README.md)
 
 The DevEco host is an independently versioned Gradle build, conventionally checked out as `deveco/` beside the frontend modules. It has its own settings and product. This frontend-owned guide keeps the shared integration contract and bilingual navigation available without a host checkout.
 
@@ -8,7 +8,7 @@ Host file paths below refer to that separate checkout. Its settings, properties 
 
 ## Ownership and layout
 
-The frontend [module catalog](module-catalog.md) defines shared language, analysis, reference and editor services. The host's domain and IDE modules adapt those services to the product. `modules/deveco-bridge/` owns DevEco-specific platform integration; `product/` owns the descriptor, frontend runtime classpath, templates and packaged build support.
+The frontend [module catalog](../architecture/module-catalog.md) defines shared language, analysis, reference and editor services. The host's domain and IDE modules adapt those services to the product. `modules/deveco-bridge/` owns DevEco-specific platform integration; `product/` owns the descriptor, frontend runtime classpath, templates and packaged build support.
 
 The current host settings use `includeBuild("../")` when source frontend substitution is enabled. Its product also derives frontend runtime paths from the host root's parent directory. This layout places the host beside the frontend modules; both paths must identify the frontend used for the build.
 
@@ -40,7 +40,7 @@ $devEcoCheckout = '<DevEco-host-checkout>'
 .\gradlew-queue.bat -p $devEcoCheckout :product:checkCangjieFrontendRuntime
 ```
 
-The [artifact facade](../prepare/README.md) describes the frontend aggregates. Individual changed frontend modules can be built with their `:<module>:jar` tasks. Re-run the runtime check after preparing the complete list required by the selected product.
+The [artifact facade](../../prepare/README.md) describes the frontend aggregates. Individual changed frontend modules can be built with their `:<module>:jar` tasks. Re-run the runtime check after preparing the complete list required by the selected product.
 
 ## Product packaging
 
@@ -57,8 +57,8 @@ An existing `DEVECO_HOME` environment value has precedence over that property. `
 
 ## Verification
 
-Run affected frontend tests according to the [testing conventions](../TESTING_CONVENTIONS.md). In the host checkout, select module tests and platform tests supported by the configured test framework. Preserve runtime and packaging check failures as results requiring repair.
+Run affected frontend tests according to the [testing conventions](../../TESTING_CONVENTIONS.md). In the host checkout, select module tests and platform tests supported by the configured test framework. Preserve runtime and packaging check failures as results requiring repair.
 
 Use a sandbox for the selected platform and verify language services, SDK roots, library loading, diagnostics, macros and the changed editor or project operation. Install the generated distribution in the target DevEco product to validate its extension points, templates, project model and build-environment integration. Record frontend tests, host packaging, sandbox behavior and installed-product behavior separately.
 
-The [compiler stages](cjfir-compiler-stages.md) and [architecture diagram](project-architecture-diagram.md) describe the shared frontend consumed by this product.
+The [compiler stages](../guide/cjfir-compiler-stages.en.md) and [architecture diagram](../guide/project-architecture-diagram.en.md) describe the shared frontend consumed by this product.
