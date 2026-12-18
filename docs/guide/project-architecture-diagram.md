@@ -33,7 +33,7 @@ flowchart LR
 
 ## 独立构建
 
-`intellij-ide/` 与 `deveco/` 是独立构建；它们通过各自文档规定的集成边界消费主前端，不在根 `settings.gradle.kts` 中。
+`intellij-ide/` 与 `deveco/` 是单独版本管理的仓库，不属于主仓库 Git 树。IntelliJ host 通过 GitHub Packages 消费主仓库发布的 IDE 门面工件。
 
 ## 不变量
 

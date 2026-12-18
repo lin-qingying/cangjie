@@ -17,7 +17,7 @@ Cangjie 提供仓颉语言面向编译器和 IDE 的基础层：源码解析、�
 
 主构建是可复用的前端与工具基础设施，而不是官方 `cjc` 发行版的独立替代品。它提供编译器宿主、IDE、LSP 宿主和测试环境理解仓颉源码所需的组件。
 
-独立构建的宿主集成见 [IntelliJ Platform 指南](docs/intellij-ide.zh-CN.md)与 [DevEco 指南](docs/deveco.zh-CN.md)，其独立 checkout 通常使用 `intellij-ide/` 和 `deveco/` 目录名；公共前端与测试框架工件由 [`prepare/`](prepare/README.md) 装配。
+宿主集成位于独立仓库，见 [IntelliJ Platform 指南](docs/tools/intellij-ide.md)与 [DevEco 指南](docs/deveco.zh-CN.md)。本地 clone 可使用 `intellij-ide/` 和 `deveco/` 目录名；主仓库通过 `.gitignore` 排除这两个目录。IntelliJ 宿主只消费 [`prepare/`](prepare/README.md) 装配并发布的前端工件。
 
 ## 核心能力
 
@@ -115,7 +115,7 @@ PSI / LightTree ──► Raw CFIR ──► 宏准备（需要时）
 | `common/`、`util/`、`generators/`、`resolution.common/` | 公共模型、工具、生成器与类型推断基础设施 |
 | `macro/`、`chir/`、`llvm-interop/`、`compiler/*-codegen` | 宏和可选后端集成 |
 | `prepare/`、`tests/` | 发布工件装配与可复用测试基础设施 |
-| `intellij-ide/`、`deveco/` | 独立构建的 IntelliJ Platform 与 DevEco Studio 集成 |
+| `intellij-ide/`、`deveco/` | 独立版本管理的 IntelliJ Platform 与 DevEco Studio 仓库的本地 clone（主仓库忽略） |
 | `docs/` | 维护中的架构、模块和语言参考文档 |
 
 ## 文档

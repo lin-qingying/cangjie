@@ -6,7 +6,7 @@
 
 - 模块按稳定职责划分：公共模型、语法输入、前端语义、工具 API、编辑器服务、后端集成和发布工件各自独立。
 - 公共能力经接口暴露。高层消费者不以跨模块方式依赖实现细节。
-- `intellij-ide/` 与 `deveco/` 是独立 Gradle 构建，不属于主 `settings.gradle.kts` 的模块集合。
+- `intellij-ide/` 与 `deveco/` 是独立 Git 仓库；本地 checkout 可放在这两个目录名下，但由主仓库 `.gitignore` 排除。IntelliJ host 通过 GitHub Packages 消费已发布的 IDE 门面工件。
 - `external/` 是参考源码和上游镜像，不是主构建的一方模块。
 
 ## 子系统
@@ -47,5 +47,5 @@ source
 - [模块目录](module-catalog.md)
 - [编译器子系统设计](compiler-module-design.md)
 - [工程架构图](project-architecture-diagram.md)
-- [IntelliJ Platform 插件](intellij-ide.zh-CN.md)
+- [IntelliJ Platform 插件](../tools/intellij-ide.md)
 - [DevEco 集成](deveco.zh-CN.md)

@@ -39,6 +39,7 @@ bin/
 
 /NUL
 /external/
+# Standalone IntelliJ plugin repository checkout; not tracked by the main Cangjie repository.
 /intellij-ide/
 .idea/workspace.xml
 /deveco/

@@ -42,6 +42,7 @@ include(":prepare:ide-plugin-dependencies:cangjie-frontend-cfir-for-ide")
 include(":prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-for-ide")
 include(":prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-cfir-for-ide")
 include(":prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-standalone-for-ide")
+include(":prepare:ide-plugin-dependencies:cangjie-frontend-macro-for-ide")
 
 
 

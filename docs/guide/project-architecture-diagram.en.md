@@ -33,7 +33,7 @@ flowchart LR
 
 ## Independent builds
 
-`intellij-ide/` and `deveco/` are separate builds. They consume the main frontend through their documented integration boundaries and are not included by the root `settings.gradle.kts`.
+`intellij-ide/` and `deveco/` are separately versioned repositories, not directories tracked by the main repository. The IntelliJ host consumes the main repository's published IDE facade artifacts through GitHub Packages.
 
 ## Invariants
 

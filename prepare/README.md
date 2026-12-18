@@ -24,6 +24,7 @@
 - `cangjie-frontend-analysis-api-for-ide`
 - `cangjie-frontend-analysis-api-cfir-for-ide`
 - `cangjie-frontend-analysis-api-standalone-for-ide`
+- `cangjie-frontend-macro-for-ide`（宏协议、宏执行器与 FlatBuffers 生成类型）
 
 ### IDE 插件依赖（module 形态）
 

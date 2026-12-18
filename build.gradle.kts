@@ -1012,6 +1012,9 @@ val idePublicationArtifacts = linkedMapOf(
     ":prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-standalone-for-ide" to ("cangjie-frontend-analysis-api-standalone-for-ide" to md("""
         **IDE plugin dependency:** packages :analysis:analysis-api-standalone, :analysis:analysis-internal-utils into a single fat jar.
     """)),
+    ":prepare:ide-plugin-dependencies:cangjie-frontend-macro-for-ide" to ("cangjie-frontend-macro-for-ide" to md("""
+        **IDE plugin dependency:** packages :macro:macro-common, :macro:macro-process, and :flatbuffers-gen into a single fat jar.
+    """)),
 )
 
 extensions.extraProperties["cangjiePublicProjectPaths"] = publicPublicationArtifacts.keys.toSet()
@@ -1048,13 +1051,13 @@ tasks.register("printPublicArtifactIds") {
 
 tasks.register("publishPublicArtifacts") {
     group = "publishing"
-    description = "Publish all public frontend and analysis Maven artifacts."
+    description = "Publish all public frontend, analysis, and IDE integration Maven artifacts."
     dependsOn(allPublicationArtifacts.keys.map { "$it:publish" })
 }
 
 tasks.register("publish") {
     group = "publishing"
-    description = "Publish all public frontend and analysis Maven artifacts."
+    description = "Publish all public frontend, analysis, and IDE integration Maven artifacts."
     dependsOn("publishPublicArtifacts")
 }
 
