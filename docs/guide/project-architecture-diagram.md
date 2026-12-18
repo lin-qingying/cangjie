@@ -1,6 +1,6 @@
 # Cangjie 工程架构
 
-[English](project-architecture-diagram.md) | [前端阶段](cjfir-compiler-stages.zh-CN.md) | [模块目录](module-catalog.md)
+[English](project-architecture-diagram.en.md) | [前端阶段](cjfir-compiler-stages.md) | [模块目录](../architecture/module-catalog.md)
 
 本图描述当前一方子系统边界。`settings.gradle.kts` 定义被包含的模块，完整清单见模块目录。
 

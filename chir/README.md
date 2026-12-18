@@ -22,5 +22,5 @@ CHIR is consumed by the optional backend integrations, notably `:compiler:codege
 
 - [CHIR tree module boundary](chir-tree/docs/module-boundary.md)
 - [CHIR debugging guide](chir-tree/docs/chir-debugging-guide.md)
-- [CHIR module catalog entries](../docs/module-catalog.md)
-- [Compiler stages](../docs/cjfir-compiler-stages.md)
+- [CHIR module catalog entries](../docs/architecture/module-catalog.md)
+- [Compiler stages](../docs/guide/cjfir-compiler-stages.en.md)

@@ -5,7 +5,7 @@
 ## 对照原则
 
 - 对照以职责为单位，不把 Kotlin 的平台模块、K1 兼容层或 Java 互操作模块当作本仓库必须拥有的模块。
-- 模块集合由 [`settings.gradle.kts`](../settings.gradle.kts) 决定；完整列表见[模块目录](module-catalog.md)。
+- 模块集合由 [`settings.gradle.kts`](../../settings.gradle.kts) 决定；完整列表见[模块目录](module-catalog.md)。
 - 同名或相似的子系统不代表 API、类型模型或语言语义可以直接互换。
 
 ## 当前子系统对照
@@ -38,5 +38,5 @@
 
 - [当前模块组织](module-organization.md)
 - [编译器子系统设计](compiler-module-design.md)
-- [编译阶段](cjfir-compiler-stages.md)
+- [编译阶段](../guide/cjfir-compiler-stages.en.md)
 - [官方仓颉编译器](https://gitcode.com/Cangjie/cangjie_compiler)

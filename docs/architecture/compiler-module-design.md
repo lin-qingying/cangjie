@@ -1,6 +1,6 @@
 # 编译器子系统设计
 
-本文记录当前代码和构建中的编译器边界。模块存在性与名称由 [`settings.gradle.kts`](../settings.gradle.kts) 决定；本页不定义未来模块，也不以历史完成度作为架构事实。
+本文记录当前代码和构建中的编译器边界。模块存在性与名称由 [`settings.gradle.kts`](../../settings.gradle.kts) 决定；本页不定义未来模块，也不以历史完成度作为架构事实。
 
 ## 编译器驱动
 
@@ -56,7 +56,7 @@ CFIR 数据与服务分布在 `:cfir:cfir-common`、`:cfir:cfir-cones`、`:cfir:
 
 ## 相关文档
 
-- [编译阶段](cjfir-compiler-stages.md)
-- [工程架构图](project-architecture-diagram.md)
+- [编译阶段](../guide/cjfir-compiler-stages.en.md)
+- [工程架构图](../guide/project-architecture-diagram.en.md)
 - [当前模块组织](module-organization.md)
 - [Kotlin K2 对照](k2-module-alignment.md)

@@ -1,6 +1,6 @@
 # 仓颉前端阶段
 
-[English](cjfir-compiler-stages.md) | [架构图](project-architecture-diagram.zh-CN.md) | [模块目录](module-catalog.md)
+[English](cjfir-compiler-stages.en.md) | [架构图](project-architecture-diagram.md) | [模块目录](../architecture/module-catalog.md)
 
 本文描述当前前端边界，不是历史实现计划。若文档与实现不一致，应以源码、`settings.gradle.kts` 和测试套件为准。
 
@@ -57,4 +57,4 @@ RAW_CFIR
 | `.cjo` 集成 | 跨模块符号加载与反编译 |
 | CHIR | JVM 与 LLVM 后端集成 |
 
-子系统归属见[架构图](project-architecture-diagram.zh-CN.md)，所有 Gradle 模块见[模块目录](module-catalog.md)。
+子系统归属见[架构图](project-architecture-diagram.md)，所有 Gradle 模块见[模块目录](../architecture/module-catalog.md)。

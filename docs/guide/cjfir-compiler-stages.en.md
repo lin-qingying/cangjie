@@ -1,6 +1,6 @@
 # Cangjie frontend stages
 
-[中文](cjfir-compiler-stages.zh-CN.md) | [Architecture](project-architecture-diagram.md) | [Module catalog](module-catalog.md)
+[中文](cjfir-compiler-stages.md) | [Architecture](project-architecture-diagram.en.md) | [Module catalog](../architecture/module-catalog.md)
 
 This document describes the current frontend boundaries. It is not a historical implementation plan: source code, `settings.gradle.kts`, and the test suite are the source of truth when this text and the implementation differ.
 
@@ -57,4 +57,4 @@ RAW_CFIR
 | `.cjo` integration | Cross-module symbol loading and decompilation |
 | CHIR | JVM and LLVM backend integrations |
 
-See [the architecture diagram](project-architecture-diagram.md) for subsystem ownership and [the module catalog](module-catalog.md) for all Gradle modules.
+See [the architecture diagram](project-architecture-diagram.en.md) for subsystem ownership and [the module catalog](../architecture/module-catalog.md) for all Gradle modules.

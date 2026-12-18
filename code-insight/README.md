@@ -66,5 +66,5 @@ editor / highlighting / hints / refactoring 不依赖 api，彼此之间也无�
 ## 相关文档
 
 - [Analysis 子系统](../analysis/README.md)
-- [IntelliJ Platform 插件](../intellij-ide/README.md)
-- [模块清单](../docs/module-catalog.md)
+- [IntelliJ Platform 插件](../docs/tools/intellij-ide.md)
+- [模块清单](../docs/architecture/module-catalog.md)

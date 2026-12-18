@@ -8,30 +8,30 @@
 
 - [开发约定](../DEVELOPMENT_CONVENTIONS.zh-CN.md)
 - [测试约定](../TESTING_CONVENTIONS.zh-CN.md)
-- [模块目录](module-catalog.md)
-- [编译阶段](cjfir-compiler-stages.zh-CN.md)
-- [架构图](project-architecture-diagram.zh-CN.md)
+- [模块目录](architecture/module-catalog.md)
+- [编译阶段](guide/cjfir-compiler-stages.md)
+- [架构图](guide/project-architecture-diagram.md)
 
 ## 架构与实现
 
-- [当前模块组织](module-organization.md)
-- [编译器子系统设计](compiler-module-design.md)
-- [Kotlin K2 对照](k2-module-alignment.md)
+- [当前模块组织](architecture/module-organization.md)
+- [编译器子系统设计](architecture/compiler-module-design.md)
+- [Kotlin K2 对照](architecture/k2-module-alignment.md)
 - [PSI 解析器对比](../psi/docs/psi-parser-comparison.md)
 - [CFIR 子系统](../cfir/README.md)
 - [Analysis 子系统](../analysis/README.md)
 
 ## 语言参考
 
-- [语言特性参考](cangjie_features.md)
-- [语言规范白皮书](cangjie-language-spec-whitepaper.md)
-- [官方编译器诊断目录](official-compiler-diagnostics.md)
+- [语言特性参考](reference/cangjie_features.md)
+- [语言规范白皮书](reference/cangjie-language-spec-whitepaper.md)
+- [官方编译器诊断源码](https://gitcode.com/Cangjie/cangjie_compiler)
 - [仓颉语言教程](cangjie-tutorial/README.md)
 
 ## 独立项目
 
-- [IntelliJ Platform 插件](intellij-ide.zh-CN.md)
-- [DevEco 集成](deveco.zh-CN.md)
+- [IntelliJ Platform 插件](tools/intellij-ide.md)
+- [DevEco 集成](tools/deveco.md)
 
 ## 文档边界
 

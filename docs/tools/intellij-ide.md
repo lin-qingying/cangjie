@@ -1,6 +1,6 @@
 # IntelliJ Platform 集成
 
-[English](intellij-ide.en.md) | [文档索引](README.zh-CN.md) | [前端工件](../../prepare/README.md)
+[English](intellij-ide.en.md) | [文档索引](../README.zh-CN.md) | [前端工件](../../prepare/README.md)
 
 IntelliJ 宿主位于独立版本管理的仓库，可单独 clone；在主仓库旁使用 `intellij-ide/` 作为本地目录名时，该目录由 `.gitignore` 排除。本指南由前端仓库维护，使两边都能读取发布工件合同及中英文入口。
 
