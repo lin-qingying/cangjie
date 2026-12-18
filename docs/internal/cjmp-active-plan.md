@@ -125,3 +125,24 @@ MemberMap 顺序，notes 保留首对候选的物理声明集合。不同文件�
 先验证 LightTree 399 条家族记录与 3 条产品，再统一验证 PSI 同样的 402 条记录，共 804 条无失败、
 无跳过；Analysis API、standalone、LSP 下游编译及四个 Kotlin 文件的改动行 ktlint 通过。
 该回归独立跟踪于 PR #44，不重新打开原 70 项。
+
+PR #44 最新提交的前端 CI 剩余 8 次执行失败继续独立修复：combined SOURCE 用例的
+LightTree / PSI 各缺少扩展 `g` 的实例化诊断，另外 6 个 Command 用例没有真实普通库输入。
+实例化签名组和完整比较缓存现在保留 nominal / extend 的真实 owner；扩展表重放的纯名义
+碰撞复用名义发布域，当前声明、peer 或扩展接口边实际贡献的碰撞归 canonical extend 发布域。
+同一触发点保留 `f` / `g` 两组诊断，成员和比较对不删减，notes 仍取各域首对的物理声明集合。
+新增 SOURCE 与普通 nominal / extend 产品验证完整成员、String / Int64 正反投影和缓存重查；
+原失败 fixture 的诊断期望保持不变。
+
+Analysis 测试配置通过共享 `CommonEnvironmentConfigurator` 读取 `IMPORT_PATH`，模块工厂
+按实际 binary root 缓存唯一普通库 owner，并将独立库纳入项目快照。标准库继续由 builtins
+管理，code fragment 继承 context 的依赖；不再把自动发现的 stdx 混入 builtins。
+六个用例使用完整官方 stdx 1.1.3.1 的 `stdx.effect.cjo`（compilerVersion 1.1.3、
+32,608 字节、89 个声明），保留原类型、作用域、LL 会话失效及 pointer 恢复断言。
+资源任务校验固定 SHA-256 后恢复原始字节，输入 / 输出由独立任务类声明，
+configuration cache 已实际存储并复用；不经过 SOURCE 写出或构造替代 Command 类型。
+
+2026-12-18 本地先完成 LightTree 400 条家族与 17 条产品，再统一完成 PSI 400 条家族与
+18 条产品；Analysis API CFIR 1,818 条、LL 443 条、standalone 740 条也全部通过。
+合计 3,836 条记录，0 失败、0 跳过；LSP 下游编译、改动行 ktlint 和 `git diff --check`
+通过。上述是本地验证，新提交的完整前端 CI 另行核对，不重开原 70 项。

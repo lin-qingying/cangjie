@@ -15,6 +15,7 @@ import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbol
 import org.cangnova.cangjie.analysis.api.cfir.test.configurators.CaCfirAnalysisApiTestConfiguratorFactory
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.api.platform.modification.publishGlobalModuleStateModificationEvent
+import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaSourceModule
 import org.cangnova.cangjie.analysis.api.session.restoreSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
@@ -24,8 +25,10 @@ import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
 import org.cangnova.cangjie.analysis.api.types.CaPrimitiveType
 import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.analysis.api.types.CaUsualClassType
+import org.cangnova.cangjie.analysis.decompiled.psi.BuiltinsVirtualFileProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
+import org.cangnova.cangjie.analysis.test.framework.projectStructure.cjTestModuleStructure
 import org.cangnova.cangjie.analysis.test.framework.services.expressionMarkerProvider
 import org.cangnova.cangjie.analysis.test.framework.test.configurators.AnalysisApiMode
 import org.cangnova.cangjie.analysis.test.framework.test.configurators.AnalysisApiTestConfiguratorFactoryData
@@ -48,7 +51,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * 复用 HostBindingSymbolTest 的真实 fixture/marker/局部符号协议；command 使用官方 stdx.effect.Command。
- * SDK 没有该库时正向断言必须失败，不能合成 std.core 类型、跳过测试或接受错误类型。
+ * 完整官方 CJO 通过显式 IMPORT_PATH 进入普通库模块图，解析必须恢复真实 Command 类型。
  */
 class CommandBindingSymbolTest : AbstractAnalysisApiExecutionTest("analysis/analysis-api-cfir/testData/hostBindingSymbols") {
     override val configurator = CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
@@ -198,11 +201,45 @@ class CommandBindingSymbolTest : AbstractAnalysisApiExecutionTest("analysis/anal
         }
     }
 
+    /** 六个用例共用同一真实库根，核对源码依赖、项目模块图和 builtins 的归属。 */
     private fun CaSession.requireOfficialCommandLibrary() {
         val module = useSiteModule as CaSourceModule
         assertTrue(module.languageVersionSettings.supportsFeature(LanguageFeature.EffectHandlers))
-        assertNotNull(getClassSymbol(StdlibClassIds.Command),
-            "需要 SDK/CANGJIE_PATH 中实际 stdx.effect.Command<T>；cjc 1.1.3 自带 SDK 缺此包，不能造 std.core 代用品。")
+        val commandLibraries =
+            module.directRegularDependencies.filterIsInstance<CaLibraryModule>().filter { library ->
+                library.binaryRoots.any { it.virtualFile.name == "stdx.effect.cjo" }
+            }
+        assertEquals(1, commandLibraries.size, "源码模块必须直接依赖唯一的官方 stdx.effect.cjo 普通库模块。")
+        val commandLibrary = commandLibraries.single()
+        val commandRoot = commandLibrary.binaryRoots.single().virtualFile
+        assertEquals("stdx.effect.cjo", commandRoot.name)
+        assertTrue(
+            commandRoot.path.replace('\\', '/').endsWith("/officialEffect113/stdx/stdx.effect.cjo"),
+            "Command 库必须来自显式声明的完整官方测试资源。",
+        )
+
+        val moduleStructure = testServices.cjTestModuleStructure
+        val libraryOwners =
+            moduleStructure.libraryModules.filter { library ->
+                library.binaryRoots.any { it.virtualFile == commandRoot }
+            }
+        assertEquals(1, libraryOwners.size, "同一 stdx.effect.cjo 根必须只有一个已登记的普通库 owner。")
+        assertSame(commandLibrary, libraryOwners.single())
+        val allModuleOwners =
+            moduleStructure.allCaModules.filterIsInstance<CaLibraryModule>().filter { library ->
+                library.binaryRoots.any { it.virtualFile == commandRoot }
+            }
+        assertEquals(1, allModuleOwners.size, "项目模块图必须保留 stdx.effect.cjo 的唯一普通库 owner。")
+        assertSame(commandLibrary, allModuleOwners.single())
+
+        val builtins = BuiltinsVirtualFileProvider.getInstance()
+        assertFalse(commandRoot in builtins.getBuiltinVirtualFiles(), "官方 stdx.effect.cjo 根不能进入应用级 builtins。")
+        assertFalse(commandRoot in builtins.getBuiltinVirtualFiles(module.project), "官方 stdx.effect.cjo 根不能进入项目级 builtins。")
+        assertFalse(builtins.isInBuiltinRoot(commandRoot, module.project), "官方 stdx.effect.cjo 根必须保持普通库身份。")
+        assertNotNull(
+            getClassSymbol(StdlibClassIds.Command),
+            "必须从显式官方 stdx.effect.cjo 普通库依赖中恢复实际 stdx.effect.Command<T>。",
+        )
     }
 
     private fun assertCommandType(type: CaType, resultKind: PrimitiveTypeKind) {

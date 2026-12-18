@@ -3,6 +3,7 @@ package org.cangnova.cangjie.analysis.test.framework.projectStructure
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.StandardFileSystems
 import com.intellij.openapi.vfs.VirtualFileManager
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiFileSystemItem
 import com.intellij.psi.PsiManager
@@ -14,6 +15,7 @@ import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryFallbackDepen
 import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
 import org.cangnova.cangjie.analysis.api.projectStructure.explicitModule
+import org.cangnova.cangjie.analysis.decompiled.psi.BuiltinsVirtualFileProvider
 import org.cangnova.cangjie.analysis.test.framework.AnalysisApiTestDirectives
 import org.cangnova.cangjie.analysis.test.framework.analysisApiModuleKind
 import org.cangnova.cangjie.analysis.test.framework.hasAnalysisApiFallbackDependencies
@@ -25,6 +27,9 @@ import org.cangnova.cangjie.test.model.TestModule
 import org.cangnova.cangjie.test.model.TestModuleStructure
 import org.cangnova.cangjie.test.directives.CfirDiagnosticsDirectives
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
+import org.cangnova.cangjie.config.classpathRoots
+import org.cangnova.cangjie.test.services.CompilationStage
+import org.cangnova.cangjie.test.services.compilerConfigurationProvider
 import org.cangnova.cangjie.test.services.TestServices
 import org.cangnova.cangjie.test.services.getCjFilesForSourceFiles
 import org.cangnova.cangjie.test.services.sourceFileProvider
@@ -73,17 +78,50 @@ object CjTestModuleStructureFactory {
             )
         }
 
+        val libraryCache = LibraryCache()
+        modulesByName.values.map(CjTestModule::caModule).forEach(libraryCache::registerLibraryModuleIfNeeded)
         modulesByName.values.forEach { cjTestModule ->
             wireDependencies(
                 cjTestModule = cjTestModule,
                 modulesByName = modulesByName,
             )
+            addLibraryDependencies(cjTestModule, testServices, libraryCache)
         }
 
         return CjTestModuleStructure(
             testModuleStructure = testModuleStructure,
             mainModules = modulesByName.values.toList(),
+            libraryModules = libraryCache.libraryModules,
         )
+    }
+
+    /** Kotlin TestModuleStructureFactory 同位入口：配置根映射为唯一普通库 owner。 */
+    private fun addLibraryDependencies(
+        module: CjTestModule,
+        testServices: TestServices,
+        libraryCache: LibraryCache,
+    ) {
+        // code fragment 继承 context module 的依赖图，不另建一组 classpath owner。
+        if (module.caModule is CaDanglingFileModuleImpl) return
+        val configuration = testServices.compilerConfigurationProvider.getCompilerConfiguration(module.testModule, CompilationStage.FIRST)
+        val dependencyOwners = listOfNotNull(module.caModule as? CaMutableTestModule, module.binaryArtifactModule as? CaMutableTestModule)
+        val builtins = BuiltinsVirtualFileProvider.getInstance()
+        for (root in configuration.classpathRoots) {
+            val path = Path.of(root.path).toAbsolutePath().normalize()
+            val psiRoot = listOf(path).toPsiBinaryRoots(module.caModule.project).single()
+            // 标准库由已有 builtins owner 管理；stdx 和用户 CJO 保持普通库身份。
+            if (builtins.isInBuiltinRoot(psiRoot.virtualFile, module.caModule.project)) continue
+            val libraryModule =
+                libraryCache.getOrCreateLibraryModule(psiRoot.virtualFile) {
+                    CaLibraryModuleImpl(
+                        libraryName = path.fileName.toString(),
+                        project = module.caModule.project,
+                        binaryRoots = listOf(psiRoot),
+                        targetPlatform = module.caModule.targetPlatform,
+                    )
+                }
+            dependencyOwners.forEach { it.addRegularDependencyIfAbsent(libraryModule) }
+        }
     }
 
     /**
@@ -312,6 +350,30 @@ object CjTestModuleStructureFactory {
          */
         val psiFiles: List<PsiFile>,
     )
+}
+
+/** 每个实际 binary root 只属于一个库；显式库与配置附加库共享同一个缓存。 */
+private class LibraryCache {
+    private val binaryRootToLibraryModule = linkedMapOf<VirtualFile, CaLibraryModule>()
+
+    val libraryModules: List<CaLibraryModule>
+        get() = binaryRootToLibraryModule.values.distinct()
+
+    fun registerLibraryModuleIfNeeded(module: CaModule) {
+        if (module !is CaLibraryModule) return
+        for (root in module.binaryRoots) {
+            val binaryRoot = root.virtualFile
+            val previous = binaryRootToLibraryModule.putIfAbsent(binaryRoot, module)
+            check(previous == null || previous === module) {
+                "Each binary root must belong to one library module: $binaryRoot ($previous, $module)"
+            }
+        }
+    }
+
+    fun getOrCreateLibraryModule(
+        binaryRoot: VirtualFile,
+        createLibraryModule: () -> CaLibraryModule,
+    ): CaLibraryModule = binaryRootToLibraryModule.getOrPut(binaryRoot, createLibraryModule)
 }
 
 /**

@@ -29,6 +29,8 @@ class CjTestModuleStructure(
      * 当前测试用例的主测试模块列表。
      */
     val mainModules: List<CjTestModule>,
+    /** 配置 classpath 中的普通库，独立进入项目快照和 binary 文件归属。 */
+    val libraryModules: List<CaLibraryModule> = emptyList(),
 ) : TestService {
     /**
      * 当前模块结构绑定的 IntelliJ project。
@@ -99,7 +101,7 @@ class CjTestModuleStructure(
      * 当前测试模块结构暴露的全部 Analysis API 模块视图。
      */
     val allCaModules: List<CaModule> by lazy(LazyThreadSafetyMode.NONE) {
-        mainModules.flatMap(CjTestModule::allCaModules).distinct()
+        (mainModules.flatMap(CjTestModule::allCaModules) + libraryModules).distinct()
     }
 
     /**

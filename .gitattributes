@@ -8,3 +8,7 @@ cfir/analysis-tests/testData/source-cjo-consumption/*.cj text eol=lf
 # 官方编译输入和原始 JSON 的 SHA/字节数属于测试夹具合同，checkout 不能转换换行。
 compiler/frontend/testData/forward-initialization/native/**/*.cj -text
 compiler/frontend/testData/forward-initialization/native/**/*.json -text
+
+# 发行包许可原文保留行尾空白，不改写第三方的原始许可文本。
+analysis/analysis-api-cfir/testResources/officialEffect113/LICENSE whitespace=-blank-at-eol
+analysis/analysis-api-cfir/testResources/officialEffect113/NOTICE whitespace=-blank-at-eol
