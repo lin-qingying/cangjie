@@ -87,7 +87,7 @@ jobs:
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
-      - name: Fail fast when package version already exists
+      - name: Check immutable package version
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE_OWNER: ${{ github.repository_owner }}
@@ -110,6 +110,10 @@ jobs:
           if not token:
               print("Missing GITHUB_TOKEN for package preflight check.", file=sys.stderr)
               sys.exit(1)
+
+          if version.endswith("-SNAPSHOT"):
+              print(f"Allowing re-publication of mutable Maven SNAPSHOT channel {version}.")
+              sys.exit(0)
 
           headers = {
               "Accept": "application/vnd.github+json",
@@ -150,7 +154,7 @@ jobs:
               for package_name in conflicts:
                   print(f"  - {package_name}:{version}", file=sys.stderr)
               print("", file=sys.stderr)
-              print("Use a new version (for example bump from 1.0.4 to 1.0.5) or delete the existing package version before rerunning.", file=sys.stderr)
+              print("Use a new immutable version or publish a Maven -SNAPSHOT version for a moving development channel.", file=sys.stderr)
               sys.exit(1)
 
           print(f"Preflight passed: version {version} is not yet present for any public artifact.")
