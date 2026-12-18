@@ -1,6 +1,6 @@
 # Cangjie architecture
 
-[中文](project-architecture-diagram.zh-CN.md) | [Frontend stages](cjfir-compiler-stages.md) | [Module catalog](module-catalog.md)
+[中文](project-architecture-diagram.md) | [Frontend stages](cjfir-compiler-stages.en.md) | [Module catalog](../architecture/module-catalog.md)
 
 This view describes the current first-party subsystem boundaries. `settings.gradle.kts` defines the included modules; the module catalog provides the complete inventory.
 

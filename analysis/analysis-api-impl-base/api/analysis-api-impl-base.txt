@@ -106,15 +106,15 @@ CaBaseSessionComponent.public final override val token: CaLifetimeToken
 public val <T : CaSession> analysisSession: T
 ## org/cangnova/cangjie/analysis/api/impl/base/components/CaBaseSignatureSubstitutor.kt
 package org.cangnova.cangjie.analysis.api.impl.base.components
-public abstract class CaBaseSignatureSubstitutor<T : CaSession>
-public abstract override fun <S : CaFunctionSymbol> S.asSignature(): CaFunctionSignature<S>
-public abstract override fun <S : CaEnumConstructorSymbol> S.asSignature(): CaEnumConstructorSignature<S>
-public abstract override fun <S : CaVariableSymbol> S.asSignature(): CaVariableSignature<S>
-public override fun <S : CaEnumConstructorSymbol> S.substitute(substitutor: CaSubstitutor): CaEnumConstructorSignature<S>
-public override fun <S : CaFunctionSymbol> S.substitute(substitutor: CaSubstitutor): CaFunctionSignature<S>
-public override fun <S : CaVariableSymbol> S.substitute(substitutor: CaSubstitutor): CaVariableSignature<S>
-public override fun <S : CaCallableSymbol> S.substitute(substitutor: CaSubstitutor): CaCallableSignature<S>
-public override fun <S : CaCallableSymbol> S.asSignature(): CaCallableSignature<S>
+public abstract class CaBaseSignatureSubstitutor<T : CaSession> : CaBaseSessionComponent<T>(), CaSignatureSubstitutor
+CaBaseSignatureSubstitutor.public abstract override fun <S : CaFunctionSymbol> S.asSignature(): CaFunctionSignature<S>
+CaBaseSignatureSubstitutor.public abstract override fun <S : CaEnumConstructorSymbol> S.asSignature(): CaEnumConstructorSignature<S>
+CaBaseSignatureSubstitutor.public abstract override fun <S : CaVariableSymbol> S.asSignature(): CaVariableSignature<S>
+CaBaseSignatureSubstitutor.public override fun <S : CaEnumConstructorSymbol> S.substitute(substitutor: CaSubstitutor): CaEnumConstructorSignature<S>
+CaBaseSignatureSubstitutor.public override fun <S : CaFunctionSymbol> S.substitute(substitutor: CaSubstitutor): CaFunctionSignature<S>
+CaBaseSignatureSubstitutor.public override fun <S : CaVariableSymbol> S.substitute(substitutor: CaSubstitutor): CaVariableSignature<S>
+CaBaseSignatureSubstitutor.public override fun <S : CaCallableSymbol> S.substitute(substitutor: CaSubstitutor): CaCallableSignature<S>
+CaBaseSignatureSubstitutor.public override fun <S : CaCallableSymbol> S.asSignature(): CaCallableSignature<S>
 ## org/cangnova/cangjie/analysis/api/impl/base/components/CaBaseSymbolProvider.kt
 package org.cangnova.cangjie.analysis.api.impl.base.components
 public abstract class CaBaseSymbolProvider<T : CaSession> : CaBaseSessionComponent<T>(), CaSymbolProvider

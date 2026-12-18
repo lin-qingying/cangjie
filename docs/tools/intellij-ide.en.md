@@ -1,8 +1,8 @@
 # IntelliJ Platform integration
 
-[中文](intellij-ide.zh-CN.md) | [Documentation](README.md) | [Frontend artifacts](../prepare/README.md)
+[中文](intellij-ide.md) | [Documentation](../README.md) | [Frontend artifacts](../../prepare/README.md)
 
-The IntelliJ host is an independently versioned Gradle build, conventionally checked out as `intellij-ide/` beside the frontend modules. The main [settings](../settings.gradle.kts) define the frontend build. This guide is maintained in the frontend repository so its integration contract and bilingual entry points are available in a frontend checkout or worktree.
+The IntelliJ host is an independently versioned Gradle build, conventionally checked out as `intellij-ide/` beside the frontend modules. The main [settings](../../settings.gradle.kts) define the frontend build. This guide is maintained in the frontend repository so its integration contract and bilingual entry points are available in a frontend checkout or worktree.
 
 Host file paths in this guide refer to the independently supplied host checkout. Its `settings.gradle.kts`, `build.gradle.kts`, version catalog and `build-logic/` define the host implementation and supported platform versions.
 
@@ -10,7 +10,7 @@ Host file paths in this guide refer to the independently supplied host checkout.
 
 | Layer | Responsibility |
 | --- | --- |
-| Frontend modules | Parsing, CFIR, type resolution, diagnostics, `.cjo` loading, Analysis APIs, references and code insight; see the [module catalog](module-catalog.md). |
+| Frontend modules | Parsing, CFIR, type resolution, diagnostics, `.cjo` loading, Analysis APIs, references and code insight; see the [module catalog](../architecture/module-catalog.md). |
 | Host domain modules | Toolchain, project model, package manager and telemetry services under `modules/domain/`. |
 | Host IDE modules | Platform adapters for UX, language services, projects, run configurations, macros, LSP and debuggers under `modules/ide/`. |
 | Host product | Plugin descriptor, runtime dependencies, composed host modules, sandbox and plugin distribution. |
@@ -27,7 +27,7 @@ The host settings include the selected frontend as a composite build and substit
 | `CANGJIE_UPSTREAM_ROOT` | Frontend root supplied to the host process when no Gradle property was set. |
 | Adjacent layout | With neither setting, the host uses `..`. |
 
-The selected root must contain `settings.gradle.kts`; the host settings report an error if it does not. For an isolated frontend worktree, supply its path explicitly. The [artifact facade](../prepare/README.md) owns frontend packaging and published coordinates.
+The selected root must contain `settings.gradle.kts`; the host settings report an error if it does not. For an isolated frontend worktree, supply its path explicitly. The [artifact facade](../../prepare/README.md) owns frontend packaging and published coordinates.
 
 ## Toolchain and platform
 
@@ -49,10 +49,10 @@ $intellijCheckout = '<IntelliJ-host-checkout>'
 
 ## Verification
 
-Frontend changes require the affected frontend tests described in the [testing conventions](../TESTING_CONVENTIONS.md). Host tests cover platform adapters; its product convention also defines integration and UI test source sets and configures `testIdeUi`. Select those host tasks for the changed integration surface.
+Frontend changes require the affected frontend tests described in the [testing conventions](../../TESTING_CONVENTIONS.md). Host tests cover platform adapters; its product convention also defines integration and UI test source sets and configures `testIdeUi`. Select those host tasks for the changed integration surface.
 
 For an interactive development IDE, invoke the host `runIde` task through the same queue and upstream-root setting. Verify project SDK roots, source and library modules, diagnostics, references, macros and the affected editor operation in that sandbox. Headless frontend tests, plugin packaging and sandbox behavior provide separate evidence.
 
 Macro integration tests can inject the protocol-level executor. Actual macro execution additionally requires the configured SDK macro service. Keep protocol tests and execution with that service distinct when reporting results.
 
-The [compiler stages](cjfir-compiler-stages.md) and [architecture diagram](project-architecture-diagram.md) describe the frontend boundaries consumed by this host.
+The [compiler stages](../guide/cjfir-compiler-stages.en.md) and [architecture diagram](../guide/project-architecture-diagram.en.md) describe the frontend boundaries consumed by this host.

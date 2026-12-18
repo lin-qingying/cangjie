@@ -1,6 +1,6 @@
 # 当前模块组织
 
-本页描述主构建的当前组织方式，不是拆分计划。模块集合以 [`settings.gradle.kts`](../settings.gradle.kts) 为准；完整、可自动核验的 101 个模块清单见[模块目录](module-catalog.md)。
+本页描述主构建的当前组织方式，不是拆分计划。模块集合以 [`settings.gradle.kts`](../../settings.gradle.kts) 为准；完整、可自动核验的模块清单见[模块目录](module-catalog.md)。
 
 ## 组织原则
 
@@ -36,16 +36,16 @@ source
   → Analysis API, editor services, .cjo integration, or backend integrations
 ```
 
-宏构造在普通 resolve 之前准备扩展后的源码输入；它不属于 `CfirResolvePhase`。普通 resolve 的状态以 `BODY_RESOLVE` 结束，诊断由独立的 checker 管线产生。详见[编译阶段](cjfir-compiler-stages.md)。
+宏构造在普通 resolve 之前准备扩展后的源码输入；它不属于 `CfirResolvePhase`。普通 resolve 的状态以 `BODY_RESOLVE` 结束，诊断由独立的 checker 管线产生。详见[编译阶段](../guide/cjfir-compiler-stages.en.md)。
 
 ## 聚合模块与叶子模块
 
-`analysis/`、`cfir/`、`chir/`、`code-insight/`、`compiler/`、`llvm-interop/` 和 `tests/` 的聚合 README 是对应叶子模块的导航入口。发布模块 `:prepare:*` 由[发布工件说明](../prepare/README.md)集中描述，避免在每个工件目录重复维护同一份说明。
+`analysis/`、`cfir/`、`chir/`、`code-insight/`、`compiler/`、`llvm-interop/` 和 `tests/` 的聚合 README 是对应叶子模块的导航入口。发布模块 `:prepare:*` 由[发布工件说明](../../prepare/README.md)集中描述，避免在每个工件目录重复维护同一份说明。
 
 ## 相关文档
 
 - [模块目录](module-catalog.md)
 - [编译器子系统设计](compiler-module-design.md)
-- [工程架构图](project-architecture-diagram.md)
-- [IntelliJ Platform 插件](intellij-ide.zh-CN.md)
-- [DevEco 集成](deveco.zh-CN.md)
+- [工程架构图](../guide/project-architecture-diagram.en.md)
+- [IntelliJ Platform 插件](../tools/intellij-ide.md)
+- [DevEco 集成](../tools/deveco.md)

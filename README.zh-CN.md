@@ -7,7 +7,7 @@
 ![Analysis API](https://img.shields.io/badge/API-Analysis%20API-1976D2)
 ![LSP / IDE](https://img.shields.io/badge/Tooling-LSP%20%2F%20IDE-5C6BC0)
 
-[English](README.md) · [文档索引](docs/README.zh-CN.md) · [编译阶段](docs/cjfir-compiler-stages.zh-CN.md) · [模块目录](docs/module-catalog.md) · [官方仓颉编译器](https://gitcode.com/Cangjie/cangjie_compiler)
+[English](README.md) · [文档索引](docs/README.zh-CN.md) · [编译阶段](docs/guide/cjfir-compiler-stages.md) · [模块目录](docs/architecture/module-catalog.md) · [官方仓颉编译器](https://gitcode.com/Cangjie/cangjie_compiler)
 
 > 仓颉语言前端与语言工具基础设施的 Kotlin/JVM 实现。
 
@@ -17,7 +17,7 @@ Cangjie 提供仓颉语言面向编译器和 IDE 的基础层：源码解析、�
 
 主构建是可复用的前端与工具基础设施，而不是官方 `cjc` 发行版的独立替代品。它提供编译器宿主、IDE、LSP 宿主和测试环境理解仓颉源码所需的组件。
 
-独立构建的宿主集成见 [IntelliJ Platform 指南](docs/intellij-ide.zh-CN.md)与 [DevEco 指南](docs/deveco.zh-CN.md)，其独立 checkout 通常使用 `intellij-ide/` 和 `deveco/` 目录名；公共前端与测试框架工件由 [`prepare/`](prepare/README.md) 装配。
+独立构建的宿主集成见 [IntelliJ Platform 指南](docs/tools/intellij-ide.md)与 [DevEco 指南](docs/tools/deveco.md)，其独立 checkout 通常使用 `intellij-ide/` 和 `deveco/` 目录名；公共前端与测试框架工件由 [`prepare/`](prepare/README.md) 装配。
 
 ## 核心能力
 
@@ -29,7 +29,7 @@ Cangjie 提供仓颉语言面向编译器和 IDE 的基础层：源码解析、�
 | 可扩展集成 | 由独立模块边界承载的宏执行、CHIR、JVM/LLVM CodeGen 和 LLVM 互操作 |
 | IDE 集成 | 独立构建并消费前端与工具工件的 IntelliJ Platform 与 DevEco Studio 项目 |
 
-项目把源码表示、语义解析、诊断、API 和宿主集成划分为独立 Gradle 模块。`settings.gradle.kts` 定义主构建；[模块目录](docs/module-catalog.md)记录每个已包含模块的职责及其归属文档。
+项目把源码表示、语义解析、诊断、API 和宿主集成划分为独立 Gradle 模块。`settings.gradle.kts` 定义主构建；[模块目录](docs/architecture/module-catalog.md)记录每个已包含模块的职责及其归属文档。
 
 ## 架构
 
@@ -50,7 +50,7 @@ PSI / LightTree ──► Raw CFIR ──► 宏准备（需要时）
              Analysis API / LSP        .cjo 集成            CHIR / 后端
 ```
 
-宏准备不属于普通 `CfirResolvePhase` 序列。解析阶段以函数体解析结束；随后 `:cfir:checkers` 根据所需的解析信息运行诊断管线。经源码核实的完整管线见[编译阶段](docs/cjfir-compiler-stages.zh-CN.md)，模块归属见[架构图](docs/project-architecture-diagram.zh-CN.md)。
+宏准备不属于普通 `CfirResolvePhase` 序列。解析阶段以函数体解析结束；随后 `:cfir:checkers` 根据所需的解析信息运行诊断管线。经源码核实的完整管线见[编译阶段](docs/guide/cjfir-compiler-stages.md)，模块归属见[架构图](docs/guide/project-architecture-diagram.md)。
 
 ## 从源码构建
 
@@ -121,9 +121,9 @@ PSI / LightTree ──► Raw CFIR ──► 宏准备（需要时）
 ## 文档
 
 - [文档索引](docs/README.zh-CN.md)：架构、治理、模块与语言参考入口
-- [编译阶段](docs/cjfir-compiler-stages.zh-CN.md)：前端流、解析阶段、宏边界与诊断边界
-- [架构图](docs/project-architecture-diagram.zh-CN.md)：子系统归属与集成点
-- [模块目录](docs/module-catalog.md)：主构建中的全部 Gradle 模块
+- [编译阶段](docs/guide/cjfir-compiler-stages.md)：前端流、解析阶段、宏边界与诊断边界
+- [架构图](docs/guide/project-architecture-diagram.md)：子系统归属与集成点
+- [模块目录](docs/architecture/module-catalog.md)：主构建中的全部 Gradle 模块
 - [开发约定](DEVELOPMENT_CONVENTIONS.zh-CN.md)：项目级实现与变更规则
 - [测试约定](TESTING_CONVENTIONS.zh-CN.md)：测试组织与验收要求
 
