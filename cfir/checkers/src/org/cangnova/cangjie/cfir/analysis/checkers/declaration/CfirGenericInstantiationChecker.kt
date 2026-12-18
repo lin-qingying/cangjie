@@ -123,6 +123,7 @@ import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import org.cangnova.cangjie.source.isInSameSourceTree
 import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.cangnova.cangjie.resolve.calls.inference.buildAbstractResultingSubstitutor
 import org.cangnova.cangjie.type.model.TypeConstructorMarker
@@ -195,8 +196,11 @@ private class GenericInstantiationAnalyzer(
      */
     private val reportedSources = linkedSetOf<SourceKey>()
 
-    /** 全部碰撞仍保留在成员比较产品中，正式发布层按真实 trigger/实例化 owner 汇总候选信息。 */
-    private val memberInstantiationDiagnostics = linkedMapOf<InstantiationCollisionReportKey, MemberInstantiationDiagnostic>()
+    /**
+     * 比较缓存保留全部实例化 owner 和碰撞对；主诊断按同一源码树中的完整触发范围发布一次。
+     * 该表只拥有成员实例化歧义诊断，不合并同范围的其它诊断工厂。
+     */
+    private val memberInstantiationDiagnostics = linkedMapOf<MemberInstantiationDiagnosticSourceKey, MemberInstantiationDiagnostic>()
 
     /**
      * 已报告 static 成员不完整类型实参的源码范围。
@@ -958,7 +962,6 @@ private class GenericInstantiationAnalyzer(
             triggerSource,
             ownMemberConflictSource,
             declaration.renderInstantiationName(substitutions),
-            key,
         )
     }
 
@@ -1017,17 +1020,17 @@ private class GenericInstantiationAnalyzer(
             triggerSource,
             triggerSource,
             Name.identifier(instantiatedType.renderForInstantiationDiagnostic()),
-            key,
         )
     }
 
     /**
-     * 对位晚期 MemberMap：泛型成员逐对比较后直接插入，不执行继承更新或首个命中截断。
+     * 对位晚期 MemberMap：按成员名称保存全部比较对，泛型成员逐对比较后直接插入。
+     * 名称顺序决定同一触发点的首个有效碰撞；比较集合不执行首个命中截断。
      */
     private fun collectInstantiatedMemberComparisons(
         membersByName: Map<Name, List<InstantiatedMemberSignature>>,
     ): List<InstantiatedMemberComparison> = buildList {
-        for (members in membersByName.values) {
+        for ((_, members) in membersByName.entries.sortedBy { it.key.asString() }) {
             val stableMembers = mutableListOf<InstantiatedMemberSignature>()
             val genericMembers = members.filter { it.hasGenericTypes }
             stableMembers += members.filterNot { it.hasGenericTypes }
@@ -1048,7 +1051,6 @@ private class GenericInstantiationAnalyzer(
         triggerSource: CjSourceElement?,
         ownMemberConflictSource: CjSourceElement?,
         instantiationName: Name,
-        instantiationKey: MemberInstantiationKey,
     ) {
         for ((parent, child) in comparisons) {
             if (!parent.conflictsWith(child)) continue
@@ -1057,12 +1059,10 @@ private class GenericInstantiationAnalyzer(
             } else {
                 triggerSource
             }
-            val sourceKey = diagnosticSource.sourceKeyOrNull() ?: continue
+            diagnosticSource ?: continue
             reportGenericInstantiationCausesAmbiguousFunctions(
                 source = diagnosticSource,
-                sourceKey = sourceKey,
                 instantiationName = instantiationName,
-                instantiationKey = instantiationKey,
                 functionName = child.name,
                 candidateFunctions = listOf(parent.function, child.function),
             )
@@ -1635,25 +1635,26 @@ private class GenericInstantiationAnalyzer(
      */
     private fun reportGenericInstantiationCausesAmbiguousFunctions(
         source: CjSourceElement?,
-        sourceKey: SourceKey,
         instantiationName: Name,
-        instantiationKey: MemberInstantiationKey,
         functionName: Name,
         candidateFunctions: List<CfirFunction>,
     ) {
         val diagnosticSource = source ?: return
-        val key = InstantiationCollisionReportKey(sourceKey, instantiationKey, functionName)
-        if (key !in memberInstantiationDiagnostics) {
-            memberInstantiationDiagnostics[key] =
-                MemberInstantiationDiagnostic(diagnosticSource, instantiationName, functionName).apply {
-                    this.candidateFunctions += candidateFunctions
-                }
+        val key = MemberInstantiationDiagnosticSourceKey(diagnosticSource)
+        memberInstantiationDiagnostics.getOrPut(key) {
+            MemberInstantiationDiagnostic(
+                diagnosticSource,
+                instantiationName,
+                functionName,
+                candidateFunctions.toList(),
+            )
         }
         checkerContext.recordGenericInstantiationMemberConflict(diagnosticSource)
     }
 
     /**
-     * 逐 (trigger, instantiation, functionName) 发布碰撞诊断，保留各函数独立的有效候选集。
+     * 官方主诊断保留首个有效碰撞的名称和候选对；其它碰撞仍在完整比较缓存中。
+     * 发布表已经确定源码身份，报告器只消费不可变的主诊断载荷。
      */
     private fun publishMemberInstantiationDiagnostics() {
         for (diagnostic in memberInstantiationDiagnostics.values) {
@@ -2045,7 +2046,7 @@ private data class DeclarationInstantiationKey(
      * 类型实参 key 列表。
      */
     val arguments: List<ConeCangJieType>,
-) : MemberInstantiationKey
+)
 
 /** 原生缓存保存 parent/child 的当前存储签名；两者的声明身份分别保留。 */
 private data class InstantiatedMemberComparison(
@@ -2056,25 +2057,35 @@ private data class InstantiatedMemberComparison(
 private data class BuiltinMemberInstantiationKey(
     val target: CfirExtendTargetKey,
     val instantiatedType: ConeCangJieType,
-) : MemberInstantiationKey
-
-/** 真实实例化 owner 是发布归并的边界，不能仅凭相同源码位置丢弃其它目标的碰撞。 */
-private sealed interface MemberInstantiationKey
-
-/** 同一 owner/trigger 保留每个函数的碰撞产品，不能以位置或 owner 吞掉不同主诊断。 */
-private data class InstantiationCollisionReportKey(
-    val source: SourceKey,
-    val instantiation: MemberInstantiationKey,
-    val functionName: Name,
 )
 
+/**
+ * 成员歧义主诊断的来源身份：完整范围相同且属于同一源码树。
+ *
+ * PSI 与 LightTree 的不同节点或 fake 包装可以指向同一触发范围；原始 source.equals
+ * 不能表达该身份。仅用偏移计算 hash，允许不同文件进入同一桶，equals 仍严格区分来源。
+ */
+private class MemberInstantiationDiagnosticSourceKey(
+    private val source: CjSourceElement,
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is MemberInstantiationDiagnosticSourceKey) return false
+        return source.startOffset == other.source.startOffset &&
+            source.endOffset == other.source.endOffset &&
+            (source === other.source || source.isInSameSourceTree(other.source))
+    }
+
+    override fun hashCode(): Int = 31 * source.startOffset + source.endOffset
+}
+
+/** 首个有效碰撞的固定载荷，不把后续不同函数或不同碰撞对混入相关信息。 */
 private class MemberInstantiationDiagnostic(
     val source: CjSourceElement,
     val instantiationName: Name,
     val functionName: Name,
-) {
-    val candidateFunctions = linkedSetOf<CfirFunction>()
-}
+    val candidateFunctions: List<CfirFunction>,
+)
 
 /**
  * 源码范围去重 key。

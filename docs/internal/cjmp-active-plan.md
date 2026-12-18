@@ -116,3 +116,12 @@ Specific resolver 将传播错误的 source 归到内层引用，外层 delegate
 原 11 个方法两前端共 22 次执行均通过；余下 63 个方法继续按共享语义入口推进。
 
 2026-12-12 按 CI 的六个失败测试点（PSI / LightTree 共十次失败执行）集中修复：限定构造器使用真实 `MODULE/FILE` 依赖；common 类缺构造器的非法输入保留于 PSI / LightTree 解析测试；pointer 补官方冗余修饰符诊断；两个诊断参数测试使用合法 `specific extend`。JavaMirror 在共享 SUPER_TYPES 入口准备必需注解身份、完成隐式构造器资格及真实 JObject 父类型输入，保持普通 TYPES、LL 与 CJMP 的既有阶段职责。完整家族验证发现 nominal 分组在筛选前物化依赖包全部 callable，改为同名 SOURCE 与真实 ClassId 候选查询，并保留原模块过滤及顺序。统一执行相关诊断家族、解析测试、eager / LL 定向测试、受影响及下游编译和改动行 ktlint；此回归不扩展原 70 项或 SOURCE / 后端范围。
+
+2026-12-18 完成四个泛型实例化重复诊断用例的本地修复。声明和 builtin 的实例化比较缓存仍保存全部
+owner、成员和碰撞对；主诊断按同一源码树中的完整触发范围保存首个有效碰撞，名称顺序采用官方
+MemberMap 顺序，notes 保留首对候选的物理声明集合。不同文件的相同偏移与不同源码触发点独立发布，
+同范围的其它诊断工厂保持原有职责。原四份 fixture 的期望不变，新增多名称、多碰撞对、独立触发点
+及合法实例化正例；产品测试覆盖完整成员载荷、缓存重查、共享物理声明的一条 note 和跨文件递归。
+先验证 LightTree 399 条家族记录与 3 条产品，再统一验证 PSI 同样的 402 条记录，共 804 条无失败、
+无跳过；Analysis API、standalone、LSP 下游编译及四个 Kotlin 文件的改动行 ktlint 通过。
+该回归独立跟踪于 PR #44，不重新打开原 70 项。
