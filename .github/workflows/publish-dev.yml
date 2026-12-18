@@ -73,8 +73,9 @@ jobs:
   publish:
     needs: test
     uses: ./.github/workflows/publish-github-packages.yml
+    # 开发版使用固定 Maven 快照坐标，消费端无需跟随每次运行的版本号。
     with:
-      version: ${{ needs.test.outputs.base_version }}-dev.${{ github.run_number }}.g${{ github.sha }}
+      version: dev-SNAPSHOT
     permissions:
       contents: read
       packages: write

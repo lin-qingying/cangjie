@@ -47,6 +47,22 @@
 
 仓库已内置 GitHub Packages workflow：`.github/workflows/publish-github-packages.yml`，支持 `workflow_dispatch` 与推送 `v*` tag 自动发布。
 
+### 开发版依赖坐标
+
+`.github/workflows/publish-dev.yml` 会将公开 Maven 工件发布到固定的 `dev-SNAPSHOT` 坐标。开发期间依赖不需要随主版本、工作流运行号或提交 SHA 更新：
+
+```kotlin
+implementation("org.cangnova.cangjie:cangjie-frontend:dev-SNAPSHOT")
+```
+
+Gradle 默认会缓存快照依赖的解析结果。若开发构建需要每次都检查新发布的快照，可配置：
+
+```kotlin
+configurations.configureEach {
+    resolutionStrategy.cacheChangingModulesFor(0, "seconds")
+}
+```
+
 ## IDE 子项目联动
 
 `intellij-ide/` 通过 `includeBuild("../")` + dependency substitution 直接消费 `ide-plugin-dependencies-module:*` 的源码产物，**无需先发布工件**。详见 `../intellij-ide/PROJECT_STRUCTURE.md`。
