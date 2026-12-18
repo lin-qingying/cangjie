@@ -219,7 +219,8 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
 fun currentStdxPlatformName(): String =
     run {
         val osName =
-            System.getProperty("os.name")
+            System
+                .getProperty("os.name")
                 .lowercase(Locale.ROOT)
         val operatingSystem =
             when {
@@ -230,7 +231,8 @@ fun currentStdxPlatformName(): String =
             }
         val architecture =
             when (
-                System.getProperty("os.arch")
+                System
+                    .getProperty("os.arch")
                     .lowercase(Locale.ROOT)
             ) {
                 "amd64", "x86_64" -> "x64"
