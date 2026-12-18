@@ -1283,6 +1283,7 @@ open class CfirExpressionsResolveTransformer(
             isUsedAsGetClassReceiver = false,
             callSite = originalCall,
             resolutionMode = data,
+            purpose = NamedValueAccessPurpose.ImplicitInvokeReceiver,
         ) as? CfirQualifiedAccessExpression ?: return null
 
         val receiverType = resolvedAccess.variableTypeFromResolvedReferenceOrNull() as? ConeTypeVariableType

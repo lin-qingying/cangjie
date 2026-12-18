@@ -1545,18 +1545,9 @@ class CfirContextualTypeProductsLightTreeTest : AbstractCfirAnalysisResolveTest(
         val parameters = functions.map { it.valueParameters.single() }
         resolveToPhase(file, session, targetPhase)
         assertEquals(2, functions.size)
-        functions.zip(parameters).forEachIndexed { idx, (function, parameter) ->
+        functions.zip(parameters).forEach { (function, parameter) ->
             assertSame(parameter, function.valueParameters.single())
-            assertTrue(
-                function.lambdaParameterInferenceFailedAtDefinition != true,
-                "idx=$idx param=${parameter.name}:${parameter.returnTypeRef.coneTypeOrNull} " +
-                    "fnType=${function.typeRef.coneTypeOrNull} ret=${function.returnTypeRef.coneTypeOrNull} " +
-                    "failedAtDef=${function.lambdaParameterInferenceFailedAtDefinition} " +
-                    "all=${functions.map {
-                        "${it.valueParameters.single().name}:${it.valueParameters.single().returnTypeRef.coneTypeOrNull} " +
-                            "ret=${it.returnTypeRef.coneTypeOrNull} failed=${it.lambdaParameterInferenceFailedAtDefinition}"
-                    }}",
-            )
+            assertTrue(function.lambdaParameterInferenceFailedAtDefinition != true)
             assertEquals(ConePrimitiveType.INT64, function.returnTypeRef.coneTypeOrNull)
         }
         assertEquals(

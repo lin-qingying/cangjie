@@ -469,7 +469,10 @@ internal object ArgumentCheckingProcessor {
             context.bodyResolveComponents.callResolver
                 .expectedTypeRefinementDiscovery(functionCall)
         // 词法发现也包含实参检查已淘汰的声明。闭合调用只有在另一声明的确定返回类型
-        // 能满足外层目标时才重新筛选；未完成调用和真实歧义仍由下方候选系统求解。
+        // 能满足外层目标时才重新筛选；无显式类型实参的闭合泛型调用在不满足外层目标时
+        // 只探测是否产生泛型推断矛盾（UNABLE_TO_INFER_GENERIC_FUNC），绝不把已完成的
+        // 闭合调用替换成尚未完成 lambda/字面量推断的新候选。
+        var isClosedGenericInferenceCheckOnly = false
         if (!isCallableAmbiguity && reference is CfirResolvedNamedReference &&
             reference !is CfirDiagnosticHolder && currentSourceType?.isClosedOperatorInputType() == true
         ) {
@@ -483,7 +486,10 @@ internal object ArgumentCheckingProcessor {
                     discovery.symbol !== currentSymbol &&
                         AbstractTypeChecker.isSubtypeOf(session.typeContext, returnType, expandedExpectedType)
                 }
-            if (!hasAlternative && !hasImplicitGenericInferenceMismatch) return NestedCallResolutionResult(atom)
+            if (!hasAlternative) {
+                if (!hasImplicitGenericInferenceMismatch) return NestedCallResolutionResult(atom)
+                isClosedGenericInferenceCheckOnly = true
+            }
         }
         val expectedOwnerClassId = expandedExpectedType.classIdOrPrimitiveClassId
         if (!isCallableAmbiguity && atom is ConeAtomWithCandidate &&
@@ -609,17 +615,18 @@ internal object ArgumentCheckingProcessor {
              */
             if (resolvedCall.isNestedGenericInferenceFailure(resolvedCandidate)) {
                 candidate.setUpdatedArgumentFromContextSensitiveResolution(functionCall, resolvedCall)
-                /*
-                 * 内层泛型调用推断失败（约束矛盾/信息不足）的根诊断 UNABLE_TO_INFER_GENERIC_FUNC
-                 * 已由 write back 的调用节点在共享映射层渲染，且锚定内层 callee。外层不得再对同一
-                 * 实参报 ARGUMENT_TYPE_MISMATCH，否则会制造官方不存在的级联（如 returnTypeInferenceMismatch
-                 * 的 expectInt(produce(true))）。这里把「该外层参数已完成诊断、需要抑制 mismatch」的信号
-                 * 传回 resolvePlainExpressionArgument，使其跳过 subtype 检查。
-                 */
+                // 外层候选同样必须降级为 ErrorTypeInArguments：若外层存在重载（如 `operator_get(Int64)` vs
+                // `operator_get(Range<Int64>)`），不能让目标不匹配的候选因跳过 subtype 检查而伪装成 RESOLVED 与
+                // 真正合法的重载发生歧义；单候选场景下 `ErrorTypeInArguments` 会由诊断映射层静默抑制，
+                // 只保留写回内层调用的 UNABLE_TO_INFER_GENERIC_FUNC 根诊断。
+                candidate.addDiagnostic(ErrorTypeInArguments)
                 return NestedCallResolutionResult(atom, failed = true, suppressOuterMismatch = true)
             }
             candidate.addDiagnostic(ErrorTypeInArguments)
             return NestedCallResolutionResult(atom, failed = true)
+        }
+        if (isClosedGenericInferenceCheckOnly) {
+            return NestedCallResolutionResult(atom)
         }
         val resolvedDeclaration = resolvedCandidate.symbol.takeIf { it.isBound }?.cfir
         if (resolvedDeclaration !is CfirEnumConstructor && resolvedDeclaration !is CfirFunction) {
