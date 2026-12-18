@@ -34,30 +34,39 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
     @TaskAction
     fun prepare() {
         val release = fetchRelease()
-        val releaseTag = release["tag_name"] as? String
-            ?: error("AtomGit stdx release response has no tag_name")
+        val releaseTag =
+            release["tag_name"] as? String
+                ?: error("AtomGit stdx release response has no tag_name")
         val releaseVersion = releaseTag.removePrefix("v")
         val archiveName = "cangjie-stdx-${platformAssetName.get()}-$releaseVersion.zip"
-        val assets = release["assets"] as? List<*>
-            ?: error("AtomGit stdx release $releaseTag has no assets list")
-        val asset = assets
-            .mapNotNull { it as? Map<*, *> }
-            .singleOrNull { it["name"] == archiveName }
-            ?: error("AtomGit stdx release $releaseTag must contain exactly one $archiveName asset")
-        val downloadUrl = asset["browser_download_url"] as? String
-            ?: error("AtomGit stdx asset $archiveName has no browser_download_url")
-        val expectedSha256 = (asset["digest"] as? String)
-            ?.takeIf { it.startsWith("sha256:") }
-            ?.removePrefix("sha256:")
-            ?.lowercase(Locale.ROOT)
-            ?: error("AtomGit stdx asset $archiveName has no SHA-256 digest")
+        val assets =
+            release["assets"] as? List<*>
+                ?: error("AtomGit stdx release $releaseTag has no assets list")
+        val asset =
+            assets
+                .mapNotNull { it as? Map<*, *> }
+                .singleOrNull { it["name"] == archiveName }
+                ?: error("AtomGit stdx release $releaseTag must contain exactly one $archiveName asset")
+        val downloadUrl =
+            asset["browser_download_url"] as? String
+                ?: error("AtomGit stdx asset $archiveName has no browser_download_url")
+        val expectedSha256 =
+            (asset["digest"] as? String)
+                ?.takeIf { it.startsWith("sha256:") }
+                ?.removePrefix("sha256:")
+                ?.lowercase(Locale.ROOT)
+                ?: error("AtomGit stdx asset $archiveName has no SHA-256 digest")
         require(expectedSha256.matches(Regex("[0-9a-f]{64}"))) {
             "AtomGit stdx asset $archiveName has an invalid SHA-256 digest: $expectedSha256"
         }
 
-        val archiveDirectory = archiveCacheDirectory.get().asFile.toPath()
-            .resolve(releaseVersion)
-            .resolve(platformAssetName.get())
+        val archiveDirectory =
+            archiveCacheDirectory
+                .get()
+                .asFile
+                .toPath()
+                .resolve(releaseVersion)
+                .resolve(platformAssetName.get())
         Files.createDirectories(archiveDirectory)
         val archive = archiveDirectory.resolve("$expectedSha256-$archiveName")
         if (!Files.isRegularFile(archive) || sha256(archive) != expectedSha256) {
@@ -80,22 +89,34 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
             }
         }
 
-        val extractionRoot = temporaryDir.resolve("stdx-$releaseVersion").toPath().toAbsolutePath().normalize()
+        val extractionRoot =
+            temporaryDir
+                .resolve("stdx-$releaseVersion")
+                .toPath()
+                .toAbsolutePath()
+                .normalize()
         extractionRoot.toFile().deleteRecursively()
         Files.createDirectories(extractionRoot)
         extractArchive(archive, extractionRoot)
 
-        val effectCjoFiles = Files.walk(extractionRoot).use { paths ->
-            paths
-                .filter { Files.isRegularFile(it) && it.fileName.toString() == "stdx.effect.cjo" }
-                .filter { isDynamicStdxCjo(extractionRoot.relativize(it)) }
-                .toList()
-        }
+        val effectCjoFiles =
+            Files.walk(extractionRoot).use { paths ->
+                paths
+                    .filter { Files.isRegularFile(it) && it.fileName.toString() == "stdx.effect.cjo" }
+                    .filter { isDynamicStdxCjo(extractionRoot.relativize(it)) }
+                    .toList()
+            }
         check(effectCjoFiles.size == 1) {
             "Expected exactly one stdx.effect.cjo under the downloaded dynamic stdx package, found: $effectCjoFiles"
         }
 
-        val outputRoot = preparedLibraryDirectory.get().asFile.toPath().toAbsolutePath().normalize()
+        val outputRoot =
+            preparedLibraryDirectory
+                .get()
+                .asFile
+                .toPath()
+                .toAbsolutePath()
+                .normalize()
         outputRoot.toFile().deleteRecursively()
         val dynamicStdxDirectory = outputRoot.resolve("dynamic").resolve("stdx")
         copyDirectory(effectCjoFiles.single().parent, dynamicStdxDirectory)
@@ -107,12 +128,13 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
         )
     }
 
-    private fun fetchRelease(): Map<*, *> = withHttpConnection(
-        "https://api.atomgit.com/api/v5/repos/Cangjie/cangjie_stdx/releases/latest?type=latest",
-    ) { connection ->
-        JsonSlurper().parse(connection.inputStream) as? Map<*, *>
-            ?: error("AtomGit stdx latest-release response is not a JSON object")
-    }
+    private fun fetchRelease(): Map<*, *> =
+        withHttpConnection(
+            "https://api.atomgit.com/api/v5/repos/Cangjie/cangjie_stdx/releases/latest?type=latest",
+        ) { connection ->
+            JsonSlurper().parse(connection.inputStream) as? Map<*, *>
+                ?: error("AtomGit stdx latest-release response is not a JSON object")
+        }
 
     private fun <T> withHttpConnection(
         url: String,
@@ -159,7 +181,7 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
     private fun isDynamicStdxCjo(relativePath: Path): Boolean {
         val segments = relativePath.map(Path::toString)
         return segments.windowed(2).any { (first, second) ->
-            first == "dynamic" && second == "stdx" || first == "stdx" && second == "dynamic"
+            (first == "dynamic" && second == "stdx") || (first == "stdx" && second == "dynamic")
         }
     }
 
@@ -194,21 +216,29 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
     }
 }
 
-fun currentStdxPlatformName(): String = run {
-    val osName = System.getProperty("os.name").lowercase(Locale.ROOT)
-    val operatingSystem = when {
-        osName.contains("windows") -> "windows"
-        osName.contains("mac") || osName.contains("darwin") -> "mac"
-        osName.contains("linux") -> "linux"
-        else -> error("Official stdx test assets do not support operating system '$osName'")
+fun currentStdxPlatformName(): String =
+    run {
+        val osName =
+            System.getProperty("os.name")
+                .lowercase(Locale.ROOT)
+        val operatingSystem =
+            when {
+                osName.contains("windows") -> "windows"
+                osName.contains("mac") || osName.contains("darwin") -> "mac"
+                osName.contains("linux") -> "linux"
+                else -> error("Official stdx test assets do not support operating system '$osName'")
+            }
+        val architecture =
+            when (
+                System.getProperty("os.arch")
+                    .lowercase(Locale.ROOT)
+            ) {
+                "amd64", "x86_64" -> "x64"
+                "aarch64", "arm64" -> "aarch64"
+                else -> error("Official stdx test assets do not support architecture '" + System.getProperty("os.arch") + "'")
+            }
+        "$operatingSystem-$architecture"
     }
-    val architecture = when (System.getProperty("os.arch").lowercase(Locale.ROOT)) {
-        "amd64", "x86_64" -> "x64"
-        "aarch64", "arm64" -> "aarch64"
-        else -> error("Official stdx test assets do not support architecture '" + System.getProperty("os.arch") + "'")
-    }
-    "$operatingSystem-$architecture"
-}
 
 val prepareStdxTestLibrary by tasks.registering(PrepareOfficialStdxTestLibrary::class) {
     group = "verification"
