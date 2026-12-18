@@ -4,6 +4,7 @@ import org.cangnova.cangjie.CjInMemoryTextSourceFile
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticWithParameters2
@@ -13,13 +14,25 @@ import org.cangnova.cangjie.cfir.pipeline.buildRecordableCfirFromCjFiles
 import org.cangnova.cangjie.cfir.pipeline.buildRecordableCfirViaLightTree
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
 import org.cangnova.cangjie.cfir.pipeline.runResolution
+import org.cangnova.cangjie.cfir.resolve.providers.findExtendDeclarationSubstitution
+import org.cangnova.cangjie.cfir.resolve.providers.memberOwnerAccessContext
+import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
+import org.cangnova.cangjie.cfir.resolve.substitution.substitutorByMap
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationTable
 import org.cangnova.cangjie.cfir.scopes.CfirMemberScopeOwner
 import org.cangnova.cangjie.cfir.scopes.impl.CfirCjmpMemberScopeView
+import org.cangnova.cangjie.cfir.scopes.instantiationExtendOwners
+import org.cangnova.cangjie.cfir.scopes.instantiationRelatedMemberExtends
+import org.cangnova.cangjie.cfir.scopes.projectStoredFunctionTypes
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
+import org.cangnova.cangjie.cfir.session.extendProvider
 import org.cangnova.cangjie.cfir.symbols.constructType
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.areFunctionParameterTypesIdentical
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
+import org.cangnova.cangjie.cfir.types.type
+import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
 import org.cangnova.cangjie.source.isInSameSourceTree
@@ -102,6 +115,126 @@ abstract class AbstractCfirGenericInstantiationPublicationTest(
             JupiterAssertions.assertEquals(members[0], memberTable(resolved, g, "foo").members)
             JupiterAssertions.assertEquals(members[1], memberTable(resolved, g, "bar").members)
             JupiterAssertions.assertEquals(members[2], memberTable(resolved, h, "foo").members)
+        }
+    }
+
+    /** 普通 nominal 与 extend 各发布自己的首 pair；同一引用不会把两个语义容器合成一条。 */
+    @Test
+    fun nominalAndOrdinaryExtendPublishBothContainersAtOneTrigger() {
+        val text =
+            """
+            class Mixed<T> {
+                public func foo(value: T): Unit {}
+                public func foo(value: Int64): Unit {}
+            }
+            extend<U> Mixed<U> {
+                public func bar(value: U): Unit {}
+                public func bar(value: Int64): Unit {}
+            }
+            func conflicting(value: Mixed<Int64>): Unit {}
+            func valid(value: Mixed<String>): Unit {}
+            """.trimIndent()
+        val resolved = resolveFiles(mapOf("ordinary-containers.cj" to text))
+        val file = resolved.files.single()
+        val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
+        val extend = file.declarations.filterIsInstance<CfirExtend>().single()
+        val nominalFunctions = owner.declarations.filterIsInstance<CfirNamedFunction>()
+        val extensionFunctions = extend.declarations.filterIsInstance<CfirNamedFunction>()
+        val originalFunctions = nominalFunctions + extensionFunctions
+        val originalTypes = originalFunctions.map { function -> function.valueParameters.map { it.returnTypeRef.coneTypeOrNull } }
+        val extends = resolved.session.extendProvider.getExtendsForClass(owner.symbol.classId)
+        JupiterAssertions.assertEquals(listOf(extend), resolved.session.instantiationExtendOwners(extends))
+        val extendOwner =
+            CfirMemberScopeOwner.ExtendInstantiation(
+                extend,
+                resolved.session.instantiationRelatedMemberExtends(
+                    extend,
+                    extends,
+                    checkNotNull(resolved.session.memberOwnerAccessContext(extend)),
+                ),
+            )
+        val extendType = checkNotNull(extend.extendedTypeRef.coneTypeOrNull)
+        val extensionScope =
+            resolved.session.cangjieScopeProvider
+                .getGenericInstantiationMemberScopes(
+                    owner.symbol,
+                    resolved.session,
+                    resolved.scopeSession,
+                    extendType,
+                    extendType,
+                    extendOwner,
+                    CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
+                ).substituted
+        val nominal = memberTable(resolved, owner, "foo")
+        val extension = extensionScope.functionInstantiationTable(Name.identifier("bar"))
+        JupiterAssertions.assertEquals(nominalFunctions.map { it.symbol }.toSet(), nominal.members.map { it.declaration }.toSet())
+        JupiterAssertions.assertEquals(extensionFunctions.map { it.symbol }.toSet(), extension.members.map { it.declaration }.toSet())
+        val originalMembers = listOf(nominal.members, extension.members)
+        val functions = file.declarations.filterIsInstance<CfirNamedFunction>()
+        val conflictingParameter = functions.single { it.name.asString() == "conflicting" }.valueParameters.single()
+        val validParameter = functions.single { it.name.asString() == "valid" }.valueParameters.single()
+        val conflictingType = checkNotNull(conflictingParameter.returnTypeRef.coneTypeOrNull)
+        val validType = checkNotNull(validParameter.returnTypeRef.coneTypeOrNull)
+        val trigger = checkNotNull(conflictingParameter.returnTypeRef.source)
+
+        fun identical(table: CfirFunctionInstantiationTable): Boolean {
+            JupiterAssertions.assertEquals(2, table.members.size)
+            return areFunctionParameterTypesIdentical(
+                table.members[0].parameterTypes,
+                table.members[1].parameterTypes,
+                ConeSubstitutor.Empty,
+                ConeSubstitutor.Empty,
+                resolved.session.typeContext,
+            )
+        }
+
+        repeat(2) {
+            val diagnostics = collect(resolved, listOf(file))
+            JupiterAssertions.assertEquals(2, diagnostics.size, diagnostics.joinToString { it.renderMessage() })
+            JupiterAssertions.assertEquals(
+                setOf(Name.identifier("foo"), Name.identifier("bar")),
+                diagnostics.map { parameter(it).b }.toSet(),
+            )
+            diagnostics.forEach { diagnostic ->
+                JupiterAssertions.assertEquals("Mixed<Int64>", parameter(diagnostic).a.toString())
+                JupiterAssertions.assertEquals(trigger.startOffset, diagnostic.firstRange.startOffset)
+                JupiterAssertions.assertEquals(trigger.endOffset, diagnostic.firstRange.endOffset)
+                val source = JupiterAssertions.assertInstanceOf(CjSourceElement::class.java, diagnostic.element)
+                JupiterAssertions.assertTrue(source.isInSameSourceTree(trigger))
+                assertNotesBelongTo(
+                    diagnostic,
+                    if (parameter(diagnostic).b == Name.identifier("foo")) nominalFunctions else extensionFunctions,
+                )
+            }
+            JupiterAssertions.assertFalse(identical(nominal))
+            JupiterAssertions.assertFalse(identical(extension))
+            for ((type, expectedCollision) in listOf(conflictingType to true, validType to false)) {
+                // 晚期实例化只代换原存储表，不能重建已经按 actual 签名归并的 declaration 表。
+                val nominalSubstitution =
+                    substitutorByMap(
+                        owner.typeParameters.zip(type.typeArguments).associate { (parameter, argument) ->
+                            parameter.symbol to argument.type
+                        },
+                        resolved.session,
+                    )
+                JupiterAssertions.assertEquals(
+                    expectedCollision,
+                    identical(nominal.projectStoredFunctionTypes(nominalSubstitution, nominal.members.first().baseScope)),
+                )
+                val substitution = checkNotNull(findExtendDeclarationSubstitution(resolved.session, extend, type))
+                val projected = extension.projectStoredFunctionTypes(substitution.substitutor, extensionScope)
+                JupiterAssertions.assertEquals(expectedCollision, identical(projected))
+                JupiterAssertions.assertEquals(
+                    extensionFunctions.map { it.symbol }.toSet(),
+                    projected.members.map { it.declaration }.toSet(),
+                )
+            }
+            JupiterAssertions.assertEquals(
+                originalTypes,
+                originalFunctions.map { function -> function.valueParameters.map { it.returnTypeRef.coneTypeOrNull } },
+            )
+            JupiterAssertions.assertEquals(originalMembers[0], memberTable(resolved, owner, "foo").members)
+            JupiterAssertions.assertEquals(originalMembers[1], extensionScope.functionInstantiationTable(Name.identifier("bar")).members)
         }
     }
 
@@ -232,9 +365,9 @@ abstract class AbstractCfirGenericInstantiationPublicationTest(
         resolved: ResolvedFiles,
         owner: CfirClassDeclaration,
         name: String,
-    ): CfirFunctionInstantiationTable {
-        val selfType = owner.symbol.constructType(owner.typeParameters.map { it.symbol.constructType() })
-        return resolved.session.cangjieScopeProvider
+        selfType: ConeCangJieType = owner.symbol.constructType(owner.typeParameters.map { it.symbol.constructType() }),
+    ): CfirFunctionInstantiationTable =
+        resolved.session.cangjieScopeProvider
             .getGenericInstantiationMemberScopes(
                 owner.symbol,
                 resolved.session,
@@ -245,7 +378,6 @@ abstract class AbstractCfirGenericInstantiationPublicationTest(
                 CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
             ).substituted
             .functionInstantiationTable(Name.identifier(name))
-    }
 
     private fun resolveFiles(sources: Map<String, String>): ResolvedFiles {
         val session = createTestSession()
