@@ -99,12 +99,12 @@ CFIR2CHIR → CODEGEN
 **Prepare / 发布工件**
 - `:prepare:frontend` / `:prepare:frontend-embeddable`
 - `:prepare:test-infrastructure` / `:prepare:analysis-test-framework`
-- `:prepare:ide-plugin-dependencies:*` — 按功能分组的 fat jar（cangjie-frontend-{common,psi,cfir,analysis-api,analysis-api-cfir,analysis-api-standalone}-for-ide）
+- `:prepare:ide-plugin-dependencies:*` — 按功能分组的 fat jar（cangjie-frontend-{common,psi,cfir,analysis-api,analysis-api-cfir,analysis-api-standalone,macro}-for-ide 等）
 - `:prepare:ide-plugin-dependencies-module:*` — 与上述对应的 module 形态产物
 
-**外部子项目（独立构建）**
-- `intellij-ide/` — 基于 IntelliJ Platform Gradle Plugin 2.x 的仓颉 IDE 插件（独立 settings，不在主 `settings.gradle.kts` 内）
-- `deveco/` — DevEco Studio 侧的仓颉增强插件，独立产品构建
+**独立仓库的本地 checkout**
+- `intellij-ide/` — 基于 IntelliJ Platform Gradle Plugin 2.x 的仓颉 IDE 插件；由 `.gitignore` 排除，单独版本管理并通过 GitHub Packages 消费已发布工件
+- `deveco/` — DevEco Studio 侧的仓颉增强插件，独立产品构建并单独版本管理
 
 ## external/ 目录
 

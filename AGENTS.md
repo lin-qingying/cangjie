@@ -71,8 +71,8 @@
 - 测试支撑：`tests:test-infrastructure`
 - 发布工件：`prepare:frontend`、`prepare:frontend-embeddable`、`prepare:test-infrastructure`、`prepare:analysis-test-framework`、`prepare:ide-plugin-dependencies:*`、`prepare:ide-plugin-dependencies-module:*`
 
-子项目（独立构建，不在主 `settings.gradle.kts` 内）：
-- `intellij-ide/` — IntelliJ 平台插件（IntelliJ Platform Gradle Plugin 2.x）
+独立仓库的本地 checkout（由 `.gitignore` 排除，不属于主仓库版本控制）：
+- `intellij-ide/` — IntelliJ 平台插件（IntelliJ Platform Gradle Plugin 2.x），通过 GitHub Packages 消费已发布前端工件
 - `deveco/` — DevEco Studio 增强插件
 
 ### §4.1 gradle-queue-cli：全局串行 Gradle 包装器

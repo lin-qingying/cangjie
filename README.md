@@ -17,7 +17,7 @@ Cangjie provides the compiler-facing and IDE-facing layers for the Cangjie langu
 
 The main build is a reusable frontend and tooling codebase, not a standalone replacement for the official `cjc` distribution. It supplies the components that a compiler host, an IDE, an LSP host, or a test environment needs to understand Cangjie source code.
 
-Its independently built host integrations are documented in the [IntelliJ Platform guide](docs/tools/intellij-ide.en.md) and [DevEco guide](docs/tools/deveco.en.md). Their separate checkouts conventionally use `intellij-ide/` and `deveco/`. Public frontend and test-framework artifacts are assembled by [`prepare/`](prepare/README.md).
+Its host integrations live in separate repositories and are documented in the [IntelliJ Platform guide](docs/tools/intellij-ide.en.md) and [DevEco guide](docs/tools/deveco.en.md). Local clones may use the `intellij-ide/` and `deveco/` directory names; the main repository ignores these directories. The IntelliJ host consumes published frontend artifacts assembled by [`prepare/`](prepare/README.md).
 
 ## Key capabilities
 
@@ -115,7 +115,7 @@ The [publication guide](prepare/README.md) lists the complete artifact set, incl
 | `common/`, `util/`, `generators/`, `resolution.common/`, `dependencies/`, `gradle-queue-cli/` | Shared model, utilities, code generators, type-inference infrastructure, the IntelliJ Platform dependency boundary, and the cross-process Gradle queue CLI |
 | `macro/`, `chir/`, `llvm-interop/`, `compiler/*-codegen` | Macro and optional backend integrations |
 | `prepare/`, `tests/` | Published-artifact assembly and reusable test infrastructure |
-| `intellij-ide/`, `deveco/` | Independently built IntelliJ Platform and DevEco Studio integrations |
+| `intellij-ide/`, `deveco/` | Ignored local clones of the separately versioned IntelliJ Platform and DevEco Studio repositories |
 | `docs/` | Maintained architecture, module, and language-reference documentation |
 
 ## Documentation

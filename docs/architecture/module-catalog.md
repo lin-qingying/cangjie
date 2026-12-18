@@ -105,6 +105,7 @@ Module-specific implementation notes belong to the linked subsystem document. In
 | `:prepare:ide-plugin-dependencies:cangjie-frontend-cfir-for-ide` | Publication | IDE dependency publication artifact | [owner](../../prepare/README.md) |
 | `:prepare:ide-plugin-dependencies:cangjie-frontend-code-insight-for-ide` | Publication | IDE dependency publication artifact | [owner](../../prepare/README.md) |
 | `:prepare:ide-plugin-dependencies:cangjie-frontend-common-for-ide` | Publication | IDE dependency publication artifact | [owner](../../prepare/README.md) |
+| `:prepare:ide-plugin-dependencies:cangjie-frontend-macro-for-ide` | Publication | Published macro protocol, executor, and FlatBuffers facade for IDEs | [owner](../../prepare/README.md) |
 | `:prepare:ide-plugin-dependencies:cangjie-frontend-psi-for-ide` | Publication | IDE dependency publication artifact | [owner](../../prepare/README.md) |
 | `:prepare:test-infrastructure` | Publication | Published frontend support artifact | [owner](../../prepare/README.md) |
 | `:psi` | Syntax | Lexer, parser, and PSI | [owner](../../psi/README.md) |

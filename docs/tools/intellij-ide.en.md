@@ -2,9 +2,9 @@
 
 [中文](intellij-ide.md) | [Documentation](../README.md) | [Frontend artifacts](../../prepare/README.md)
 
-The IntelliJ host is an independently versioned Gradle build, conventionally checked out as `intellij-ide/` beside the frontend modules. The main [settings](../../settings.gradle.kts) define the frontend build. This guide is maintained in the frontend repository so its integration contract and bilingual entry points are available in a frontend checkout or worktree.
+The IntelliJ host lives in a separately versioned repository and can be cloned on its own. When a local clone is placed beside the frontend as `intellij-ide/`, the main repository ignores that directory. This guide is maintained in the frontend repository so both checkouts can read the artifact contract and bilingual entry points.
 
-Host file paths in this guide refer to the independently supplied host checkout. Its `settings.gradle.kts`, `build.gradle.kts`, version catalog and `build-logic/` define the host implementation and supported platform versions.
+Host file paths in this guide refer to the independent host checkout. Its `settings.gradle.kts`, `build.gradle.kts`, version catalog and `build-logic/` define the host implementation and supported platform versions. The host resolves published frontend IDE facades from GitHub Packages at `dev-SNAPSHOT`; main-repository API changes must be published before the host build consumes them.
 
 ## Ownership
 
@@ -17,17 +17,17 @@ Host file paths in this guide refer to the independently supplied host checkout.
 
 The root host product applies `cangjie.intellij-product`. It composes its host modules into the plugin and declares the frontend runtime artifacts centrally. Language and analysis changes belong to the frontend modules; host adapters connect those public contracts to platform services.
 
-## Connecting frontend sources
+## Consuming published frontend artifacts
 
-The host settings include the selected frontend as a composite build and substitute its frontend artifacts with the corresponding `prepare` projects. They also substitute `flatbuffers-gen` and `macro-process`. Source integration uses the same frontend checkout for these dependencies.
+The host settings resolve the main repository's IDE facades from GitHub Packages. They do not include a neighboring main-repository checkout, `build/repo`, or Maven Local. The host version catalog selects one shared version for these packages; development uses `dev-SNAPSHOT` for common, PSI, code insight, CFIR, Analysis API, and macro artifacts.
 
 | Configuration | Contract |
 | --- | --- |
-| `cangjie.upstream.root` | Explicit frontend root; takes precedence over the environment setting. |
-| `CANGJIE_UPSTREAM_ROOT` | Frontend root supplied to the host process when no Gradle property was set. |
-| Adjacent layout | With neither setting, the host uses `..`. |
+| `cangjie` in `gradle/libs.versions.toml` | Selects the shared version of the main repository IDE facades. |
+| `GITHUB_PACKAGES_USERNAME` / `GITHUB_PACKAGES_TOKEN` | Credentials for the GitHub Packages Maven registry. |
+| Snapshot cache | Gradle uses a zero-second changing-module cache so later builds check for a new snapshot. |
 
-The selected root must contain `settings.gradle.kts`; the host settings report an error if it does not. For an isolated frontend worktree, supply its path explicitly. The [artifact facade](../../prepare/README.md) owns frontend packaging and published coordinates.
+Main-repository API changes must pass main-repository verification and be published before the host build consumes them through `dev-SNAPSHOT`. The [artifact facades](../../prepare/README.md) list the published coordinates.
 
 ## Toolchain and platform
 
@@ -37,21 +37,19 @@ Use the values in the host checkout's properties and convention plugins for the 
 
 ## Building
 
-Run from the frontend root with PowerShell 7. The shared queue serializes Gradle processes that consume frontend outputs:
+Run from the independent IntelliJ host checkout root with PowerShell 7:
 
 ```powershell
-$frontendRoot = (Get-Location).Path
-$intellijCheckout = '<IntelliJ-host-checkout>'
-.\gradlew-queue.bat -p $intellijCheckout "-Pcangjie.upstream.root=$frontendRoot" test buildPlugin
+.\gradlew.bat buildPlugin
 ```
 
 `buildPlugin` creates the host distribution under its `build/distributions/`. The product resources are in `product/idea-plugin/src/main/resources`. Runtime dependency declarations and composed modules are owned by the host root build; changing a module's compile dependencies alone does not define the distributed plugin contents.
 
 ## Verification
 
-Frontend changes require the affected frontend tests described in the [testing conventions](../../TESTING_CONVENTIONS.md). Host tests cover platform adapters; its product convention also defines integration and UI test source sets and configures `testIdeUi`. Select those host tasks for the changed integration surface.
+Main-repository frontend changes require the affected frontend tests described in the [testing conventions](../../TESTING_CONVENTIONS.md) from a separate main-repository checkout, followed by artifact publication. Host tests cover platform adapters; its product convention also defines integration and UI test source sets and configures `testIdeUi`. Select those host tasks for the changed integration surface.
 
-For an interactive development IDE, invoke the host `runIde` task through the same queue and upstream-root setting. Verify project SDK roots, source and library modules, diagnostics, references, macros and the affected editor operation in that sandbox. Headless frontend tests, plugin packaging and sandbox behavior provide separate evidence.
+For an interactive development IDE, run `./gradlew runIde` in the host checkout. Verify project SDK roots, source and library modules, diagnostics, references, macros and the affected editor operation in that sandbox. Headless frontend tests, plugin packaging and sandbox behavior provide separate evidence.
 
 Macro integration tests can inject the protocol-level executor. Actual macro execution additionally requires the configured SDK macro service. Keep protocol tests and execution with that service distinct when reporting results.
 
