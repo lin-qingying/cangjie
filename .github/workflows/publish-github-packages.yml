@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "发布稳定版 x.y.z 或开发通道 dev-SNAPSHOT；留空则 tag 触发时取 tag 名，手动触发时取 gradle.properties 中的 cangjieVersion"
+        description: "发布版本号；留空则 tag 触发时取 tag 名，手动触发时取 gradle.properties 中的 cangjieVersion"
         required: false
         type: string
   push:
@@ -62,11 +62,6 @@ jobs:
 
           if [[ -z "$version" ]]; then
             echo "Failed to resolve publish version" >&2
-            exit 1
-          fi
-
-          if [[ "$version" != "dev-SNAPSHOT" && ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Only stable x.y.z versions and dev-SNAPSHOT may be published; received: $version" >&2
             exit 1
           fi
 
@@ -159,7 +154,7 @@ jobs:
               for package_name in conflicts:
                   print(f"  - {package_name}:{version}", file=sys.stderr)
               print("", file=sys.stderr)
-              print("Use a new stable x.y.z version or the dev-SNAPSHOT development channel.", file=sys.stderr)
+              print("Use a new immutable version or the dev-SNAPSHOT development channel.", file=sys.stderr)
               sys.exit(1)
 
           print(f"Preflight passed: version {version} is not yet present for any public artifact.")
