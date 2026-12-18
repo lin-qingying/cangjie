@@ -123,6 +123,7 @@ import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import org.cangnova.cangjie.source.isInSameSourceTree
 import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.cangnova.cangjie.resolve.calls.inference.buildAbstractResultingSubstitutor
 import org.cangnova.cangjie.type.model.TypeConstructorMarker
@@ -185,18 +186,22 @@ private class GenericInstantiationAnalyzer(
      * 对位 genericMembersForInstantiatedDecl：缓存全部同名比较对，而非已报告 source。
      * 每个真实引用在正文递归去重之前重放，当前触发位置不会被首次实例化占用。
      */
-    private val memberInstantiationComparisons = hashMapOf<DeclarationInstantiationKey, List<InstantiatedMemberComparison>>()
+    private val memberInstantiationComparisons = hashMapOf<DeclarationInstantiationKey, List<InstantiatedMemberComparisonGroup>>()
 
     private val builtinMemberInstantiationComparisons =
-        hashMapOf<BuiltinMemberInstantiationKey, List<InstantiatedMemberComparison>>()
+        hashMapOf<BuiltinMemberInstantiationKey, List<InstantiatedMemberComparisonGroup>>()
 
     /**
      * 已经报告过无限实例化的源码范围集合。
      */
     private val reportedSources = linkedSetOf<SourceKey>()
 
-    /** 全部碰撞仍保留在成员比较产品中，正式发布层按真实 trigger/实例化 owner 汇总候选信息。 */
-    private val memberInstantiationDiagnostics = linkedMapOf<InstantiationCollisionReportKey, MemberInstantiationDiagnostic>()
+    /**
+     * 比较缓存保留全部实例化 owner 和碰撞对；主诊断按源码触发范围和独立 extend 发布域保存首个载荷。
+     * nominal 的递归比较共用触发发布域，缓存中的真实声明身份仍分别保留。
+     * 该表只拥有成员实例化歧义诊断，不合并同范围的其它诊断工厂。
+     */
+    private val memberInstantiationDiagnostics = linkedMapOf<MemberInstantiationDiagnosticSourceKey, MemberInstantiationDiagnostic>()
 
     /**
      * 已报告 static 成员不完整类型实参的源码范围。
@@ -951,14 +956,13 @@ private class GenericInstantiationAnalyzer(
         val key = declaration.instantiationKey(substitutions)
         val comparisons =
             memberInstantiationComparisons.getOrPut(key) {
-                declaration.collectInstantiatedMemberSignatureGroups(substitutions).flatMap(::collectInstantiatedMemberComparisons)
+                declaration.collectInstantiatedMemberSignatureGroups(substitutions).map(::collectInstantiatedMemberComparisons)
             }
         reportInstantiatedMemberSignatureConflicts(
             comparisons,
             triggerSource,
             ownMemberConflictSource,
             declaration.renderInstantiationName(substitutions),
-            key,
         )
     }
 
@@ -1010,62 +1014,74 @@ private class GenericInstantiationAnalyzer(
         val key = BuiltinMemberInstantiationKey(targetKey, instantiatedType)
         val comparisons =
             builtinMemberInstantiationComparisons.getOrPut(key) {
-                collectBuiltinExtendMemberSignatureGroups(targetKey, instantiatedType).flatMap(::collectInstantiatedMemberComparisons)
+                collectBuiltinExtendMemberSignatureGroups(targetKey, instantiatedType).map(::collectInstantiatedMemberComparisons)
             }
         reportInstantiatedMemberSignatureConflicts(
             comparisons,
             triggerSource,
             triggerSource,
             Name.identifier(instantiatedType.renderForInstantiationDiagnostic()),
-            key,
         )
     }
 
     /**
-     * 对位晚期 MemberMap：泛型成员逐对比较后直接插入，不执行继承更新或首个命中截断。
+     * 对位晚期 MemberMap：按成员名称保存全部比较对，泛型成员逐对比较后直接插入。
+     * 名称顺序决定同一触发点的首个有效碰撞；比较集合不执行首个命中截断。
      */
-    private fun collectInstantiatedMemberComparisons(
-        membersByName: Map<Name, List<InstantiatedMemberSignature>>,
-    ): List<InstantiatedMemberComparison> = buildList {
-        for (members in membersByName.values) {
-            val stableMembers = mutableListOf<InstantiatedMemberSignature>()
-            val genericMembers = members.filter { it.hasGenericTypes }
-            stableMembers += members.filterNot { it.hasGenericTypes }
+    private fun collectInstantiatedMemberComparisons(group: InstantiatedMemberSignatureGroup): InstantiatedMemberComparisonGroup =
+        InstantiatedMemberComparisonGroup(
+            group.scopeOwner,
+            buildList {
+                for ((_, members) in group.membersByName.entries.sortedBy { it.key.asString() }) {
+                    val stableMembers = mutableListOf<InstantiatedMemberSignature>()
+                    val genericMembers = members.filter { it.hasGenericTypes }
+                    stableMembers += members.filterNot { it.hasGenericTypes }
 
-            for (genericMember in genericMembers) {
-                for (stableMember in stableMembers) {
-                    add(InstantiatedMemberComparison(stableMember, genericMember))
+                    for (genericMember in genericMembers) {
+                        for (stableMember in stableMembers) {
+                            add(InstantiatedMemberComparison(stableMember, genericMember))
+                        }
+                        // 官方会把已实例化的泛型成员放回成员表，后续泛型成员需要继续与它比较。
+                        stableMembers += genericMember
+                    }
                 }
-                // 官方会把已实例化的泛型成员放回成员表，后续泛型成员需要继续与它比较。
-                stableMembers += genericMember
-            }
-        }
-    }
+            },
+        )
 
     /** 使用本次真实 trigger 重放缓存中的完整比较对，缓存不保存诊断位置。 */
     private fun reportInstantiatedMemberSignatureConflicts(
-        comparisons: List<InstantiatedMemberComparison>,
+        groups: List<InstantiatedMemberComparisonGroup>,
         triggerSource: CjSourceElement?,
         ownMemberConflictSource: CjSourceElement?,
         instantiationName: Name,
-        instantiationKey: MemberInstantiationKey,
     ) {
-        for ((parent, child) in comparisons) {
-            if (!parent.conflictsWith(child)) continue
-            val diagnosticSource = if (parent.isOwnMember || child.isOwnMember) {
-                ownMemberConflictSource ?: triggerSource
-            } else {
-                triggerSource
+        for (group in groups) {
+            for ((parent, child) in group.comparisons) {
+                if (!parent.conflictsWith(child)) continue
+                val diagnosticSource =
+                    if (parent.isOwnMember || child.isOwnMember) {
+                        ownMemberConflictSource ?: triggerSource
+                    } else {
+                        triggerSource
+                    }
+                diagnosticSource ?: continue
+                // extend 表包含名义父表。纯名义碰撞重放仍归名义发布域；只有当前声明、
+                // peer 或 extend 接口边实际贡献的比较，才拥有独立的 canonical extend 发布域。
+                val publicationExtend =
+                    (group.scopeOwner as? CfirMemberScopeOwner.ExtendInstantiation)
+                        ?.takeIf { owner ->
+                            parent.isOwnMember || child.isOwnMember ||
+                                parent.lookupProvenance.sourceExtend in owner.relatedExtends ||
+                                child.lookupProvenance.sourceExtend in owner.relatedExtends
+                        }?.extendOwner
+                reportGenericInstantiationCausesAmbiguousFunctions(
+                    source = diagnosticSource,
+                    instantiationName = instantiationName,
+                    functionName = child.name,
+                    candidateFunctions = listOf(parent.function, child.function),
+                    extendOwner = publicationExtend,
+                )
             }
-            val sourceKey = diagnosticSource.sourceKeyOrNull() ?: continue
-            reportGenericInstantiationCausesAmbiguousFunctions(
-                source = diagnosticSource,
-                sourceKey = sourceKey,
-                instantiationName = instantiationName,
-                instantiationKey = instantiationKey,
-                functionName = child.name,
-                candidateFunctions = listOf(parent.function, child.function),
-            )
         }
     }
 
@@ -1073,7 +1089,7 @@ private class GenericInstantiationAnalyzer(
     private fun collectBuiltinExtendMemberSignatureGroups(
         targetKey: CfirExtendTargetKey,
         instantiatedType: ConeCangJieType,
-    ): List<Map<Name, List<InstantiatedMemberSignature>>> {
+    ): List<InstantiatedMemberSignatureGroup> {
         val session = checkerContext.session
         val extends = session.extendProvider.getExtendsForTarget(targetKey)
         return session.instantiationExtendOwners(instantiatedDirectExtends(extends, instantiatedType)).mapNotNull { owner ->
@@ -1086,17 +1102,23 @@ private class GenericInstantiationAnalyzer(
                 memberRequiredPhase = CfirResolvePhase.CJMP_MATCHING,
             ) ?: return@mapNotNull null
             val substitution = findExtendDeclarationSubstitution(session, owner, instantiatedType) ?: return@mapNotNull null
-            collectStoredInstantiationSignatures(
-                scope = genericScope, substitutor = substitution.substitutor, ownerName = Name.identifier("extend"),
-                scopeOwner = scopeOwner, includeConstructors = false,
-            ).groupBy { it.name }
+            InstantiatedMemberSignatureGroup(
+                scopeOwner,
+                collectStoredInstantiationSignatures(
+                    scope = genericScope,
+                    substitutor = substitution.substitutor,
+                    ownerName = Name.identifier("extend"),
+                    scopeOwner = scopeOwner,
+                    includeConstructors = false,
+                ).groupBy { it.name },
+            )
         }
     }
 
     /** 未实例化成员表与最终类型代换分离；每个 nominal/extend owner 独立消费真实表。 */
     private fun CfirClassDeclaration.collectInstantiatedMemberSignatureGroups(
         substitutions: Map<CfirTypeParameterSymbol, ConeCangJieType>,
-    ): List<Map<Name, List<InstantiatedMemberSignature>>> {
+    ): List<InstantiatedMemberSignatureGroup> {
         val substitutor = substitutions.toConeSubstitutor()
         val instantiatedType = instantiatedSelfType(substitutor) ?: return emptyList()
         val genericType = declarationSelfTypeForInstantiation() ?: return emptyList()
@@ -1104,10 +1126,19 @@ private class GenericInstantiationAnalyzer(
         val nominalScope = instantiatedUseSiteMemberScopes(
             instantiatedType = genericType, scopeOwner = CfirMemberScopeOwner.NominalInstantiation,
         )?.substituted ?: return emptyList()
-        val groups = mutableListOf(collectStoredInstantiationSignatures(
-            scope = nominalScope, substitutor = substitutor, ownerName = name,
-            scopeOwner = CfirMemberScopeOwner.NominalInstantiation, includeConstructors = true,
-        ).groupBy { it.name })
+        val groups =
+            mutableListOf(
+                InstantiatedMemberSignatureGroup(
+                    CfirMemberScopeOwner.NominalInstantiation,
+                    collectStoredInstantiationSignatures(
+                        scope = nominalScope,
+                        substitutor = substitutor,
+                        ownerName = name,
+                        scopeOwner = CfirMemberScopeOwner.NominalInstantiation,
+                        includeConstructors = true,
+                    ).groupBy { it.name },
+                ),
+            )
         val classLike = symbol as CfirClassLikeSymbol<*>
         val extends = session.extendProvider.getExtendsForClass(classLike.classId)
         for (owner in session.instantiationExtendOwners(instantiatedDirectExtends(instantiatedType))) {
@@ -1122,10 +1153,17 @@ private class GenericInstantiationAnalyzer(
                 instantiatedType = ownerType, scopeOwner = scopeOwner,
             )?.substituted ?: continue
             val substitution = findExtendDeclarationSubstitution(session, owner, instantiatedType) ?: continue
-            groups += collectStoredInstantiationSignatures(
-                scope = ownerScope, substitutor = substitution.substitutor, ownerName = name,
-                scopeOwner = scopeOwner, includeConstructors = false,
-            ).groupBy { it.name }
+            groups +=
+                InstantiatedMemberSignatureGroup(
+                    scopeOwner,
+                    collectStoredInstantiationSignatures(
+                        scope = ownerScope,
+                        substitutor = substitution.substitutor,
+                        ownerName = name,
+                        scopeOwner = scopeOwner,
+                        includeConstructors = false,
+                    ).groupBy { it.name },
+                )
         }
         return groups
     }
@@ -1635,25 +1673,31 @@ private class GenericInstantiationAnalyzer(
      */
     private fun reportGenericInstantiationCausesAmbiguousFunctions(
         source: CjSourceElement?,
-        sourceKey: SourceKey,
         instantiationName: Name,
-        instantiationKey: MemberInstantiationKey,
         functionName: Name,
         candidateFunctions: List<CfirFunction>,
+        extendOwner: CfirExtend?,
     ) {
         val diagnosticSource = source ?: return
-        val key = InstantiationCollisionReportKey(sourceKey, instantiationKey, functionName)
-        if (key !in memberInstantiationDiagnostics) {
-            memberInstantiationDiagnostics[key] =
-                MemberInstantiationDiagnostic(diagnosticSource, instantiationName, functionName).apply {
-                    this.candidateFunctions += candidateFunctions
-                }
+        val key =
+            MemberInstantiationDiagnosticSourceKey(
+                diagnosticSource,
+                extendOwner,
+            )
+        memberInstantiationDiagnostics.getOrPut(key) {
+            MemberInstantiationDiagnostic(
+                diagnosticSource,
+                instantiationName,
+                functionName,
+                candidateFunctions.toList(),
+            )
         }
         checkerContext.recordGenericInstantiationMemberConflict(diagnosticSource)
     }
 
     /**
-     * 逐 (trigger, instantiation, functionName) 发布碰撞诊断，保留各函数独立的有效候选集。
+     * 官方主诊断保留首个有效碰撞的名称和候选对；其它碰撞仍在完整比较缓存中。
+     * 发布表已经确定源码身份，报告器只消费不可变的主诊断载荷。
      */
     private fun publishMemberInstantiationDiagnostics() {
         for (diagnostic in memberInstantiationDiagnostics.values) {
@@ -2045,7 +2089,7 @@ private data class DeclarationInstantiationKey(
      * 类型实参 key 列表。
      */
     val arguments: List<ConeCangJieType>,
-) : MemberInstantiationKey
+)
 
 /** 原生缓存保存 parent/child 的当前存储签名；两者的声明身份分别保留。 */
 private data class InstantiatedMemberComparison(
@@ -2053,28 +2097,53 @@ private data class InstantiatedMemberComparison(
     val child: InstantiatedMemberSignature,
 )
 
+/** 建组时保留语义容器，不能从成员的物理声明反推当前实例化 owner。 */
+private data class InstantiatedMemberSignatureGroup(
+    val scopeOwner: CfirMemberScopeOwner,
+    val membersByName: Map<Name, List<InstantiatedMemberSignature>>,
+)
+
+/** 比较缓存保留每个 nominal/extend 容器及其全部成员对。 */
+private data class InstantiatedMemberComparisonGroup(
+    val scopeOwner: CfirMemberScopeOwner,
+    val comparisons: List<InstantiatedMemberComparison>,
+)
+
 private data class BuiltinMemberInstantiationKey(
     val target: CfirExtendTargetKey,
     val instantiatedType: ConeCangJieType,
-) : MemberInstantiationKey
-
-/** 真实实例化 owner 是发布归并的边界，不能仅凭相同源码位置丢弃其它目标的碰撞。 */
-private sealed interface MemberInstantiationKey
-
-/** 同一 owner/trigger 保留每个函数的碰撞产品，不能以位置或 owner 吞掉不同主诊断。 */
-private data class InstantiationCollisionReportKey(
-    val source: SourceKey,
-    val instantiation: MemberInstantiationKey,
-    val functionName: Name,
 )
 
+/**
+ * 成员歧义主诊断身份：同一源码树中的完整范围与 canonical extend 声明。
+ * null 只表示 nominal 的触发发布域，不改变比较缓存中各个声明的实际身份。
+ *
+ * PSI 与 LightTree 的不同节点或 fake 包装可以指向同一触发范围；原始 source.equals
+ * 不能表达该身份。仅用偏移计算 hash，允许不同文件进入同一桶，equals 仍严格区分来源。
+ */
+private class MemberInstantiationDiagnosticSourceKey(
+    private val source: CjSourceElement,
+    private val extendOwner: CfirExtend?,
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is MemberInstantiationDiagnosticSourceKey) return false
+        return extendOwner === other.extendOwner &&
+            source.startOffset == other.source.startOffset &&
+            source.endOffset == other.source.endOffset &&
+            (source === other.source || source.isInSameSourceTree(other.source))
+    }
+
+    override fun hashCode(): Int = 31 * (31 * source.startOffset + source.endOffset) + System.identityHashCode(extendOwner)
+}
+
+/** 首个有效碰撞的固定载荷，不把后续不同函数或不同碰撞对混入相关信息。 */
 private class MemberInstantiationDiagnostic(
     val source: CjSourceElement,
     val instantiationName: Name,
     val functionName: Name,
-) {
-    val candidateFunctions = linkedSetOf<CfirFunction>()
-}
+    val candidateFunctions: List<CfirFunction>,
+)
 
 /**
  * 源码范围去重 key。

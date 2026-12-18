@@ -24,6 +24,7 @@ import org.cangnova.cangjie.analysis.test.framework.projectStructure.cjTestModul
 import org.cangnova.cangjie.analysis.test.framework.services.ExpressionMarkerProvider
 import org.cangnova.cangjie.analysis.test.framework.services.ExpressionMarkersSourceFilePreprocessor
 import org.cangnova.cangjie.analysis.test.framework.services.expressionMarkerProvider
+import org.cangnova.cangjie.analysis.test.framework.services.libraries.configurePlatformEnvironmentConfigurators
 import org.cangnova.cangjie.analysis.test.framework.test.configurators.AnalysisApiMode
 import org.cangnova.cangjie.analysis.test.framework.test.configurators.AnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.test.framework.test.configurators.registerProjectModelServices
@@ -374,6 +375,7 @@ abstract class AbstractAnalysisApiBasedTest : TestWithDisposable() {
     private fun createTestConfiguration(): NonGroupingPhaseTestConfiguration {
         return testConfiguration(testDataPath.toString()) {
             useDirectives(*AbstractCangjieCompilerTest.defaultDirectiveContainers.toTypedArray())
+            configurePlatformEnvironmentConfigurators()
             configureTest(this)
             globalDefaults {
                 frontend = FrontendKinds.CFIR

@@ -1585,6 +1585,11 @@ class Candidate(
      */
     private fun callableValueReturnType(declaration: CfirCallableDeclaration): ConeCangJieType? {
         val declaredReturnType = declaration.returnTypeRef.resolvedConeTypeOrNull()
+        // NamedValueAccess 读取的是变量/属性自身的值类型（例如 `owner.payloadText: String`），
+        // 只有实际 Function 调用（callable value invoke）才把其类型解包为函数返回类型。
+        if (callInfo.callKind == CallKind.NamedValueAccess) {
+            return declaredReturnType
+        }
         if (declaration is CfirValueParameter && declaredReturnType is ConeTypeVariableType) {
             return declaredReturnType
         }

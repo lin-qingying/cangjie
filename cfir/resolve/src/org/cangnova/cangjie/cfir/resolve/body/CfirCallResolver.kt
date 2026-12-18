@@ -1291,12 +1291,14 @@ class CfirCallResolver(
         transformedAccess.replaceCalleeReference(nameReference)
         if (reducedCandidates.size == 1) {
             val candidate = reducedCandidates.single()
-            reportBodyResolutionErrorToOverloadByLambdaCandidate(nameReference, candidate)
+            if (purpose == NamedValueAccessPurpose.Regular) {
+                reportBodyResolutionErrorToOverloadByLambdaCandidate(nameReference, candidate)
+            }
             candidate.updateSourcesOfReceivers()
             // 与固定 K 的命名值 fast path 一致：符号与对象在同一次候选选择中发布。
             // local/parameter 的候选没有 dispatch，不能从其 callableId 推造实例。
             transformedAccess.replaceCandidateReceivers(candidate.selectedInstanceReceiverExpression(), candidate)
-        } else {
+        } else if (purpose == NamedValueAccessPurpose.Regular) {
             reportBodyResolutionErrorToOverloadByLambdaCandidate(nameReference, null)
         }
         transformer.storeTypeFromCallee(transformedAccess)

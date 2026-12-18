@@ -1,4 +1,6 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import java.security.MessageDigest
+import java.util.Base64
 
 plugins {
     kotlin("jvm")
@@ -10,6 +12,43 @@ plugins {
 }
 
 description = "CFIR-backed implementation of the Cangjie frontend analysis API."
+
+/** 校验并恢复固定官方 CJO；任务执行只消费声明的输入和输出，不捕获 Gradle 脚本对象。 */
+abstract class DecodeOfficialCjoLibrary : DefaultTask() {
+    @get:InputFile
+    abstract val encoded: RegularFileProperty
+
+    @get:Input
+    abstract val expectedSha256: Property<String>
+
+    @get:OutputFile
+    abstract val decoded: RegularFileProperty
+
+    @TaskAction
+    fun decode() {
+        val bytes = Base64.getMimeDecoder().decode(encoded.get().asFile.readText(Charsets.UTF_8))
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02X".format(it) }
+        check(digest == expectedSha256.get()) {
+            "Official CJO checksum differs: $digest"
+        }
+        val output = decoded.get().asFile
+        output.parentFile.mkdirs()
+        output.writeBytes(bytes)
+    }
+}
+
+// 固定官方发行 CJO 的完整字节；测试只读取该库，不经过 SOURCE 写出或声明裁剪。
+val officialEffectLibrary = layout.buildDirectory.dir("generated-test-resources/officialEffect113")
+val decodeOfficialEffectLibrary by tasks.registering(DecodeOfficialCjoLibrary::class) {
+    encoded.set(layout.projectDirectory.file("testResources/officialEffect113/stdx/stdx.effect.cjo.b64"))
+    expectedSha256.set("BF05D4F37568CD7800D783D924932E1A435714448D9EA5439E6EE507808904E5")
+    decoded.set(officialEffectLibrary.map { it.file("stdx/stdx.effect.cjo") })
+}
+
+tasks.named<ProcessResources>("processTestResources") {
+    dependsOn(decodeOfficialEffectLibrary)
+    from(officialEffectLibrary) { into("officialEffect113") }
+}
 
 sourceSets {
     "main" { projectDefault() }

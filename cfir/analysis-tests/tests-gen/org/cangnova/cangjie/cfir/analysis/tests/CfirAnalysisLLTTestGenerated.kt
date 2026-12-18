@@ -13977,6 +13977,12 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
             runTest("cfir/analysis-tests/testData/llt/generics/instantiate_record_with_lamda_member.cj")
         }
 
+        @TestMetadata("instantiation_diagnostic_publication.cj")
+        @Test
+        fun testInstantiationDiagnosticPublication() {
+            runTest("cfir/analysis-tests/testData/llt/generics/instantiation_diagnostic_publication.cj")
+        }
+
         @TestMetadata("instantiation_test.cj")
         @Test
         fun testInstantiationTest() {
