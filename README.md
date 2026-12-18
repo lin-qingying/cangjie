@@ -17,7 +17,7 @@ Cangjie provides the compiler-facing and IDE-facing layers for the Cangjie langu
 
 The main build is a reusable frontend and tooling codebase, not a standalone replacement for the official `cjc` distribution. It supplies the components that a compiler host, an IDE, an LSP host, or a test environment needs to understand Cangjie source code.
 
-Its host integrations live in separate repositories and are documented in the [IntelliJ Platform guide](docs/tools/intellij-ide.en.md) and [DevEco guide](docs/deveco.en.md). Local clones may use the `intellij-ide/` and `deveco/` directory names; the main repository ignores these directories. The IntelliJ host consumes published frontend artifacts assembled by [`prepare/`](prepare/README.md).
+Its host integrations live in separate repositories and are documented in the [IntelliJ Platform guide](docs/tools/intellij-ide.en.md) and [DevEco guide](docs/tools/deveco.en.md). Local clones may use the `intellij-ide/` and `deveco/` directory names; the main repository ignores these directories. The IntelliJ host consumes published frontend artifacts assembled by [`prepare/`](prepare/README.md).
 
 ## Key capabilities
 

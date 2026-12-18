@@ -88,17 +88,3 @@ jobs:
           path: lsp/build/distributions/*.zip
           if-no-files-found: error
           retention-days: 90
-
-  publish-preview:
-    if: >-
-      needs.tests.result == 'success' &&
-      needs.commit-check.result == 'success' &&
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    needs: [tests, commit-check]
-    uses: ./.github/workflows/publish-preview.yml
-    with:
-      version: ${{ needs.tests.outputs.base_version }}-pr.${{ github.event.pull_request.number }}.${{ github.run_number }}
-    permissions:
-      contents: read
-      packages: write

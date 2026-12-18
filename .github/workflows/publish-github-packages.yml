@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "发布版本号；留空则 tag 触发时取 tag 名，手动触发时取 gradle.properties 中的 cangjieVersion"
+        description: "发布稳定版 x.y.z 或开发通道 dev-SNAPSHOT；留空则 tag 触发时取 tag 名，手动触发时取 gradle.properties 中的 cangjieVersion"
         required: false
         type: string
   push:
@@ -65,6 +65,11 @@ jobs:
             exit 1
           fi
 
+          if [[ "$version" != "dev-SNAPSHOT" && ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Only stable x.y.z versions and dev-SNAPSHOT may be published; received: $version" >&2
+            exit 1
+          fi
+
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Resolve public artifact ids
@@ -111,8 +116,8 @@ jobs:
               print("Missing GITHUB_TOKEN for package preflight check.", file=sys.stderr)
               sys.exit(1)
 
-          if version.endswith("-SNAPSHOT"):
-              print(f"Allowing re-publication of mutable Maven SNAPSHOT channel {version}.")
+          if version == "dev-SNAPSHOT":
+              print(f"Allowing re-publication of Maven development channel {version}.")
               sys.exit(0)
 
           headers = {
@@ -154,7 +159,7 @@ jobs:
               for package_name in conflicts:
                   print(f"  - {package_name}:{version}", file=sys.stderr)
               print("", file=sys.stderr)
-              print("Use a new immutable version or publish a Maven -SNAPSHOT version for a moving development channel.", file=sys.stderr)
+              print("Use a new stable x.y.z version or the dev-SNAPSHOT development channel.", file=sys.stderr)
               sys.exit(1)
 
           print(f"Preflight passed: version {version} is not yet present for any public artifact.")

@@ -48,6 +48,8 @@
 
 仓库已内置 GitHub Packages workflow：`.github/workflows/publish-github-packages.yml`，支持 `workflow_dispatch` 与推送 `v*` tag 自动发布。
 
+GitHub Packages 只发布稳定版 `x.y.z` 与开发通道 `dev-SNAPSHOT`：稳定版沿用 release-please/tag 流程，开发版在主分支推送后发布；PR 校验不发布 Maven 包版本。
+
 ### 开发版依赖坐标
 
 `.github/workflows/publish-dev.yml` 会将公开 Maven 工件发布到固定的 `dev-SNAPSHOT` 坐标。开发期间依赖不需要随主版本、工作流运行号或提交 SHA 更新：
