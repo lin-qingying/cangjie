@@ -384,10 +384,18 @@ jobs:
             source "$CANGJIE_HOME/envsetup.sh"
           fi
           chmod +x ./gradlew
-          ./gradlew "${{ matrix.task }}" --continue --no-daemon --stacktrace \
-            -PciTestProfile=ordinary \
-            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
-            -Pcangjie.wasm.node="$(command -v node)"
+          if [[ '${{ matrix.id }}' == 'frontend-analysis-api' ]]; then
+            ./gradlew :analysis:analysis-api-cfir:prepareStdxTestLibrary "${{ matrix.task }}" \
+              --continue --no-daemon --stacktrace \
+              -PciTestProfile=ordinary \
+              -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+              -Pcangjie.wasm.node="$(command -v node)"
+          else
+            ./gradlew "${{ matrix.task }}" --continue --no-daemon --stacktrace \
+              -PciTestProfile=ordinary \
+              -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+              -Pcangjie.wasm.node="$(command -v node)"
+          fi
       - name: Upload ${{ matrix.id }} test reports
         if: always()
         uses: actions/upload-artifact@v4

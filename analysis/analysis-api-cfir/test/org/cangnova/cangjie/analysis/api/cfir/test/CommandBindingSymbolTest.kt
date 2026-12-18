@@ -50,8 +50,8 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 /**
- * 复用 HostBindingSymbolTest 的真实 fixture/marker/局部符号协议；command 使用官方 stdx.effect.Command。
- * 完整官方 CJO 通过显式 IMPORT_PATH 进入普通库模块图，解析必须恢复真实 Command 类型。
+ * 复用 HostBindingSymbolTest 的真实 fixture/marker/局部符号协议；command 使用当前官方 stdx.effect.Command。
+ * CI 与本地测试先准备当前 stdx 发行包，再通过显式 IMPORT_PATH 将其 CJO 放入普通库模块图。
  */
 class CommandBindingSymbolTest : AbstractAnalysisApiExecutionTest("analysis/analysis-api-cfir/testData/hostBindingSymbols") {
     override val configurator = CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
@@ -214,8 +214,8 @@ class CommandBindingSymbolTest : AbstractAnalysisApiExecutionTest("analysis/anal
         val commandRoot = commandLibrary.binaryRoots.single().virtualFile
         assertEquals("stdx.effect.cjo", commandRoot.name)
         assertTrue(
-            commandRoot.path.replace('\\', '/').endsWith("/officialEffect113/stdx/stdx.effect.cjo"),
-            "Command 库必须来自显式声明的完整官方测试资源。",
+            commandRoot.path.replace('\\', '/').endsWith("/prepared-stdx/dynamic/stdx/stdx.effect.cjo"),
+            "Command 库必须来自测试前准备的官方 stdx 动态发行包。",
         )
 
         val moduleStructure = testServices.cjTestModuleStructure
@@ -238,7 +238,7 @@ class CommandBindingSymbolTest : AbstractAnalysisApiExecutionTest("analysis/anal
         assertFalse(builtins.isInBuiltinRoot(commandRoot, module.project), "官方 stdx.effect.cjo 根必须保持普通库身份。")
         assertNotNull(
             getClassSymbol(StdlibClassIds.Command),
-            "必须从显式官方 stdx.effect.cjo 普通库依赖中恢复实际 stdx.effect.Command<T>。",
+            "必须从准备好的官方 stdx.effect.cjo 普通库依赖中恢复实际 stdx.effect.Command<T>。",
         )
     }
 
