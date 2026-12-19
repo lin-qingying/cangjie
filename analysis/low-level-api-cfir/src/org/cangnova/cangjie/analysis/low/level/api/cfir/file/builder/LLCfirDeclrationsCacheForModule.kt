@@ -32,6 +32,12 @@ internal abstract class ModuleFileCache {
      */
     abstract val moduleComponents: LLCfirModuleResolveComponents
 
+    /** 文件集合及宏语义视图的版本；查询派生索引不需要为缓存命中枚举全部源树。 */
+    abstract fun getFileSetVersion(): ModuleFileCacheVersion
+
+    /** 同一次读取捕获文件视图及其版本，避免宏软快照回收时混用展开与源视图。 */
+    abstract fun getFileSetSnapshot(): ModuleFileCacheSnapshot
+
     /**
      * @return [CfirFile] by [file] if it was previously built or runs [createValue] otherwise
      * The [createValue] is run under the lock so [createValue] is executed at most once for each [CjFile]
@@ -80,6 +86,22 @@ internal abstract class ModuleFileCache {
 }
 
 /**
+ * 派生索引消费的文件集合版本。
+ * 宏快照软引用回收不会改变 store 版本，必须同时区分展开视图与物理源视图。
+ */
+internal data class ModuleFileCacheVersion(
+    val rawFiles: Long,
+    val macroPublication: Long,
+    val hasMacroSnapshot: Boolean,
+)
+
+/** 一次文件集合读取的完整产品。 */
+internal data class ModuleFileCacheSnapshot(
+    val version: ModuleFileCacheVersion,
+    val files: Collection<CfirFile>,
+)
+
+/**
  * 基于弱 key map 的模块文件 cache 实现。
  */
 internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleResolveComponents) : ModuleFileCache() {
@@ -87,6 +109,24 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
      * 物理 PSI 文件到 raw CFIR 文件的弱 key 缓存。
      */
     private val cjFileToSource: ConcurrentMap<CjFile, LLCfirFileSourceGeneration> = MapMaker().weakKeys().makeMap()
+
+    private var rawFilesVersion = 0L
+
+    override fun getFileSetVersion(): ModuleFileCacheVersion = synchronized(moduleComponents.session) {
+        val macroStore = moduleComponents.macroSemanticSnapshotStore
+        ModuleFileCacheVersion(rawFilesVersion, macroStore.modificationCount, macroStore.snapshot != null)
+    }
+
+    override fun getFileSetSnapshot(): ModuleFileCacheSnapshot = synchronized(moduleComponents.session) {
+        val macroStore = moduleComponents.macroSemanticSnapshotStore
+        val macroSnapshot = macroStore.snapshot
+        val version = ModuleFileCacheVersion(rawFilesVersion, macroStore.modificationCount, macroSnapshot != null)
+        val files = macroSnapshot?.files ?: cjFileToSource.values.distinct().map { source ->
+            source.requireConsistentInput(moduleComponents.session)
+            source.cfirFile
+        }
+        ModuleFileCacheSnapshot(version, files)
+    }
 
     /**
      * 返回物理 PSI 对应的 raw CFIR 文件，缺失时原子创建并缓存。
@@ -102,6 +142,7 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
             it.registerDeclarationOwners()
             cjFileToSource[origin] = it
             cjFileToSource[it.product.file] = it
+            rawFilesVersion++
         }
         check(suppliedProduct == null || suppliedProduct === entry.product) { "A retired target PSI product cannot re-enter the file cache." }
         entry.requireConsistentInput(moduleComponents.session)
@@ -157,8 +198,9 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
     /**
      * 快照发布改变了 raw CFIR 后续解析所依赖的符号视图，旧树的已解析引用必须整体退役。
      */
-    override fun invalidateRawCfirFiles() = synchronized(moduleComponents.session) {
+    override fun invalidateRawCfirFiles(): Unit = synchronized(moduleComponents.session) {
         cjFileToSource.clear()
+        rawFilesVersion += 1
     }
 
     /**
@@ -197,10 +239,5 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
     /**
      * 返回当前语义解析要推进的全部 CFIR 文件。
      */
-    override fun getAllCachedCfirFilesForResolution(): Collection<CfirFile> = synchronized(moduleComponents.session) {
-        moduleComponents.macroSemanticSnapshotStore.snapshot?.files ?: cjFileToSource.values.distinct().map { source ->
-            source.requireConsistentInput(moduleComponents.session)
-            source.cfirFile
-        }
-    }
+    override fun getAllCachedCfirFilesForResolution(): Collection<CfirFile> = getFileSetSnapshot().files
 }

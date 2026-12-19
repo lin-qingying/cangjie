@@ -5,6 +5,7 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.psi.util.PsiModificationTracker
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolUnavailableException
+import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.ModuleFileCacheVersion
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.materializeTopLevelExtendFiles
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -82,6 +83,11 @@ internal class LLCfirSessionExtendProvider(
     /** 当前目标查询快照所使用的文件集合。 */
     private var indexedFiles: Set<CfirFile> = emptySet()
 
+    /** 已处理的文件集合版本，不能以解析结束后新增加的文件版本替代实际读取的版本。 */
+    private var indexedFileSetVersion: ModuleFileCacheVersion? = null
+
+    private var structurallyIndexedFileSetVersion: ModuleFileCacheVersion? = null
+
     /** 已写入结构 owner 索引的 CFIR 文件集合。 */
     @Volatile
     private var structurallyIndexedFiles: Set<CfirFile> = emptySet()
@@ -89,8 +95,8 @@ internal class LLCfirSessionExtendProvider(
     /** 已按目标和声明包完成准备的定向查询。 */
     private val resolvedTargetQueries = hashSetOf<Pair<CfirExtendTargetKey, FqName?>>()
 
-    /** 已上抛的框架缺陷在同一版本、同一查询中不重复执行。null 代表全量查询。 */
-    private val failedIndexQueries = hashSetOf<Pair<CfirExtendTargetKey, FqName?>?>()
+    /** 同版本失败重复查询仍上抛真实原因，不能将失败当作完成索引返回旧结果。null 代表全量查询。 */
+    private val failedIndexQueries = hashMapOf<Pair<CfirExtendTargetKey, FqName?>?, Exception>()
 
     /** 全部 extend 都已完成 TYPES 查询和索引重建。 */
     private var allExtendsResolved = false
@@ -225,18 +231,23 @@ internal class LLCfirSessionExtendProvider(
 
     /** 更新声明级 owner 索引；该查询只读取原始 CFIR 结构，不触发类型或继承语义解析。 */
     private fun ensureDeclarationSourcesAreFresh() {
+        val cache = session.moduleComponents.cache
+        synchronized(this) {
+            if (cache.getFileSetVersion() == structurallyIndexedFileSetVersion) return
+        }
         session.symbolProvider.materializeTopLevelExtendFiles()
-        val files = session.moduleComponents.cache.getAllCachedCfirFilesForResolution().toList()
-        if (files.isEmpty()) return
-        if (files.toSet() == structurallyIndexedFiles) return
 
         synchronized(this) {
-            val latestFiles = session.moduleComponents.cache.getAllCachedCfirFilesForResolution().toList()
-            if (latestFiles.isEmpty()) return
+            val snapshot = cache.getFileSetSnapshot()
+            val version = snapshot.version
+            if (version == structurallyIndexedFileSetVersion) return
+            val latestFiles = snapshot.files.toList()
             val latestFileSet = latestFiles.toSet()
-            if (latestFileSet == structurallyIndexedFiles) return
-            indexStore.recordDeclarationSources(latestFiles)
-            structurallyIndexedFiles = latestFileSet
+            if (latestFileSet != structurallyIndexedFiles) {
+                indexStore.recordDeclarationSources(latestFiles)
+                structurallyIndexedFiles = latestFileSet
+            }
+            structurallyIndexedFileSetVersion = version
         }
     }
 
@@ -249,18 +260,29 @@ internal class LLCfirSessionExtendProvider(
         packageFqName: FqName? = null,
     ) {
         require(targetKey != null || packageFqName == null)
-        session.symbolProvider.materializeTopLevelExtendFiles()
         val targetQuery = targetKey?.let { it to packageFqName }
+        val cache = session.moduleComponents.cache
+        synchronized(this) {
+            if (indexBuildInProgress) return
+            val retryDegraded = degradedExtends.isNotEmpty() &&
+                    PsiModificationTracker.getInstance(session.project).modificationCount != lastBuildModificationCount
+            if (!retryDegraded && cache.getFileSetVersion() == indexedFileSetVersion) {
+                failedIndexQueries[targetQuery]?.let { throw it }
+                if (allExtendsResolved || targetQuery?.let(resolvedTargetQueries::contains) == true) return
+            }
+        }
+        session.symbolProvider.materializeTopLevelExtendFiles()
 
         synchronized(this) {
             if (indexBuildInProgress) return
 
-            val files = session.moduleComponents.cache.getAllCachedCfirFilesForResolution().toList()
-            if (files.isEmpty()) return
+            val snapshot = cache.getFileSetSnapshot()
+            val version = snapshot.version
+            val files = snapshot.files.toList()
             val fileSet = files.toSet()
             val modificationCount = PsiModificationTracker.getInstance(session.project).modificationCount
             val retryDegraded = degradedExtends.isNotEmpty() && modificationCount != lastBuildModificationCount
-            if (fileSet != indexedFiles || retryDegraded) {
+            if (fileSet != indexedFiles || version != indexedFileSetVersion || retryDegraded) {
                 if (fileSet != structurallyIndexedFiles) {
                     indexStore.recordDeclarationSources(files)
                     structurallyIndexedFiles = fileSet
@@ -273,9 +295,10 @@ internal class LLCfirSessionExtendProvider(
                 hasBuiltIndexForCurrentFiles = false
                 degradedExtends.clear()
             }
-            if (allExtendsResolved || targetQuery in failedIndexQueries ||
-                targetQuery?.let(resolvedTargetQueries::contains) == true
-            ) return
+            indexedFileSetVersion = version
+            structurallyIndexedFileSetVersion = version
+            failedIndexQueries[targetQuery]?.let { throw it }
+            if (allExtendsResolved || targetQuery?.let(resolvedTargetQueries::contains) == true) return
 
             indexBuildInProgress = true
             lastBuildModificationCount = modificationCount
@@ -358,7 +381,7 @@ internal class LLCfirSessionExtendProvider(
             } catch (indexNotReady: IndexNotReadyException) {
                 throw indexNotReady
             } catch (failure: Exception) {
-                failedIndexQueries += targetQuery
+                failedIndexQueries[targetQuery] = failure
                 throw failure
             } finally {
                 indexBuildInProgress = false
