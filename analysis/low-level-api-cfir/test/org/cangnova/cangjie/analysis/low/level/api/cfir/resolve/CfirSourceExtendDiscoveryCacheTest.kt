@@ -45,9 +45,10 @@ import org.junit.jupiter.api.Test
  * session 失效仍走生产链路。跨文件 extend 可见性取自官方 TypeCheckExtend.cpp:438–472，
  * 显式类型正文的局部性取自官方 PollutionAnalyzer.cpp:563–566。
  */
-class CfirSourceExtendDiscoveryCacheTest : AbstractAnalysisApiExecutionTest(
-    "analysis/low-level-api-cfir/testData/sourceExtendDiscoveryCache",
-) {
+class CfirSourceExtendDiscoveryCacheTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/low-level-api-cfir/testData/sourceExtendDiscoveryCache",
+    ) {
     override val configurator = analysisApiCfirModifiablePsiSourceTestConfigurator(analyseInDependentSession = false)
 
     /** 首次发现仍覆盖其他源文件，重复发现不能再次查询声明索引或改变文件集合版本。 */
@@ -60,7 +61,14 @@ class CfirSourceExtendDiscoveryCacheTest : AbstractAnalysisApiExecutionTest(
 
         val files = discovery.materialize()
         assertEquals(listOf("extensions.cj"), files.map { it.name })
-        assertEquals(1, files.single().declarations.filterIsInstance<CfirExtend>().size)
+        assertEquals(
+            1,
+            files
+                .single()
+                .declarations
+                .filterIsInstance<CfirExtend>()
+                .size,
+        )
         assertEquals(1, discovery.enumerations)
         val after = session.moduleComponents.cache.getFileSetVersion()
         assertTrue(before != after, "首次构建另一个真实源文件必须改变文件集合版本")
@@ -104,19 +112,30 @@ class CfirSourceExtendDiscoveryCacheTest : AbstractAnalysisApiExecutionTest(
 
     /** extend 结构变化必须退役旧 session，新 session 的发现读取新声明，不能复用旧发现结果。 */
     @Test
-    fun structuralModificationCreatesANewDiscoveryGeneration(mainFile: CjFile, mainModule: CjTestModule) {
+    fun structuralModificationCreatesANewDiscoveryGeneration(
+        mainFile: CjFile,
+        mainModule: CjTestModule,
+    ) {
         val session = mainFile.getResolvableSessionForTest()
         val discovery = CountingDiscovery(session)
         val oldFile = discovery.materialize().single()
-        assertTrue(oldFile.declarations.filterIsInstance<CfirExtend>().single().declarations.isEmpty())
+        assertTrue(
+            oldFile
+                .declarations
+                .filterIsInstance<CfirExtend>()
+                .single()
+                .declarations
+                .isEmpty(),
+        )
         val extensionsFile = mainModule.cjFiles.single { it.name == "extensions.cj" }
         val extend = extensionsFile.declarations.filterIsInstance<CjExtend>().single()
         val modificationService = LLCfirDeclarationModificationService.getInstance(mainFile.project)
 
         WriteCommandAction.runWriteCommandAction(mainFile.project) {
-            val replacement = CjPsiFactory(mainFile.project).createDeclaration<CjExtend>(
-                "extend Receiver { public func value(): Int64 { 42 } }",
-            )
+            val replacement =
+                CjPsiFactory(mainFile.project).createDeclaration<CjExtend>(
+                    "extend Receiver { public func value(): Int64 { 42 } }",
+                )
             val changed = extend.replace(replacement)
             val locality = modificationService.detectLocality(changed, CaElementModificationType.Unknown)
             assertTrue(locality is CaSourceModificationLocality.OutOfBlock)
@@ -130,7 +149,15 @@ class CfirSourceExtendDiscoveryCacheTest : AbstractAnalysisApiExecutionTest(
         val newFile = newDiscovery.materialize().single()
         assertNotSame(oldFile, newFile)
         val newExtend = newFile.declarations.filterIsInstance<CfirExtend>().single()
-        assertEquals("value", newExtend.declarations.filterIsInstance<CfirNamedFunction>().single().name.asString())
+        assertEquals(
+            "value",
+            newExtend
+                .declarations
+                .filterIsInstance<CfirNamedFunction>()
+                .single()
+                .name
+                .asString(),
+        )
         assertSame(newFile, newDiscovery.materialize().single())
         assertEquals(1, discovery.enumerations)
         assertEquals(1, newDiscovery.enumerations)
@@ -138,7 +165,10 @@ class CfirSourceExtendDiscoveryCacheTest : AbstractAnalysisApiExecutionTest(
 
     /** 生产查询覆盖负结果、目标结果和全量结果；新 raw 文件必须撤销先前完成版本。 */
     @Test
-    fun realSessionQueriesObserveFileSetChanges(mainFile: CjFile, mainModule: CjTestModule) {
+    fun realSessionQueriesObserveFileSetChanges(
+        mainFile: CjFile,
+        mainModule: CjTestModule,
+    ) {
         val session = mainFile.getResolvableSessionForTest()
         val cache = session.moduleComponents.cache
         val file = mainFile.getOrBuildCfirFile(mainFile.getResolutionFacadeForTest())
@@ -224,20 +254,25 @@ class CfirSourceExtendDiscoveryCacheTest : AbstractAnalysisApiExecutionTest(
     }
 
     /** 只计数生产发现入口，其他声明查询与 CFIR 构建完全委托真实平台服务。 */
-    private class CountingDiscovery(session: LLCfirResolvableModuleSession) {
+    private class CountingDiscovery(
+        session: LLCfirResolvableModuleSession,
+    ) {
         var enumerations: Int = 0
             private set
 
-        private val provider = LLCangJieSourceSymbolProvider(session, session.moduleComponents) { scope ->
-            val delegate = CangJieDeclarationProviderFactory.getInstance(session.project)
-                .createDeclarationProvider(scope, session.moduleComponents.module)
-            object : CangJieDeclarationProvider by delegate {
-                override fun getTopLevelExtendFiles(): Collection<CjFile> {
-                    enumerations++
-                    return delegate.getTopLevelExtendFiles()
+        private val provider =
+            LLCangJieSourceSymbolProvider(session, session.moduleComponents) { scope ->
+                val delegate =
+                    CangJieDeclarationProviderFactory
+                        .getInstance(session.project)
+                        .createDeclarationProvider(scope, session.moduleComponents.module)
+                object : CangJieDeclarationProvider by delegate {
+                    override fun getTopLevelExtendFiles(): Collection<CjFile> {
+                        enumerations++
+                        return delegate.getTopLevelExtendFiles()
+                    }
                 }
             }
-        }
 
         fun materialize(): List<CfirFile> = provider.materializeTopLevelExtendFiles()
     }

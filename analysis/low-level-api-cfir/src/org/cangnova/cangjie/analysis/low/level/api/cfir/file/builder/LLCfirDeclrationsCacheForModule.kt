@@ -112,21 +112,24 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
 
     private var rawFilesVersion = 0L
 
-    override fun getFileSetVersion(): ModuleFileCacheVersion = synchronized(moduleComponents.session) {
-        val macroStore = moduleComponents.macroSemanticSnapshotStore
-        ModuleFileCacheVersion(rawFilesVersion, macroStore.modificationCount, macroStore.snapshot != null)
-    }
-
-    override fun getFileSetSnapshot(): ModuleFileCacheSnapshot = synchronized(moduleComponents.session) {
-        val macroStore = moduleComponents.macroSemanticSnapshotStore
-        val macroSnapshot = macroStore.snapshot
-        val version = ModuleFileCacheVersion(rawFilesVersion, macroStore.modificationCount, macroSnapshot != null)
-        val files = macroSnapshot?.files ?: cjFileToSource.values.distinct().map { source ->
-            source.requireConsistentInput(moduleComponents.session)
-            source.cfirFile
+    override fun getFileSetVersion(): ModuleFileCacheVersion =
+        synchronized(moduleComponents.session) {
+            val macroStore = moduleComponents.macroSemanticSnapshotStore
+            ModuleFileCacheVersion(rawFilesVersion, macroStore.modificationCount, macroStore.snapshot != null)
         }
-        ModuleFileCacheSnapshot(version, files)
-    }
+
+    override fun getFileSetSnapshot(): ModuleFileCacheSnapshot =
+        synchronized(moduleComponents.session) {
+            val macroStore = moduleComponents.macroSemanticSnapshotStore
+            val macroSnapshot = macroStore.snapshot
+            val version = ModuleFileCacheVersion(rawFilesVersion, macroStore.modificationCount, macroSnapshot != null)
+            val files =
+                macroSnapshot?.files ?: cjFileToSource.values.distinct().map { source ->
+                    source.requireConsistentInput(moduleComponents.session)
+                    source.cfirFile
+                }
+            ModuleFileCacheSnapshot(version, files)
+        }
 
     /**
      * 返回物理 PSI 对应的 raw CFIR 文件，缺失时原子创建并缓存。
@@ -198,10 +201,11 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
     /**
      * 快照发布改变了 raw CFIR 后续解析所依赖的符号视图，旧树的已解析引用必须整体退役。
      */
-    override fun invalidateRawCfirFiles(): Unit = synchronized(moduleComponents.session) {
-        cjFileToSource.clear()
-        rawFilesVersion += 1
-    }
+    override fun invalidateRawCfirFiles(): Unit =
+        synchronized(moduleComponents.session) {
+            cjFileToSource.clear()
+            rawFilesVersion += 1
+        }
 
     /**
      * 通过声明 PSI 所在文件定位包含它的已缓存 CFIR 文件。
@@ -239,5 +243,6 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
     /**
      * 返回当前语义解析要推进的全部 CFIR 文件。
      */
-    override fun getAllCachedCfirFilesForResolution(): Collection<CfirFile> = getFileSetSnapshot().files
+    override fun getAllCachedCfirFilesForResolution(): Collection<CfirFile> =
+        getFileSetSnapshot().files
 }

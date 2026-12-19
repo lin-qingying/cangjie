@@ -264,7 +264,8 @@ internal class LLCfirSessionExtendProvider(
         val cache = session.moduleComponents.cache
         synchronized(this) {
             if (indexBuildInProgress) return
-            val retryDegraded = degradedExtends.isNotEmpty() &&
+            val retryDegraded =
+                degradedExtends.isNotEmpty() &&
                     PsiModificationTracker.getInstance(session.project).modificationCount != lastBuildModificationCount
             if (!retryDegraded && cache.getFileSetVersion() == indexedFileSetVersion) {
                 failedIndexQueries[targetQuery]?.let { throw it }

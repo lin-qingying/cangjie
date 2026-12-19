@@ -322,34 +322,40 @@ internal class FileStructure private constructor(
     private fun getStructureElementsFor(element: CjElement): Sequence<FileStructureElement> {
         sourceGeneration.requireCurrent()
         val closestContainer = getContainerCjElement(element, findNonLocalContainer(element))
-        val innerElements = collectInnerAnchorsFor(element, closestContainer)
-            .asSequence()
-            .mapNotNull(::structureElementForOrNull)
+        val innerElements =
+            collectInnerAnchorsFor(element, closestContainer)
+                .asSequence()
+                .mapNotNull(::structureElementForOrNull)
         val outerElements = containersOf(closestContainer).mapNotNull(::structureElementForContainerOrNull)
         return (innerElements + outerElements).distinct()
     }
 
     /** 只遍历能拥有独立结构的容器；函数正文中的局部声明由其函数结构收集。 */
-    private fun collectInnerAnchorsFor(element: CjElement, closestContainer: CjElement): List<CjElement> {
+    private fun collectInnerAnchorsFor(
+        element: CjElement,
+        closestContainer: CjElement,
+    ): List<CjElement> {
         if (!closestContainer.canHaveInnerStructureElements) return emptyList()
         val anchors = mutableListOf<CjElement>()
-        element.accept(object : CjVisitorUnit() {
-            override fun visitElement(element: PsiElement) {
-                checkCanceled()
-                element.acceptChildren(this)
-            }
-
-            override fun visitDeclaration(dcl: CjDeclaration) {
-                if (dcl.canHaveInnerStructureElements) {
-                    dcl.acceptChildren(this)
+        element.accept(
+            object : CjVisitorUnit() {
+                override fun visitElement(element: PsiElement) {
+                    checkCanceled()
+                    element.acceptChildren(this)
                 }
-                anchors += dcl
-            }
 
-            override fun visitSuperTypeCallEntry(call: CjSuperTypeCallEntry) {
-                anchors += call
-            }
-        })
+                override fun visitDeclaration(dcl: CjDeclaration) {
+                    if (dcl.canHaveInnerStructureElements) {
+                        dcl.acceptChildren(this)
+                    }
+                    anchors += dcl
+                }
+
+                override fun visitSuperTypeCallEntry(call: CjSuperTypeCallEntry) {
+                    anchors += call
+                }
+            },
+        )
         return anchors
     }
 
