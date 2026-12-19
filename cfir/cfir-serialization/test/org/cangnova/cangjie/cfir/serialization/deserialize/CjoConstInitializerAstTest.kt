@@ -201,6 +201,91 @@ class CjoConstInitializerAstTest {
         assertActualLambdaTypeConversion(context, returned.result)
     }
 
+    /** 兄弟 initializer 新发现的 d/F/e 目录不改变已发表的 Cell/Int64 signature，热请求不得重做闭包。 */
+    @Test
+    fun publishedMetadataRootsSurviveUnrelatedInitializerHeaderGrowth() =
+        fixture { fixture ->
+            val context = fixture.context("wire.constexpr")
+            val loader = CfirSourceGraphLoader(context)
+            val typeReader = CfirTypeDeserializer(context)
+            val cellIndex =
+                context
+                    .header
+                    .topLevelClassifierNameToIndices
+                    .getValue("Cell")
+                    .single()
+            val cellReference = (cellIndex + 1).toUInt()
+            val primitiveIndex =
+                (0 until context.pkg.allTypesLength).first { index ->
+                    context.pkg.allTypes(index)?.kind == PackageFormat.TypeKind.Int64
+                }
+            val primitiveReference = (primitiveIndex + 1).toUInt()
+            val cell = loader.headerDeclaration(cellIndex)
+            val primitive = typeReader.deserializeType(primitiveIndex)
+            assertSame(cell, loader.headerDeclaration(cellIndex))
+            assertSame(cell, context.completedMetadataDeclaration(cellReference))
+            assertSame(primitive, context.completedMetadataType(primitiveReference))
+            val originalRegistry = context.sourceHeaderRegistry
+            val originalGeneration = context.metadataGeneration
+            val originalDeclarations = context.declCache
+            val originalTypes = context.typeCache
+            val originalLambdaCount = originalRegistry.functionByLambda.size
+            val arenaIndex =
+                context
+                    .header
+                    .topLevelClassifierNameToIndices
+                    .getValue("Arena")
+                    .single()
+
+            // 复用既有真实 CJO 中的 Arena.counts initializer，显式 normal 读取实际拥有的匿名函数。
+            val arena = assertIs<CfirClass>(context.createDeclDeserializer().deserializeDecl(arenaIndex))
+            val counts = arena.declarations.filterIsInstance<CfirFieldVariable>().single()
+            val initializer = assertIs<CfirCallExpression>(counts.initializer)
+            val lambda = assertIs<CfirAnonymousFunctionExpression>(initializer.arguments.last().value).anonymousFunction
+            assertTrue(lambda.symbol.isBound)
+            assertTrue(lambda.valueParameters.isNotEmpty())
+            val grownRegistry = context.sourceHeaderRegistry
+            assertNotSame(originalRegistry, grownRegistry)
+            assertTrue(context.metadataGeneration > originalGeneration, "必须先观察真实 source header 目录增长")
+            assertTrue(grownRegistry.declarations.size > originalRegistry.declarations.size, "lambda 参数必须增加真实 d 目录")
+            assertTrue(grownRegistry.functions.size > originalRegistry.functions.size, "匿名 F 必须进入新的 header 目录")
+            assertTrue(grownRegistry.functionByLambda.size > originalLambdaCount)
+            assertTrue(grownRegistry.expressionContexts.size > originalRegistry.expressionContexts.size)
+            assertSame(cell, originalDeclarations.getValue(cellIndex), "旧公开声明目录不能被后续发现原地修改")
+            assertSame(primitive, originalTypes.getValue(primitiveIndex), "旧公开类型目录仍持有原完整绑定")
+            assertSame(cell, context.declCache.getValue(cellIndex))
+            assertSame(primitive, context.typeCache.getValue(primitiveIndex))
+
+            val publishedDeclarations = context.declCache
+            val publishedTypes = context.typeCache
+            val publishedContent = context.publishedContentSource.snapshot()
+            val publishedGeneration = context.metadataGeneration
+            var closureChecks = 0
+            val status =
+                object : CompilationCanceledStatus {
+                    override fun checkCanceled() {
+                        closureChecks++
+                    }
+                }
+            ProgressIndicatorAndCompilationCanceledStatus.setCompilationCanceledStatus(status)
+            try {
+                repeat(3) {
+                    assertSame(cell, context.completedMetadataDeclaration(cellReference))
+                    assertSame(primitive, context.completedMetadataType(primitiveReference))
+                    assertSame(cell, loader.headerDeclaration(cellIndex))
+                    assertSame(primitive, typeReader.deserializeType(primitiveIndex))
+                    assertSame(publishedDeclarations, context.declCache)
+                    assertSame(publishedTypes, context.typeCache)
+                    assertSame(publishedContent, context.publishedContentSource.snapshot())
+                    assertSame(grownRegistry, context.sourceHeaderRegistry)
+                    assertEquals(publishedGeneration, context.metadataGeneration)
+                }
+            } finally {
+                ProgressIndicatorAndCompilationCanceledStatus.setCompilationCanceledStatus(null)
+            }
+            assertEquals(0, closureChecks, "已闭合 signature 的热请求不能重新执行 metadata/ancestry 闭包")
+        }
+
     @Test
     fun signatureViewKeepsFactsWithoutForcingFullSourceAst() = fixture { f ->
         val full = f.context("wire.constexpr")

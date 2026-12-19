@@ -290,23 +290,24 @@ class CfirDeserializationContext(
     /** 每个 callback 保存其所属包根的真实完成事实，不能在回滚时反查已被撤销的 pendingGraph。 */
     private var activeRootCompletion: RootCompletion? = null
 
-    /** 普通热查询只消费此前完整验证且已经发布的同一绑定；活动 SOURCE 域仍独立检查授权。 */
+    /**
+     * 已发表绑定按 snapshot/module/mode 与实际对象身份复用，对位 Kotlin 的按 key 完成缓存。
+     * 无关正文发现新 header 不改变此前已闭合的签名；活动 SOURCE 域仍独立检查自己的授权。
+     */
     internal fun completedMetadataDeclaration(reference: UInt): CfirDeclaration? =
         materialization.read {
             if (currentSourceSelection != null) return@read null
             val proof = completedMetadataDemands[CjoSourceContentRoot.DeclarationHeader(reference)] ?: return@read null
-            if (proof.generation != metadataGeneration) return@read null
             val binding = proof.binding as? CjoMetadataBinding.Declaration ?: return@read null
             check(declCache[reference.toInt() - 1] === binding.value) { "Completed metadata declaration identity changed" }
             binding.value
         }
 
-    /** 类型热查询保留此前验证得到的对象身份，不授予当前内容请求之外的类型权限。 */
+    /** 类型热查询复用同一已发表绑定，目录增长不撤销完成 key，也不扩大当前内容请求的类型权限。 */
     internal fun completedMetadataType(reference: UInt): ConeCangJieType? =
         materialization.read {
             if (currentSourceSelection != null) return@read null
             val proof = completedMetadataDemands[CjoSourceContentRoot.TypeMetadata(reference)] ?: return@read null
-            if (proof.generation != metadataGeneration) return@read null
             val binding = proof.binding as? CjoMetadataBinding.Type ?: return@read null
             check(typeCache[reference.toInt() - 1] === binding.value) { "Completed metadata type identity changed" }
             binding.value
