@@ -6,6 +6,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.api.targets.partialBodyA
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
+import org.cangnova.cangjie.cfir.expressions.CfirLazyExpression
 import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
 import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.dfa.createDfaSourceVisitor
@@ -48,11 +49,18 @@ internal class LLCfirSourceGenerationInvalidationPlan(
             override fun visitLazyBlock(lazyBlock: CfirLazyBlock) {
                 discardedRoots += lazyBlock
             }
+
+            override fun visitLazyExpression(lazyExpression: CfirLazyExpression) {
+                discardedRoots += lazyExpression
+            }
         }
         declarations.forEach { declaration ->
             when (declaration) {
                 is CfirFunction -> {
                     declaration.body?.accept(bodyVisitor)
+                    if (declaration is CfirMainFunction && declaration.returnTypeRef.source == null) {
+                        declaration.returnTypeRef.accept(bodyVisitor)
+                    }
                     graph(declaration)
                 }
                 is CfirProperty -> {

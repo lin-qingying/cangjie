@@ -176,6 +176,7 @@ internal class LLCfirDiagnosticReporter(
         }
     }
 }
+
 /**
  * 返回与 [anchor] 同一 PSI 文件的诊断序列；与编译管线一致，提交期裁决按文件进行。
  */
@@ -196,11 +197,9 @@ private fun CjDiagnostic.isAboutImplicitImport(): Boolean {
     return (element is CjFakePsiSourceElement && (element as CjFakePsiSourceElement).kind == CjFakeSourceElementKind.ImplicitImport)
 }
 
-
 /**
- * 将 light diagnostic 解包为 IDE 路径需要的 PSI diagnostic。
+ * 将 PSI-backed LightTree source 转成 IDE source，并保留其自定义文本范围。
  */
-/** 将 PSI-backed LightTree source 转成 IDE source，并保留其自定义文本范围。 */
 private fun AbstractCjSourceElement.toPsiSourceElementPreservingRange(): CjPsiSourceElement? {
     return when (this) {
         is CjPsiSourceElement -> this

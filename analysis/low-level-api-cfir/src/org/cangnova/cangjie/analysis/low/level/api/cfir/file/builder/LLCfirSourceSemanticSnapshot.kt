@@ -77,6 +77,8 @@ internal class LLCfirSourceSemanticSnapshot(
             val psi = node.psi
             val body = when (psi) {
                 is CjNamedFunction -> psi.bodyExpression
+                is CjMainFunction -> psi.bodyExpression
+                is CjFinalizer -> psi.bodyExpression
                 is CjPropertyAccessor -> psi.bodyExpression
                 is CjProperty -> psi.initializer
                 else -> null
