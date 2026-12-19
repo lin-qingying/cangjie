@@ -3,6 +3,8 @@ package org.cangnova.cangjie.parsing
 import com.intellij.lang.ASTNode
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.editor.Document
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFileFactory
 import com.intellij.util.LocalTimeCounter
@@ -56,6 +58,19 @@ class ParsedCangJiePsiFile internal constructor(
         originFile, file, checkNotNull(actualInputSeed.sourceContext), lexicalInput, originSourceView,
     )
 
+    /** Document 尚未提交时 PSI stamp 不变；文本验证同时绑定两侧 Document 身份、版本和文件视图版本。 */
+    private class VerifiedTextInputs(
+        val originDocument: Document?,
+        val originDocumentStamp: Long?,
+        val originViewStamp: Long,
+        val targetDocument: Document?,
+        val targetDocumentStamp: Long?,
+        val targetViewStamp: Long,
+    )
+
+    @Volatile
+    private var verifiedTextInputs: VerifiedTextInputs? = null
+
     init {
         check(targetRegion.entrySeed === entrySeed)
         // 完整输入在产品创建时核验；原生 AST adoption 会撤销 source view，后续读取按实际代次验证。
@@ -94,26 +109,49 @@ class ParsedCangJiePsiFile internal constructor(
     }
 
     /** 原始 Document 或目标树发生修改后，本代产品整体失效，不重解析兜底或回贴属性。 */
-    fun requireConsistentInput() {
-        originSourceView.requireCurrent()
-        targetSourceView.requireCurrent()
-        check(originFile.isValid && file.isValid)
-        check(originFile.node === originRoot && file.node === targetRoot) {
-            "A PSI correspondence belongs to its actual source and target AST root objects."
+    fun requireConsistentInput(): Unit =
+        ReadAction.compute<Unit, RuntimeException> {
+            originSourceView.requireCurrent()
+            targetSourceView.requireCurrent()
+            check(originFile.isValid && file.isValid)
+            check(originFile.node === originRoot && file.node === targetRoot) {
+                "A PSI correspondence belongs to its actual source and target AST root objects."
+            }
+            check(originFile.modificationStamp == originStamp && file.modificationStamp == targetStamp) {
+                "A PSI compilation product requires the same immutable source and target generations."
+            }
+            requireConsistentTextInputs()
+            check(file.getCopyableUserData(ROOT_PARSER_SEED_KEY) === actualInputSeed)
+            check(file.parsingDiagnosticScopeOrNull() === diagnosticScope)
+            check(file.parsedRoleRegion === targetRegion && targetRegion.entrySeed === entrySeed)
+            check(targetRegion.lexicalInput === lexicalInput && file.cjmpParsingContext == entrySeed.cjmpContext)
+            originFragmentInputs?.requireUnchanged()
+            targetFragmentInputs?.requireUnchanged()
         }
-        check(originFile.modificationStamp == originStamp && file.modificationStamp == targetStamp) {
-            "A PSI compilation product requires the same immutable source and target generations."
-        }
-        // Document 可以先于 PSI 提交发生修改，实时内容检查必须保留，不能只依赖 AST 的 stamp。
+
+    /** 同一完整输入只比较一次全文；Document 换代必须重新验证，不能用 PSI 的已提交版本替代它。 */
+    private fun requireConsistentTextInputs() {
+        val documentManager = PsiDocumentManager.getInstance(originFile.project)
+        val originDocument = documentManager.getCachedDocument(originFile)
+        val targetDocument = documentManager.getCachedDocument(file)
+        val originDocumentStamp = originDocument?.modificationStamp
+        val targetDocumentStamp = targetDocument?.modificationStamp
+        val originViewStamp = originFile.viewProvider.modificationStamp
+        val targetViewStamp = file.viewProvider.modificationStamp
+        val verified = verifiedTextInputs
+        if (verified != null &&
+            verified.originDocument === originDocument && verified.originDocumentStamp == originDocumentStamp &&
+            verified.originViewStamp == originViewStamp &&
+            verified.targetDocument === targetDocument && verified.targetDocumentStamp == targetDocumentStamp &&
+            verified.targetViewStamp == targetViewStamp
+        ) return
         check(originFile.viewProvider.contents.toString() == originText && file.viewProvider.contents.toString() == originText) {
             "An uncommitted Document change invalidates the source compilation input generation."
         }
-        check(file.getCopyableUserData(ROOT_PARSER_SEED_KEY) === actualInputSeed)
-        check(file.parsingDiagnosticScopeOrNull() === diagnosticScope)
-        check(file.parsedRoleRegion === targetRegion && targetRegion.entrySeed === entrySeed)
-        check(targetRegion.lexicalInput === lexicalInput && file.cjmpParsingContext == entrySeed.cjmpContext)
-        originFragmentInputs?.requireUnchanged()
-        targetFragmentInputs?.requireUnchanged()
+        verifiedTextInputs = VerifiedTextInputs(
+            originDocument, originDocumentStamp, originViewStamp,
+            targetDocument, targetDocumentStamp, targetViewStamp,
+        )
     }
 }
 

@@ -55,6 +55,34 @@ class CjPsiCompilationParsingTest : CjParsingTestCase(
     @BeforeEach fun setUpFixture() = setUp()
     @AfterEach fun tearDownFixture() = tearDown()
 
+    /** 大文件中的重复导航消费同一完整产品；记录真实映射耗时并保持对象对应不变。 */
+    @Test
+    fun repeatedLargeFileQueriesRetainTheVerifiedInputGeneration() {
+        val text =
+            buildString {
+                append("func item(): Int64 {\n")
+                repeat(1500) { append("let value$it = $it\n") }
+                append("1\n}")
+            }
+        val source = CjPsiFactory(project, markGenerated = false, eventSystemEnabled = true).createFile(text)
+        equal(text, present(PsiDocumentManager.getInstance(project).getDocument(source)).text)
+        val product = CangJieParser.parseCompilationFile(source, specificMode)
+        val original = functions(source).single()
+        val target = functions(product.file).single()
+        identical(target, product.correspondingElementOrNull(original))
+        identical(original, product.originalElementOrNull(target))
+        val startedAt = System.nanoTime()
+        repeat(2000) {
+            product.requireConsistentInput()
+            identical(target, product.correspondingElementOrNull(original))
+            identical(original, product.originalElementOrNull(target))
+        }
+        println(
+            "Verified input navigation: bytes=${source.textLength}, queries=6000, " +
+                "durationMs=${(System.nanoTime() - startedAt) / 1_000_000.0}",
+        )
+    }
+
     /** 非物理编译产品的行列来自冻结词法文本；CRLF 与补充平面字符都保留编辑器 UTF-16 坐标。 */
     @Test
     fun sourceLineMappingRetainsCrLfAndUtf16Offsets() {
