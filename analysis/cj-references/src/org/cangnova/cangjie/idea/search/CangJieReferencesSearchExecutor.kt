@@ -3,6 +3,7 @@
 package org.cangnova.cangjie.idea.search
 
 import com.intellij.openapi.application.QueryExecutorBase
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.psi.PsiElement
@@ -11,6 +12,7 @@ import com.intellij.psi.PsiManager
 import com.intellij.psi.PsiReference
 import com.intellij.psi.PsiPolyVariantReferenceBase
 import com.intellij.psi.ResolveResult
+import com.intellij.psi.impl.source.tree.LeafPsiElement
 import org.cangnova.cangjie.psi.CangJieResolveResult
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.LocalSearchScope
@@ -22,6 +24,7 @@ import com.intellij.util.Processor
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleProvider
 import org.cangnova.cangjie.idea.references.CangJieReferenceSearchSupport
 import org.cangnova.cangjie.lang.CangJieFileType
+import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjFile
 
 /**
@@ -66,6 +69,7 @@ class CangJieReferencesSearchExecutor :
             is LocalSearchScope -> {
                 val roots = LinkedHashSet(effectiveScope.scope.asList())
                 for (root in roots) {
+                    ProgressManager.checkCanceled()
                     val searchNames = localSearchNames(root, target, baseSearchNames)
                     if (!processElementTree(root, target, searchNames, consumer)) {
                         return
@@ -80,6 +84,7 @@ class CangJieReferencesSearchExecutor :
                     .orEmpty()
 
                 for (item in sourceItems) {
+                    ProgressManager.checkCanceled()
                     if (!processSourceItem(item, psiManager, effectiveScope, baseSearchNames, target, consumer)) {
                         return
                     }
@@ -90,7 +95,9 @@ class CangJieReferencesSearchExecutor :
         }
 
         for (provider in CjGeneratedReferenceSearchProvider.getInstances(target.project)) {
+            ProgressManager.checkCanceled()
             val shouldContinue = provider.processGeneratedReferences(target.project, effectiveScope) { generated ->
+                ProgressManager.checkCanceled()
                 val file = generated.navigationElement.containingFile as? CjFile
                     ?: return@processGeneratedReferences true
                 val searchNames = CangJieReferenceSearchSupport.searchNamesForFile(file, target, baseSearchNames)
@@ -169,6 +176,7 @@ class CangJieReferencesSearchExecutor :
                 val root = item.virtualFile ?: return true
                 var shouldContinue = true
                 VfsUtilCore.iterateChildrenRecursively(root, null) { child ->
+                    ProgressManager.checkCanceled()
                     if (!shouldContinue) {
                         return@iterateChildrenRecursively false
                     }
@@ -195,6 +203,9 @@ class CangJieReferencesSearchExecutor :
 
     /**
      * 递归遍历 PSI 子树并向 consumer 输出匹配目标的 references。
+     *
+     * 仅复合 [CjElement] 会挂接仓颉引用提供者，跳过叶子 token 避免无意义的 `getReferences()` 与
+     * `element.children` 数组分配，并在遍历过程中响应取消信号防止长时间持读锁阻塞编辑。
      */
     private fun processElementTree(
         element: PsiElement,
@@ -202,20 +213,30 @@ class CangJieReferencesSearchExecutor :
         searchNames: Set<String>,
         consumer: Processor<in PsiReference>,
     ): Boolean {
-        for (reference in element.references) {
-            if (!CangJieReferenceSearchSupport.mayResolveByName(reference, searchNames)) {
-                continue
-            }
+        if (element is LeafPsiElement) {
+            return true
+        }
+        ProgressManager.checkCanceled()
 
-            if (CangJieReferenceSearchSupport.matchesTarget(reference, target) && !consumer.process(reference)) {
-                return false
+        if (element is CjElement) {
+            for (reference in element.references) {
+                ProgressManager.checkCanceled()
+                if (!CangJieReferenceSearchSupport.mayResolveByName(reference, searchNames)) {
+                    continue
+                }
+
+                if (CangJieReferenceSearchSupport.matchesTarget(reference, target) && !consumer.process(reference)) {
+                    return false
+                }
             }
         }
 
-        for (child in element.children) {
+        var child = element.firstChild
+        while (child != null) {
             if (!processElementTree(child, target, searchNames, consumer)) {
                 return false
             }
+            child = child.nextSibling
         }
 
         return true

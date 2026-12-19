@@ -4640,21 +4640,36 @@ open class CfirExpressionsResolveTransformer(
         }
     }
 
+    /**
+     * 仅当属性访问已完成候选绑定且非错误引用/错误类型时，才允许进入访问器完成流水线。
+     *
+     * 例如不可见属性（`CfirResolvedErrorReference`）或类型解析失败的属性访问不会升级为
+     * [CfirResolvedAppliedCallableReference]，也不存在可用于推导 getter/setter 接收者的
+     * `callableDiscovery`，不能强制送入 [CfirCallResolver.resolvePropertyAccessorCallAndSelectCandidate]。
+     */
+    private fun propertySymbolForAccessorCompletion(access: CfirNamedAccessExpression): CfirPropertySymbol? {
+        if (access.coneTypeOrNull is ConeErrorType) return null
+        val symbol =
+            when (val reference = access.calleeReference) {
+                is CfirNamedReferenceWithCandidate -> reference.candidate.symbol
+                is CfirResolvedAppliedCallableReference -> reference.resolvedSymbol.takeIf { reference.callableDiscovery != null }
+                else -> null
+            }
+        return symbol as? CfirPropertySymbol
+    }
+
     internal fun completePropertyGetter(
         access: CfirNamedAccessExpression,
         data: ResolutionMode = ResolutionMode.ContextIndependent,
     ) {
         if (access.resolvedGetterCall != null) return
-        if (access.coneTypeOrNull is ConeErrorType) {
-            access.replaceResolvedGetterCall(null)
+        val symbol = propertySymbolForAccessorCompletion(access)
+        if (symbol == null) {
+            if (access.coneTypeOrNull is ConeErrorType) {
+                access.replaceResolvedGetterCall(null)
+            }
             return
         }
-        val symbol =
-            when (val reference = access.calleeReference) {
-                is CfirNamedReferenceWithCandidate -> reference.candidate.symbol
-                is CfirResolvedNamedReference -> reference.resolvedSymbol
-                else -> null
-            } as? CfirPropertySymbol ?: return
         val getter = symbol.cfir.getter ?: return
         access.replaceResolvedGetterCall(completePropertyAccessor(access, getter, emptyList(), false, data))
     }
@@ -4662,7 +4677,7 @@ open class CfirExpressionsResolveTransformer(
     private fun completePropertySetter(assignment: CfirAssignment) {
         assignment.replaceResolvedSetterCall(null)
         val access = assignment.lValue as? CfirNamedAccessExpression ?: return
-        val symbol = (access.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol as? CfirPropertySymbol ?: return
+        val symbol = propertySymbolForAccessorCompletion(access) ?: return
         val setter = symbol.cfir.setter ?: return
         if (assignment.rValue.coneTypeOrNull is ConeErrorType) return
         assignment.replaceResolvedSetterCall(
@@ -4928,8 +4943,9 @@ open class CfirExpressionsResolveTransformer(
             }
 
             is CfirNamedAccessExpression -> {
-                val property = (target.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol as? CfirPropertySymbol ?: return
+                val property = propertySymbolForAccessorCompletion(target) ?: return
                 val setter = property.cfir.setter ?: return
+                if (value.coneTypeOrNull is ConeErrorType) return
                 // 原 tuple RHS 分量与属性叶子一一对应，写回由同一已完成访问器调用表示。
                 val assignment =
                     buildAssignment {
