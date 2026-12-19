@@ -144,14 +144,21 @@ class ParsedCangJiePsiFile internal constructor(
             verified.originViewStamp == originViewStamp &&
             verified.targetDocument === targetDocument && verified.targetDocumentStamp == targetDocumentStamp &&
             verified.targetViewStamp == targetViewStamp
-        ) return
+        ) {
+            return
+        }
         check(originFile.viewProvider.contents.toString() == originText && file.viewProvider.contents.toString() == originText) {
             "An uncommitted Document change invalidates the source compilation input generation."
         }
-        verifiedTextInputs = VerifiedTextInputs(
-            originDocument, originDocumentStamp, originViewStamp,
-            targetDocument, targetDocumentStamp, targetViewStamp,
-        )
+        verifiedTextInputs =
+            VerifiedTextInputs(
+                originDocument,
+                originDocumentStamp,
+                originViewStamp,
+                targetDocument,
+                targetDocumentStamp,
+                targetViewStamp,
+            )
     }
 }
 
