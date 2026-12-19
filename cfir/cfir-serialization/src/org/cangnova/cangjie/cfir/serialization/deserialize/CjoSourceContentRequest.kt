@@ -99,9 +99,15 @@ internal fun sourceMetadataFacts(headers: CjoSourceOwnershipPlan, key: CjoSource
             val reference = key.reference
             val wire = checkNotNull(headers.ownerPackage.allTypes(reference.toInt() - 1))
             wireType = wire
-            if (wire.kind in listOf(TypeKind.CPointer, TypeKind.Array, TypeKind.VArray, TypeKind.Tuple,
-                TypeKind.Func, TypeKind.Class, TypeKind.Interface, TypeKind.Struct, TypeKind.Enum, TypeKind.Type))
-                for (ordinal in 0 until wire.typeArgsLength) type(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.TYPE_ARGUMENT, ordinal), wire.typeArgs(ordinal))
+            when (wire.kind) {
+                TypeKind.CPointer, TypeKind.Array, TypeKind.VArray, TypeKind.Tuple,
+                TypeKind.Func, TypeKind.Class, TypeKind.Interface, TypeKind.Struct, TypeKind.Enum, TypeKind.Type,
+                -> {
+                    for (ordinal in 0 until wire.typeArgsLength) {
+                        type(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.TYPE_ARGUMENT, ordinal), wire.typeArgs(ordinal))
+                    }
+                }
+            }
             when (wire.kind) {
                 TypeKind.Class, TypeKind.Interface, TypeKind.Struct, TypeKind.Enum, TypeKind.Type -> {
                     check(wire.infoType == SemaTyInfo.CompositeTyInfo)
@@ -274,18 +280,31 @@ internal class CjoSourceContentSelection(
             ownedContent.expressionOccurrences.filter { it.slot.kind == CjoSourceExpressionSlotKind.PARAMETER_DEFAULT }
                 .map { (it.parent as CjoSourceOwningParent.Declaration).reference }))
     /** 只有完整Anno.args向量属于此次请求时才发布声明注解图；单arg请求保持其独立槽身份。 */
-    val selectedAnnotations: Set<UInt> = Collections.unmodifiableSet(LinkedHashSet(
-        roots.filterIsInstance<CjoSourceContentRoot.DeclarationAnnotations>().map { it.declaration } +
-            ownedContent.declarations.keys.filter { reference ->
-                val wire = registeredHeaders.declarations.getValue(reference).wire
-                (0 until wire.annotationsLength).all { annotationIndex ->
-                    val annotation = checkNotNull(wire.annotations(annotationIndex))
-                    (0 until annotation.argsLength).all { argumentIndex ->
-                        ownedContent.expressionOccurrences.any { occurrence -> occurrence.parent ==
-                            CjoSourceOwningParent.AnnotationArgument(reference, annotationIndex, argumentIndex) }
+    val selectedAnnotations: Set<UInt> =
+        Collections.unmodifiableSet(
+            LinkedHashSet<UInt>().apply {
+                roots.forEach { if (it is CjoSourceContentRoot.DeclarationAnnotations) add(it.declaration) }
+                if (ownedContent.declarations.isNotEmpty()) {
+                    val ownedAnnotationArgs = HashSet<CjoSourceOwningParent.AnnotationArgument>()
+                    ownedContent.expressionOccurrences.forEach { occurrence ->
+                        val parent = occurrence.parent
+                        if (parent is CjoSourceOwningParent.AnnotationArgument) ownedAnnotationArgs += parent
+                    }
+                    ownedContent.declarations.keys.forEach { reference ->
+                        val wire = registeredHeaders.declarations.getValue(reference).wire
+                        val complete =
+                            (0 until wire.annotationsLength).all { annotationIndex ->
+                                val annotation = checkNotNull(wire.annotations(annotationIndex))
+                                (0 until annotation.argsLength).all { argumentIndex ->
+                                    CjoSourceOwningParent.AnnotationArgument(reference, annotationIndex, argumentIndex) in
+                                        ownedAnnotationArgs
+                                }
+                            }
+                        if (complete) add(reference)
                     }
                 }
-            }))
+            },
+        )
 
     init {
         check(ownedContent.kind == CjoSourcePlanKind.CONTENT)
@@ -451,8 +470,16 @@ internal fun sourceContentSelection(
             type(CjoSourceBindingSite.Constant(index, CjoSourceBindingSlot.CONSTANT_TYPE), wire.type)
             check(wire.type != 0u)
             val typeWire = checkNotNull(content.ownerPackage.allTypes(wire.type.toInt() - 1))
-            val classifier = if (typeWire.kind in listOf(TypeKind.Class, TypeKind.Struct, TypeKind.Enum))
-                checkNotNull((typeWire.info(CompositeTyInfo()) as CompositeTyInfo).declPtr) else null
+            val classifier =
+                when (typeWire.kind) {
+                    TypeKind.Class, TypeKind.Struct, TypeKind.Enum -> {
+                        checkNotNull((typeWire.info(CompositeTyInfo()) as CompositeTyInfo).declPtr)
+                    }
+
+                    else -> {
+                        null
+                    }
+                }
             wire.fields.forEachIndexed { ordinal, field ->
                 type(CjoSourceBindingSite.Constant(index, CjoSourceBindingSlot.CONSTANT_FIELD_TYPE, ordinal), field.type)
                 if (classifier != null) {
@@ -505,8 +532,20 @@ internal fun sourceContentSelection(
     val bodies = content.functions.filter { (identity, entry) -> entry.body.body != 0u &&
         content.expressionOccurrences.any { it.reference == entry.body.body && it.parent == CjoSourceOwningParent.Function(identity) &&
             it.slot.kind == CjoSourceExpressionSlotKind.FUNCTION_BODY } }.keys
-    validateSourceAncestry(neededDeclarations, neededFunctions, neededPatterns, expressionContexts,
-        content.expressions.keys + bindings.filter { !it.owned }.map { it.target })
+    val ownedAndBorrowedExpressions: Set<UInt> =
+        if (content.expressions.isEmpty() && bindings.isEmpty()) {
+            emptySet()
+        } else {
+            content.expressions.keys + bindings.filter { !it.owned }.map { it.target }
+        }
+    validateSourceAncestry(
+        registeredHeaders,
+        neededDeclarations,
+        neededFunctions,
+        neededPatterns,
+        expressionContexts,
+        ownedAndBorrowedExpressions,
+    )
     return CjoSourceContentSelection(
         roots,
         content,
@@ -577,7 +616,9 @@ private fun collectSourceExpressionBindings(
             val targets = checkNotNull(expressionContexts[target]) { "A borrowed SOURCE e requires its actual owning occurrence proof" }
             check(targets.isNotEmpty()) { "A borrowed SOURCE e requires its actual owning occurrence proof" }
             if (role == CjoSourceExpressionBindingRole.REF_LOOP) {
-                check(targets.all { it.kind in listOf(ExprKind.WhileExpr, ExprKind.DoWhileExpr, ExprKind.ForInExpr) }) { "SOURCE jump must reference its actual loop" }
+                check(targets.all { it.kind == ExprKind.WhileExpr || it.kind == ExprKind.DoWhileExpr || it.kind == ExprKind.ForInExpr }) {
+                    "SOURCE jump must reference its actual loop"
+                }
                 check(targets.all { it.scope.returnFunction == source.scope.returnFunction }) { "SOURCE jump crosses a FuncBody boundary" }
                 check(targets.all { it.scope.function == source.scope.function }) { "SOURCE jump crosses its actual lexical FuncBody" }
                 check(encloses(source.parent, target, HashSet())) { "SOURCE jump must bind its actual enclosing loop, including header-content domains" }
@@ -606,55 +647,115 @@ private sealed interface SourceAncestryNode {
 
 /** owning与lexical分别验证；参数/函数签名的正常互相引用不是祖先边，map环也不加入owning。 */
 private fun validateSourceAncestry(
+    registeredHeaders: CjoSourceOwnershipPlan,
     declarations: Map<UInt, CjoSourceOwnedDeclaration>,
     functions: Map<CjoSourceFunctionIdentity, CjoSourceOwnedFunction>,
     patterns: Map<Int, CjoSourceOwnedPattern>,
     expressionParents: Map<UInt, List<CjoSourceExpressionContext>>,
     ownedExpressions: Set<UInt>,
 ) {
-    fun parent(value: CjoSourceOwningParent): SourceAncestryNode? = when (value) {
-        CjoSourceOwningParent.Package -> null
-        is CjoSourceOwningParent.Declaration -> SourceAncestryNode.Declaration(value.reference)
-        is CjoSourceOwningParent.Function -> SourceAncestryNode.Function(value.identity)
-        is CjoSourceOwningParent.ParameterList -> SourceAncestryNode.Function(value.function)
-        is CjoSourceOwningParent.Expression -> SourceAncestryNode.Expression(value.reference)
-        is CjoSourceOwningParent.Pattern -> SourceAncestryNode.Pattern(value.tablePosition)
-        is CjoSourceOwningParent.AnnotationArgument -> SourceAncestryNode.Declaration(value.declaration)
-    }
-    val visiting = HashSet<SourceAncestryNode>()
-    val finished = HashSet<SourceAncestryNode>()
-    fun owning(node: SourceAncestryNode) {
-        if (node in finished) return
-        ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
-        check(visiting.add(node)) { "SOURCE metadata/content has an owning cycle" }
-        val parents = when (node) {
-            is SourceAncestryNode.Declaration -> listOfNotNull(parent(declarations.getValue(node.reference).parent))
-            is SourceAncestryNode.Pattern -> listOfNotNull(parent(patterns.getValue(node.position).parent))
-            is SourceAncestryNode.Expression -> expressionParents.getValue(node.reference).mapNotNull { parent(it.parent) }
-            is SourceAncestryNode.Function -> functions.getValue(node.identity).let { entry ->
-                if (entry.declaration != null) listOf(SourceAncestryNode.Declaration(entry.declaration))
-                else listOf(SourceAncestryNode.Expression(checkNotNull(entry.lambda)))
+    val verifiedDeclarations = registeredHeaders.verifiedOwningDeclarations
+    val verifiedFunctions = registeredHeaders.verifiedOwningFunctions
+    val verifiedPatterns = registeredHeaders.verifiedOwningPatterns
+    val verifiedExpressions = registeredHeaders.verifiedOwningExpressions
+    val verifiedLexical = registeredHeaders.verifiedLexicalFunctions
+
+    var visitingDeclarations: HashSet<UInt>? = null
+    var visitingFunctions: HashSet<CjoSourceFunctionIdentity>? = null
+    var visitingPatterns: HashSet<Int>? = null
+    var visitingExpressions: HashSet<UInt>? = null
+
+    fun owningParent(value: CjoSourceOwningParent) {
+        when (value) {
+            CjoSourceOwningParent.Package -> {
+                Unit
+            }
+
+            is CjoSourceOwningParent.Declaration -> {
+                val ref = value.reference
+                if (ref in verifiedDeclarations) return
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                val visiting = visitingDeclarations ?: HashSet<UInt>().also { visitingDeclarations = it }
+                check(visiting.add(ref)) { "SOURCE metadata/content has an owning cycle" }
+                owningParent(declarations.getValue(ref).parent)
+                check(visiting.remove(ref))
+                verifiedDeclarations += ref
+            }
+
+            is CjoSourceOwningParent.Pattern -> {
+                val pos = value.tablePosition
+                if (pos in verifiedPatterns) return
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                val visiting = visitingPatterns ?: HashSet<Int>().also { visitingPatterns = it }
+                check(visiting.add(pos)) { "SOURCE metadata/content has an owning cycle" }
+                owningParent(patterns.getValue(pos).parent)
+                check(visiting.remove(pos))
+                verifiedPatterns += pos
+            }
+
+            is CjoSourceOwningParent.Expression -> {
+                val ref = value.reference
+                if (ref in verifiedExpressions) return
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                val visiting = visitingExpressions ?: HashSet<UInt>().also { visitingExpressions = it }
+                check(visiting.add(ref)) { "SOURCE metadata/content has an owning cycle" }
+                expressionParents.getValue(ref).forEach { owningParent(it.parent) }
+                check(visiting.remove(ref))
+                verifiedExpressions += ref
+            }
+
+            is CjoSourceOwningParent.Function -> {
+                val id = value.identity
+                if (id in verifiedFunctions) return
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                val visiting = visitingFunctions ?: HashSet<CjoSourceFunctionIdentity>().also { visitingFunctions = it }
+                check(visiting.add(id)) { "SOURCE metadata/content has an owning cycle" }
+                val entry = functions.getValue(id)
+                if (entry.declaration != null) {
+                    owningParent(CjoSourceOwningParent.Declaration(entry.declaration))
+                } else {
+                    owningParent(CjoSourceOwningParent.Expression(checkNotNull(entry.lambda)))
+                }
+                check(visiting.remove(id))
+                verifiedFunctions += id
+            }
+
+            is CjoSourceOwningParent.ParameterList -> {
+                owningParent(CjoSourceOwningParent.Function(value.function))
+            }
+
+            is CjoSourceOwningParent.AnnotationArgument -> {
+                owningParent(CjoSourceOwningParent.Declaration(value.declaration))
             }
         }
-        parents.forEach(::owning)
-        check(visiting.remove(node))
-        finished += node
     }
-    declarations.keys.forEach { owning(SourceAncestryNode.Declaration(it)) }
-    functions.keys.forEach { owning(SourceAncestryNode.Function(it)) }
-    patterns.keys.forEach { owning(SourceAncestryNode.Pattern(it)) }
-    ownedExpressions.forEach { owning(SourceAncestryNode.Expression(it)) }
-    val lexicalVisiting = HashSet<CjoSourceFunctionIdentity>()
-    val lexicalDone = HashSet<CjoSourceFunctionIdentity>()
+
+    for (ref in declarations.keys) {
+        if (ref !in verifiedDeclarations) owningParent(CjoSourceOwningParent.Declaration(ref))
+    }
+    for (id in functions.keys) {
+        if (id !in verifiedFunctions) owningParent(CjoSourceOwningParent.Function(id))
+    }
+    for (pos in patterns.keys) {
+        if (pos !in verifiedPatterns) owningParent(CjoSourceOwningParent.Pattern(pos))
+    }
+    for (ref in ownedExpressions) {
+        if (ref !in verifiedExpressions) owningParent(CjoSourceOwningParent.Expression(ref))
+    }
+
+    var lexicalVisiting: HashSet<CjoSourceFunctionIdentity>? = null
     fun lexical(identity: CjoSourceFunctionIdentity) {
-        if (identity in lexicalDone) return
+        if (identity in verifiedLexical) return
         ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
-        check(lexicalVisiting.add(identity)) { "SOURCE FuncBody has a lexical/outer-function cycle" }
+        val visiting = lexicalVisiting ?: HashSet<CjoSourceFunctionIdentity>().also { lexicalVisiting = it }
+        check(visiting.add(identity)) { "SOURCE FuncBody has a lexical/outer-function cycle" }
         val scope = functions.getValue(identity).lexicalScope
         scope.function?.let(::lexical)
         (scope.declarationContext as? CjoSourceContext.Function)?.identity?.let(::lexical)
-        check(lexicalVisiting.remove(identity))
-        lexicalDone += identity
+        check(visiting.remove(identity))
+        verifiedLexical += identity
     }
-    functions.keys.forEach(::lexical)
+    for (id in functions.keys) {
+        if (id !in verifiedLexical) lexical(id)
+    }
 }

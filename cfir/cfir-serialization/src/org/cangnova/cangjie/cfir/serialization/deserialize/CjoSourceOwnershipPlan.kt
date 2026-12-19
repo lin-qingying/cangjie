@@ -4,14 +4,13 @@ import PackageFormat.*
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex
 import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 import org.cangnova.cangjie.utils.rethrowIntellijPlatformExceptionIfNeeded
 import java.util.Collections
-import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.ConcurrentHashMap
 
 /** 内联 F 的实际 table 地址；身份域是持有本计划的 loaded package，不是 body 的 e 下标。 */
 internal data class CjoSourceFunctionIdentity(val tablePosition: Int)
@@ -138,7 +137,7 @@ internal class CjoSourceOwnershipPlan private constructor(
     val headerBindingPolicy: CjoSourceHeaderBindingPolicy,
     /** TP的最终semantic bounds来源只在metadata发现阶段登记；binder不得自行扫描allTypes。 */
     val genericTypesByParameter: Map<UInt, List<UInt>>,
-    metadataFactsSeed: PersistentMap<CjoSourceMetadataKey, CjoSourceMetadataFacts> = persistentMapOf(),
+    metadataFactsSeed: Map<CjoSourceMetadataKey, CjoSourceMetadataFacts>? = null,
     declarationChildrenSeed: PersistentMap<UInt, PersistentList<UInt>>? = null,
     declarationChildrenViewsSeed: PersistentMap<UInt, List<UInt>>? = null,
     internal val metadataProjections: CjoSourceMetadataProjectionPools = CjoSourceMetadataProjectionPools(),
@@ -157,18 +156,24 @@ internal class CjoSourceOwnershipPlan private constructor(
     val expressionContexts: Map<UInt, List<CjoSourceExpressionContext>> = Collections.unmodifiableMap(expressionContextDirectory)
 
     /** 只共享同一不可变目录的直接保存槽事实；不共享 roots 闭包或内容/CFIR 完成产品。 */
-    private val metadataFacts = AtomicReference(metadataFactsSeed)
+    private val metadataFacts =
+        ConcurrentHashMap<CjoSourceMetadataKey, CjoSourceMetadataFacts>().apply {
+            if (metadataFactsSeed != null) putAll(metadataFactsSeed)
+        }
+
+    /** 本不可变目录中已证明无环的 owning/lexical 节点；同一目录代次的后续请求 O(1) 跳过重复 DFS。 */
+    internal val verifiedOwningDeclarations: MutableSet<UInt> = ConcurrentHashMap.newKeySet()
+    internal val verifiedOwningFunctions: MutableSet<CjoSourceFunctionIdentity> = ConcurrentHashMap.newKeySet()
+    internal val verifiedOwningPatterns: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    internal val verifiedOwningExpressions: MutableSet<UInt> = ConcurrentHashMap.newKeySet()
+    internal val verifiedLexicalFunctions: MutableSet<CjoSourceFunctionIdentity> = ConcurrentHashMap.newKeySet()
 
     internal fun metadataFacts(key: CjoSourceMetadataKey): CjoSourceMetadataFacts {
         check(kind == CjoSourcePlanKind.HEADER_REGISTRY)
-        metadataFacts.get()[key]?.let { return it }
+        metadataFacts[key]?.let { return it }
         // 构造只读本节点直接槽，不递归查询缓存；失败不会发布部分证明。
         val created = sourceMetadataFacts(this, key)
-        while (true) {
-            val previous = metadataFacts.get()
-            previous[key]?.let { return it }
-            if (metadataFacts.compareAndSet(previous, previous.put(key, created))) return created
-        }
+        return metadataFacts.putIfAbsent(key, created) ?: created
     }
 
     /** 不变 registry 的真实 owning 子边只建一次；元数据引用不加入 normal 内容家族。 */
@@ -484,10 +489,10 @@ internal class CjoSourceOwnershipPlan private constructor(
                 childViews = childViews.put(owner, Collections.unmodifiableList(entries))
             }
         }
-        var facts = metadataFacts.get()
+        val facts = HashMap(metadataFacts)
         // Function 的直接事实读取 lambda occurrence；增量改变它时仅使该 key 失效，旧版本不变。
         addedContexts.keys.forEach { reference ->
-            byLambda[reference]?.let { identity -> facts = facts.remove(CjoSourceMetadataKey.Function(identity)) }
+            byLambda[reference]?.let { identity -> facts.remove(CjoSourceMetadataKey.Function(identity)) }
         }
         return CjoSourceOwnershipPlan(
             ownerPackage,
