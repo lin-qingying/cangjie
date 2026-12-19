@@ -613,9 +613,10 @@ val locateFlatc =
         flatcPath.set(cachedFlatc)
         providers.gradleProperty("cangjie.flatc.path").orNull?.let {
             val configuredFlatc = file(it)
+            val taskOutputFlatc = cachedFlatc.get().asFile
             configuredFlatcPath.fileValue(configuredFlatc)
             // CI 将已校验的二进制解压到默认缓存路径。保留显式输入，另设输出，避免 Gradle 清理或覆盖输入。
-            if (configuredFlatc.toPath().normalize() == cachedFlatc.get().asFile.toPath().normalize()) {
+            if (configuredFlatc.toPath().normalize() == taskOutputFlatc.toPath().normalize()) {
                 flatcPath.set(layout.buildDirectory.file("configured-flatc/$resolvedFlatcExeName"))
             }
         }
