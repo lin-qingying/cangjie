@@ -600,7 +600,7 @@ val resolvedAssetName =
     }
 
 val cacheDirProvider = layout.buildDirectory.dir("flatc")
-val flatcPathProvider = cacheDirProvider.map { it.file(resolvedFlatcExeName) }
+val cachedFlatc = cacheDirProvider.map { it.file(resolvedFlatcExeName) }
 val zipFileProvider = cacheDirProvider.map { it.file(resolvedAssetName) }
 
 val locateFlatc =
@@ -610,24 +610,25 @@ val locateFlatc =
         this.assetName.set(resolvedAssetName)
         flatcHome.set(providers.environmentVariable("FLATC_HOME"))
         executableSearchPath.set(providers.environmentVariable("PATH"))
+        flatcPath.set(cachedFlatc)
         providers.gradleProperty("cangjie.flatc.path").orNull?.let {
             val configuredFlatc = file(it)
-            val taskOutputFlatc = flatcPathProvider.get().asFile
-            if (configuredFlatc.absoluteFile.toPath().normalize() != taskOutputFlatc.absoluteFile.toPath().normalize()) {
-                configuredFlatcPath.fileValue(configuredFlatc)
+            configuredFlatcPath.fileValue(configuredFlatc)
+            // CI 将已校验的二进制解压到默认缓存路径。保留显式输入，另设输出，避免 Gradle 清理或覆盖输入。
+            if (configuredFlatc.toPath().normalize() == cachedFlatc.get().asFile.toPath().normalize()) {
+                flatcPath.set(layout.buildDirectory.file("configured-flatc/$resolvedFlatcExeName"))
             }
         }
-        flatcPath.set(flatcPathProvider)
         zipFile.set(zipFileProvider)
     }
 
+val flatcPathProvider = locateFlatc.flatMap { it.flatcPath }
 val inputDir = layout.projectDirectory.dir("flatbuffers")
 val flatbuffersOutputDir = layout.projectDirectory.dir("gen")
 val javaObjectApiOutputDir = layout.buildDirectory.dir("generated/sources/flatbuffersObjectApi/main/java")
 val stdxChirSchema = inputDir.file("StdxChirFormat.fbs")
 
 tasks.register<GenerateKotlinFlatBuffersTask>("generateKotlinFlatBuffers") {
-    dependsOn(locateFlatc)
     flatcPath.set(flatcPathProvider)
     schemaFiles.from(
         fileTree(inputDir.asFile) {
@@ -638,7 +639,6 @@ tasks.register<GenerateKotlinFlatBuffersTask>("generateKotlinFlatBuffers") {
 }
 
 tasks.register<GenerateJavaFlatBuffersObjectApiTask>("generateJavaFlatBuffersObjectApi") {
-    dependsOn(locateFlatc)
     flatcPath.set(flatcPathProvider)
     schemaFile.set(stdxChirSchema)
     outputDir.set(javaObjectApiOutputDir)
