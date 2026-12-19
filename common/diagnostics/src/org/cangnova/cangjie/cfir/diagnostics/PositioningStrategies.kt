@@ -6,6 +6,7 @@ import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.psi.CjBinaryExpression
 import org.cangnova.cangjie.psi.CjBinaryExpressionWithTypeRHS
 import org.cangnova.cangjie.psi.CjCallExpression
+import org.cangnova.cangjie.psi.CjCallableDeclaration
 import org.cangnova.cangjie.psi.CjCollectionLiteralExpression
 import org.cangnova.cangjie.psi.CjConstructor
 import org.cangnova.cangjie.psi.CjDeclaration
@@ -82,6 +83,24 @@ object PositioningStrategies {
 
         override fun mark(element: PsiElement): List<TextRange> = markOrNull(element) ?: super.mark(element)
     }
+
+    /** 对位 Kotlin DECLARATION_RETURN_TYPE，由声明自身选择显式返回类型或名称。 */
+    val DECLARATION_RETURN_TYPE: PositioningStrategy<CjDeclaration> =
+        object : PositioningStrategy<CjDeclaration>() {
+            override fun mark(element: CjDeclaration): List<TextRange> = markElement(getElementToMark(element))
+
+            override fun isValid(element: CjDeclaration): Boolean = !hasSyntaxErrors(getElementToMark(element))
+
+            private fun getElementToMark(declaration: CjDeclaration): PsiElement {
+                val (returnTypeRef, nameIdentifierOrPlaceholder) =
+                    when (declaration) {
+                        is CjCallableDeclaration -> declaration.typeReference to declaration.nameIdentifier
+                        is CjPropertyAccessor -> declaration.returnTypeReference to declaration.namePlaceholder
+                        else -> null to null
+                    }
+                return returnTypeRef ?: nameIdentifierOrPlaceholder ?: declaration
+            }
+        }
     /**
      * 标记声明起始关键字到名称标识符的范围。
      */

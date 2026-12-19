@@ -20,7 +20,6 @@ import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.session.CfirApiLevelProvider
 import org.cangnova.cangjie.cfir.session.apiLevelProvider
 import org.cangnova.cangjie.name.Name
-import org.cangnova.cangjie.source.CjOffsetsOnlySourceElement
 
 /**
  * 已解析声明的 OHOS 平台可用性检查器。
@@ -46,21 +45,16 @@ object CfirApiLevelRefHigherChecker : CfirQualifiedAccessChecker(MppCheckerKind.
         if (outerHasAvailabilityFailure) return
 
         val expressionSource = expression.source ?: return
-        val diagnosticSource = CjOffsetsOnlySourceElement(
-            expressionSource.startOffset,
-            expressionSource.endOffset,
-            sourceAnchor = expressionSource,
-        )
         when (failure) {
             is AvailabilityFailure.Hide -> reporter.reportOn(
-                source = diagnosticSource,
+                source = expressionSource,
                 factory = CfirErrors.UNRESOLVED_REFERENCE,
                 a = failure.referencedName,
                 b = null,
             )
 
             is AvailabilityFailure.ApiLevel -> reporter.reportOn(
-                source = diagnosticSource,
+                source = expressionSource,
                 factory = CfirErrors.APILEVEL_REF_HIGHER,
                 a = failure.declarationName,
                 b = failure.targetLevel,
@@ -68,13 +62,13 @@ object CfirApiLevelRefHigherChecker : CfirQualifiedAccessChecker(MppCheckerKind.
             )
 
             is AvailabilityFailure.SyscapError -> reporter.reportOn(
-                diagnosticSource,
+                expressionSource,
                 CfirErrors.APILEVEL_SYSCAP_ERROR,
                 failure.syscap,
             )
 
             is AvailabilityFailure.SyscapWarning -> reporter.reportOn(
-                diagnosticSource,
+                expressionSource,
                 CfirErrors.APILEVEL_SYSCAP_WARNING,
                 failure.syscap,
             )

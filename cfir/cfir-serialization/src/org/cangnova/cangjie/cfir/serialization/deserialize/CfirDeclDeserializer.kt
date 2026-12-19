@@ -81,6 +81,7 @@ import org.cangnova.cangjie.descriptors.Visibility
 import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.*
 import org.cangnova.cangjie.name.OperatorNameConventions.asOperatorName
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 import java.util.IdentityHashMap
 
 /**
@@ -198,11 +199,51 @@ class CfirDeclDeserializer private constructor(
         declaration
     }
 
-    /** 按输入顺序读取真实声明列表；每个语义根独立完成，包工作集在同一共同读取中复用。 */
+    /** 按输入顺序读取真实声明列表；批量读取共享同代 metadata 闭包，避免逐声明重复整包遍历。 */
     fun deserializeDecls(declarationIndices: List<Int>): List<CfirDeclaration> {
         if (declarationIndices.isEmpty()) return emptyList()
         return context.materialization.read {
-            declarationIndices.mapNotNull(::deserializeDecl)
+            if (declarationIndices.size > 1 && context.currentSourceSelection == null) {
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                val headers = context.sourceHeaderRegistry
+                val batchRoots = ArrayList<CjoSourceContentRoot>(declarationIndices.size)
+                val seenRoots = HashSet<UInt>(declarationIndices.size)
+                for (index in declarationIndices) {
+                    if (index !in 0 until context.pkg.allDeclsLength) continue
+                    context.headerRecordOrNull(index)
+                    val reference = (index + 1).toUInt()
+                    if (!seenRoots.add(reference)) continue
+                    if (context.completedMetadataDeclaration(reference) != null ||
+                        context.preparedMetadataDeclaration(reference) != null
+                    ) {
+                        continue
+                    }
+                    if (context.pkg.allDecls(index)?.kind == DeclKind.FuncParam) continue
+                    if (reference in headers.declarations) {
+                        batchRoots += CjoSourceContentRoot.DeclarationHeader(reference)
+                    }
+                }
+                if (batchRoots.size > 1) {
+                    val selection = CjoSourceOwnershipPlan.request(headers, batchRoots)
+                    context.materialize {
+                        context.registerSourceSelection(selection)
+                        context.withSourceSelection(selection) {
+                            CfirSourceGraphLoader(context).prepareMetadataHeaders(selection)
+                        }
+                    }
+                    context.rememberCompletedBatchMetadataDemands(batchRoots, selection)
+                }
+                return@read context.materialize {
+                    declarationIndices.mapNotNull { index ->
+                        ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                        deserializeDecl(index)
+                    }
+                }
+            }
+            declarationIndices.mapNotNull { index ->
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                deserializeDecl(index)
+            }
         }
     }
 
@@ -265,12 +306,12 @@ class CfirDeclDeserializer private constructor(
     internal fun deserializeHeaderContents(declaration: CfirDeclaration) = context.materialize {
         check(context.isCompletedDeclaration(declaration))
         withSourceDeclarationHeaders {
-            val index = context.declarations.entries.singleOrNull { it.value === declaration }?.key
+            val index = context.workingDeclarationIndexOrNull(declaration)
             if (index != null) ensureNormalHeaderFamily((index + 1).toUInt())
             else {
                 check(declaration is CfirAnonymousFunction && context.sourceFunctions.values.any { it === declaration })
                 declaration.valueParameters.forEach { parameter ->
-                    val parameterIndex = context.declarations.entries.single { it.value === parameter }.key
+                    val parameterIndex = checkNotNull(context.workingDeclarationIndexOrNull(parameter))
                     ensureNormalHeaderFamily((parameterIndex + 1).toUInt())
                 }
             }
@@ -485,7 +526,7 @@ class CfirDeclDeserializer private constructor(
             return withContainingDeclarationSymbol(owner.symbol) {
                 when (owner) {
                     is CfirClassDeclaration -> {
-                        val index = context.declarations.entries.single { it.value === owner }.key
+                        val index = checkNotNull(context.workingDeclarationIndexOrNull(owner))
                         val wire = checkNotNull(context.pkg.allDecls(index))
                         withClassLikeOwner(
                             ClassLikeOwnerContext(

@@ -38,6 +38,8 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.util.errorWithCfirSpecif
 import org.cangnova.cangjie.analysis.utils.printer.parentOfType
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
+import org.cangnova.cangjie.cfir.declarations.CfirFinalizer
+import org.cangnova.cangjie.cfir.declarations.CfirMainFunction
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
@@ -262,7 +264,8 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
      */
     @OptIn(org.cangnova.cangjie.cfir.CfirImplementationDetail::class)
     private fun handleFileModification(file: CjFile, module: CaModule, modifications: List<LLModificationLocality.Deferrable>) {
-        val session = module.getResolutionFacade(project).sessionProvider.getResolvableSession(module)
+        // 尚无已缓存的源码 session 时不存在可迁移的 CFIR 代次；避免在 EDT 写动作内创建新 session。
+        val session = LLCfirSessionCache.getInstance(project).getCachedResolvableSession(module) ?: return
         val components = session.moduleComponents
         // 此入口读取的是产品有效时已登记的关联；原树修改后不能 resolveToCfirSymbol 或反查旧 correspondence。
         val previous = components.cache.getFileSourceForModification(file) ?: return
@@ -306,10 +309,17 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
                     sources.retainedDeclarations, product,
                     mapSource = { source -> checkNotNull(sources.mapSource(source)) }, mapTokens = sources::mapTokens,
                 )
+                val structuresUpdate =
+                    components.fileStructureCache.prepareSourceReplacement(
+                        previous,
+                        next,
+                        (declarations + invalidation.dependentContainers).toSet(),
+                    )
                 sources.validate()
                 usageUpdate.validate()
                 metadataUpdate.validate()
                 invalidation.validate()
+                structuresUpdate.validate()
 
                 // 所有映射和保留条件均已验证；写动作及 session 锁内提交整个产品，无重新绑定声明。
                 sources.commit()
@@ -323,8 +333,8 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
                 declarations.forEach { check(invalidateAfterInBlockModification(it)) }
                 invalidation.dependentContainers.forEach(::invalidateSourceGenerationContainerGraph)
                 components.cache.replaceFileSource(previous, next)
-                components.fileStructureCache.invalidateFile(previous.product.file)
-                components.diagnosticsCollector.invalidateSourceGeneration()
+                structuresUpdate.commit()
+                components.diagnosticsCollector.invalidateSourceGeneration(structuresUpdate.invalidatedDiagnostics)
                 rebuiltOwners.forEach { it.hasCfirBody = false }
                 adopted = true
             }
@@ -377,10 +387,15 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
          */
         internal fun bodyResolved(element: CfirElementWithResolveState, phase: CfirResolvePhase) {
             when (element) {
-                is CfirNamedFunction -> {
+                is CfirNamedFunction, is CfirFinalizer -> {
                     // in-block modifications only applicable to functions with an explicit type,
                     // so we mark only fully resolved functions
                     if (phase != CfirResolvePhase.BODY_RESOLVE) return
+                }
+
+                is CfirMainFunction -> {
+                    // 省略返回类型的 main() 在 IMPLICIT_TYPES 阶段即会展开 body，两个阶段都必须登记。
+                    if (phase != CfirResolvePhase.BODY_RESOLVE && phase != CfirResolvePhase.IMPLICIT_TYPES) return
                 }
 
                 is CfirProperty -> {
@@ -407,6 +422,10 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
                     if (declaration.isReanalyzableContainer()) {
                         declaration.hasCfirBody = true
                     }
+                }
+
+                is CjMainFunction, is CjFinalizer -> {
+                    declaration.hasCfirBody = true
                 }
 
                 is CjProperty -> {
@@ -541,7 +560,7 @@ private sealed interface LLModificationLocality {
  */
 private var CjElement.hasCfirBody: Boolean
     get() = when (this) {
-        is CjNamedFunction, is CjProperty, is CjCodeFragment -> getUserData(hasCfirBodyKey) == true
+        is CjNamedFunction, is CjMainFunction, is CjFinalizer, is CjProperty, is CjCodeFragment -> getUserData(hasCfirBodyKey) == true
         is CjPropertyAccessor -> property.hasCfirBody
         else -> false
     }
@@ -576,6 +595,28 @@ internal fun PsiElement.getNonLocalReanalyzableContainingDeclaration(): CjDeclar
                 child = this,
                 canHaveBackingFieldAccess = false,
             )
+        }
+
+        // `main` 不能被外部声明调用，其函数体变更（含省略返回类型的局部推导）不会影响其它声明的签名。
+        is CjMainFunction -> {
+            declaration.takeIf { function ->
+                isElementInsideBody(
+                    declaration = function,
+                    child = this,
+                    canHaveBackingFieldAccess = false,
+                )
+            }
+        }
+
+        // `~init` 固定返回 Unit 且不可被外部调用，函数体变更始终是块内修改。
+        is CjFinalizer -> {
+            declaration.takeIf { finalizer ->
+                isElementInsideBody(
+                    declaration = finalizer,
+                    child = this,
+                    canHaveBackingFieldAccess = false,
+                )
+            }
         }
 
         is CjPropertyAccessor -> declaration.takeIf { accessor ->

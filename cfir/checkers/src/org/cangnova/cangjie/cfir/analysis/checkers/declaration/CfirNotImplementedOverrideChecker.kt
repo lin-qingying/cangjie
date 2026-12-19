@@ -99,12 +99,12 @@ object CfirNotImplementedOverrideChecker : CfirClassChecker(MppCheckerKind.Platf
 
         when (obligation) {
             is UnimplementedObligation.AbstractDeclaration -> reporter.reportOn(
-                source = declaration.classLikeNameOffsetsDiagnosticSource(),
+                source = declaration.source,
                 factory = CfirErrors.ABSTRACT_MEMBER_NOT_IMPLEMENTED,
                 a = declaration.name,
             )
             is UnimplementedObligation.InterfaceRequirement -> reporter.reportOn(
-                source = declaration.classLikeNameOffsetsDiagnosticSource(),
+                source = declaration.source,
                 factory = CfirErrors.INTERFACE_MEMBER_MUST_BE_IMPLEMENTED,
                 a = obligation.memberKind,
                 b = obligation.symbol.name,

@@ -18,6 +18,9 @@ import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.source.CjOffsetsOnlySourceElement
 import org.cangnova.cangjie.source.SuspiciousFakeSourceCheck
 import org.cangnova.cangjie.source.withRange
+import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
+import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.mapPsiSource
 
 /**
  * low-level CFIR diagnostics 收集使用的 pending reporter。
@@ -80,19 +83,18 @@ internal class LLCfirDiagnosticReporter(
         // So as a temporary solution we filter out related diagnostics here.
         if (diagnostic.isAboutImplicitImport()) return
 
-        val psiDiagnostic = diagnostic.toPsiDiagnosticOrNull()
-            ?: diagnostic.toContainerBackedPsiDiagnostic(context)
-            ?: return
+        val psiDiagnostic =
+            checkNotNull(diagnostic.toPsiDiagnosticOrNull()) {
+                "Low-level diagnostics require a real PSI source: ${diagnostic.factoryName}"
+            }
         pendingDiagnostics.addValueFor(psiDiagnostic.psiElement, psiDiagnostic)
     }
 
     /**
-     * 将任意 CFIR diagnostic 转换为 PSI diagnostic，并应用 source mapper；没有 PSI 源时返回 `null`。
-     *
-     * 部分 checker 只持有 offsets-only 源（`CjOffsetsOnlyDiagnostic`）：这在 headless 批处理路径
-     * 合法，但 IDE/LL 路径要求 PSI 锚点。这里不再 `error()`——单个元素缺锚点会中断整份文件的
-     * 诊断收集（真实项目 `server_auth_more_data.cj` 即此形态），改由调用方降级或丢弃。
+     * 编译 target 进入 LL 缓存前绑定原始 PSI，保持 factory、参数及原定位策略。
+     * 范围由 source producer 选择的定位策略读取当前 PSI，不在 reporter 中按数字反查语法端点。
      */
+    @OptIn(SuspiciousFakeSourceCheck::class)
     private fun CjDiagnostic.toPsiDiagnosticOrNull(): CjPsiDiagnostic? {
         val currentElement = when (this) {
             is CjPsiDiagnostic -> element
@@ -100,73 +102,34 @@ internal class LLCfirDiagnosticReporter(
             is CjOffsetsOnlyDiagnostic -> element
             else -> error("Unknown diagnostic type ${this::class.simpleName}")
         }
-        val mappedElement = sourceMapper(currentElement)
-        if (mappedElement != null && mappedElement != currentElement) {
-            val mappedSource = mappedElement.toPsiSourceElementPreservingRange()
-                ?: return null
-            if (this is CjOffsetsOnlyDiagnostic) {
-                val ranges = textRanges
-                val fixedRanges = object : AbstractSourceElementPositioningStrategy() {
-                    override fun markDiagnostic(diagnostic: CjDiagnosticWithSource) = ranges
-                    override fun isValid(element: AbstractCjSourceElement): Boolean = mappedSource.psi.isValid
-                }
-                return toPsiDiagnosticAt(mappedSource, fixedRanges)
+        val mappedElement = originalSource(currentElement) ?: return null
+        val mappedSource = mappedElement.toPsiSourceElementPreservingRange() ?: return null
+        val related =
+            relatedInformation.map { information ->
+                information.copy(element = information.element?.let { checkNotNull(originalSource(it)) })
             }
-            return toPsiDiagnosticAt(mappedSource)
-        }
-        return when (this) {
-            is CjPsiDiagnostic -> this
-            is CjLightDiagnostic -> this.toPsiDiagnosticFromLight()
-            is CjOffsetsOnlyDiagnostic -> {
-                val anchor = when (currentElement) {
-                    is org.cangnova.cangjie.source.CjSourceElement -> currentElement
-                    is CjOffsetsOnlySourceElement -> currentElement.sourceAnchor ?: return null
-                    else -> return null
-                }
-                val psiAnchor = when (anchor) {
-                    is CjPsiSourceElement -> anchor
-                    is CjLightSourceElement -> anchor.unwrapToCjPsiSourceElement() ?: return null
-                    else -> return null
-                }
-                val ranges = textRanges
-                val fixedRanges = object : AbstractSourceElementPositioningStrategy() {
-                    override fun markDiagnostic(diagnostic: CjDiagnosticWithSource) = ranges
-                    override fun isValid(element: AbstractCjSourceElement): Boolean = psiAnchor.psi.isValid
-                }
-                toPsiDiagnosticAt(psiAnchor, fixedRanges)
-            }
-            else -> currentElement.toPsiSourceElementPreservingRange()?.let { toPsiDiagnosticAt(it) }
-        }
+        val mappedContext = if (related == relatedInformation) context else context.withReplacedRelatedInformation(related)
+        return toPsiDiagnosticAt(mappedSource, context = mappedContext)
     }
 
-    /**
-     * 把没有 PSI 源的诊断降级到最近的 PSI-backed 容器。
-     *
-     * 官方/IDE 语义要求诊断有 PSI 锚点；offsets-only 源只能定位到偏移，无法投影为 PSI 诊断。
-     * 这里取当前遍历栈（[org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext]）
-     * 里最内层的 PSI-backed 容器作为替代锚点，保证诊断仍可见；完全没有容器时才丢弃。
-     */
-    private fun CjDiagnostic.toContainerBackedPsiDiagnostic(context: DiagnosticContext): CjPsiDiagnostic? {
-        val checkerContext = context as? org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
-            ?: return null
-        val containerSource = checkerContext.containingElements.asReversed()
-            .firstNotNullOfOrNull { element ->
-                val rawSource = element.source ?: return@firstNotNullOfOrNull null
-                val mappedSource = sourceMapper(rawSource) ?: rawSource
-                mappedSource.toPsiSourceElementPreservingRange()
-            }
-            ?: return null
-        if (this is CjOffsetsOnlyDiagnostic) {
-            val ranges = textRanges
-            val fixedRanges =
-                object : AbstractSourceElementPositioningStrategy() {
-                    override fun markDiagnostic(diagnostic: CjDiagnosticWithSource) = ranges
-
-                    override fun isValid(element: AbstractCjSourceElement): Boolean = containerSource.psi.isValid
+    /** 关联声明可以属于另一个 session，按其实际编译产品定位原始 PSI，不按名称选择来源。 */
+    private fun originalSource(source: AbstractCjSourceElement): AbstractCjSourceElement? {
+        val mapped = sourceMapper(source) ?: source
+        val syntax =
+            when (mapped) {
+                is org.cangnova.cangjie.source.CjSourceElement -> {
+                    mapped
                 }
-            return toPsiDiagnosticAt(containerSource, fixedRanges)
+
+                is CjOffsetsOnlySourceElement -> {
+                    (mapped.sourceAnchor ?: return null).withRange(mapped.startOffset, mapped.endOffset)
+                }
+            }
+        return mapPsiSource(syntax) { psi ->
+            val file = psi.containingFile as? CjFile
+            val product = file?.compilationParsingResultOrNull()
+            if (product != null && product.file === file) product.originalElementOrNull(psi) else psi
         }
-        return toPsiDiagnosticAt(containerSource)
     }
 
     /**
@@ -234,17 +197,9 @@ private fun CjDiagnostic.isAboutImplicitImport(): Boolean {
     return (element is CjFakePsiSourceElement && (element as CjFakePsiSourceElement).kind == CjFakeSourceElementKind.ImplicitImport)
 }
 
-
 /**
- * 将 light diagnostic 解包为 IDE 路径需要的 PSI diagnostic。
+ * 将 PSI-backed LightTree source 转成 IDE source，并保留其自定义文本范围。
  */
-private fun CjLightDiagnostic.toPsiDiagnosticFromLight(): CjPsiDiagnostic {
-    val psiSourceElement = element.toPsiSourceElementPreservingRange()
-        ?: error("Diagnostic should be created from PSI in IDE")
-    return (this as CjDiagnostic).toPsiDiagnosticAt(psiSourceElement)
-}
-
-/** 将 PSI-backed LightTree source 转成 IDE source，并保留其自定义文本范围。 */
 private fun AbstractCjSourceElement.toPsiSourceElementPreservingRange(): CjPsiSourceElement? {
     return when (this) {
         is CjPsiSourceElement -> this
@@ -267,6 +222,7 @@ private fun AbstractCjSourceElement.toPsiSourceElementPreservingRange(): CjPsiSo
 private fun CjDiagnostic.toPsiDiagnosticAt(
     psiSourceElement: CjPsiSourceElement,
     positioningStrategy: AbstractSourceElementPositioningStrategy = (this as CjDiagnosticWithSource).positioningStrategy,
+    context: DiagnosticBaseContext = this.context,
 ): CjPsiDiagnostic {
     @Suppress("UNCHECKED_CAST")
     return when (this) {

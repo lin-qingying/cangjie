@@ -1,6 +1,13 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import groovy.json.JsonSlurper
+import java.net.HttpURLConnection
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
-import java.util.Base64
+import java.util.Locale
+import java.util.zip.ZipInputStream
 
 plugins {
     kotlin("jvm")
@@ -13,41 +20,239 @@ plugins {
 
 description = "CFIR-backed implementation of the Cangjie frontend analysis API."
 
-/** 校验并恢复固定官方 CJO；任务执行只消费声明的输入和输出，不捕获 Gradle 脚本对象。 */
-abstract class DecodeOfficialCjoLibrary : DefaultTask() {
-    @get:InputFile
-    abstract val encoded: RegularFileProperty
-
+/** 下载当前官方 stdx 发行版，并把动态 stdx 库放到测试使用的稳定构建目录。 */
+abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
     @get:Input
-    abstract val expectedSha256: Property<String>
+    abstract val platformAssetName: Property<String>
 
-    @get:OutputFile
-    abstract val decoded: RegularFileProperty
+    @get:OutputDirectory
+    abstract val preparedLibraryDirectory: DirectoryProperty
+
+    @get:LocalState
+    abstract val archiveCacheDirectory: DirectoryProperty
 
     @TaskAction
-    fun decode() {
-        val bytes = Base64.getMimeDecoder().decode(encoded.get().asFile.readText(Charsets.UTF_8))
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02X".format(it) }
-        check(digest == expectedSha256.get()) {
-            "Official CJO checksum differs: $digest"
+    fun prepare() {
+        val release = fetchRelease()
+        val releaseTag =
+            release["tag_name"] as? String
+                ?: error("AtomGit stdx release response has no tag_name")
+        val releaseVersion = releaseTag.removePrefix("v")
+        val archiveName = "cangjie-stdx-${platformAssetName.get()}-$releaseVersion.zip"
+        val assets =
+            release["assets"] as? List<*>
+                ?: error("AtomGit stdx release $releaseTag has no assets list")
+        val asset =
+            assets
+                .mapNotNull { it as? Map<*, *> }
+                .singleOrNull { it["name"] == archiveName }
+                ?: error("AtomGit stdx release $releaseTag must contain exactly one $archiveName asset")
+        val downloadUrl =
+            asset["browser_download_url"] as? String
+                ?: error("AtomGit stdx asset $archiveName has no browser_download_url")
+        val expectedSha256 =
+            (asset["digest"] as? String)
+                ?.takeIf { it.startsWith("sha256:") }
+                ?.removePrefix("sha256:")
+                ?.lowercase(Locale.ROOT)
+                ?: error("AtomGit stdx asset $archiveName has no SHA-256 digest")
+        require(expectedSha256.matches(Regex("[0-9a-f]{64}"))) {
+            "AtomGit stdx asset $archiveName has an invalid SHA-256 digest: $expectedSha256"
         }
-        val output = decoded.get().asFile
-        output.parentFile.mkdirs()
-        output.writeBytes(bytes)
+
+        val archiveDirectory =
+            archiveCacheDirectory
+                .get()
+                .asFile
+                .toPath()
+                .resolve(releaseVersion)
+                .resolve(platformAssetName.get())
+        Files.createDirectories(archiveDirectory)
+        val archive = archiveDirectory.resolve("$expectedSha256-$archiveName")
+        if (!Files.isRegularFile(archive) || sha256(archive) != expectedSha256) {
+            val partialArchive = archive.resolveSibling("${archive.fileName}.part")
+            Files.deleteIfExists(partialArchive)
+            try {
+                withHttpConnection(downloadUrl) { connection ->
+                    connection.inputStream.use { input ->
+                        Files.newOutputStream(partialArchive).use { output -> input.copyTo(output) }
+                    }
+                }
+                val actualSha256 = sha256(partialArchive)
+                check(actualSha256 == expectedSha256) {
+                    "Downloaded stdx SHA-256 differs for $archiveName: expected $expectedSha256, got $actualSha256"
+                }
+                Files.move(partialArchive, archive, StandardCopyOption.REPLACE_EXISTING)
+            } catch (failure: Exception) {
+                Files.deleteIfExists(partialArchive)
+                throw failure
+            }
+        }
+
+        val extractionRoot =
+            temporaryDir
+                .resolve("stdx-$releaseVersion")
+                .toPath()
+                .toAbsolutePath()
+                .normalize()
+        extractionRoot.toFile().deleteRecursively()
+        Files.createDirectories(extractionRoot)
+        extractArchive(archive, extractionRoot)
+
+        val effectCjoFiles =
+            Files.walk(extractionRoot).use { paths ->
+                paths
+                    .filter { Files.isRegularFile(it) && it.fileName.toString() == "stdx.effect.cjo" }
+                    .filter { isDynamicStdxCjo(extractionRoot.relativize(it)) }
+                    .toList()
+            }
+        check(effectCjoFiles.size == 1) {
+            "Expected exactly one stdx.effect.cjo under the downloaded dynamic stdx package, found: $effectCjoFiles"
+        }
+
+        val outputRoot =
+            preparedLibraryDirectory
+                .get()
+                .asFile
+                .toPath()
+                .toAbsolutePath()
+                .normalize()
+        outputRoot.toFile().deleteRecursively()
+        val dynamicStdxDirectory = outputRoot.resolve("dynamic").resolve("stdx")
+        copyDirectory(effectCjoFiles.single().parent, dynamicStdxDirectory)
+        check(Files.isRegularFile(dynamicStdxDirectory.resolve("stdx.effect.cjo"))) {
+            "Prepared stdx library is missing stdx.effect.cjo: $dynamicStdxDirectory"
+        }
+        logger.lifecycle(
+            "Prepared official stdx $releaseTag ($archiveName, SHA-256 $expectedSha256) at $dynamicStdxDirectory",
+        )
+    }
+
+    private fun fetchRelease(): Map<*, *> =
+        withHttpConnection(
+            "https://api.atomgit.com/api/v5/repos/Cangjie/cangjie_stdx/releases/latest?type=latest",
+        ) { connection ->
+            JsonSlurper().parse(connection.inputStream) as? Map<*, *>
+                ?: error("AtomGit stdx latest-release response is not a JSON object")
+        }
+
+    private fun <T> withHttpConnection(
+        url: String,
+        action: (HttpURLConnection) -> T,
+    ): T {
+        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        connection.instanceFollowRedirects = true
+        connection.connectTimeout = 30_000
+        connection.readTimeout = 300_000
+        connection.setRequestProperty("User-Agent", "cangjie-analysis-api-test-stdx-preparer")
+        try {
+            val status = connection.responseCode
+            check(status in 200..299) { "HTTP $status while preparing stdx from $url" }
+            return action(connection)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun extractArchive(
+        archive: Path,
+        destination: Path,
+    ) {
+        ZipInputStream(Files.newInputStream(archive)).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                val relativePath = Path.of(entry.name.replace('\\', '/'))
+                require(!relativePath.isAbsolute) { "stdx archive contains an absolute path: ${entry.name}" }
+                val output = destination.resolve(relativePath).normalize()
+                require(output.startsWith(destination)) {
+                    "stdx archive entry escapes its extraction directory: ${entry.name}"
+                }
+                if (entry.isDirectory) {
+                    Files.createDirectories(output)
+                } else {
+                    Files.createDirectories(output.parent)
+                    Files.newOutputStream(output).use { zip.copyTo(it) }
+                }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    private fun isDynamicStdxCjo(relativePath: Path): Boolean {
+        val segments = relativePath.map(Path::toString)
+        return segments.windowed(2).any { (first, second) ->
+            (first == "dynamic" && second == "stdx") || (first == "stdx" && second == "dynamic")
+        }
+    }
+
+    private fun copyDirectory(
+        source: Path,
+        destination: Path,
+    ) {
+        Files.walk(source).use { paths ->
+            paths.forEach { sourcePath ->
+                val destinationPath = destination.resolve(source.relativize(sourcePath))
+                if (Files.isDirectory(sourcePath)) {
+                    Files.createDirectories(destinationPath)
+                } else {
+                    Files.createDirectories(destinationPath.parent)
+                    Files.copy(sourcePath, destinationPath, StandardCopyOption.REPLACE_EXISTING)
+                }
+            }
+        }
+    }
+
+    private fun sha256(path: Path): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        Files.newInputStream(path).use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 }
 
-// 固定官方发行 CJO 的完整字节；测试只读取该库，不经过 SOURCE 写出或声明裁剪。
-val officialEffectLibrary = layout.buildDirectory.dir("generated-test-resources/officialEffect113")
-val decodeOfficialEffectLibrary by tasks.registering(DecodeOfficialCjoLibrary::class) {
-    encoded.set(layout.projectDirectory.file("testResources/officialEffect113/stdx/stdx.effect.cjo.b64"))
-    expectedSha256.set("BF05D4F37568CD7800D783D924932E1A435714448D9EA5439E6EE507808904E5")
-    decoded.set(officialEffectLibrary.map { it.file("stdx/stdx.effect.cjo") })
+fun currentStdxPlatformName(): String =
+    run {
+        val osName =
+            System
+                .getProperty("os.name")
+                .lowercase(Locale.ROOT)
+        val operatingSystem =
+            when {
+                osName.contains("windows") -> "windows"
+                osName.contains("mac") || osName.contains("darwin") -> "mac"
+                osName.contains("linux") -> "linux"
+                else -> error("Official stdx test assets do not support operating system '$osName'")
+            }
+        val architecture =
+            when (
+                System
+                    .getProperty("os.arch")
+                    .lowercase(Locale.ROOT)
+            ) {
+                "amd64", "x86_64" -> "x64"
+                "aarch64", "arm64" -> "aarch64"
+                else -> error("Official stdx test assets do not support architecture '" + System.getProperty("os.arch") + "'")
+            }
+        "$operatingSystem-$architecture"
+    }
+
+val prepareStdxTestLibrary by tasks.registering(PrepareOfficialStdxTestLibrary::class) {
+    group = "verification"
+    description = "Download and prepare the current official stdx library for Analysis API tests."
+    platformAssetName.set(providers.provider { currentStdxPlatformName() })
+    preparedLibraryDirectory.set(layout.buildDirectory.dir("prepared-stdx"))
+    archiveCacheDirectory.set(layout.buildDirectory.dir("stdx-download-cache"))
+    outputs.upToDateWhen { false }
 }
 
-tasks.named<ProcessResources>("processTestResources") {
-    dependsOn(decodeOfficialEffectLibrary)
-    from(officialEffectLibrary) { into("officialEffect113") }
+tasks.withType<Test>().configureEach {
+    dependsOn(prepareStdxTestLibrary)
 }
 
 sourceSets {

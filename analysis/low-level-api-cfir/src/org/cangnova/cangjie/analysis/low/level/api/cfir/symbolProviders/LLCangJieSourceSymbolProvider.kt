@@ -85,6 +85,16 @@ internal class LLCangJieSourceSymbolProvider(
     )
 
     /**
+     * 物理扩展声明的文件集合属于 session 的结构版本，发现只执行一次。
+     * 块内修改沿用原文件入口；增删声明及导入变化由模块失效创建新的 provider。
+     * 此惰性值只查询声明索引，文件构建在其外部执行，避免发现锁与 session 锁交叉。
+     */
+    private val topLevelExtendFiles =
+        session.cfirCachesFactory.createLazyValue {
+            declarationProvider.getTopLevelExtendFiles().distinctBy { file -> file.virtualFile ?: file }
+        }
+
+    /**
      * 绑定当前源码声明索引的缓存名称提供器。
      */
     private val physicalSymbolNamesProvider: CfirSymbolNamesProvider = CfirCompositeCachedSymbolNamesProvider.create(
@@ -515,8 +525,8 @@ internal class LLCangJieSourceSymbolProvider(
                 .mapNotNull { declaration -> moduleComponents.cache.getContainerCfirFile(declaration) }
                 .distinct()
         }
-        return declarationProvider.getTopLevelExtendFiles()
-            .distinctBy { file -> file.virtualFile ?: file }
+        return topLevelExtendFiles
+            .getValue()
             .map(moduleComponents.cfirFileBuilder::buildRawCfirFileWithCaching)
     }
 }

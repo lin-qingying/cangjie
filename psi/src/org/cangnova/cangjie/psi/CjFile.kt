@@ -383,7 +383,7 @@ abstract class CjCommonFile(viewProvider: FileViewProvider, val isCompiled: Bool
      * 获取或设置此文件的完全限定包名。
      * 设置时，根据需要更新或创建包指令。
      */
-    var packageFqName: FqName
+    open var packageFqName: FqName
         get() = greenStub?.getPackageFqName() ?: packageFqNameByTree
         set(value) {
             val packageDirective = packageDirective

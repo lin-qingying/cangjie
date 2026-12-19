@@ -5,6 +5,7 @@ import PackageFormat.ClassInfo
 import PackageFormat.Decl
 import PackageFormat.DeclKind
 import PackageFormat.Package as CjoPackage
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.stubs.StubElement
 import com.intellij.psi.util.PsiTreeUtil
@@ -41,14 +42,19 @@ import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFinalizer
+import org.cangnova.cangjie.psi.stubs.CangJieFileStubKind
 import org.cangnova.cangjie.psi.stubs.elements.CjStubElementTypes
 import org.cangnova.cangjie.psi.stubs.impl.CangJieClassStubImpl
 import org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubImpl
 import org.cangnova.cangjie.psi.stubs.impl.CangJieModifierListStubImpl
 import org.cangnova.cangjie.psi.stubs.impl.ModifierMaskUtils
+import org.cangnova.cangjie.util.CompilationCanceledStatus
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals as checkAssertEquals
 import org.junit.jupiter.api.Assertions.assertFalse as checkAssertFalse
+import org.junit.jupiter.api.Assertions.assertSame as checkAssertSame
+import org.junit.jupiter.api.Assertions.assertThrows as checkAssertThrows
 import org.junit.jupiter.api.Assertions.assertTrue as checkAssertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -248,6 +254,53 @@ class CjoConstructorAndExtendModifierRoundTripTest : AbstractCfirAnalysisResolve
         checkAssertEquals(loaded.status.isCommon, restored.status.isCommon)
         checkAssertEquals(loaded.status.isSpecific, restored.status.isSpecific)
         checkAssertEquals(loaded.declarations.size, restored.declarations.size)
+    }
+
+    /** 官方原 CJO 的 stub 构建取消必须向上传播，不能转成 invalid stub；解除后相同输入可正常构建。 */
+    @Test
+    fun cancelledOfficialStubBuildPropagatesAndCanRetry() {
+        val bytes = ORDINARY.bytes()
+        val pkg = CjoPackage.getRootAsPackage(ByteBuffer.wrap(bytes))
+        checkAssertEquals(ORDINARY.packageName, pkg.fullPkgName)
+        val repository =
+            generateSequence(Path.of("").toAbsolutePath()) { it.parent }
+                .first { Files.isRegularFile(it.resolve("settings.gradle.kts")) }
+        val sdk = repository.resolve("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative")
+        val loadedPackage =
+            LoadedCjoPackage(
+                binaryFile = LightVirtualFile("${ORDINARY.packageName}.cjo"),
+                packageFqName = FqName(ORDINARY.packageName),
+                pkg = pkg,
+                header = CjoPackageHeader.fromPackage(pkg),
+                cjoManager = CjoManager(CjoSearchPath.forRoots(emptyList(), listOf(sdk.toFile()))),
+                isVersionSupported = true,
+            )
+        val moduleData = strictSession(CfirCjmpMode.NONE).moduleData
+        bindCjoFixture(moduleData, loadedPackage.cjoManager, setOf(sdk))
+        val cancelled = ProcessCanceledException()
+        var checks = 0
+        val status =
+            object : CompilationCanceledStatus {
+                override fun checkCanceled() {
+                    checks++
+                    if (checks == 3) throw cancelled
+                }
+            }
+
+        ProgressIndicatorAndCompilationCanceledStatus.setCompilationCanceledStatus(status)
+        try {
+            val thrown =
+                checkAssertThrows(ProcessCanceledException::class.java) {
+                    CjoFileStubBuilder.buildFileStub(loadedPackage, moduleData)
+                }
+            checkAssertSame(cancelled, thrown)
+        } finally {
+            ProgressIndicatorAndCompilationCanceledStatus.setCompilationCanceledStatus(null)
+        }
+        checkAssertEquals(3, checks, "必须取消已经进入逐节点工作的真实声明加载")
+        val stub = CjoFileStubBuilder.buildFileStub(loadedPackage, moduleData)
+        checkAssertFalse(stub.kind is CangJieFileStubKind.Invalid)
+        checkAssertTrue(stub.childrenStubs.isNotEmpty())
     }
 
     private fun roundTrip(fixture: OfficialCjo, mode: CfirCjmpMode = CfirCjmpMode.NONE): RoundTrip =

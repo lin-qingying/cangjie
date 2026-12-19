@@ -8,7 +8,9 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.util.isPartialBodyResolv
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
+import org.cangnova.cangjie.cfir.expressions.CfirLazyExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildLazyBlock
+import org.cangnova.cangjie.cfir.types.builder.buildImplicitTypeRef
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
@@ -23,6 +25,8 @@ import java.util.IdentityHashMap
  */
 internal fun invalidateAfterInBlockModification(declaration: CfirDeclaration): Boolean = when (declaration) {
     is CfirNamedFunction -> declaration.inBodyInvalidation()
+    is CfirMainFunction -> declaration.inBodyInvalidation()
+    is CfirFinalizer -> declaration.inBodyInvalidation()
     is CfirPropertyAccessor -> declaration.inBodyInvalidation()
     is CfirProperty -> declaration.inBodyInvalidation()
     is CfirCodeFragment -> declaration.inBodyInvalidation()
@@ -32,6 +36,8 @@ internal fun invalidateAfterInBlockModification(declaration: CfirDeclaration): B
 /** source 换代提交前先验证正文槽位存在，不能在源已经改写后才发现结构变化。 */
 internal fun canInvalidateAfterInBlockModification(declaration: CfirDeclaration): Boolean = when (declaration) {
     is CfirNamedFunction -> declaration.body != null
+    is CfirMainFunction -> declaration.body != null
+    is CfirFinalizer -> declaration.body != null
     is CfirPropertyAccessor -> declaration.body != null
     is CfirProperty -> declaration.getter?.body != null || declaration.setter?.body != null
     is CfirCodeFragment -> true
@@ -55,6 +61,8 @@ internal fun collectSourceGenerationCfgDependents(
         }
 
         override fun visitLazyBlock(lazyBlock: CfirLazyBlock) = Unit
+
+        override fun visitLazyExpression(lazyExpression: CfirLazyExpression) = Unit
     })
     fun dependsOnDiscarded(graph: ControlFlowGraph, visited: MutableSet<ControlFlowGraph>): Boolean {
         if (graph in discardedGraphs) return true
@@ -100,6 +108,26 @@ internal fun invalidateSourceGenerationContainerGraph(declaration: CfirDeclarati
  * @return **false** if it is an out-of-block change
  */
 private fun CfirNamedFunction.inBodyInvalidation(): Boolean {
+    val body = body ?: return false
+    invalidateBody(body)
+    return true
+}
+
+/**
+ * 回退 `main` 函数体；当源码未声明显式返回类型时同步重置隐式返回类型，避免下一轮沿用旧推导类型。
+ */
+private fun CfirMainFunction.inBodyInvalidation(): Boolean {
+    val body = body ?: return false
+    invalidateBody(body)
+    if (returnTypeRef.source == null) {
+        replaceReturnTypeRef(buildImplicitTypeRef())
+        decreasePhase(minOf(resolvePhase, CfirResolvePhase.IMPLICIT_TYPES.previous))
+    }
+    return true
+}
+
+/** 回退 finalizer 函数体；其返回类型恒为 Unit，不需要重推签名。 */
+private fun CfirFinalizer.inBodyInvalidation(): Boolean {
     val body = body ?: return false
     invalidateBody(body)
     return true

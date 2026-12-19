@@ -9,21 +9,15 @@ import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 
 /**
- * 单个文件结构元素收集到的 diagnostics 索引。
+ * 单个文件结构元素的诊断索引；位置由原始 PSI 和定位策略计算，不在缓存中保存另一代坐标。
  */
 internal class FileStructureElementDiagnosticList(
-    /**
-     * PSI 元素到其 diagnostics 列表的映射。
-     */
-    private val map: Map<PsiElement, List<CjPsiDiagnostic>>
+    /** PSI 元素到其 diagnostics 列表的映射。 */
+    private val map: Map<PsiElement, List<CjPsiDiagnostic>>,
 ) {
-    /**
-     * 返回指定 PSI 元素直接关联的 diagnostics。
-     */
+    /** 返回指定 PSI 元素直接关联的 diagnostics。 */
     fun diagnosticsFor(element: PsiElement): List<CjPsiDiagnostic> = map[element] ?: emptyList()
 
-    /**
-     * 遍历该结构元素下所有 PSI 位置的 diagnostics 列表。
-     */
+    /** 遍历该结构元素下所有 PSI 位置的 diagnostics 列表。 */
     inline fun forEach(action: (List<CjPsiDiagnostic>) -> Unit) = map.values.forEach(action)
 }

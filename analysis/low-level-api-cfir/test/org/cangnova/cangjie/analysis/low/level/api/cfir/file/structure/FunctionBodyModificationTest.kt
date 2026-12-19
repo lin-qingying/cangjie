@@ -1194,7 +1194,7 @@ class FunctionBodyModificationTest : AbstractAnalysisApiExecutionTest(
         return mapped
     }
 
-    /** 保留一条后继未声明名称错误，使无语义变化编辑的诊断刷新可由新坐标区分。 */
+    /** 后继声明保留已收集诊断，空白或注释编辑后由原始 PSI 动态提供新坐标。 */
     private fun assertTriviaEdit(mainFile: CjFile, replacement: String) {
         val function = function(mainFile, "compute")
         val caller = function(mainFile, "use")
@@ -1235,7 +1235,7 @@ class FunctionBodyModificationTest : AbstractAnalysisApiExecutionTest(
         val diagnosticsAfter = errors(mainFile, facadeAfter)
         assertEquals(listOf(CfirErrors.UNRESOLVED_REFERENCE.name), diagnosticsAfter.map { it.factoryName })
         val diagnosticAfter = diagnosticsAfter.single()
-        assertNotSame(diagnosticBefore, diagnosticAfter, "旧诊断不能随保留声明一起缓存")
+        assertSame(diagnosticBefore, diagnosticAfter, "未修改声明复用已收集诊断，由原始 PSI 提供当前范围")
         assertMissingDiagnostic(mainFile, diagnosticAfter)
         val delta = replacement.length - oldBodyLength
         assertTrue(delta != 0)
