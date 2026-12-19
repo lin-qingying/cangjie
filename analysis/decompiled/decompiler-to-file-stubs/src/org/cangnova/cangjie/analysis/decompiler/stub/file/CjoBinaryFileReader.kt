@@ -35,6 +35,30 @@ object CjoBinaryFileReader {
     fun readPackageFqName(binaryFile: VirtualFile, content: ByteArray): FqName? =
         readPackageFqName(binaryFile) { content }
 
+    /**
+     * 为反编译 PSI 文件读取轻量包名：只解析 FlatBuffers 文件头，不触发 stub 构建或反编译文本渲染。
+     *
+     * 版本不兼容时返回 [FqName.ROOT]，与 `CangJieFileStubImpl.forInvalid(...).getPackageFqName()` 保持一致。
+     */
+    fun readDecompiledPackageFqName(binaryFile: VirtualFile): FqName? {
+        if (!isCjoBinaryFile(binaryFile)) return null
+        val pkg: CjoPackage =
+            try {
+                CjoPackage.getRootAsPackage(ByteBuffer.wrap(binaryFile.contentsToByteArray(false)))
+            } catch (t: Throwable) {
+                if (shouldIjPlatformExceptionBeRethrown(t)) throw t
+                LOG.warn(
+                    "CangJie `.cjo` header read failed: path=${binaryFile.path}, ${t.javaClass.name}: ${t.message}",
+                    t,
+                )
+                return null
+            } ?: return null
+        if (!isSupportedVersion(pkg)) return FqName.ROOT
+        val fullPkgName = pkg.fullPkgName
+        if (fullPkgName.isNullOrBlank()) return null
+        return FqName(fullPkgName)
+    }
+
     private fun readPackageFqName(binaryFile: VirtualFile, content: () -> ByteArray): FqName? {
         if (!isCjoBinaryFile(binaryFile)) {
             LOG.warn("CangJie `.cjo` header read skipped: not a CangJie binary file, path=${binaryFile.path}")
