@@ -306,10 +306,17 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
                     sources.retainedDeclarations, product,
                     mapSource = { source -> checkNotNull(sources.mapSource(source)) }, mapTokens = sources::mapTokens,
                 )
+                val structuresUpdate =
+                    components.fileStructureCache.prepareSourceReplacement(
+                        previous,
+                        next,
+                        (declarations + invalidation.dependentContainers).toSet(),
+                    )
                 sources.validate()
                 usageUpdate.validate()
                 metadataUpdate.validate()
                 invalidation.validate()
+                structuresUpdate.validate()
 
                 // 所有映射和保留条件均已验证；写动作及 session 锁内提交整个产品，无重新绑定声明。
                 sources.commit()
@@ -323,8 +330,8 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
                 declarations.forEach { check(invalidateAfterInBlockModification(it)) }
                 invalidation.dependentContainers.forEach(::invalidateSourceGenerationContainerGraph)
                 components.cache.replaceFileSource(previous, next)
-                components.fileStructureCache.invalidateFile(previous.product.file)
-                components.diagnosticsCollector.invalidateSourceGeneration()
+                structuresUpdate.commit()
+                components.diagnosticsCollector.invalidateSourceGeneration(structuresUpdate.invalidatedDiagnostics)
                 rebuiltOwners.forEach { it.hasCfirBody = false }
                 adopted = true
             }

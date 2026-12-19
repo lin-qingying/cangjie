@@ -238,10 +238,12 @@ internal class ClassDeclarationStructureElement(
     clazz: CfirClassDeclaration,
     moduleComponents: LLCfirModuleResolveComponents,
     additionalMappings: Map<CjElement, CfirElement> = emptyMap(),
+    diagnosticsFactory: (FileStructureElementDiagnosticRetriever) -> FileStructureElementDiagnostics =
+        ::FileStructureElementDiagnostics,
 ) : FileStructureElement(
         declaration = clazz,
         diagnostics =
-            FileStructureElementDiagnostics(
+            diagnosticsFactory(
                 ClassDiagnosticRetriever(
                     declaration = clazz,
                     file = file,
@@ -276,10 +278,12 @@ internal class ExtendDeclarationStructureElement(
     extend: CfirExtend,
     moduleComponents: LLCfirModuleResolveComponents,
     additionalMappings: Map<CjElement, CfirElement> = emptyMap(),
+    diagnosticsFactory: (FileStructureElementDiagnosticRetriever) -> FileStructureElementDiagnostics =
+        ::FileStructureElementDiagnostics,
 ) : FileStructureElement(
         declaration = extend,
         diagnostics =
-            FileStructureElementDiagnostics(
+            diagnosticsFactory(
                 ExtendDiagnosticRetriever(
                     declaration = extend,
                     file = file,
@@ -450,10 +454,12 @@ internal class DeclarationStructureElement(
     declaration: CfirDeclaration,
     moduleComponents: LLCfirModuleResolveComponents,
     additionalMappings: Map<CjElement, CfirElement> = emptyMap(),
+    diagnosticsFactory: (FileStructureElementDiagnosticRetriever) -> FileStructureElementDiagnostics =
+        ::FileStructureElementDiagnostics,
 ) : FileStructureElement(
         declaration = declaration,
         diagnostics =
-            FileStructureElementDiagnostics(
+            diagnosticsFactory(
                 SingleNonLocalDeclarationDiagnosticRetriever(
                     declaration = declaration,
                     file = file,

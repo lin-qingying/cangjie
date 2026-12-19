@@ -8,17 +8,15 @@ import com.intellij.psi.PsiElement
  * 每个策略把 LightTree 和 PSI 的定位实现组合起来，使诊断工厂不需要关心源元素来源。
  */
 object SourceElementPositioningStrategies {
-    /**
-     * 默认 offset-only 定位策略。
-     */
-    val DEFAULT: AbstractSourceElementPositioningStrategy = OffsetsOnlyPositioningStrategy()
-    /**
-     * 按 PSI 或 LightTree 语法节点定位完整源码单元，并跳过节点边界上的注释与空白。
-     */
-    val SOURCE_NODE: AbstractSourceElementPositioningStrategy = SourceElementPositioningStrategy(
-        LightTreePositioningStrategies.DEFAULT,
-        PositioningStrategies.DEFAULT,
-    )
+    /** 对位 Kotlin 默认定位：按真实 PSI/LightTree 节点定位，并跳过边界上的注释与空白。 */
+    val DEFAULT: AbstractSourceElementPositioningStrategy =
+        SourceElementPositioningStrategy(
+            LightTreePositioningStrategies.DEFAULT,
+            PositioningStrategies.DEFAULT,
+        )
+
+    /** 已使用源码节点定位的工厂与默认策略共享同一实例。 */
+    val SOURCE_NODE: AbstractSourceElementPositioningStrategy = DEFAULT
     /**
      * 标记声明的实际名称标识符。
      */
@@ -26,6 +24,13 @@ object SourceElementPositioningStrategies {
         LightTreePositioningStrategies.ACTUAL_DECLARATION_NAME,
         PositioningStrategies.ACTUAL_DECLARATION_NAME
     )
+
+    /** 返回类型诊断保留声明 PSI 契约，交由各前端的定位策略选择范围。 */
+    val DECLARATION_RETURN_TYPE =
+        SourceElementPositioningStrategy(
+            LightTreePositioningStrategies.DECLARATION_RETURN_TYPE,
+            PositioningStrategies.DECLARATION_RETURN_TYPE,
+        )
     /**
      * 标记声明起始关键字到名称标识符的范围。
      */

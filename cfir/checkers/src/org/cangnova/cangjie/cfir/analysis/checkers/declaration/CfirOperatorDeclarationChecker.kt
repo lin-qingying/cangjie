@@ -170,13 +170,12 @@ object CfirOperatorDeclarationChecker : CfirSimpleFunctionChecker(MppCheckerKind
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun checkSubscriptAssignmentSignature(declaration: CfirNamedFunction) {
-        val diagnosticSource = declaration.operatorDiagnosticSource() ?: return
         val positionalParameters = declaration.valueParameters.filter { !it.isNamed }
         val namedParameters = declaration.valueParameters.filter { it.isNamed }
 
         if (positionalParameters.isEmpty()) {
             reporter.reportOn(
-                source = declaration.functionNameOffsetsDiagnosticSource() ?: diagnosticSource,
+                source = declaration.source,
                 factory = CfirErrors.INVALID_SUBSCRIPT_ASSIGN_PARAMETER_NUM,
             )
         }
@@ -184,9 +183,7 @@ object CfirOperatorDeclarationChecker : CfirSimpleFunctionChecker(MppCheckerKind
         val invalidNamedParameter = namedParameters.firstOrNull { it.name.asString() != "value" }
         if (invalidNamedParameter != null) {
             reporter.reportOn(
-                source = invalidNamedParameter.valueParameterNameOffsetsDiagnosticSource()
-                    ?: invalidNamedParameter.source
-                    ?: diagnosticSource,
+                source = invalidNamedParameter.source,
                 factory = CfirErrors.INVALID_SUBSCRIPT_ASSIGN_PARAMETER,
             )
         }
@@ -199,7 +196,7 @@ object CfirOperatorDeclarationChecker : CfirSimpleFunctionChecker(MppCheckerKind
             !returnType.isUnit
         ) {
             reporter.reportOn(
-                source = declaration.subscriptAssignmentReturnDiagnosticSource() ?: diagnosticSource,
+                source = declaration.source,
                 factory = CfirErrors.INVALID_SUBSCRIPT_ASSIGN_RETURN,
             )
         }

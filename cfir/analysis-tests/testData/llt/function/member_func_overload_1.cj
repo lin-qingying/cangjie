@@ -53,9 +53,9 @@ func test<T>(input: T): Int64 {
 
 main(): Int64 {
     var a = A()
-    var i = a.<!NO_MATCH_FUNCTION_DECLARATION_FOR_CALL!>f<!>(<!AMBIGUOUS_FUNCTION_REFERENCE!>a<!>.g, Base())
+    var i = a.<!NO_MATCH_FUNCTION_DECLARATION_FOR_CALL!>f<!>(a.<!AMBIGUOUS_FUNCTION_REFERENCE!>g<!>, Base())
     var f2: ((Sub) -> Int64, Base) -> Int64 = a.f
-    var i2 = f2(<!AMBIGUOUS_FUNCTION_REFERENCE!>a<!>.g, Base())
+    var i2 = f2(a.<!AMBIGUOUS_FUNCTION_REFERENCE!>g<!>, Base())
     test<Int64>(1)
     return 0
 }

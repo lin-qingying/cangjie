@@ -470,7 +470,7 @@ object CfirExtendImmutableMemberChecker : CfirExtendChecker(MppCheckerKind.Commo
                     declaration.status.isOperator &&
                     declaration.name == OperatorNameConventions.SET -> {
                     reporter.reportOn(
-                        source = declaration.functionNameOffsetsDiagnosticSource(),
+                        source = declaration.source,
                         factory = CfirErrors.EXTEND_IMMUTABLE_INDEX_ASSIGNMENT,
                         a = declaration.name,
                     )

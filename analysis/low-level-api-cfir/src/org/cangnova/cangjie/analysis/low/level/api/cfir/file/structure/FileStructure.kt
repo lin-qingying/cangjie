@@ -9,6 +9,9 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.LLCfirSourcePsiGeneration
+import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.LLCfirFileSourceGeneration
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.FileStructureElementDiagnosticRetriever
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.FileStructureElementDiagnostics
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.LLCfirDiagnosticVisitor
@@ -71,6 +74,8 @@ internal class FileStructure private constructor(
      * 当前模块的 low-level 解析组件。
      */
     private val moduleComponents: LLCfirModuleResolveComponents,
+    /** 仅继承已证明未失效的声明诊断；目标 PSI 映射仍在本代结构中重新创建。 */
+    private val inheritedDiagnostics: Map<CfirDeclaration, FileStructureElementDiagnostics> = emptyMap(),
 ) {
     companion object {
         fun build(
@@ -81,6 +86,12 @@ internal class FileStructure private constructor(
             val compilationFile = checkNotNull(cfirFile.psi as? CjFile)
             return FileStructure(compilationFile, cfirFile, moduleComponents)
         }
+
+        internal fun forSourceGeneration(
+            source: LLCfirFileSourceGeneration,
+            components: LLCfirModuleResolveComponents,
+            diagnostics: Map<CfirDeclaration, FileStructureElementDiagnostics>,
+        ): FileStructure = FileStructure(source.product.file, source.cfirFile, components, diagnostics)
 
         /**
          * Returns [CjElement] which will be used inside [getStructureElementFor].
@@ -112,6 +123,13 @@ internal class FileStructure private constructor(
      * PSI 容器到 structure element 的缓存。
      */
     private val structureElements = ConcurrentHashMap<CjElement, FileStructureElement>()
+
+    /** 包含尚未再次建立 PSI 映射的继承结果，连续编辑不能丢失它们。此读取不会运行 checker。 */
+    internal fun cachedDiagnostics(): Map<CfirDeclaration, FileStructureElementDiagnostics> =
+        inheritedDiagnostics + structureElements.values.associate { it.declaration to it.diagnostics }
+
+    private fun diagnosticsFor(retriever: FileStructureElementDiagnosticRetriever): FileStructureElementDiagnostics =
+        inheritedDiagnostics[retriever.declaration] ?: FileStructureElementDiagnostics(retriever)
 
     /**
      * Must be called only under write-lock.
@@ -428,6 +446,7 @@ internal class FileStructure private constructor(
             cfirFile = semanticCfirFile,
             moduleComponents = moduleComponents,
             additionalMappings = semanticMappings,
+            diagnosticsFactory = ::diagnosticsFor,
         )
     }
 

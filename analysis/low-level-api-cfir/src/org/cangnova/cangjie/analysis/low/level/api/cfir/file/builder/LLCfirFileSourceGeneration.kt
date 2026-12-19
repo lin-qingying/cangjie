@@ -125,8 +125,13 @@ internal class LLCfirFileSourceGeneration(
     fun originalSource(source: AbstractCjSourceElement, session: CfirSession): AbstractCjSourceElement? {
         requireConsistentInput(session)
         val syntax = when (source) {
-            is CjSourceElement -> source
-            is CjOffsetsOnlySourceElement -> source.sourceAnchor ?: return null
+            is CjSourceElement -> {
+                source
+            }
+
+            is CjOffsetsOnlySourceElement -> {
+                (source.sourceAnchor ?: return null).withRange(source.startOffset, source.endOffset)
+            }
         }
         return mapPsiSource(syntax) { origins[it] }
     }

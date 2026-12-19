@@ -26,7 +26,7 @@ package org.cangnova.cangjie.cfir.analysis.checkers.declaration
 
 import com.intellij.lang.LighterASTNode
 import com.intellij.openapi.util.Ref
-import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.diff.FlyweightCapableTreeStructure
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
@@ -34,10 +34,9 @@ import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticRelatedInformation
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticRelatedSourceLocation
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
-import org.cangnova.cangjie.cfir.diagnostics.SourceElementPositioningStrategies
+import org.cangnova.cangjie.cfir.diagnostics.nameIdentifier
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingFile
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
-import org.cangnova.cangjie.cfir.types.CfirImplicitTypeRef
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.OperatorNameConventions.asOperatorString
@@ -103,43 +102,6 @@ internal fun CfirClassLikeDeclaration.classLikeNameDiagnosticSource(
 }
 
 /**
- * 使用 class-like 声明作为语法锚点，并保留名称范围。
- *
- * 部分诊断工厂的 PSI 类型是 [CjNamedDeclaration]，但 nameIdentifier 本身是 leaf PSI；
- * 这类诊断在声明 PSI 上投影名称范围。
- */
-internal fun CfirClassLikeDeclaration.classLikeNameOffsetsDiagnosticSource(
-    includeTypeParameters: Boolean = false,
-): AbstractCjSourceElement? {
-    source?.psi?.let { psi ->
-        val classLikePsi = when (psi) {
-            is CjPsiClassLikeDeclaration -> psi
-            else -> PsiTreeUtil.getParentOfType(psi, CjPsiClassLikeDeclaration::class.java, false)
-                ?: PsiTreeUtil.findChildOfType(psi, CjPsiClassLikeDeclaration::class.java)
-        }
-        val nameIdentifier = classLikePsi?.nameIdentifier ?: return null
-        if (includeTypeParameters) {
-            val typeParameterList = (classLikePsi as? CjTypeParameterListOwner)?.typeParameterList
-            if (typeParameterList != null &&
-                typeParameterList.textRange.endOffset > nameIdentifier.textRange.endOffset
-            ) {
-                return CjOffsetsOnlySourceElement(
-                    startOffset = nameIdentifier.textRange.startOffset,
-                    endOffset = typeParameterList.textRange.endOffset,
-                    sourceAnchor = classLikePsi.toCjPsiSourceElement(),
-                )
-            }
-        }
-        return CjOffsetsOnlySourceElement(
-            startOffset = nameIdentifier.textRange.startOffset,
-            endOffset = nameIdentifier.textRange.endOffset,
-            sourceAnchor = classLikePsi.toCjPsiSourceElement(),
-        )
-    }
-    return (source as? CjSourceElement)?.findClassLikeNameSource(symbol.name, includeTypeParameters)
-}
-
-/**
  * 类型声明头部诊断位置：从声明起点到声明名（含类型参数）结束。
  *
  * 官方 cjc 对部分类型声明诊断使用 Decl/Node 起点作为主位置；LLT inline
@@ -197,27 +159,8 @@ internal fun CfirDeclaration.declarationWithoutAnnotationsDiagnosticSource(): Ab
     )
 }
 
-/**
- * 返回任意 CFIR 声明的完整语法 token 范围。
- *
- * 仅从声明自身的语法树节点取首末非注释 token；无法获得语法树或有效 token 时返回 null，
- * 不以文件 source 或整个 declaration.source 作为静默兜底。PSI 与 LightTree 共用同一套 token 偏移。
- */
-internal fun CfirDeclaration.wholeDeclarationDiagnosticSource(): AbstractCjSourceElement? {
-    val treeSource = source as? CjSourceElement ?: return null
-    val tokens = treeSource.collectLeafTokens()
-    val firstToken = tokens.firstOrNull { !it.isCommentOrWhitespace() } ?: return null
-    val lastToken = tokens.lastOrNull { !it.isCommentOrWhitespace() } ?: return null
-    val startOffset = treeSource.treeStructure.getStartOffset(firstToken)
-    val endOffset = treeSource.treeStructure.getEndOffset(lastToken)
-    if (startOffset >= endOffset) return null
-
-    return CjOffsetsOnlySourceElement(
-        startOffset = startOffset,
-        endOffset = endOffset,
-        sourceAnchor = treeSource,
-    )
-}
+/** 完整声明保留真实 source；默认定位策略负责剔除边界注释和空白。 */
+internal fun CfirDeclaration.wholeDeclarationDiagnosticSource(): AbstractCjSourceElement? = source
 
 /** 返回函数声明的完整 token 范围并剔除前后注释和空白，供 declaration 级诊断复用。 */
 internal fun CfirFunction.wholeFunctionDeclarationDiagnosticSource(): AbstractCjSourceElement? =
@@ -337,12 +280,12 @@ internal fun AbstractCjSourceElement.firstCharacterDiagnosticSource(): AbstractC
 /** extend 没有独立声明名；声明级诊断覆盖完整的 extend 关键字。 */
 internal fun CfirExtend.extendKeywordDiagnosticSource(): AbstractCjSourceElement? {
     val declarationSource = source ?: return null
-    val keyword = declarationSource.collectLeafTokens().firstOrNull { it.tokenType == CjTokens.EXTEND_KEYWORD }
-        ?: return declarationSource
-    return CjOffsetsOnlySourceElement(
-        startOffset = declarationSource.treeStructure.getStartOffset(keyword),
-        endOffset = declarationSource.treeStructure.getEndOffset(keyword),
-    )
+    val keyword =
+        declarationSource.treeStructure
+            .children(declarationSource.lighterASTNode)
+            .firstOrNull { it.tokenType == CjTokens.EXTEND_KEYWORD }
+            ?: return declarationSource
+    return keyword.toCjLightSourceElement(declarationSource.treeStructure, declarationSource.kind)
 }
 
 /**
@@ -354,8 +297,11 @@ internal fun CfirExtend.extendKeywordDiagnosticSource(): AbstractCjSourceElement
 /** 泛型签名约束覆盖完整类型形参列表，PSI 与 LightTree 共用源码树位置。 */
 internal fun CfirFunction.typeParameterListDiagnosticSource(): AbstractCjSourceElement? {
     val declarationSource = source ?: return null
-    val node = declarationSource.collectSourceNodes().firstOrNull { it.tokenType == CjNodeTypes.TYPE_PARAMETER_LIST } ?: return null
-    return CjOffsetsOnlySourceElement(declarationSource.treeStructure.getStartOffset(node), declarationSource.treeStructure.getEndOffset(node))
+    val node =
+        declarationSource.treeStructure
+            .children(declarationSource.lighterASTNode)
+            .firstOrNull { it.tokenType == CjNodeTypes.TYPE_PARAMETER_LIST } ?: return null
+    return node.toCjLightSourceElement(declarationSource.treeStructure, declarationSource.kind)
 }
 
 /** 返回命名函数 `func` 关键字后的函数名 source；非 PSI source 或找不到名节点时回退声明 source。 */
@@ -387,13 +333,51 @@ internal fun CfirDeclaration.relatedInformation(message: String): CjDiagnosticRe
     }
 
     val declarationSource = source as? CjSourceElement ?: return CjDiagnosticRelatedInformation(null, message)
-    val range = SourceElementPositioningStrategies.ACTUAL_DECLARATION_NAME
-        .markOrNull(declarationSource)
-        ?.singleOrNull()
-        ?: return CjDiagnosticRelatedInformation(null, message)
-    val source = declarationSource.sourceElementAt(range)
-    return CjDiagnosticRelatedInformation(source, message)
+    val nameSource =
+        when (declarationSource) {
+            is CjPsiSourceElement -> {
+                val declaration = declarationSource.psi
+                val name =
+                    when (declaration) {
+                        is CjConstructor<*> -> {
+                            declaration.getIdentifyingElement() ?: declaration.nameIdentifier
+                        }
+
+                        is CjExtend -> {
+                            (declaration.typeParameterList ?: declaration.receiverTypeReceiver)?.firstLeaf()
+                        }
+
+                        is CjPropertyAccessor -> {
+                            declaration.node.findChildByType(CjTokens.GET_KEYWORD)?.psi
+                                ?: declaration.node.findChildByType(CjTokens.SET_KEYWORD)?.psi
+                        }
+
+                        is CjNamedDeclaration -> {
+                            declaration.nameIdentifier
+                        }
+
+                        else -> {
+                            null
+                        }
+                    }
+                name?.toCjPsiSourceElement(declarationSource.kind)
+            }
+
+            is CjLightSourceElement -> {
+                declarationSource.treeStructure
+                    .nameIdentifier(declarationSource.lighterASTNode)
+                    ?.toCjLightSourceElement(declarationSource.treeStructure, declarationSource.kind)
+            }
+
+            is CjBinarySourceElement -> {
+                null
+            }
+        }
+    return CjDiagnosticRelatedInformation(nameSource, message)
 }
+
+/** extend 没有声明名，关联位置沿其类型形参或接收者语法节点读取首个真实 token。 */
+private fun PsiElement.firstLeaf(): PsiElement = firstChild?.firstLeaf() ?: this
 
 /** Native 未实现成员说明使用声明 GetBegin；它与返回冲突的名称锚点是不同协议。 */
 internal fun CfirDeclaration.relatedInformationAtDeclarationBegin(message: String): CjDiagnosticRelatedInformation {
@@ -406,38 +390,6 @@ internal fun CfirDeclaration.relatedInformationAtDeclarationBegin(message: Strin
     }
     return CjDiagnosticRelatedInformation(source?.firstCharacterDiagnosticSource(), message)
 }
-
-/** 将共享定位策略给出的名称范围还原为具体 PSI/LightTree token，以保留 IDE 导航身份。 */
-private fun CjSourceElement.sourceElementAt(range: TextRange): CjSourceElement? = when (this) {
-    is CjPsiSourceElement -> psi.containingFile?.findElementAt(range.startOffset)
-        ?.takeIf { it.textRange == range }
-        ?.toCjPsiSourceElement(kind)
-
-    is CjLightSourceElement -> collectLeafTokens()
-        .singleOrNull { token ->
-            treeStructure.getStartOffset(token) == range.startOffset &&
-                treeStructure.getEndOffset(token) == range.endOffset
-        }
-        ?.toCjLightSourceElement(
-            tree = treeStructure,
-            kind = kind,
-            startOffset = range.startOffset,
-            endOffset = range.endOffset,
-        )
-
-    else -> null
-}
-
-/**
- * 函数名的 offsets-only 诊断位置。
- *
- * 声明类诊断工厂不能绑定到 `CjOperationName` 等名称 PSI；转换为纯范围 source 后，
- * PSI 与 LightTree 都能保留完整函数名 token 的锚点。
- */
-internal fun CfirNamedFunction.functionNameOffsetsDiagnosticSource(): AbstractCjSourceElement? =
-    functionNameDiagnosticSource()?.let { nameSource ->
-        CjOffsetsOnlySourceElement(nameSource.startOffset, nameSource.endOffset)
-    }
 
 /**
  * 宏声明名称诊断位置：官方 `redefinition of macro 'm'` 锚定宏名 token（cjc 1.0.5/1.1.3
@@ -472,27 +424,6 @@ private fun CjSourceElement.findMacroNameSource(name: Name): AbstractCjSourceEle
         )
     }
     return null
-}
-
-/**
- * 取得 `operator []` setter 返回类型诊断的源码范围。
- *
- * 有显式返回类型时，诊断归属于完整返回类型；省略返回类型时，归属于 `[]` 操作名。
- * 这里必须使用 offsets-only source：返回类型 PSI 通常是 `CjTypeReference`，操作名是
- * leaf PSI，而 `INVALID_SUBSCRIPT_ASSIGN_RETURN` 的诊断工厂参数类型是声明节点。
- */
-internal fun CfirNamedFunction.subscriptAssignmentReturnDiagnosticSource(): AbstractCjSourceElement? {
-    if (returnTypeRef !is CfirImplicitTypeRef) {
-        return returnTypeRef.source?.let { typeSource ->
-            CjOffsetsOnlySourceElement(typeSource.startOffset, typeSource.endOffset)
-        } ?: functionNameDiagnosticSource()?.let { nameSource ->
-            CjOffsetsOnlySourceElement(nameSource.startOffset, nameSource.endOffset)
-        }
-    }
-
-    return functionNameDiagnosticSource()?.let { nameSource ->
-        CjOffsetsOnlySourceElement(nameSource.startOffset, nameSource.endOffset)
-    }
 }
 
 /**
@@ -594,16 +525,6 @@ internal fun CfirValueParameter.valueParameterNameDiagnosticSource(): AbstractCj
     }
         ?: (source as? CjSourceElement)?.findValueParameterNameSource(name)
         ?: source
-
-/**
- * 值参数名称的 offsets-only 诊断位置。
- *
- * 声明类诊断工厂需要把名称 token 范围与参数 PSI 类型解耦，不能直接绑定名称叶子 PSI。
- */
-internal fun CfirValueParameter.valueParameterNameOffsetsDiagnosticSource(): AbstractCjSourceElement? =
-    valueParameterNameDiagnosticSource()?.let { nameSource ->
-        CjOffsetsOnlySourceElement(nameSource.startOffset, nameSource.endOffset)
-    }
 
 /**
  * 取得 finalizer 名称区域的诊断 source。

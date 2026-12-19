@@ -230,7 +230,7 @@ object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
         }
 
         // 不可变非 enum 类型的 extend 不能定义索引赋值操作符
-        val EXTEND_IMMUTABLE_INDEX_ASSIGNMENT by error<CjDeclaration> {
+        val EXTEND_IMMUTABLE_INDEX_ASSIGNMENT by error<CjDeclaration>(PositioningStrategy.ACTUAL_DECLARATION_NAME) {
             parameter<Name>("operatorName")
         }
 
@@ -701,7 +701,7 @@ object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
         val CFUNC_CANNOT_HAVE_NAMED_ARGS by error<PsiElement>()
         val CFUNC_CANNOT_HAVE_UNIT_ARGS by error<PsiElement>()
         /** 调用级sema_unit_cannot_as_cfunc_arg与签名级Unit参数错误分别报告。 */
-        val UNIT_CANNOT_BE_CFUNC_ARGUMENT by error<PsiElement>()
+        val UNIT_CANNOT_BE_CFUNC_ARGUMENT by error<PsiElement>(PositioningStrategy.REFERENCED_NAME_BY_QUALIFIED)
         val CFUNC_CANNOT_CAPTURE_VAR by error<PsiElement> {
             parameter<Name>("variableName")
         }
@@ -1046,7 +1046,7 @@ object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
         }
 
         // 非抽象类/结构体未实现继承来的抽象成员，IDE 诊断定位到类型名称。
-        val ABSTRACT_MEMBER_NOT_IMPLEMENTED by error<CjNamedDeclaration> {
+        val ABSTRACT_MEMBER_NOT_IMPLEMENTED by error<CjNamedDeclaration>(PositioningStrategy.ACTUAL_DECLARATION_NAME) {
             parameter<Name>("className")
         }
 
@@ -1130,13 +1130,13 @@ object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
         }
 
         // 函数调用没有可访问的匹配声明，对齐官方 sema_no_match_function_declaration_for_call。
-        val NO_MATCH_FUNCTION_DECLARATION_FOR_CALL by error<PsiElement>(PositioningStrategy.DEFAULT)
+        val NO_MATCH_FUNCTION_DECLARATION_FOR_CALL by error<PsiElement>(PositioningStrategy.REFERENCED_NAME_BY_QUALIFIED)
 
         // 函数引用没有可访问的匹配声明，对齐官方 sema_no_match_function_declaration_for_ref。
         val NO_MATCH_FUNCTION_DECLARATION_FOR_REF by error<PsiElement>(PositioningStrategy.REFERENCED_NAME_BY_QUALIFIED)
 
         // 目标函数类型下仍有多个匹配函数引用，对齐官方 sema_ambiguous_func_ref。
-        val AMBIGUOUS_FUNCTION_REFERENCE by error<PsiElement>(PositioningStrategy.DEFAULT) {
+        val AMBIGUOUS_FUNCTION_REFERENCE by error<PsiElement>(PositioningStrategy.REFERENCED_NAME_BY_QUALIFIED) {
             parameter<Name>("name")
         }
 
@@ -1247,13 +1247,13 @@ object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
         val INVALID_RETURN_IN_STATIC_INIT by error<PsiElement>()
 
         // subscript operator '[]' 只能有一个名为 'value' 的命名参数
-        val INVALID_SUBSCRIPT_ASSIGN_PARAMETER by error<CjDeclaration>()
+        val INVALID_SUBSCRIPT_ASSIGN_PARAMETER by error<CjDeclaration>(PositioningStrategy.ACTUAL_DECLARATION_NAME)
 
         // subscript operator '[]' 至少需要一个位置参数作为下标
-        val INVALID_SUBSCRIPT_ASSIGN_PARAMETER_NUM by error<CjDeclaration>()
+        val INVALID_SUBSCRIPT_ASSIGN_PARAMETER_NUM by error<CjDeclaration>(PositioningStrategy.ACTUAL_DECLARATION_NAME)
 
         // subscript 赋值操作的返回类型必须是 Unit
-        val INVALID_SUBSCRIPT_ASSIGN_RETURN by error<CjDeclaration>()
+        val INVALID_SUBSCRIPT_ASSIGN_RETURN by error<CjDeclaration>(PositioningStrategy.DECLARATION_RETURN_TYPE)
 
         // 重载函数不能混合 static 和 non-static
         val STATIC_FUNCTION_OVERLOAD_CONFLICTS by error<CjNamedDeclaration>(PositioningStrategy.ACTUAL_DECLARATION_NAME) {
@@ -1574,7 +1574,7 @@ object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
         }
 
         // extend 继承接口 default 成员时，必须在 extend 声明中显式实现。
-        val INTERFACE_MEMBER_MUST_BE_IMPLEMENTED by error<PsiElement> {
+        val INTERFACE_MEMBER_MUST_BE_IMPLEMENTED by error<PsiElement>(PositioningStrategy.ACTUAL_DECLARATION_NAME) {
             parameter<String>("memberKind")
             parameter<Name>("memberName")
             parameter<String>("extendName")

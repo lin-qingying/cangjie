@@ -297,7 +297,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory1(
             "CFIR_EXTEND_IMMUTABLE_INDEX_ASSIGNMENT",
             Severity.ERROR,
-            SourceElementPositioningStrategies.DEFAULT,
+            SourceElementPositioningStrategies.ACTUAL_DECLARATION_NAME,
             CjDeclaration::class,
             getRendererFactory(),
         )
@@ -1105,7 +1105,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory0(
             "CFIR_UNIT_CANNOT_BE_CFUNC_ARGUMENT",
             Severity.ERROR,
-            SourceElementPositioningStrategies.DEFAULT,
+            SourceElementPositioningStrategies.REFERENCED_NAME_BY_QUALIFIED,
             PsiElement::class,
             getRendererFactory(),
         )
@@ -1735,7 +1735,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory1(
             "CFIR_ABSTRACT_MEMBER_NOT_IMPLEMENTED",
             Severity.ERROR,
-            SourceElementPositioningStrategies.DEFAULT,
+            SourceElementPositioningStrategies.ACTUAL_DECLARATION_NAME,
             CjNamedDeclaration::class,
             getRendererFactory(),
         )
@@ -1837,7 +1837,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory0(
             "CFIR_NO_MATCH_FUNCTION_DECLARATION_FOR_CALL",
             Severity.ERROR,
-            SourceElementPositioningStrategies.DEFAULT,
+            SourceElementPositioningStrategies.REFERENCED_NAME_BY_QUALIFIED,
             PsiElement::class,
             getRendererFactory(),
         )
@@ -1853,7 +1853,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory1(
             "CFIR_AMBIGUOUS_FUNCTION_REFERENCE",
             Severity.ERROR,
-            SourceElementPositioningStrategies.DEFAULT,
+            SourceElementPositioningStrategies.REFERENCED_NAME_BY_QUALIFIED,
             PsiElement::class,
             getRendererFactory(),
         )
@@ -2017,7 +2017,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory0(
             "CFIR_INVALID_SUBSCRIPT_ASSIGN_PARAMETER",
             Severity.ERROR,
-            SourceElementPositioningStrategies.DEFAULT,
+            SourceElementPositioningStrategies.ACTUAL_DECLARATION_NAME,
             CjDeclaration::class,
             getRendererFactory(),
         )
@@ -2025,7 +2025,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory0(
             "CFIR_INVALID_SUBSCRIPT_ASSIGN_PARAMETER_NUM",
             Severity.ERROR,
-            SourceElementPositioningStrategies.DEFAULT,
+            SourceElementPositioningStrategies.ACTUAL_DECLARATION_NAME,
             CjDeclaration::class,
             getRendererFactory(),
         )
@@ -2033,7 +2033,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory0(
             "CFIR_INVALID_SUBSCRIPT_ASSIGN_RETURN",
             Severity.ERROR,
-            SourceElementPositioningStrategies.DEFAULT,
+            SourceElementPositioningStrategies.DECLARATION_RETURN_TYPE,
             CjDeclaration::class,
             getRendererFactory(),
         )
@@ -2543,7 +2543,7 @@ object CfirErrors : CjDiagnosticsContainer() {
         CjDiagnosticFactory3(
             "CFIR_INTERFACE_MEMBER_MUST_BE_IMPLEMENTED",
             Severity.ERROR,
-            SourceElementPositioningStrategies.DEFAULT,
+            SourceElementPositioningStrategies.ACTUAL_DECLARATION_NAME,
             PsiElement::class,
             getRendererFactory(),
         )

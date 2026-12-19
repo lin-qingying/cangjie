@@ -156,22 +156,17 @@ fun ConeDiagnostic.toCfirDiagnostics(
 /**
  * 把“名字已发现但 callable 全部被排除”的结果映射到完整函数标识符。
  *
- * LightTree 的 callee source 可能只有首字符；项目诊断范围策略要求按函数名长度恢复
- * 完整 token。该映射不读取 Candidate，也不复用普通 visibility/hidden-candidate 路径。
+ * 保留实际调用 source，由工厂的 PSI/LightTree 定位策略选择 callee 或 selector。
+ * 不按函数名称长度制造另一份固定范围。
  */
 private fun ConeNoMatchingFunctionCallError.mapNoMatchingFunctionCallError(
     source: CjSourceElement?,
     callOrAssignmentSource: CjSourceElement?,
     session: CfirSession,
 ): CjDiagnostic? {
-    val anchor = source ?: callOrAssignmentSource ?: return null
-    val tokenEnd = anchor.startOffset + name.asString().length
-    val boundedEnd = callOrAssignmentSource
-        ?.endOffset
-        ?.let { callEnd -> tokenEnd.coerceAtMost(callEnd) }
-        ?: tokenEnd
+    val anchor = callOrAssignmentSource ?: source ?: return null
     return CfirErrors.NO_MATCH_FUNCTION_DECLARATION_FOR_CALL.on(
-        anchor.withRange(anchor.startOffset, boundedEnd.coerceAtLeast(anchor.endOffset)),
+        anchor,
         session,
     )
 }
@@ -250,7 +245,7 @@ private fun ConeHiddenCandidateError.mapConeHiddenCandidateError(
     }
     return listOfNotNull(
         CfirErrors.NO_MATCH_FUNCTION_DECLARATION_FOR_CALL.on(
-            diagnosticSource.firstCharacterDiagnosticSource(),
+            diagnosticSource,
             session,
         )
     )
@@ -719,7 +714,7 @@ private fun ConeInapplicableCandidateError.mapInapplicableCandidateError(
         when {
             candidate.callInfo.semanticCallKind == AbstractCallKind.DelegatingConstructorCall ->
                 CfirErrors.NO_MATCH_FUNCTION_DECLARATION_FOR_CALL.on(
-                    diagnosticSource.firstCharacterDiagnosticSource(),
+                    diagnosticSource,
                     session,
                 )
 
@@ -826,10 +821,7 @@ private fun ConeInapplicableCandidateError.mapInapplicableCandidateError(
             )
 
             is UnitCannotBeCFunctionArgument -> CfirErrors.UNIT_CANNOT_BE_CFUNC_ARGUMENT.on(
-                (rootCause.argument.source ?: source ?: return@mapNotNull null).let { argumentSource ->
-                    // 固定native调用级Unit诊断只持begin位置，literal及推断为Unit的调用都锚首字符。
-                    argumentSource.firstCharacterDiagnosticSource()
-                },
+                rootCause.argument.source ?: source ?: return@mapNotNull null,
                 session,
             )
 
@@ -1104,13 +1096,7 @@ private fun AbstractCallCandidate<*>.invalidReturnTypeOverloadNoMatchDiagnostic(
 private fun AbstractCallCandidate<*>.ambiguousClassifierSignatureNoMatchDiagnostic(session: CfirSession): CjDiagnostic? {
     if (callInfo.semanticCallKind != AbstractCallKind.Function) return null
     val call = callInfo.callSite as? CfirFunctionCall ?: return null
-    val calleeSource = call.calleeReference.source ?: return null
-    val source = calleeSource.withRange(
-        startOffset = calleeSource.startOffset,
-        endOffset = (calleeSource.startOffset + callInfo.name.asString().length)
-            .coerceAtMost(call.source?.endOffset ?: calleeSource.endOffset),
-
-    )
+    val source = call.source ?: call.calleeReference.source ?: return null
     return CfirErrors.NO_MATCH_FUNCTION_DECLARATION_FOR_CALL.on(source, session)
 }
 
@@ -1143,7 +1129,7 @@ private fun AbstractCallCandidate<*>.unsuccessfulCallableReferenceArgumentDiagno
         val callDiagnosticSource = source ?: qualifiedAccessSource ?: callInfo.callSite.source ?: return emptyList()
         return listOfNotNull(
             CfirErrors.NO_MATCH_FUNCTION_DECLARATION_FOR_CALL.on(
-                callDiagnosticSource.firstCharacterDiagnosticSource(),
+                callDiagnosticSource,
                 session,
             )
         )
@@ -1979,7 +1965,7 @@ private fun ConeAmbiguousFunctionReferenceError.mapAmbiguousFunctionReferenceErr
     val diagnosticSource = callOrAssignmentSource ?: source ?: return emptyList()
     return listOfNotNull(
         CfirErrors.AMBIGUOUS_FUNCTION_REFERENCE.on(
-            diagnosticSource.firstCharacterDiagnosticSource(),
+            diagnosticSource,
             name,
             session,
         )
@@ -4036,13 +4022,6 @@ private fun CjSourceElement.toApproxTypeName(): Name {
     val rawText = text?.toString().orEmpty()
     val simplified = rawText.substringAfterLast('.').substringBefore('<').substringBefore('&').trim()
     return Name.identifierIfValid(simplified) ?: Name.ERROR_NAME
-}
-
-/**
- * 构造只覆盖 source 首字符的诊断 source。
- */
-private fun CjSourceElement.firstCharacterDiagnosticSource(): CjSourceElement {
-    return withRange(startOffset, (startOffset + 1).coerceAtMost(endOffset))
 }
 
 /**
