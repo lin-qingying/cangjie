@@ -8,6 +8,8 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
+import org.cangnova.cangjie.utils.rethrowIntellijPlatformExceptionIfNeeded
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicReference
 
@@ -364,6 +366,7 @@ internal class CjoSourceOwnershipPlan private constructor(
             work.addLast(SelectedNode.Expression(it))
         }
         while (work.isNotEmpty()) {
+            ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
             val node = work.removeFirst()
             if (!selected.add(node)) continue
             val key = when (node) {
@@ -570,9 +573,11 @@ internal class CjoSourceOwnershipPlan private constructor(
             check(collectSlot != null)
             // Unselected malformed records cannot abort the structural index. Replay still validates the chosen records.
             fun scan(action: () -> Unit) {
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
                 try {
                     action()
-                } catch (_: RuntimeException) {
+                } catch (exception: RuntimeException) {
+                    rethrowIntellijPlatformExceptionIfNeeded(exception)
                     // Only direct owning slots recovered before the malformed field can be candidates.
                 }
             }
@@ -592,6 +597,7 @@ internal class CjoSourceOwnershipPlan private constructor(
             if (requestedRoots == null) {
                 check(headerSeed == null)
                 for (index in 0 until pkg.allDeclsLength) {
+                    ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
                     if (!checkNotNull(pkg.allDecls(index)).isTopLevel) continue
                     val reference = (index + 1).toUInt()
                     roots += reference
@@ -601,7 +607,10 @@ internal class CjoSourceOwnershipPlan private constructor(
                 checkNotNull(headerSeed)
                 requestedRoots.forEach(::requestRoot)
             }
-            while (work.isNotEmpty()) work.removeFirst().invoke()
+            while (work.isNotEmpty()) {
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                work.removeFirst().invoke()
+            }
             if (validateReferences) borrowedExpressions.forEach { (source, target) ->
                 check(expressions.containsKey(target)) {
                     "SOURCE borrowed e $target from e $source has no owning root"

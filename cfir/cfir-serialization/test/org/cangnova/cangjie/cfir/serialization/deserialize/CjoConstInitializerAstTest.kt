@@ -18,6 +18,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals
 import org.cangnova.cangjie.cfir.resolve.providers.CfirBuiltinSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirPrimitiveDeclarationFactory
 import com.google.flatbuffers.FlatBufferBuilder
+import com.intellij.openapi.progress.ProcessCanceledException
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.*
 import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
@@ -29,6 +30,8 @@ import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.*
 import org.cangnova.cangjie.platform.CangJiePlatforms
+import org.cangnova.cangjie.util.CompilationCanceledStatus
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
 import java.nio.file.Files
@@ -213,6 +216,62 @@ class CjoConstInitializerAstTest {
         assertNotSame(fullRoot.pattern.bindingVariables().single().symbol, signatureRoot.pattern.bindingVariables().single().symbol)
         assertEquals(CjoDeserializationMode.SIGNATURE_ONLY, signature.mode)
     }
+
+    /** 真正绑定了首根 header 后取消，公开声明与内容仍是原快照，解除后同 context/reader 可重试。 */
+    @Test
+    fun cancelledDeclarationBatchDoesNotPublishPartialSourceAndCanRetry() =
+        fixture { fixture ->
+            val context = fixture.context("wire.constexpr")
+            val reader = context.createDeclDeserializer()
+            val indices =
+                listOf("built", "negative").map {
+                    context
+                        .header
+                        .topLevelCallableNameToIndices
+                        .getValue(it)
+                        .single()
+                }
+            val originalRegistry = context.sourceHeaderRegistry
+            val originalDeclarations = context.declCache.toMap()
+            val originalEntries = context.declarationEntries.toMap()
+            val originalContent = context.publishedContentSource.snapshot()
+            val cancelled = ProcessCanceledException()
+            var checks = 0
+            var observedBoundHeader = false
+            val status =
+                object : CompilationCanceledStatus {
+                    override fun checkCanceled() {
+                        checks++
+                        if (checks > 1 && context.declarationEntries.containsKey(indices.first())) {
+                            observedBoundHeader = true
+                            assertNull(context.declCache[indices.first()], "当前读取中的 header 不能成为公开完成声明")
+                            throw cancelled
+                        }
+                    }
+                }
+
+            ProgressIndicatorAndCompilationCanceledStatus.setCompilationCanceledStatus(status)
+            try {
+                assertSame(cancelled, assertFailsWith<ProcessCanceledException> { reader.deserializeDecls(indices) })
+            } finally {
+                ProgressIndicatorAndCompilationCanceledStatus.setCompilationCanceledStatus(null)
+            }
+            assertTrue(checks > 1)
+            assertTrue(observedBoundHeader, "必须在实际声明绑定后的读取工作中取消，不能只取消入口")
+            assertEquals(originalDeclarations, context.declCache)
+            assertEquals(originalEntries, context.declarationEntries)
+            assertSame(originalContent, context.publishedContentSource.snapshot())
+            assertSame(originalRegistry, context.sourceHeaderRegistry)
+
+            val retried = reader.deserializeDecls(indices)
+            assertEquals(indices.size, retried.size)
+            retried.forEachIndexed { ordinal, declaration ->
+                assertSame(declaration, context.declCache.getValue(indices[ordinal]))
+                assertNotNull(assertIs<CfirPatternVariable>(declaration).initializer)
+            }
+            val repeated = reader.deserializeDecls(indices)
+            retried.zip(repeated).forEach { (first, second) -> assertSame(first, second) }
+        }
 
     @Test
     fun malformedWireRetainsFailureInsteadOfDroppingTheInitializer() = fixture(editWire = { pkg ->

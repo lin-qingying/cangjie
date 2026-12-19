@@ -81,6 +81,7 @@ import org.cangnova.cangjie.descriptors.Visibility
 import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.*
 import org.cangnova.cangjie.name.OperatorNameConventions.asOperatorName
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 import java.util.IdentityHashMap
 
 /**
@@ -202,7 +203,10 @@ class CfirDeclDeserializer private constructor(
     fun deserializeDecls(declarationIndices: List<Int>): List<CfirDeclaration> {
         if (declarationIndices.isEmpty()) return emptyList()
         return context.materialization.read {
-            declarationIndices.mapNotNull(::deserializeDecl)
+            declarationIndices.mapNotNull { index ->
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                deserializeDecl(index)
+            }
         }
     }
 

@@ -55,6 +55,7 @@ import org.cangnova.cangjie.cfir.source.patterns
 import org.cangnova.cangjie.cfir.session.implicitSystemAnnotations
 import org.cangnova.cangjie.cfir.session.languageVersionSettings
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.utils.exceptions.shouldIjPlatformExceptionBeRethrown
 import org.cangnova.cangjie.source.CjSourceLocation
 import java.util.concurrent.ConcurrentHashMap
 
@@ -1362,6 +1363,8 @@ class CfirDeserializationContext(
     }
 
     private fun recordAnonymousFunctionFailure(expression: Int, failure: Throwable) {
+        // 对位 Kotlin storage 的 transient 失败：取消不是 wire 输入的结果，解除后仍须可重试。
+        if (failure is VirtualMachineError || shouldIjPlatformExceptionBeRethrown(failure)) return
         if ((failure as? CjoDeclarationDeserializationException)?.constantOwner == null)
             anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Failed(failure))
     }
@@ -1460,6 +1463,11 @@ class CfirDeserializationContext(
         val previous = declarationEntries[index]
         if (previous is CjoDeclarationCacheEntry.Failed ||
             previous is CjoDeclarationCacheEntry.Ready && publishedGraph.declarations[index] === previous.record.declarationRoot) return
+        // 对位 Kotlin LockBasedStorageManager：取消或 VM 错误恢复未计算状态，不记为损坏的 CJO。
+        if (failure is VirtualMachineError || shouldIjPlatformExceptionBeRethrown(failure)) {
+            declarationEntries.remove(index)
+            return
+        }
         val accepted = (failure as? CjoDeclarationDeserializationException)?.takeIf {
             it.packageName == header.fullPkgName && it.declarationIndex == index && it.mode == mode
         } ?: CjoDeclarationDeserializationException(header.fullPkgName, index, mode, failure)

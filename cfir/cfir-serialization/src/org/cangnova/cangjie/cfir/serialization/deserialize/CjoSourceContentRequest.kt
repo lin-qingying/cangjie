@@ -2,6 +2,7 @@ package org.cangnova.cangjie.cfir.serialization.deserialize
 
 import PackageFormat.*
 import org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 import java.util.Collections
 
 /** 内容请求必须来自原保存槽；裸e下标没有声明/F拥有证明，不能作为正文授权。 */
@@ -440,7 +441,9 @@ internal fun sourceContentSelection(
         }
     }
     while (pendingContexts.isNotEmpty() || pendingPatterns.isNotEmpty() || pendingTypes.isNotEmpty() || pendingValues.isNotEmpty()) {
+        ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
         while (pendingValues.isNotEmpty()) {
+            ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
             val index = pendingValues.removeFirst()
             if (index in constantValues) continue
             val wire = CjoConstValueReader.readCompositeRaw(index, content.ownerPackage)
@@ -463,6 +466,7 @@ internal fun sourceContentSelection(
             }
         }
         while (pendingTypes.isNotEmpty()) {
+            ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
             val reference = pendingTypes.removeFirst()
             if (reference in types) continue
             val facts = registeredHeaders.metadataFacts(CjoSourceMetadataKey.Type(reference))
@@ -470,6 +474,7 @@ internal fun sourceContentSelection(
             replay(facts)
         }
         while (pendingPatterns.isNotEmpty()) {
+            ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
             val position = pendingPatterns.removeFirst()
             if (position in neededPatterns) continue
             val entry = patterns.getValue(position)
@@ -620,6 +625,7 @@ private fun validateSourceAncestry(
     val finished = HashSet<SourceAncestryNode>()
     fun owning(node: SourceAncestryNode) {
         if (node in finished) return
+        ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
         check(visiting.add(node)) { "SOURCE metadata/content has an owning cycle" }
         val parents = when (node) {
             is SourceAncestryNode.Declaration -> listOfNotNull(parent(declarations.getValue(node.reference).parent))
@@ -642,6 +648,7 @@ private fun validateSourceAncestry(
     val lexicalDone = HashSet<CjoSourceFunctionIdentity>()
     fun lexical(identity: CjoSourceFunctionIdentity) {
         if (identity in lexicalDone) return
+        ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
         check(lexicalVisiting.add(identity)) { "SOURCE FuncBody has a lexical/outer-function cycle" }
         val scope = functions.getValue(identity).lexicalScope
         scope.function?.let(::lexical)
