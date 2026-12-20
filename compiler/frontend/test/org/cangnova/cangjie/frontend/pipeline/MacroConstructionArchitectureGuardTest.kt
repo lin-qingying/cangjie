@@ -527,7 +527,8 @@ class MacroConstructionArchitectureGuardTest {
         )
         assertTrue(
             "toPsiDiagnosticAt" in llReporterSource &&
-                "sourceMapper(currentElement)" in llReporterSource,
+                "originalSource(currentElement)" in llReporterSource &&
+                "sourceMapper(source)" in llReporterSource,
             "Low-level analysis reporter must remap generated diagnostic sources before committing PSI diagnostics.",
         )
     }
