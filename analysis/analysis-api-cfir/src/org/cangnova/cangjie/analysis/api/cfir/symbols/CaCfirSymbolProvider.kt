@@ -23,12 +23,15 @@ import org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFileSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFinalizerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaMainFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPatternBindingSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPatternVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertyAccessorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaSymbolUnavailabilityReason
+import org.cangnova.cangjie.analysis.api.symbols.CaSymbolUnavailableException
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeAliasSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol
@@ -37,6 +40,7 @@ import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.errorWithCfirSpecificEntries
 import org.cangnova.cangjie.cfir.declarations.CfirBuiltInTypeKind
+import org.cangnova.cangjie.cfir.declarations.CfirMainFunction
 import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
@@ -61,6 +65,7 @@ import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjFinalizer
 import org.cangnova.cangjie.psi.CjFunctionLiteral
 import org.cangnova.cangjie.psi.CjMacroDeclaration
+import org.cangnova.cangjie.psi.CjMainFunction
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjNamedPattern
 import org.cangnova.cangjie.psi.CjParameter
@@ -142,6 +147,21 @@ internal class CaCfirSymbolProvider(
         get() = withPsiValidityAssertion {
             CaCfirNamedFunctionSymbol(this@symbol.sourcePsi(), analysisSession)
         }
+
+    /**
+     * 将 `main` 入口函数 PSI 转换为公开主函数符号。
+     */
+    override val CjMainFunction.symbol: CaMainFunctionSymbol
+        get() =
+            withPsiValidityAssertion {
+                val cfirMain =
+                    this@symbol.sourcePsi().getOrBuildCfir(analysisSession.resolutionFacade) as? CfirMainFunction
+                        ?: throw CaSymbolUnavailableException(
+                            CaSymbolUnavailabilityReason.MISSING_DECLARATION,
+                            "Unable to resolve CFIR main function for ${this@symbol::class.simpleName}",
+                        )
+                CaCfirMainFunctionSymbol(cfirMain.symbol, analysisSession, analysisSession.token)
+            }
 
     /**
      * 将函数 literal PSI 转换为公开匿名函数符号。

@@ -1,8 +1,9 @@
 package org.cangnova.cangjie.analysis.references
 
-import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.extensions.ExtensionPointName
+import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.psi.ContributedReferenceHost
 import com.intellij.psi.PsiElement
@@ -14,20 +15,21 @@ import com.intellij.psi.util.CachedValuesManager
 import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.util.containers.ConcurrentFactoryMap
 import com.intellij.util.containers.MultiMap
-import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
-import org.cangnova.cangjie.psi.CjElement
-import org.cangnova.cangjie.psi.CjSimpleNameExpression
-import org.cangnova.cangjie.psi.CjNamedPattern
-import org.cangnova.cangjie.analysis.api.analyze
-import org.cangnova.cangjie.analysis.api.CaAllowAnalysisOnEdt
 import org.cangnova.cangjie.analysis.api.CaAllowAnalysisFromWriteAction
-import org.cangnova.cangjie.analysis.api.permissions.allowAnalysisOnEdt
+import org.cangnova.cangjie.analysis.api.CaAllowAnalysisOnEdt
+import org.cangnova.cangjie.analysis.api.analyze
 import org.cangnova.cangjie.analysis.api.permissions.allowAnalysisFromWriteAction
+import org.cangnova.cangjie.analysis.api.permissions.allowAnalysisOnEdt
 import org.cangnova.cangjie.analysis.api.resolution.CaSymbolResolutionSuccess
 import org.cangnova.cangjie.analysis.api.symbols.CaPatternBindingSymbol
+import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
+import org.cangnova.cangjie.psi.CjElement
+import org.cangnova.cangjie.psi.CjNamedPattern
+import org.cangnova.cangjie.psi.CjSimpleNameExpression
+import org.cangnova.cangjie.psi.psiUtil.parentOfType
 import org.cangnova.cangjie.references.CangJiePsiReferenceProviderContributor
 import org.cangnova.cangjie.references.CangJiePsiReferenceProviderContributor.ReferenceProvider
-import org.cangnova.cangjie.psi.psiUtil.parentOfType
+import java.util.concurrent.CancellationException
 
 /**
  * 对齐 Kotlin `KotlinReferenceProvidersServiceImpl` 的 contributor 分发实现。
@@ -92,6 +94,10 @@ internal class CangJieReferenceProvidersServiceImpl(
             for (provider in providers) {
                 try {
                     addAll(provider(context))
+                } catch (e: ProcessCanceledException) {
+                    throw e
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (t: Throwable) {
                     failed = true
                     // 索引/分析未就绪时的 provider 失败是可恢复的，不应升级为 IDE internal error。
@@ -201,6 +207,10 @@ internal class CangJieReferenceProvidersServiceImpl(
     private inline fun runSafely(action: () -> Unit) {
         try {
             action()
+        } catch (e: ProcessCanceledException) {
+            throw e
+        } catch (e: CancellationException) {
+            throw e
         } catch (t: Throwable) {
             LOG.error(t)
         }

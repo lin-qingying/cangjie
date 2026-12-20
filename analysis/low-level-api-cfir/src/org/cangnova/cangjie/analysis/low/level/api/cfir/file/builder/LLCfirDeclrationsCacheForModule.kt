@@ -10,10 +10,14 @@ import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.statistics.LLStatisticsOnlyApi
 import org.cangnova.cangjie.cfir.CfirElement
-import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.expressions.CfirBlock
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
+import org.cangnova.cangjie.cfir.expressions.CfirLazyExpression
 import org.cangnova.cangjie.cfir.psi
+import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjFile
@@ -222,21 +226,62 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
     /**
      * 同一 PSI 可同时作为 live raw 与未发布 construction 的 source。
      * container 查询必须确认声明实际位于当前树中，不能由相同 PSI 文件替另一棵树授予 source 身份。
-     * 读取当前树而非缓存成员索引，使正式 body reanalysis 后的节点替换继续遵守同一所有权。
+     *
+     * 先在声明骨架层检查（跳过所有表达式/函数体 `CfirBlock`），避免在并发 `BODY_RESOLVE` 期间
+     * 无锁遍历其他函数的可变 `CfirBlockImpl.statements` 触发 `ConcurrentModificationException`；
+     * 仅当目标声明确实不在骨架层（局部声明）时，才对函数体做容错重试遍历。
      */
     private fun CfirFile.containsDeclarationIdentity(declaration: CfirDeclaration): Boolean {
+        if (declaration.moduleData.session !== this.moduleData.session) return false
+        if (containsDeclarationInSkeleton(declaration)) return true
+        return containsDeclarationInBodies(declaration)
+    }
+
+    private fun CfirFile.containsDeclarationInSkeleton(declaration: CfirDeclaration): Boolean {
         var found = false
         accept(object : CfirVisitorVoid() {
             override fun visitElement(element: CfirElement) {
                 if (found) return
                 if (element === declaration) {
                     found = true
-                } else {
-                    element.acceptChildren(this)
+                    return
                 }
+                if (element is CfirBlock || element is CfirLazyBlock || element is CfirExpression || element is CfirLazyExpression) {
+                    return
+                }
+                element.acceptChildren(this)
             }
         })
         return found
+    }
+
+    private fun CfirFile.containsDeclarationInBodies(declaration: CfirDeclaration): Boolean {
+        repeat(8) {
+            try {
+                var found = false
+                accept(
+                    object : CfirVisitorVoid() {
+                        override fun visitElement(element: CfirElement) {
+                            if (found) return
+                            if (element === declaration) {
+                                found = true
+                                return
+                            }
+                            if (element is CfirLazyBlock || element is CfirLazyExpression) {
+                                return
+                            }
+                            element.acceptChildren(this)
+                        }
+                    },
+                )
+                return found
+            } catch (_: ConcurrentModificationException) {
+                Thread.onSpinWait()
+            } catch (_: IndexOutOfBoundsException) {
+                Thread.onSpinWait()
+            }
+        }
+        return false
     }
 
     @LLStatisticsOnlyApi

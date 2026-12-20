@@ -79,6 +79,7 @@ abstract class LocateFlatcTask : DefaultTask() {
         val id: Long,
         val size: Long,
         val sha256: String,
+        val browserDownloadUrl: String?,
     )
 
     private class HttpStatusException(
@@ -92,6 +93,7 @@ abstract class LocateFlatcTask : DefaultTask() {
     companion object {
         private const val MAX_DOWNLOAD_ATTEMPTS = 3
         private const val GITHUB_API = "https://api.github.com/repos/google/flatbuffers"
+        private val RETRYABLE_HTTP_STATUS_CODES = setOf(403, 429, 618)
 
         private val pinnedAssetSha256 =
             mapOf(
@@ -242,7 +244,8 @@ abstract class LocateFlatcTask : DefaultTask() {
             apiDigest ?: pinnedDigest
                 ?: throw GradleException("No SHA-256 is available for flatc release asset $version/$expectedName")
 
-        return ReleaseAsset(id, size, expectedDigest)
+        val browserDownloadUrl = asset["browser_download_url"]?.toString()?.takeIf { it.isNotBlank() }
+        return ReleaseAsset(id, size, expectedDigest, browserDownloadUrl)
     }
 
     private fun ensureArchive(
@@ -259,22 +262,7 @@ abstract class LocateFlatcTask : DefaultTask() {
         withRetries("flatc release asset download") {
             val temporaryZip = Files.createTempFile(targetZip.parentFile.toPath(), "${targetZip.name}-", ".part")
             try {
-                val connection =
-                    openGitHubConnection(
-                        "$GITHUB_API/releases/assets/${asset.id}",
-                        "application/octet-stream",
-                    )
-                try {
-                    val status = connection.responseCode
-                    if (status !in 200..299) {
-                        throw HttpStatusException(status)
-                    }
-                    connection.inputStream.use { input ->
-                        Files.newOutputStream(temporaryZip).use { output -> input.copyTo(output) }
-                    }
-                } finally {
-                    connection.disconnect()
-                }
+                downloadReleaseAsset(asset, temporaryZip)
 
                 val validationError = validateArchive(temporaryZip.toFile(), asset, exeName)
                 if (validationError != null) {
@@ -288,16 +276,85 @@ abstract class LocateFlatcTask : DefaultTask() {
         }
     }
 
+    private fun downloadReleaseAsset(
+        asset: ReleaseAsset,
+        destination: java.nio.file.Path,
+    ) {
+        // 优先走 release 公开 CDN URL（browser_download_url，不消耗 GitHub API 匿名限额）；
+        // 缺失或失败时再回退到带鉴权头的 GitHub API asset 端点（禁止自动跳转，防止 Authorization 头泄漏给 S3 签名 URL）。
+        val directUrl = asset.browserDownloadUrl
+        if (directUrl != null) {
+            val directConnection = openGitHubConnection(directUrl, "application/octet-stream", useGitHubToken = false)
+            try {
+                val status = directConnection.responseCode
+                if (status in 200..299) {
+                    directConnection.inputStream.use { input ->
+                        Files.newOutputStream(destination).use { output -> input.copyTo(output) }
+                    }
+                    return
+                }
+                logger.warn("Direct flatc download returned HTTP $status; falling back to GitHub API asset endpoint")
+            } finally {
+                directConnection.disconnect()
+            }
+        }
+
+        val apiConnection =
+            openGitHubConnection(
+                "$GITHUB_API/releases/assets/${asset.id}",
+                "application/octet-stream",
+                useGitHubToken = true,
+                followRedirects = false,
+            )
+        val redirectUrl: String?
+        try {
+            val status = apiConnection.responseCode
+            when (status) {
+                in 200..299 -> {
+                    apiConnection.inputStream.use { input ->
+                        Files.newOutputStream(destination).use { output -> input.copyTo(output) }
+                    }
+                    return
+                }
+
+                301, 302, 303, 307, 308 -> {
+                    redirectUrl = apiConnection.getHeaderField("Location")?.takeIf { it.isNotBlank() }
+                        ?: throw HttpStatusException(status)
+                }
+
+                else -> {
+                    throw HttpStatusException(status)
+                }
+            }
+        } finally {
+            apiConnection.disconnect()
+        }
+
+        val cdnConnection = openGitHubConnection(redirectUrl, "application/octet-stream", useGitHubToken = false)
+        try {
+            val status = cdnConnection.responseCode
+            if (status !in 200..299) {
+                throw HttpStatusException(status)
+            }
+            cdnConnection.inputStream.use { input ->
+                Files.newOutputStream(destination).use { output -> input.copyTo(output) }
+            }
+        } finally {
+            cdnConnection.disconnect()
+        }
+    }
+
     private fun openGitHubConnection(
         url: String,
         accept: String,
         useGitHubToken: Boolean = false,
+        followRedirects: Boolean = true,
     ): HttpURLConnection =
         (URI.create(url).toURL().openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 20_000
             readTimeout = 90_000
-            instanceFollowRedirects = true
+            instanceFollowRedirects = followRedirects
             setRequestProperty("Accept", accept)
             setRequestProperty("User-Agent", "cangjie-flatbuffers-gen")
             setRequestProperty("Cache-Control", "no-cache")
@@ -344,7 +401,7 @@ abstract class LocateFlatcTask : DefaultTask() {
     private fun isRetryable(failure: Exception): Boolean =
         when (failure) {
             is GradleException -> false
-            is HttpStatusException -> failure.statusCode == 618 || failure.statusCode == 429 || failure.statusCode in 500..599
+            is HttpStatusException -> failure.statusCode in RETRYABLE_HTTP_STATUS_CODES || failure.statusCode in 500..599
             is IOException -> true
             else -> false
         }

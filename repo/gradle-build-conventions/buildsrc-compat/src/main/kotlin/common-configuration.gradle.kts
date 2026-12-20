@@ -5,6 +5,10 @@
 project.configureJvmToolchain(JdkMajorVersion.JDK_21_0)
 
 repositories {
+    // 优先走 Google Maven Central 官方只读镜像与 JetBrains 缓存代理，
+    // 规避 GitHub Actions 多 job 并发拉取直连 repo.maven.apache.org 时触发 HTTP 429 限流。
+    maven("https://maven-central.storage-download.googleapis.com/maven2")
+    maven("https://cache-redirector.jetbrains.com/maven-central")
     mavenCentral()
     maven("https://cache-redirector.jetbrains.com/intellij-dependencies")
     maven("https://www.jetbrains.com/intellij-repository/releases")

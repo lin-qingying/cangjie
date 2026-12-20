@@ -109,6 +109,18 @@ class CfirIndexCompletionSectionTest : AbstractAnalysisApiExecutionTest(
     }
 
     /**
+     * 含 `main()` 的文件触发索引补全时，遍历文件自身声明取 `declaration.symbol` 不得崩溃。
+     */
+    @Test
+    fun indexSectionWorksInFileWithMainFunction(mainFile: CjFile) {
+        val snapshots = section.collectCandidates(mainFile.requestAtReference(TARGET))
+        val candidate = snapshots.single { it.lookupString == TARGET }
+
+        assertEquals(CompletionItemKind.TOP_LEVEL, candidate.kind)
+        assertTrue(candidate.importPlan.requiresImportWrite)
+    }
+
+    /**
      * 使用的区段实例。
      */
     private val section = CfirIndexCompletionSection()

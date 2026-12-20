@@ -17,6 +17,7 @@ import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjFinalizer
 import org.cangnova.cangjie.psi.CjFunctionLiteral
 import org.cangnova.cangjie.psi.CjMacroDeclaration
+import org.cangnova.cangjie.psi.CjMainFunction
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjNamedPattern
 import org.cangnova.cangjie.psi.CjParameter
@@ -68,6 +69,11 @@ interface CaSymbolProvider : CaLifetimeOwner {
      * 从命名函数 PSI 恢复命名函数符号。
      */
     val CjNamedFunction.symbol: CaNamedFunctionSymbol
+
+    /**
+     * 从 `main` 入口函数 PSI 恢复主函数符号。
+     */
+    val CjMainFunction.symbol: CaMainFunctionSymbol
 
     /**
      * 从函数字面量 PSI 恢复匿名函数符号。
