@@ -77,6 +77,37 @@ object CangjieSdkFixture {
     }
 
     /**
+     * 返回指定 SDK 的标准库 `.cjo` 根目录（包含 `std/std.core.cjo`）。
+     *
+     * 使用真实 SDK 编译宏包（如 `import std.ast.*`）时，LSP 的 `stdLibPathOption`
+     * 必须指向同一 SDK 的完整标准库目录，而不是仅含 `std.core.cjo` 的最小夹具。
+     */
+    fun requireStdlibRoot(sdkHome: Path): Path {
+        val modulesDir = sdkHome.resolve("modules")
+        if (Files.isRegularFile(modulesDir.resolve("std").resolve("std.core.cjo"))) {
+            return modulesDir
+        }
+        if (Files.isDirectory(modulesDir)) {
+            Files.list(modulesDir).use { children ->
+                val matched =
+                    children
+                        .filter { Files.isDirectory(it) && Files.isRegularFile(it.resolve("std").resolve("std.core.cjo")) }
+                        .sorted()
+                        .findFirst()
+                        .orElse(null)
+                if (matched != null) return matched
+            }
+        }
+        val envFallback =
+            sequenceOf(System.getenv("CANGJIE_STDLIB_ROOT"), System.getenv("CANGJIE_STDLIB_MODULE"))
+                .filterNotNull()
+                .mapNotNull { raw -> raw.takeIf(String::isNotBlank)?.let(Path::of) }
+                .firstOrNull { Files.isRegularFile(it.resolve("std").resolve("std.core.cjo")) }
+        if (envFallback != null) return envFallback
+        return fail<Path>("SDK $sdkHome 缺少标准库目录 modules/<target>/std/std.core.cjo。")
+    }
+
+    /**
      * 以 SDK 为根构造子进程环境，保证编译器/宏服务端都看到同一个 CANGJIE_HOME。
      */
     fun processEnvironment(sdkHome: Path): Map<String, String> =

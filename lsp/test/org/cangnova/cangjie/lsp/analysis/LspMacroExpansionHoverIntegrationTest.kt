@@ -103,6 +103,7 @@ class LspMacroExpansionHoverIntegrationTest : AbstractLspIntegrationTest() {
         macroOut = prepareMacroArtifact(sdk)
 
         LspWorkspaceFixtureBuilder()
+            .withStdlibRoot(CangjieSdkFixture.requireStdlibRoot(sdk.toPath()))
             .addModule(name = "workspace", packageSearchPaths = listOf(macroOut.absolutePath))
             .source(
                 "A.cj",

@@ -35,6 +35,11 @@ class LspWorkspaceFixtureBuilder {
      */
     private var includeStdlib: Boolean = true
 
+    /**
+     * 外部提供的标准库 cjo 目录（例如真实 SDK 的 `modules/<target>`）；设置后不复制最小夹具，关闭时也不删除。
+     */
+    private var externalStdlibRoot: Path? = null
+
     init {
         addModule(name = "workspace")
     }
@@ -101,6 +106,16 @@ class LspWorkspaceFixtureBuilder {
      */
     fun withoutStdlib(): LspWorkspaceFixtureBuilder {
         includeStdlib = false
+        externalStdlibRoot = null
+        return this
+    }
+
+    /**
+     * 使用指定的外部标准库目录作为 `stdLibPathOption`（不会在夹具关闭时删除该目录）。
+     */
+    fun withStdlibRoot(stdlibRoot: Path): LspWorkspaceFixtureBuilder {
+        includeStdlib = true
+        externalStdlibRoot = stdlibRoot.toAbsolutePath().normalize()
         return this
     }
 
@@ -110,13 +125,24 @@ class LspWorkspaceFixtureBuilder {
     fun build(): LspWorkspaceFixture {
         val workspaceRoot = Files.createTempDirectory("cangjie-lsp-workspace-")
         val cacheRoot = workspaceRoot.resolve(".cache").resolve("lsp").createDirectories()
-        val stdlibRoot = if (includeStdlib) {
-            val extracted = Files.createTempDirectory("cangjie-lsp-stdlib-")
-            copyStdlibFixtures(extracted)
-            extracted
-        } else {
-            null
-        }
+        val externalRoot = externalStdlibRoot
+        val ownsStdlibRoot = externalRoot == null && includeStdlib
+        val stdlibRoot =
+            when {
+                externalRoot != null -> {
+                    externalRoot
+                }
+
+                includeStdlib -> {
+                    val extracted = Files.createTempDirectory("cangjie-lsp-stdlib-")
+                    copyStdlibFixtures(extracted)
+                    extracted
+                }
+
+                else -> {
+                    null
+                }
+            }
 
         files.forEach { (relativePath, text) ->
             val filePath = workspaceRoot.resolve(relativePath)
@@ -135,6 +161,7 @@ class LspWorkspaceFixtureBuilder {
             workspaceRoot = workspaceRoot,
             cacheRoot = cacheRoot,
             stdlibRoot = stdlibRoot,
+            ownsStdlibRoot = ownsStdlibRoot,
             modules = modules.values.toList(),
         )
     }
@@ -208,7 +235,10 @@ class LspWorkspaceFixture internal constructor(
      * 标准库 cjo 夹具目录；禁用标准库时为 null。
      */
     val stdlibRoot: Path?,
-
+    /**
+     * 是否由当前夹具创建临时标准库目录；外部 SDK 目录不可在关闭时删除。
+     */
+    private val ownsStdlibRoot: Boolean,
     /**
      * 工作区模块定义列表。
      */
@@ -266,7 +296,9 @@ class LspWorkspaceFixture internal constructor(
      */
     override fun close() {
         workspaceRoot.toFile().deleteRecursively()
-        stdlibRoot?.toFile()?.deleteRecursively()
+        if (ownsStdlibRoot) {
+            stdlibRoot?.toFile()?.deleteRecursively()
+        }
     }
 
     /**
