@@ -22,6 +22,7 @@ import org.cangnova.cangjie.psi.CjMainFunction
 import org.cangnova.cangjie.psi.CjImportAlias
 import org.cangnova.cangjie.psi.CjImportPathOwner
 import org.cangnova.cangjie.psi.CjImportItem
+import org.cangnova.cangjie.psi.CjInstanceExpressionWithLabel
 import org.cangnova.cangjie.psi.CjMatchExpression
 import org.cangnova.cangjie.psi.CjModifierListOwner
 import org.cangnova.cangjie.psi.CjNamedDeclaration
@@ -421,6 +422,9 @@ object PositioningStrategies {
             }
             if (locateReferencedName && result is CjConstructorCalleeExpression) {
                 result = result.constructorReferenceExpression?.referencedNameElement ?: result
+            }
+            if (locateReferencedName && result is CjInstanceExpressionWithLabel) {
+                result = result.instanceReference
             }
             if (locateReferencedName && result is CjSimpleNameExpression) {
                 result = result.referencedNameElement

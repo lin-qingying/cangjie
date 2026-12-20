@@ -41,6 +41,6 @@ import ohos.dep.*
 
 main() {
     A().foo() // ok
-    <!UNRESOLVED_REFERENCE!>A().goo()<!> // error
-    <!UNRESOLVED_REFERENCE!>A().koo()<!> // error
+    A().<!UNRESOLVED_REFERENCE!>goo<!>() // error
+    A().<!UNRESOLVED_REFERENCE!>koo<!>() // error
 }

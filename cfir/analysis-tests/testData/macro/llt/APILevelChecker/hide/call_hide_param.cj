@@ -30,5 +30,5 @@ public class A {
 import ohos.dep.*
 
 main() {
-    <!UNRESOLVED_REFERENCE!>A().a<!>
+    A().<!UNRESOLVED_REFERENCE!>a<!>
 }

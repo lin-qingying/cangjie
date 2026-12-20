@@ -154,9 +154,9 @@ public struct E {
 import ohos.dep.*
 
 main() {
-    <!UNRESOLVED_REFERENCE!>A()<!> // undefined
-    <!UNRESOLVED_REFERENCE!>B()<!> // undefined
-    <!UNRESOLVED_REFERENCE!>C()<!> // undefined
-    <!UNRESOLVED_REFERENCE!>D()<!> // undefined
+    <!UNRESOLVED_REFERENCE!>A<!>() // undefined
+    <!UNRESOLVED_REFERENCE!>B<!>() // undefined
+    <!UNRESOLVED_REFERENCE!>C<!>() // undefined
+    <!UNRESOLVED_REFERENCE!>D<!>() // undefined
     0
 }

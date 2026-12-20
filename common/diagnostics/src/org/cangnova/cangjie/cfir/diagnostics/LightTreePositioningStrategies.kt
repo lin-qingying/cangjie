@@ -491,6 +491,11 @@ object LightTreePositioningStrategies {
 
                 else -> node
             }
+            if (locateReferencedName &&
+                (nodeToMark.tokenType == CjNodeTypes.THIS_EXPRESSION || nodeToMark.tokenType == CjNodeTypes.SUPER_EXPRESSION)
+            ) {
+                nodeToMark = tree.findChildByType(nodeToMark, CjNodeTypes.REFERENCE_EXPRESSION) ?: nodeToMark
+            }
             if (locateReferencedName && nodeToMark.tokenType == CjNodeTypes.REFERENCE_EXPRESSION) {
                 nodeToMark = tree.referencedNameIdentifier(nodeToMark) ?: nodeToMark
             }
@@ -609,13 +614,15 @@ private fun FlyweightCapableTreeStructure<LighterASTNode>.findLastDescendantByTy
  */
 private fun LighterASTNode.isExpressionLike(): Boolean {
     return tokenType == CjNodeTypes.REFERENCE_EXPRESSION ||
-            tokenType == CjNodeTypes.CALL_EXPRESSION ||
-            tokenType == CjNodeTypes.DOT_QUALIFIED_EXPRESSION ||
-            tokenType == CjNodeTypes.SAFE_ACCESS_EXPRESSION ||
-            tokenType == CjNodeTypes.BINARY_EXPRESSION ||
-            tokenType == CjNodeTypes.BINARY_WITH_TYPE ||
-            tokenType == CjNodeTypes.PREFIX_EXPRESSION ||
-            tokenType == CjNodeTypes.POSTFIX_EXPRESSION
+        tokenType == CjNodeTypes.THIS_EXPRESSION ||
+        tokenType == CjNodeTypes.SUPER_EXPRESSION ||
+        tokenType == CjNodeTypes.CALL_EXPRESSION ||
+        tokenType == CjNodeTypes.DOT_QUALIFIED_EXPRESSION ||
+        tokenType == CjNodeTypes.SAFE_ACCESS_EXPRESSION ||
+        tokenType == CjNodeTypes.BINARY_EXPRESSION ||
+        tokenType == CjNodeTypes.BINARY_WITH_TYPE ||
+        tokenType == CjNodeTypes.PREFIX_EXPRESSION ||
+        tokenType == CjNodeTypes.POSTFIX_EXPRESSION
 }
 
 /** 返回类型仅从冒号后的直接子节点读取，不能误用参数或外层捕获类型。 */

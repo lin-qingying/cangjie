@@ -11,7 +11,7 @@ open class Base<U> {
 class Data<T> <: Base<Int32> {
     public var f: T
     public init(input: T) {
-        <!NO_MATCH_FUNCTION_DECLARATION_FOR_CALL!>s<!>uper(0)
+        <!NO_MATCH_FUNCTION_DECLARATION_FOR_CALL!>super<!>(0)
         f = input
     }
 }

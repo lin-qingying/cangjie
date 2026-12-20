@@ -140,18 +140,41 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
         url: String,
         action: (HttpURLConnection) -> T,
     ): T {
-        val connection = URI(url).toURL().openConnection() as HttpURLConnection
-        connection.instanceFollowRedirects = true
-        connection.connectTimeout = 30_000
-        connection.readTimeout = 300_000
-        connection.setRequestProperty("User-Agent", "cangjie-analysis-api-test-stdx-preparer")
-        try {
-            val status = connection.responseCode
-            check(status in 200..299) { "HTTP $status while preparing stdx from $url" }
-            return action(connection)
-        } finally {
-            connection.disconnect()
+        val retryDelaysMs = longArrayOf(2_000L, 5_000L, 10_000L, 20_000L)
+        var lastStatus = -1
+        for (attempt in 0..retryDelaysMs.size) {
+            val connection = URI(url).toURL().openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = true
+            connection.connectTimeout = 30_000
+            connection.readTimeout = 300_000
+            connection.setRequestProperty("User-Agent", "cangjie-analysis-api-test-stdx-preparer")
+            try {
+                val status = connection.responseCode
+                lastStatus = status
+                if (status in 200..299) {
+                    return action(connection)
+                }
+                val retryable = status == 429 || status == 502 || status == 503 || status == 504
+                if (!retryable || attempt == retryDelaysMs.size) {
+                    error("HTTP $status while preparing stdx from $url")
+                }
+                val retryAfterSeconds = connection.getHeaderField("Retry-After")?.toLongOrNull()
+                val sleepMs =
+                    if (retryAfterSeconds != null && retryAfterSeconds in 1..60) {
+                        retryAfterSeconds * 1_000L
+                    } else {
+                        retryDelaysMs[attempt]
+                    }
+                logger.lifecycle(
+                    "HTTP $status while preparing stdx from $url; retrying in ${sleepMs}ms " +
+                        "(attempt ${attempt + 1}/${retryDelaysMs.size})",
+                )
+                Thread.sleep(sleepMs)
+            } finally {
+                connection.disconnect()
+            }
         }
+        error("HTTP $lastStatus while preparing stdx from $url")
     }
 
     private fun extractArchive(
@@ -251,8 +274,15 @@ val prepareStdxTestLibrary by tasks.registering(PrepareOfficialStdxTestLibrary::
     outputs.upToDateWhen { false }
 }
 
-tasks.withType<Test>().configureEach {
-    dependsOn(prepareStdxTestLibrary)
+// CommandBindingSymbolTest 属于普通测试；这些 CI profile 的显式 tag 选择均不包含它。
+// SDK 兼容、必需、固定版本和真实工程分组不得因无关的 stdx 发行接口请求而失败。
+val excludesCommandBindingTests =
+    providers.gradleProperty("ciTestProfile").orNull in
+        setOf("sdkCompatibility", "sdkRequired", "pinnedSdk", "realProject")
+if (!excludesCommandBindingTests) {
+    tasks.withType<Test>().configureEach {
+        dependsOn(prepareStdxTestLibrary)
+    }
 }
 
 sourceSets {

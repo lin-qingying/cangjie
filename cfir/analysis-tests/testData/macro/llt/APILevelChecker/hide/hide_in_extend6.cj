@@ -25,9 +25,9 @@ public class A {}
 @!Hide[isChecked: true]
 extend A {
     <!HIDE_DIFF_PARAM!>@!Hide
-    public func foo() {} // error<!>
+    public func foo() {}<!> // error
     <!HIDE_DIFF_PARAM!>@!Hide[isChecked: false]
-    public func goo() {} // error<!>
+    public func goo() {}<!> // error
     @!Hide[isChecked: true]
     public func hoo() {}
     public func ioo() {}
