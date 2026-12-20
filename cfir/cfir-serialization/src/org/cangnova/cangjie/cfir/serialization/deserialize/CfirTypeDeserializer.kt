@@ -259,7 +259,10 @@ class CfirTypeDeserializer(
     /** 原 wire kind 与 FullId 所选声明 kind 必须一致，不能以另一种 Cone 包装相同名称的 symbol。 */
     private fun nominalSymbol(reference: FullId, expectedKind: UShort): CfirClassLikeSymbol<*> {
         val target = context.fullIdResolver.resolve(reference) as? ResolvedFullId.Declaration
-            ?: error("Nominal type has no actual classifier declaration")
+            ?: error(
+                "Nominal type has no actual classifier declaration " +
+                    "(${context.fullIdResolver.describe(reference)} in ${context.header.fullPkgName})",
+            )
         check(target.declaration.decl.kind == expectedKind) { "Nominal type kind disagrees with its actual FullId declaration kind" }
         return context.materializeClassLikeSymbol(reference)
     }

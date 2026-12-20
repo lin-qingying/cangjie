@@ -8,6 +8,8 @@ import com.intellij.codeInsight.lookup.impl.LookupManagerImpl
 import com.intellij.codeInsight.multiverse.EditorContextManager
 import com.intellij.core.CoreApplicationEnvironment
 import com.intellij.diagnostic.LoadingState
+import com.intellij.diagnostic.PluginException
+import com.intellij.diagnostic.PluginProblemReporter
 import com.intellij.lang.ASTNode
 import com.intellij.lang.MetaLanguage
 import com.intellij.lang.LanguageExtensionPoint
@@ -250,6 +252,16 @@ internal object CangJieHeadlessPlatformBootstrap {
             application.registerService(
                 StubInconsistencyReporter::class.java,
                 CangJieHeadlessStubInconsistencyReporter(),
+            )
+        }
+        // 对齐 Kotlin FirStandaloneServiceRegistrar：注册 headless PluginProblemReporter，
+        // 避免 StubTreeBuilder 包装异常时因 PluginProblemReporter.getInstance() 为 null 掩盖真实根因。
+        if (application.getService(PluginProblemReporter::class.java) == null) {
+            application.registerService(
+                PluginProblemReporter::class.java,
+                PluginProblemReporter { errorMessage, cause, _ ->
+                    PluginException(errorMessage, cause, null)
+                },
             )
         }
         if (application.getService(TargetElementUtil::class.java) == null) {
