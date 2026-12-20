@@ -11,8 +11,8 @@
 //   形参 / 返回类型位置的 `Object` 要真正被使用（如 `p.hashCode()`）才报；顶层 `class Object {}` 反而把 `Object` 变成新声明、不报。
 //   故这里用"类成员类型 + init 里赋值"的形态。NO_PRELUDE 必须是模块级指令，故放在第一个 FILE: 段之前。
 
-<!NO_CORE_OBJECT!>// FILE: memberTypeRef.cj
-class C {
+// FILE: memberTypeRef.cj
+<!NO_CORE_OBJECT!>class C {
     var o: <!UNDECLARED_TYPE_NAME!>Object<!>
 
     init() {

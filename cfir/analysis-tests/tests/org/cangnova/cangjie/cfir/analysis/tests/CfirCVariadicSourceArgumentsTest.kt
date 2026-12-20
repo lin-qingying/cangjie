@@ -124,7 +124,7 @@ abstract class AbstractCfirCVariadicSourceArgumentsTest(parser: CfirParser) : Ab
     }
 }
 
-/** 负例坐标为官方 JSON MainHint 的半开范围，不由本库错误树或当前诊断反算。 */
+/** 原源码与语义取自官方输入；范围按项目完整 token 政策，不由当前诊断反算。 */
 private enum class CVariadicSourceCase(
     val fileName: String,
     val nativeSourceSha256: String,
@@ -139,10 +139,25 @@ private enum class CVariadicSourceCase(
         "WRONG_NUMBER_OF_ARGUMENTS", 2, 7, 40, 55),
     NON_CTYPE("nonCType", "F3420FA5BBC9F074EF4489C05F18578C208481C9717DAF1CCB12B05F20BD5ACC",
         "ARGUMENT_TYPE_MISMATCH", 4, 9, 62, 67),
-    UNIT_EXTRA("unitExtra", "1D10322A3107019F1406B0150ACC97B577857FBB04069C003FCB70814691B900",
-        "UNIT_CANNOT_BE_CFUNC_ARGUMENT", 4, 7, 62, 63),
-    DEFERRED_UNIT("deferredUnit", "79EF1327DA1DF2E0767275143C23BA55A7109EA00D7189A58B5C781ECFA256C3",
-        "UNIT_CANNOT_BE_CFUNC_ARGUMENT", 4, 12, 62, 63);
+    UNIT_EXTRA(
+        "unitExtra",
+        "1D10322A3107019F1406B0150ACC97B577857FBB04069C003FCB70814691B900",
+        "UNIT_CANNOT_BE_CFUNC_ARGUMENT",
+        4,
+        7,
+        62,
+        64,
+    ),
+    DEFERRED_UNIT(
+        "deferredUnit",
+        "79EF1327DA1DF2E0767275143C23BA55A7109EA00D7189A58B5C781ECFA256C3",
+        "UNIT_CANNOT_BE_CFUNC_ARGUMENT",
+        4,
+        12,
+        62,
+        70,
+    ),
+    ;
 
     val source: Path
         get() = Path.of("cfir/analysis-tests/testData/diagnostics2/common-specific/source-c-ellipsis/$fileName.cj")
@@ -383,7 +398,8 @@ private fun cVariadicSourceElements(root: CfirElement): List<CfirElement> {
 }
 
 private fun cVariadicSourceText(case: CVariadicSourceCase): String =
-    Regex("<![^>]*!>|<!>").replace(Files.readString(case.source, Charsets.UTF_8), "")
+    Regex("<![^>]*!>|<!>")
+        .replace(Files.readString(case.source, Charsets.UTF_8).replace("\r\n", "\n"), "")
 
 private fun cVariadicSourceSha256(bytes: ByteArray): String =
     HexFormat.of().withUpperCase().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
