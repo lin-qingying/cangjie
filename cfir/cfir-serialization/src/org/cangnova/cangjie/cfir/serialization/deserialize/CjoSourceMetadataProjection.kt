@@ -52,14 +52,20 @@ private class CjoSourceMetadataProjectionPool<K : Any, V : Any>(
 
     fun project(values: Map<K, V>): Map<K, V> {
         val previous = anchor.get()
-        // 小请求独立构造；不能让 primitive 查询迫使下一个大闭包重新复制共同 metadata。
-        val base: PersistentMap<K, V> = if (values.size.toLong() * 2 < previous.size) persistentHashMapOf() else previous
-        val builder = base.builder()
-        for (key in base.keys) if (key !in values) builder.remove(key)
-        values.forEach { (key, value) -> if (builder[key] !== value) builder[key] = value }
-        val lookup = builder.build()
-        check(lookup.size == values.size)
-        if (values.size.toLong() * 2 >= previous.size) anchor.set(lookup)
+        val lookup: PersistentMap<K, V> =
+            if (values.size == previous.size && values.all { (key, value) -> previous[key] === value }) {
+                previous
+            } else {
+                // 小请求独立构造；不能让 primitive 查询迫使下一个大闭包重新复制共同 metadata。
+                val base: PersistentMap<K, V> = if (values.size.toLong() * 2 < previous.size) persistentHashMapOf() else previous
+                val builder = base.builder()
+                for (key in base.keys) if (key !in values) builder.remove(key)
+                values.forEach { (key, value) -> if (builder[key] !== value) builder[key] = value }
+                builder.build().also { built ->
+                    check(built.size == values.size)
+                    if (values.size.toLong() * 2 >= previous.size) anchor.set(built)
+                }
+            }
         val order = IntArray(values.size)
         values.keys.forEachIndexed { index, key -> order[index] = indexOf(key) }
         return CjoSourceMetadataProjection(lookup, order, keyAt)

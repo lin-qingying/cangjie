@@ -151,7 +151,7 @@ import ohos.dep.*
 main() {
     <!APILEVEL_REF_HIGHER!>A()<!> // apilevel error
     <!APILEVEL_REF_HIGHER!>B()<!> // apilevel error
-    <!UNRESOLVED_REFERENCE!>C()<!> // undefined
-    <!UNRESOLVED_REFERENCE!>D()<!> // undefined
+    <!UNRESOLVED_REFERENCE!>C<!>() // undefined
+    <!UNRESOLVED_REFERENCE!>D<!>() // undefined
     0
 }

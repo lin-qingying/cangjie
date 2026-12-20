@@ -42,8 +42,6 @@ class CfirOffsetsOnlyDiagnosticAnchorGuardTest {
         "cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirBuiltInAnnotationSemanticsChecker.kt",
         "cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/expression/CfirObjCCallPropertyChecker.kt",
         "cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/expression/CfirStringInterpolationToStringChecker.kt",
-        "cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/expression/CfirApiLevelRefHigherChecker.kt",
-        "cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/type/CfirHideResolvedTypeRefChecker.kt",
         "cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/CfirVArraySizeLiteralUtils.kt",
         // cfir/providers
         "cfir/providers/src/org/cangnova/cangjie/cfir/resolve/providers/DeclaredSupertypeClassification.kt",
@@ -95,8 +93,8 @@ class CfirOffsetsOnlyDiagnosticAnchorGuardTest {
         assertTrue(
             newViolations.isEmpty(),
             "Do not introduce new CjOffsetsOnlySourceElement anchors in CFIR diagnostic producers; " +
-                "keep the PSI/LightTree anchor and override the highlighted range via " +
-                "fakeElement(kind, CjSourceElementOffsetStrategy.Custom.*):\n" +
+                "keep the PSI/LightTree anchor and select the highlighted syntax through " +
+                "the shared positioning strategy or actual source anchors:\n" +
                 newViolations.joinToString(separator = "\n"),
         )
     }

@@ -11,8 +11,8 @@ object CjoFileStubBuilder {
     /**
      * 从 `.cjo` package 与 module data 构建反编译文件 stub。
      *
-     * 版本不兼容或反序列化失败时返回 invalid file stub，让 PSI/编辑器层能够展示明确错误文本；
-     * 正常路径会先加载 CFIR 声明，再交给通用 stub 构建函数创建仓颉文件 stub。
+     * 版本不兼容时返回明确的 invalid file stub；解码与取消异常由平台处理。
+     * 正常路径先加载声明，再交给通用 stub 构建函数创建仓颉文件 stub。
      */
     fun buildFileStub(
         loadedPackage: LoadedCjoPackage,
@@ -24,15 +24,7 @@ object CjoFileStubBuilder {
             )
         }
 
-        return runCatching {
-            val declarations = CjoDeclarationLoader.loadDeclarations(loadedPackage, moduleData)
-            createDecompiledFileStub(loadedPackage, declarations)
-        }.getOrElse { throwable ->
-            val errorText = buildString {
-                appendLine("// Could not decompile .cjo package: ${loadedPackage.packageFqName.asString()}")
-                appendLine("// ${throwable::class.simpleName}: ${throwable.message.orEmpty()}")
-            }.trimEnd()
-            org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubImpl.forInvalid(errorText)
-        }
+        val declarations = CjoDeclarationLoader.loadDeclarations(loadedPackage, moduleData)
+        return createDecompiledFileStub(loadedPackage, declarations)
     }
 }

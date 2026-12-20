@@ -14,6 +14,9 @@ import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticFactory0
+import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticFactoryN
+import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticWithSource
+import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticBaseContext
 import org.cangnova.cangjie.cfir.diagnostics.InternalDiagnosticFactoryMethod
 import org.cangnova.cangjie.cfir.diagnostics.Severity
@@ -26,6 +29,7 @@ import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
 import org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
+import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjLightSourceElement
 import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.source.CjRealSourceElementKind
@@ -33,6 +37,7 @@ import org.cangnova.cangjie.source.CjSourceElement
 import org.cangnova.cangjie.source.toSourceLinesMapping
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -243,6 +248,114 @@ class SharedSignatureSourceGeometryTest : AbstractCfirAnalysisResolveTest() {
             file.declarations.filterIsInstance<CfirClass>().single().declarations.filterIsInstance<CfirProperty>().single().setter?.source
         }
     }
+
+    /** 已核证的无位置索引参数形态：真实工厂从声明 source 选择完整 operator-name token。 */
+    @Test
+    fun subscriptAssignmentParameterCountMarksOperatorName() {
+        assertFactoryGeometry(
+            "class Vec {\n    operator func [](value!: Int64): Unit {}\n}\n",
+            TextRange(30, 32),
+            CfirErrors.INVALID_SUBSCRIPT_ASSIGN_PARAMETER_NUM,
+            select = ::classMemberFunctionSource,
+        ) { source ->
+            CfirErrors.INVALID_SUBSCRIPT_ASSIGN_PARAMETER_NUM.on(source, null, geometryContext)
+        }
+    }
+
+    /** 已核证的显式非 Unit 返回类型形态：真实工厂在 PSI/LT 都只标记声明直接拥有的返回类型。 */
+    @Test
+    fun subscriptAssignmentReturnMarksExplicitReturnType() {
+        assertFactoryGeometry(
+            "class Vec {\n    operator func [](index: Int64, value!: Int64): Int64 { 0 }\n}\n",
+            TextRange(63, 68),
+            CfirErrors.INVALID_SUBSCRIPT_ASSIGN_RETURN,
+            select = ::classMemberFunctionSource,
+        ) { source ->
+            CfirErrors.INVALID_SUBSCRIPT_ASSIGN_RETURN.on(source, null, geometryContext)
+        }
+    }
+
+    /** 既有 err_subscript_assign_04 的无显式返回类型形态，返回类型策略选择声明名称。 */
+    @Test
+    fun subscriptAssignmentReturnMarksNameWhenTypeIsInferred() {
+        assertFactoryGeometry(
+            "class Vec {\n    operator func [](index: Int64, value!: Int64) { 0 }\n}\n",
+            TextRange(30, 32),
+            CfirErrors.INVALID_SUBSCRIPT_ASSIGN_RETURN,
+            select = ::classMemberFunctionSource,
+        ) { source ->
+            CfirErrors.INVALID_SUBSCRIPT_ASSIGN_RETURN.on(source, null, geometryContext)
+        }
+    }
+
+    /** 已核证的 immutable extend 形态，工厂接收函数声明而非 offsets-only 的名称切片。 */
+    @Test
+    fun immutableExtendAssignmentMarksOperatorName() {
+        assertFactoryGeometry(
+            "extend Int64 {\n    operator func [](index: Int64, value!: Int64): Unit {}\n}\n",
+            TextRange(33, 35),
+            CfirErrors.EXTEND_IMMUTABLE_INDEX_ASSIGNMENT,
+            select = { file ->
+                file
+                    .declarations
+                    .filterIsInstance<CfirExtend>()
+                    .single()
+                    .declarations
+                    .filterIsInstance<CfirNamedFunction>()
+                    .single()
+                    .source
+            },
+        ) { source ->
+            CfirErrors.EXTEND_IMMUTABLE_INDEX_ASSIGNMENT.on(source, Name.identifier("set"), null, geometryContext)
+        }
+    }
+
+    /** 真实 raw builder 与实际生产工厂的来源合同；固定范围只验证定位，不重新决定语言诊断语义。 */
+    private fun assertFactoryGeometry(
+        text: String,
+        expected: TextRange,
+        factory: CjDiagnosticFactoryN,
+        select: (CfirFile) -> CjSourceElement?,
+        create: (CjSourceElement) -> CjDiagnosticWithSource?,
+    ) {
+        val psiSession = geometrySession(null)
+        val psi = createCjFile("factoryGeometryPsi", text)
+        val psiRaw =
+            PsiRawCfirBuilder(psiSession, annotationMetadata = CfirAnnotationMetadataBuilder())
+                .buildPreMacroCfirFile(psi)
+                .cfirFile
+        val lightSession = geometrySession(null)
+        val lightSource = CjInMemoryTextSourceFile("factoryGeometryLightTree.cj", null, text)
+        val lightRaw =
+            LightTree2Cfir(lightSession, lightSession.cangjieScopeProvider)
+                .buildPreMacroCfirFile(text, lightSource, text.toSourceLinesMapping())
+                .cfirFile
+        val psiSource = checkNotNull(select(psiRaw))
+        val lightTreeSource = checkNotNull(select(lightRaw))
+        assertTrue(psiSource is CjPsiSourceElement)
+        assertTrue(lightTreeSource is CjLightSourceElement)
+
+        for (source in listOf(psiSource, lightTreeSource)) {
+            val diagnostic = checkNotNull(create(source))
+            assertSame(factory, diagnostic.factory)
+            assertSame(source, diagnostic.element, "定位策略必须保留原始声明 source")
+            assertEquals(CjRealSourceElementKind, source.kind)
+            assertEquals(listOf(expected), diagnostic.textRanges)
+            if (source is CjPsiSourceElement) {
+                assertSame(source.psi, (diagnostic as CjPsiDiagnostic).psiElement)
+            }
+        }
+    }
+
+    private fun classMemberFunctionSource(file: CfirFile): CjSourceElement? =
+        file
+            .declarations
+            .filterIsInstance<CfirClass>()
+            .single()
+            .declarations
+            .filterIsInstance<CfirNamedFunction>()
+            .single()
+            .source
 
     /**
      * 两入口分别与同一字面量 oracle 比较；source 必须真实且位于非零文件 offset。

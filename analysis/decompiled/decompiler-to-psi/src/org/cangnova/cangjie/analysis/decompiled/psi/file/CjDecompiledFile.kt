@@ -6,15 +6,19 @@
 package org.cangnova.cangjie.analysis.decompiled.psi.file
 
 import com.intellij.lang.ASTNode
-import com.intellij.psi.PsiFile
 import com.intellij.openapi.fileTypes.FileType
+import com.intellij.psi.PsiFile
 import com.intellij.psi.StubBuilder
 import com.intellij.psi.stubs.StubTreeLoader
-import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
 import org.cangnova.cangjie.analysis.api.util.requireIsInstance
 import org.cangnova.cangjie.analysis.decompiled.psi.CangJieDecompiledFileViewProvider
 import org.cangnova.cangjie.analysis.decompiled.psi.text.buildDecompiledText
+import org.cangnova.cangjie.analysis.decompiler.stub.file.CjoBinaryFileReader
+import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
 import org.cangnova.cangjie.lang.CangJieFileType
+import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.psi.CjCompiledTopLevelSummary
+import org.cangnova.cangjie.psi.CjCompiledTopLevelSummaryProvider
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjImplementationDetail
 import org.cangnova.cangjie.psi.CjParserLanguageModuleNameProvider
@@ -34,11 +38,31 @@ abstract class CjDecompiledFile(
      * 当前反编译文件所属的 view provider，用于访问原始虚拟文件和清理文本缓存。
      */
     private val provider: CangJieDecompiledFileViewProvider,
-) : CjFile(provider, true), CjParserLanguageModuleNameProvider {
-    /** binary stub 是反编译文本与 parser module context 的共同数据源。 */
-    private val compiledFileStub = LockedClearableLazyValue(Any()) {
-        CompiledStubBuilder.readOrBuildCompiledStub(this)
-    }
+) : CjFile(provider, true),
+    CjParserLanguageModuleNameProvider,
+    CjCompiledTopLevelSummaryProvider {
+    /** 仅从 `.cjo` 文件头提取包名与顶层名称摘要，避免查询包名或顶层名称时触发整包反序列化与 stub 构建。 */
+    private val binaryHeaderFacts =
+        LockedClearableLazyValue(Any()) {
+            java.util.Optional.ofNullable(CjoBinaryFileReader.readDecompiledHeaderFacts(provider.virtualFile))
+        }
+
+    /** binary stub 是反编译文本与声明 PSI 的共同数据源。 */
+    private val compiledFileStub =
+        LockedClearableLazyValue(Any()) {
+            CompiledStubBuilder.readOrBuildCompiledStub(this)
+        }
+
+    /**
+     * 优先通过 `.cjo` 文件头返回包名，避免索引未就绪或大文件跳过索引时强制构建完整 stub 树。
+     */
+    override var packageFqName: FqName
+        get() = binaryHeaderFacts.get().orElse(null)?.packageFqName ?: super.packageFqName
+        set(value) {
+            super.packageFqName = value
+        }
+
+    override fun compiledTopLevelSummary(): CjCompiledTopLevelSummary? = binaryHeaderFacts.get().orElse(null)?.topLevelSummary
 
     /**
      * 返回用于反编译 PSI 的自定义 stub builder。
@@ -54,13 +78,16 @@ abstract class CjDecompiledFile(
      *
      * 第一次访问时读取或构建 compiled stub，再通过 decompiled text builder 渲染成可展示源码。
      */
-    private val decompiledText = LockedClearableLazyValue(Any()) {
-        buildDecompiledText(compiledFileStub.get())
-    }
+    private val decompiledText =
+        LockedClearableLazyValue(Any()) {
+            buildDecompiledText(compiledFileStub.get())
+        }
 
-    /** 从 binary stub package 中提取 parser 所需模块名，避免反解析刚生成的文本求 package。 */
+    /** 优先从 `.cjo` 文件头提取 parser 所需模块名，避免反解析刚生成的文本或提前构建完整 stub。 */
     override fun parserLanguageModuleName(): String =
-        BuiltInAnnotationRegistry.sourceModuleName(compiledFileStub.get().getPackageFqName())
+        BuiltInAnnotationRegistry.sourceModuleName(
+            binaryHeaderFacts.get().orElse(null)?.packageFqName ?: compiledFileStub.get().getPackageFqName(),
+        )
 
     /**
      * 反编译视图展示的是仓颉源码文本，必须使用源码 FileType 才能启用语法/语义高亮。
@@ -73,9 +100,7 @@ abstract class CjDecompiledFile(
     /**
      * 返回由 compiled stub 渲染出的反编译源码文本。
      */
-    override fun getText(): String? {
-        return decompiledText.get()
-    }
+    override fun getText(): String? = decompiledText.get()
 
     /**
      * 返回反编译文本长度。
@@ -91,9 +116,7 @@ abstract class CjDecompiledFile(
     /**
      * 返回反编译文本的字符数组形式。
      */
-    override fun textToCharArray(): CharArray {
-        return getText().orEmpty().toCharArray()
-    }
+    override fun textToCharArray(): CharArray = getText().orEmpty().toCharArray()
 
     /**
      * 在底层内容刷新时清理 view provider 和本文件持有的反编译文本缓存。
@@ -102,6 +125,7 @@ abstract class CjDecompiledFile(
         super.onContentReload()
 
         provider.content.drop()
+        binaryHeaderFacts.drop()
         compiledFileStub.drop()
         decompiledText.drop()
     }
@@ -146,11 +170,12 @@ private object CompiledStubBuilder : StubBuilder {
         return if (fileStub != null) {
             fileStub
         } else {
-            val cause = if (stubTree == null) {
-                "CangJie file stub is not found"
-            } else {
-                "unexpected CangJie stub tree (${stubTree.root::class.simpleName})"
-            }
+            val cause =
+                if (stubTree == null) {
+                    "CangJie file stub is not found"
+                } else {
+                    "unexpected CangJie stub tree (${stubTree.root::class.simpleName})"
+                }
             val text = CangJieCompiledFileErrors.decompileFailureText(cause)
             CangJieFileStubImpl.forInvalid(text)
         }
@@ -159,5 +184,8 @@ private object CompiledStubBuilder : StubBuilder {
     /**
      * 反编译 stub 构建不跳过任何子节点处理。
      */
-    override fun skipChildProcessingWhenBuildingStubs(parent: ASTNode, node: ASTNode): Boolean = false
+    override fun skipChildProcessingWhenBuildingStubs(
+        parent: ASTNode,
+        node: ASTNode,
+    ): Boolean = false
 }

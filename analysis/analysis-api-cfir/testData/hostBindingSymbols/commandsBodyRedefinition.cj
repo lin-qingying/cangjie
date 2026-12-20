@@ -1,7 +1,7 @@
 // LANGUAGE_VERSION: 1.1.3
 // LANGUAGE: +EffectHandlers
 // WITH_STDLIB
-// IMPORT_PATH: ../../build/resources/test/officialEffect113/stdx/stdx.effect.cjo
+// IMPORT_PATH: ../../build/prepared-stdx/dynamic/stdx/stdx.effect.cjo
 package test.hosts
 import stdx.effect.Command
 

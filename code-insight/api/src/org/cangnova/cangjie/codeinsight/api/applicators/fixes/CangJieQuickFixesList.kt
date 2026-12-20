@@ -7,6 +7,7 @@ import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnosticWithPsi
 import org.cangnova.cangjie.codeinsight.api.classic.quickfixes.QuickFixesPsiBasedFactory
+import java.util.concurrent.CancellationException
 import kotlin.reflect.KClass
 
 /**
@@ -46,13 +47,14 @@ class CangJieQuickFixesList @ForCangJieQuickFixesListBuilder constructor(
             .sortedWith(compareBy({ it.priority }, { factories.indexOf(it) }))
             .map { factory ->
                 with(factory) {
-                    runCatching { createQuickFixes(diagnostic).map { it.asIntention() } }
-                        .recoverCatching { throwable ->
-                            when (throwable) {
-                                is ProcessCanceledException -> throw throwable
-                                else -> throw ComputingQuickFixesError("Error while creating quick-fixes by $factory", throwable)
-                            }
+                    try {
+                        Result.success(createQuickFixes(diagnostic).map { it.asIntention() })
+                    } catch (throwable: Throwable) {
+                        if (throwable is ProcessCanceledException || throwable is CancellationException) {
+                            throw throwable
                         }
+                        Result.failure(ComputingQuickFixesError("Error while creating quick-fixes by $factory", throwable))
+                    }
                 }
             }.flatMap { result ->
                 result.fold(

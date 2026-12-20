@@ -38,6 +38,25 @@ object LightTreePositioningStrategies {
             tree: FlyweightCapableTreeStructure<LighterASTNode>,
         ): List<TextRange> = markOrNull(node, startOffset, endOffset, tree) ?: super.mark(node, startOffset, endOffset, tree)
     }
+
+    /** 与 PSI 返回类型策略对位，只使用声明直接拥有的返回类型和名称节点。 */
+    val DECLARATION_RETURN_TYPE: LightTreePositioningStrategy =
+        object : LightTreePositioningStrategy() {
+            override fun mark(
+                node: LighterASTNode,
+                startOffset: Int,
+                endOffset: Int,
+                tree: FlyweightCapableTreeStructure<LighterASTNode>,
+            ): List<TextRange> {
+                val target = tree.typeReference(node) ?: tree.nameIdentifier(node) ?: node
+                return markElement(target, startOffset, endOffset, tree, node)
+            }
+
+            override fun isValid(
+                node: LighterASTNode,
+                tree: FlyweightCapableTreeStructure<LighterASTNode>,
+            ): Boolean = super.isValid(tree.typeReference(node) ?: tree.nameIdentifier(node) ?: node, tree)
+        }
     /**
      * 标记声明起始关键字到名称标识符的范围。
      */
@@ -472,6 +491,11 @@ object LightTreePositioningStrategies {
 
                 else -> node
             }
+            if (locateReferencedName &&
+                (nodeToMark.tokenType == CjNodeTypes.THIS_EXPRESSION || nodeToMark.tokenType == CjNodeTypes.SUPER_EXPRESSION)
+            ) {
+                nodeToMark = tree.findChildByType(nodeToMark, CjNodeTypes.REFERENCE_EXPRESSION) ?: nodeToMark
+            }
             if (locateReferencedName && nodeToMark.tokenType == CjNodeTypes.REFERENCE_EXPRESSION) {
                 nodeToMark = tree.referencedNameIdentifier(nodeToMark) ?: nodeToMark
             }
@@ -590,13 +614,15 @@ private fun FlyweightCapableTreeStructure<LighterASTNode>.findLastDescendantByTy
  */
 private fun LighterASTNode.isExpressionLike(): Boolean {
     return tokenType == CjNodeTypes.REFERENCE_EXPRESSION ||
-            tokenType == CjNodeTypes.CALL_EXPRESSION ||
-            tokenType == CjNodeTypes.DOT_QUALIFIED_EXPRESSION ||
-            tokenType == CjNodeTypes.SAFE_ACCESS_EXPRESSION ||
-            tokenType == CjNodeTypes.BINARY_EXPRESSION ||
-            tokenType == CjNodeTypes.BINARY_WITH_TYPE ||
-            tokenType == CjNodeTypes.PREFIX_EXPRESSION ||
-            tokenType == CjNodeTypes.POSTFIX_EXPRESSION
+        tokenType == CjNodeTypes.THIS_EXPRESSION ||
+        tokenType == CjNodeTypes.SUPER_EXPRESSION ||
+        tokenType == CjNodeTypes.CALL_EXPRESSION ||
+        tokenType == CjNodeTypes.DOT_QUALIFIED_EXPRESSION ||
+        tokenType == CjNodeTypes.SAFE_ACCESS_EXPRESSION ||
+        tokenType == CjNodeTypes.BINARY_EXPRESSION ||
+        tokenType == CjNodeTypes.BINARY_WITH_TYPE ||
+        tokenType == CjNodeTypes.PREFIX_EXPRESSION ||
+        tokenType == CjNodeTypes.POSTFIX_EXPRESSION
 }
 
 /** 返回类型仅从冒号后的直接子节点读取，不能误用参数或外层捕获类型。 */

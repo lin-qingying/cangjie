@@ -5,7 +5,10 @@ package org.cangnova.cangjie.cfir.serialization.deserialize
 import PackageFormat.*
 import PackageFormat.Package
 import com.google.flatbuffers.FlatBufferBuilder
+import com.intellij.openapi.progress.ProcessCanceledException
 import org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex
+import org.cangnova.cangjie.util.CompilationCanceledStatus
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
@@ -1111,6 +1114,66 @@ class CjoSourceContentRequestTest {
 
     @Test fun officialObservedInitializerReusesFinalizerDiscoveredProof() =
         assertOfficialIncrementalInitializer("finalizer_nested_field", "07606466A8C218711D8F79B9CB3CB07FC73EACCBCDB67B2EB5C5E76A13F18A37", 5u, 6u, "observed")
+
+    /** 官方保存正文的拥有闭包中途取消，原 header proof 不发布部分 occurrence，解除后同根可重试。 */
+    @Test
+    fun cancelledOfficialBodyRequestLeavesItsHeaderRegistryUnchanged() {
+        val encoded =
+            checkNotNull(javaClass.getResourceAsStream("/sourceHeaderRegistry/read.cjo.base64")).use {
+                it.readAllBytes().toString(Charsets.UTF_8).trim()
+            }
+        val bytes = Base64.getDecoder().decode(encoded)
+        assertEquals(
+            "8418D9881CB8710A465156AB2B5EAF74E3035656D3D5DC22311F7043EB274CCC",
+            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02X".format(it) },
+        )
+        val headers = CjoSourceOwnershipPlan.headers(Package.getRootAsPackage(ByteBuffer.wrap(bytes)))
+        val identity = headers.functionByDeclaration.getValue(1u)
+        val root = CjoSourceContentRoot.FunctionBody(identity)
+        val declarations = headers.declarations.toMap()
+        val functions = headers.functions.toMap()
+        val expressionContexts = headers.expressionContexts.toMap()
+        val cancelled = ProcessCanceledException()
+        var checks = 0
+        val status =
+            object : CompilationCanceledStatus {
+                override fun checkCanceled() {
+                    checks++
+                    if (checks == 4) throw cancelled
+                }
+            }
+
+        ProgressIndicatorAndCompilationCanceledStatus.setCompilationCanceledStatus(status)
+        try {
+            assertSame(cancelled, assertThrows(ProcessCanceledException::class.java) { request(headers, root) })
+        } finally {
+            ProgressIndicatorAndCompilationCanceledStatus.setCompilationCanceledStatus(null)
+        }
+        assertEquals(4, checks, "取消必须发生于已经进入多步请求的循环检查")
+        assertEquals(declarations, headers.declarations)
+        assertEquals(functions, headers.functions)
+        assertEquals(expressionContexts, headers.expressionContexts)
+        assertTrue(headers.expressions.isEmpty())
+
+        val retried = request(headers, root)
+        assertEquals(listOf(root), retried.roots)
+        assertTrue(identity in retried.selectedBodies)
+        assertTrue(
+            retried
+                .ownedContent
+                .declarations
+                .values
+                .any { it.wire.identifier == "y" },
+        )
+        assertSame(
+            headers.functions.getValue(identity),
+            retried
+                .borrowedContexts
+                .functions
+                .getValue(identity),
+        )
+        assertEquals(expressionContexts, headers.expressionContexts)
+    }
 
     /** 零保存槽和零参数注解仍保留各自请求资格；没有新 owning 证明就不产生新目录。 */
     @Test fun emptyMetadataAndAbsentContentReuseTheOriginalHeaderRegistry() {

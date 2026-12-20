@@ -100,11 +100,36 @@ fun DiagnosticContext.withRelatedInformation(
 ): DiagnosticContext {
     if (relatedInformation.isEmpty()) return this
     val inheritedInformation = this.relatedInformation
-    return object : DiagnosticContext by this {
-        override val relatedInformation: List<CjDiagnosticRelatedInformation> =
-            inheritedInformation + relatedInformation
+    val base = if (this is RelatedInformationDiagnosticContext) baseContext else this
+    return RelatedInformationDiagnosticContext(base, inheritedInformation + relatedInformation)
+}
+
+/** 相关位置换代替换投影，语义上下文不随编辑代次逐层嵌套或持有旧位置链。 */
+fun DiagnosticBaseContext.withReplacedRelatedInformation(relatedInformation: List<CjDiagnosticRelatedInformation>): DiagnosticBaseContext {
+    val information = relatedInformation.toList()
+    val base =
+        when (this) {
+            is RelatedInformationDiagnosticContext -> baseContext
+            is RelatedInformationBaseContext -> baseContext
+            else -> this
+        }
+    return if (base is DiagnosticContext) {
+        RelatedInformationDiagnosticContext(base, information)
+    } else {
+        RelatedInformationBaseContext(base, information)
     }
 }
+
+/** 语义方法仍由唯一原上下文负责，相关位置是独立且可替换的本代投影。 */
+private class RelatedInformationDiagnosticContext(
+    val baseContext: DiagnosticContext,
+    override val relatedInformation: List<CjDiagnosticRelatedInformation>,
+) : DiagnosticContext by baseContext
+
+private class RelatedInformationBaseContext(
+    val baseContext: DiagnosticBaseContext,
+    override val relatedInformation: List<CjDiagnosticRelatedInformation>,
+) : DiagnosticBaseContext by baseContext
 
 /**
  * 诊断上报器基类。

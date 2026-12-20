@@ -88,6 +88,8 @@ internal class LLCfirFileSourceGeneration(
                 if (!visited.add(element)) return
                 val original = origins[element.psi]
                 if (element is CfirNamedFunction && original is CjNamedFunction ||
+                    element is CfirMainFunction && original is CjMainFunction ||
+                    element is CfirFinalizer && original is CjFinalizer ||
                     element is CfirProperty && original is CjProperty ||
                     element is CfirPropertyAccessor && original is CjPropertyAccessor ||
                     element is CfirCodeFragment && original is CjCodeFragment
@@ -101,6 +103,8 @@ internal class LLCfirFileSourceGeneration(
             }
 
             override fun visitLazyBlock(lazyBlock: CfirLazyBlock) = Unit
+
+            override fun visitLazyExpression(lazyExpression: CfirLazyExpression) = Unit
         })
     }
 
@@ -125,8 +129,13 @@ internal class LLCfirFileSourceGeneration(
     fun originalSource(source: AbstractCjSourceElement, session: CfirSession): AbstractCjSourceElement? {
         requireConsistentInput(session)
         val syntax = when (source) {
-            is CjSourceElement -> source
-            is CjOffsetsOnlySourceElement -> source.sourceAnchor ?: return null
+            is CjSourceElement -> {
+                source
+            }
+
+            is CjOffsetsOnlySourceElement -> {
+                (source.sourceAnchor ?: return null).withRange(source.startOffset, source.endOffset)
+            }
         }
         return mapPsiSource(syntax) { origins[it] }
     }
@@ -246,6 +255,8 @@ internal class LLCfirFileSourceReplacement(
             }
 
             override fun visitLazyBlock(lazyBlock: CfirLazyBlock) = Unit
+
+            override fun visitLazyExpression(lazyExpression: CfirLazyExpression) = Unit
         })
         var complete = true
         fun recordDiagnosticOwner(owner: Any): Boolean {
@@ -336,6 +347,11 @@ internal class LLCfirFileSourceReplacement(
             }
 
             override fun visitLazyBlock(lazyBlock: CfirLazyBlock) = Unit
+
+            override fun visitLazyExpression(lazyExpression: CfirLazyExpression) {
+                if (lazyExpression in discardedRoots || !visited.add(lazyExpression)) return
+                record(lazyExpression.source, { lazyExpression.source }, lazyExpression::replaceSource)
+            }
         })
         return complete
     }

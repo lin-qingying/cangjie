@@ -405,15 +405,19 @@ jobs:
             source "$CANGJIE_HOME/envsetup.sh"
           fi
           chmod +x ./gradlew
-          verification_tasks=()
           if [[ '${{ matrix.id }}' == frontend-analysis-api ]]; then
-            # 与同一次调用中的 test 共享执行结果，不为覆盖率重复启动全量测试。
-            verification_tasks+=(verifyAnalysisCoverage)
+            # 准备测试标准库，并与 test 共享执行结果生成覆盖率，不重复启动测试。
+            ./gradlew :analysis:analysis-api-cfir:prepareStdxTestLibrary "${{ matrix.task }}" verifyAnalysisCoverage \
+              --continue --no-daemon --stacktrace \
+              -PciTestProfile=ordinary \
+              -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+              -Pcangjie.wasm.node="$(command -v node)"
+          else
+            ./gradlew "${{ matrix.task }}" --continue --no-daemon --stacktrace \
+              -PciTestProfile=ordinary \
+              -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+              -Pcangjie.wasm.node="$(command -v node)"
           fi
-          ./gradlew "${{ matrix.task }}" "${verification_tasks[@]}" --continue --no-daemon --stacktrace \
-            -PciTestProfile=ordinary \
-            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
-            -Pcangjie.wasm.node="$(command -v node)"
       - name: Upload ${{ matrix.id }} test reports
         if: always()
         uses: actions/upload-artifact@v4

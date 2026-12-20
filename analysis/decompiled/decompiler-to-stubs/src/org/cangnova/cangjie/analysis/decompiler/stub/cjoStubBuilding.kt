@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.analysis.decompiler.stub
 
 import PackageFormat.PackageKind
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.stubs.StubElement
 import com.intellij.util.io.StringRef
 import org.cangnova.cangjie.cfir.declarations.*
@@ -468,6 +469,7 @@ internal fun createDeclarationStub(
     declaration: CfirDeclaration,
     context: CjoStubBuilderContext,
 ) {
+    ProgressManager.checkCanceled()
     when (declaration) {
         is CfirMainFunction -> createMainFunctionStub(parent, declaration, context)
         is CfirFinalizer -> createFinalizerStub(parent, declaration, context)

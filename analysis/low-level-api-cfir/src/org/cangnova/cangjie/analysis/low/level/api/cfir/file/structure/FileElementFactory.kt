@@ -10,6 +10,8 @@ import org.cangnova.cangjie.cfir.correspondingField
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.impl.CfirPrimaryConstructor
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.FileStructureElementDiagnosticRetriever
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.FileStructureElementDiagnostics
 
 /**
  * 根据 CFIR 声明种类创建对应文件结构元素的工厂。
@@ -23,13 +25,15 @@ internal object FileElementFactory {
         cfirFile: CfirFile,
         moduleComponents: LLCfirModuleResolveComponents,
         additionalMappings: Map<org.cangnova.cangjie.psi.CjElement, org.cangnova.cangjie.cfir.CfirElement> = emptyMap(),
+        diagnosticsFactory: (FileStructureElementDiagnosticRetriever) -> FileStructureElementDiagnostics =
+            ::FileStructureElementDiagnostics,
     ): FileStructureElement {
         return when {
             cfirDeclaration is CfirClassDeclaration -> {
                 cfirDeclaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE.previous)
 
                 lazyResolveClassGeneratedMembersIfNeeded(cfirDeclaration)
-                ClassDeclarationStructureElement(cfirFile, cfirDeclaration, moduleComponents, additionalMappings)
+                ClassDeclarationStructureElement(cfirFile, cfirDeclaration, moduleComponents, additionalMappings, diagnosticsFactory)
             }
 
             cfirDeclaration is CfirExtend -> {
@@ -37,7 +41,7 @@ internal object FileElementFactory {
                 cfirDeclaration.declarations.forEach { declaration ->
                     declaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
                 }
-                ExtendDeclarationStructureElement(cfirFile, cfirDeclaration, moduleComponents, additionalMappings)
+                ExtendDeclarationStructureElement(cfirFile, cfirDeclaration, moduleComponents, additionalMappings, diagnosticsFactory)
             }
 
             else -> {
@@ -51,7 +55,7 @@ internal object FileElementFactory {
                     cfirDeclaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE.previous)
                 }
 
-                DeclarationStructureElement(cfirFile, cfirDeclaration, moduleComponents, additionalMappings)
+                DeclarationStructureElement(cfirFile, cfirDeclaration, moduleComponents, additionalMappings, diagnosticsFactory)
             }
         }
     }

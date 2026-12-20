@@ -9,7 +9,6 @@ import org.cangnova.cangjie.cfir.diagnostics.reportOn
 import org.cangnova.cangjie.cfir.resolve.toClassLikeSymbol
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
-import org.cangnova.cangjie.source.CjOffsetsOnlySourceElement
 import org.cangnova.cangjie.source.CjRealSourceElementKind
 
 /**
@@ -33,7 +32,7 @@ object CfirHideResolvedTypeRefChecker : CfirResolvedTypeRefChecker(MppCheckerKin
         if (availability.hideUnavailabilityAt(symbol, useSitePackage) == null) return
 
         reporter.reportOn(
-            source = CjOffsetsOnlySourceElement(source.startOffset, source.endOffset),
+            source = source,
             factory = CfirErrors.UNRESOLVED_REFERENCE,
             a = symbol.classId.shortClassName.asString(),
             b = null,

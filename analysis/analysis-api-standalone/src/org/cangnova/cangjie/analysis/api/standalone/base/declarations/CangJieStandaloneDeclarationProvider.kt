@@ -24,9 +24,22 @@ import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleProvi
 import org.cangnova.cangjie.analysis.api.projectStructure.CaBuiltinsModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjAnnotated
+import org.cangnova.cangjie.psi.CjClassLikeDeclaration
+import org.cangnova.cangjie.psi.CjEnumConstructor
+import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjMacroDeclaration
+import org.cangnova.cangjie.psi.CjNamedFunction
+import org.cangnova.cangjie.psi.CjNamedPattern
+import org.cangnova.cangjie.psi.CjProperty
+import org.cangnova.cangjie.psi.CjTypeAlias
+import org.cangnova.cangjie.psi.CjTypeStatement
+import org.cangnova.cangjie.utils.flatMapToNullableSet
 import org.cangnova.cangjie.utils.isCangJieFileType
 
 /**
@@ -55,33 +68,59 @@ class CangJieStandaloneDeclarationProviderFactory(
      * 为指定搜索作用域创建 declaration provider。
      */
     override fun createDeclarationProvider(scope: GlobalSearchScope, contextualModule: CaModule?): CangJieDeclarationProvider {
-        val providers = when (contextualModule) {
-            is CaBuiltinsModule -> createBuiltinsDeclarationProviders(contextualModule, scope)
-            is CaLibraryModule -> createLibraryDeclarationProviders(contextualModule, scope)
-            else -> fileCollector.collect(scope).map(::CangJieFileBasedDeclarationProvider)
-        }
-        if (providers.isEmpty()) return CangJieEmptyDeclarationProvider
+        return when (contextualModule) {
+            is CaBuiltinsModule -> {
+                createBuiltinsDeclarationProvider(contextualModule, scope)
+            }
 
-        return CangJieCompositeDeclarationProvider.create(providers)
+            is CaLibraryModule -> {
+                createLibraryDeclarationProvider(contextualModule, scope)
+            }
+
+            else -> {
+                val providers = fileCollector.collect(scope).map(::CangJieFileBasedDeclarationProvider)
+                if (providers.isEmpty()) CangJieEmptyDeclarationProvider else CangJieCompositeDeclarationProvider.create(providers)
+            }
+        }
     }
 
     /**
-     * 从 builtins binary index 收集当前搜索作用域中的反编译 PSI 声明。
+     * 从 builtins binary index 收集当前搜索作用域中的反编译 PSI 声明，并按包名 O(1) 分桶。
      *
      * builtins 文件由应用级 virtual-file provider 持有，不属于 standalone source roots；
      * 因此它们必须沿 binary index/decompiler 路径进入声明索引。
      */
-    private fun createBuiltinsDeclarationProviders(
+    private fun createBuiltinsDeclarationProvider(
         builtinsModule: CaBuiltinsModule,
         scope: GlobalSearchScope,
-    ): List<CangJieFileBasedDeclarationProvider> {
+    ): CangJieDeclarationProvider {
         val packageFiles = CaDecompiledBinaryIndex.getInstance(project)
             .getBuiltinsPackages(builtinsModule, scope)
-        return packageFiles.mapNotNull { (packageFqName, binaryFile) ->
-            val file = psiManager.findFile(binaryFile) as? CjFile ?: return@mapNotNull null
-            CangJieFileBasedDeclarationProvider(file, packageFqName)
+        val compiledByPackage = LinkedHashMap<FqName, MutableList<CangJieDeclarationProvider>>(packageFiles.size)
+        val allProviders = ArrayList<CangJieDeclarationProvider>(packageFiles.size)
+        for ((packageFqName, binaryFile) in packageFiles) {
+            val file = psiManager.findFile(binaryFile) as? CjFile ?: continue
+            val provider = CangJieFileBasedDeclarationProvider(file, packageFqName)
+            compiledByPackage.getOrPut(packageFqName) { ArrayList(1) }.add(provider)
+            allProviders.add(provider)
         }
-            .toList()
+        return when (allProviders.size) {
+            0 -> {
+                CangJieEmptyDeclarationProvider
+            }
+
+            1 -> {
+                allProviders.single()
+            }
+
+            else -> {
+                StandalonePackageBucketedDeclarationProvider(
+                    compiledByPackage = compiledByPackage,
+                    dynamicSourceProviders = emptyList(),
+                    allProviders = allProviders,
+                )
+            }
+        }
     }
 
     /**
@@ -89,36 +128,171 @@ class CangJieStandaloneDeclarationProviderFactory(
      * source-like provider 只看 `allSourceFiles`，而 binary library 的声明事实必须绑定到库自己的
      * binary roots / decompiled PSI，不能继续错误依赖 source-file collector。
      */
-    private fun createLibraryDeclarationProviders(
+    private fun createLibraryDeclarationProvider(
         libraryModule: CaLibraryModule,
         scope: GlobalSearchScope,
-    ): List<CangJieFileBasedDeclarationProvider> {
+    ): CangJieDeclarationProvider {
         val binaryIndex = CaDecompiledBinaryIndex.getInstance(project)
         val rootFiles = fileCollector.collectFromRoots(libraryModule.binaryRoots, scope)
-        val decompiledFiles = binaryIndex.getBinaryFiles(libraryModule)
-            .asSequence()
-            .filter(scope::contains)
-            .mapNotNull { binaryFile -> psiManager.findFile(binaryFile) as? CjFile }
-            .toList()
+        val decompiledFiles =
+            binaryIndex
+                .getBinaryFiles(libraryModule)
+                .asSequence()
+                .filter(scope::contains)
+                .mapNotNull { binaryFile -> psiManager.findFile(binaryFile) as? CjFile }
+                .toList()
 
-        return (rootFiles + decompiledFiles)
-            .distinctBy { file -> file.virtualFile?.url ?: file.name }
-            .map { file ->
-                // `.cjo` 的包名取自 binary index 已在构建期解析的 header，不经 `CjFile.packageFqName`；
-                // 后者读 green stub，在 stub 索引期向索引索要尚未索引的另一个文件，平台直接报错。
-                // 判据是"该文件是否属于本库模块已索引的 `.cjo` 集合"，
-                // 而不是 `isCompiled`：索引内的 `.cjo` 一律有可读包名，
-                // 库内 stub-origin 源文件不在索引内，其包名来自自身 PSI，读取安全。
-                // 与 builtins 分支（第 82 行）同源，也与官方 `CjoManagerImpl::UpdateSearchPath` 的包全集语义一致。
-                val packageFqName = file.virtualFile
+        val uniqueFiles =
+            (rootFiles + decompiledFiles)
+                .distinctBy { file -> file.virtualFile?.url ?: file.name }
+        if (uniqueFiles.isEmpty()) return CangJieEmptyDeclarationProvider
+
+        val compiledByPackage = LinkedHashMap<FqName, MutableList<CangJieDeclarationProvider>>()
+        val dynamicSourceProviders = ArrayList<CangJieDeclarationProvider>()
+        val allProviders = ArrayList<CangJieDeclarationProvider>(uniqueFiles.size)
+
+        for (file in uniqueFiles) {
+            // `.cjo` 的包名取自 binary index 已在构建期解析的 header，不经 `CjFile.packageFqName`；
+            // 后者读 green stub，在 stub 索引期向索引索要尚未索引的另一个文件，平台直接报错。
+            // 判据是"该文件是否属于本库模块已索引的 `.cjo` 集合"，
+            // 而不是 `isCompiled`：索引内的 `.cjo` 一律有可读包名，
+            // 库内 stub-origin 源文件不在索引内，其包名来自自身 PSI，读取安全。
+            // 与 builtins 分支同源，也与官方 `CjoManagerImpl::UpdateSearchPath` 的包全集语义一致。
+            val packageFqName =
+                file.virtualFile
                     ?.let { binaryIndex.findLibraryPackageFqName(libraryModule, it) }
-                if (packageFqName != null) {
-                    CangJieFileBasedDeclarationProvider(file, packageFqName)
-                } else {
-                    CangJieFileBasedDeclarationProvider(file)
+            if (packageFqName != null) {
+                val provider = CangJieFileBasedDeclarationProvider(file, packageFqName)
+                compiledByPackage.getOrPut(packageFqName) { ArrayList(1) }.add(provider)
+                allProviders.add(provider)
+            } else {
+                val provider = CangJieFileBasedDeclarationProvider(file)
+                dynamicSourceProviders.add(provider)
+                allProviders.add(provider)
+            }
+        }
+
+        return when {
+            allProviders.size == 1 -> {
+                allProviders.single()
+            }
+
+            compiledByPackage.isEmpty() -> {
+                CangJieCompositeDeclarationProvider.create(allProviders)
+            }
+
+            else -> {
+                StandalonePackageBucketedDeclarationProvider(
+                    compiledByPackage = compiledByPackage,
+                    dynamicSourceProviders = dynamicSourceProviders,
+                    allProviders = allProviders,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 按包名对已从 `.cjo` 二进制头部解析出稳定包名的 provider 做 O(1) 分桶。
+ *
+ * 避免 builtins / library 跨包名称查找每次线性遍历几十个 `.cjo` provider。
+ */
+private class StandalonePackageBucketedDeclarationProvider(
+    private val compiledByPackage: Map<FqName, List<CangJieDeclarationProvider>>,
+    private val dynamicSourceProviders: List<CangJieDeclarationProvider>,
+    private val allProviders: List<CangJieDeclarationProvider>,
+) : CangJieDeclarationProvider {
+    private fun providersForPackage(packageFqName: FqName): List<CangJieDeclarationProvider> {
+        val compiled = compiledByPackage[packageFqName]
+        if (compiled.isNullOrEmpty()) return dynamicSourceProviders
+        if (dynamicSourceProviders.isEmpty()) return compiled
+        return ArrayList<CangJieDeclarationProvider>(dynamicSourceProviders.size + compiled.size).apply {
+            addAll(dynamicSourceProviders)
+            addAll(compiled)
+        }
+    }
+
+    override fun getClassLikeDeclarationByClassId(classId: ClassId): CjClassLikeDeclaration? =
+        providersForPackage(classId.packageFqName).firstNotNullOfOrNull { it.getClassLikeDeclarationByClassId(classId) }
+
+    override fun getAllClassesByClassId(classId: ClassId): Collection<CjTypeStatement> =
+        providersForPackage(classId.packageFqName).flatMap { it.getAllClassesByClassId(classId) }
+
+    override fun getAllTypeAliasesByClassId(classId: ClassId): Collection<CjTypeAlias> =
+        providersForPackage(classId.packageFqName).flatMap { it.getAllTypeAliasesByClassId(classId) }
+
+    override fun getTopLevelCangJieClassLikeDeclarationNamesInPackage(packageFqName: FqName): Set<Name> =
+        providersForPackage(packageFqName).flatMapTo(mutableSetOf()) {
+            it.getTopLevelCangJieClassLikeDeclarationNamesInPackage(packageFqName)
+        }
+
+    override fun getTopLevelProperties(callableId: CallableId): Collection<CjProperty> =
+        providersForPackage(callableId.packageName).flatMapTo(mutableListOf()) { it.getTopLevelProperties(callableId) }
+
+    override fun getTopLevelPatternBindings(callableId: CallableId): Collection<CjNamedPattern> =
+        providersForPackage(callableId.packageName).flatMap { it.getTopLevelPatternBindings(callableId) }
+
+    override fun getTopLevelFunctions(callableId: CallableId): Collection<CjNamedFunction> =
+        providersForPackage(callableId.packageName).flatMapTo(mutableListOf()) { it.getTopLevelFunctions(callableId) }
+
+    override fun getTopLevelMacros(callableId: CallableId): Collection<CjMacroDeclaration> =
+        providersForPackage(callableId.packageName).flatMapTo(mutableListOf()) { it.getTopLevelMacros(callableId) }
+
+    override fun getTopLevelEnumConstructors(callableId: CallableId): Collection<CjEnumConstructor> =
+        providersForPackage(callableId.packageName).flatMap { it.getTopLevelEnumConstructors(callableId) }.distinct()
+
+    override fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name> =
+        providersForPackage(packageFqName).flatMapTo(linkedSetOf()) {
+            it.getTopLevelEnumConstructorNamesInPackage(packageFqName)
+        }
+
+    override fun getTopLevelCallableFiles(callableId: CallableId): Collection<CjFile> =
+        providersForPackage(callableId.packageName).flatMapTo(mutableListOf()) { it.getTopLevelCallableFiles(callableId) }
+
+    override fun getTopLevelExtends(): Collection<CjExtend> = allProviders.flatMapTo(mutableListOf()) { it.getTopLevelExtends() }
+
+    override fun getTopLevelExtendFiles(): Collection<CjFile> = allProviders.flatMapTo(mutableListOf()) { it.getTopLevelExtendFiles() }
+
+    override fun getTopLevelCallableNamesInPackage(packageFqName: FqName): Set<Name> =
+        providersForPackage(packageFqName).flatMapTo(mutableSetOf()) {
+            it.getTopLevelCallableNamesInPackage(packageFqName)
+        }
+
+    override fun getPackageFiles(
+        packageFqName: FqName,
+        organizationName: Name?,
+        includeSubpackages: Boolean,
+    ): Collection<CjFile> {
+        val candidates =
+            if (!includeSubpackages) {
+                providersForPackage(packageFqName)
+            } else {
+                ArrayList<CangJieDeclarationProvider>(dynamicSourceProviders.size + 8).apply {
+                    addAll(dynamicSourceProviders)
+                    for ((pkg, providers) in compiledByPackage) {
+                        if (pkg == packageFqName || pkg.startsWith(packageFqName)) {
+                            addAll(providers)
+                        }
+                    }
                 }
             }
+        return candidates.flatMap { it.getPackageFiles(packageFqName, organizationName, includeSubpackages) }.distinct()
     }
+
+    override fun findFilesForFacadeByPackage(packageFqName: FqName): Collection<CjFile> =
+        providersForPackage(packageFqName).flatMapTo(mutableListOf()) { it.findFilesForFacadeByPackage(packageFqName) }
+
+    override fun findFilesForFacade(facadeFqName: FqName): Collection<CjFile> =
+        providersForPackage(facadeFqName.parent()).flatMapTo(mutableListOf()) { it.findFilesForFacade(facadeFqName) }
+
+    override fun findInternalFilesForFacade(facadeFqName: FqName): Collection<CjFile> =
+        providersForPackage(facadeFqName.parent()).flatMapTo(mutableListOf()) { it.findInternalFilesForFacade(facadeFqName) }
+
+    override fun computePackageNames(): Set<String>? = allProviders.flatMapToNullableSet { it.computePackageNames() }
+
+    override val hasSpecificClassifierPackageNamesComputation: Boolean get() = false
+
+    override val hasSpecificCallablePackageNamesComputation: Boolean get() = false
 }
 
 /**

@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.analysis.api.cfir.scopes
 
+import com.intellij.openapi.progress.ProcessCanceledException
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.CaImplementationDetail
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
@@ -38,6 +39,7 @@ import org.cangnova.cangjie.cfir.scopes.impl.CfirTypeParameterScopeImpl
 import org.cangnova.cangjie.cfir.session.importBindingStore
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjFile
+import java.util.concurrent.CancellationException
 
 /**
  * CFIR 解析塔到公开 [CaScopeContext] 的投影。
@@ -103,9 +105,16 @@ internal class CaCfirScopeContext(
         val contextFile = fragment.context?.containingFile as? CjFile ?: return@withValidityAssertion emptyList()
         if (contextFile == file) return@withValidityAssertion emptyList()
 
-        val contextCfirFile = runCatching {
-            contextFile.getOrBuildCfirFile(session.resolutionFacade)
-        }.getOrNull() ?: return@withValidityAssertion emptyList()
+        val contextCfirFile =
+            try {
+                contextFile.getOrBuildCfirFile(session.resolutionFacade)
+            } catch (e: ProcessCanceledException) {
+                throw e
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                null
+            } ?: return@withValidityAssertion emptyList()
 
         listOfNotNull(
             org.cangnova.cangjie.cfir.scopes.impl.CfirFileDeclaredTopLevelScope(contextCfirFile)

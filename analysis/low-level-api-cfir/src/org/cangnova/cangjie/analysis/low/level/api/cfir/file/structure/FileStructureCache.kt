@@ -9,6 +9,10 @@ import com.intellij.util.containers.ContainerUtil
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.cfir.psi
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.types.DiagnosticSourceUpdate
+import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.LLCfirFileSourceGeneration
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.FileStructureElementDiagnostics
 import java.util.concurrent.ConcurrentMap
 import kotlin.time.TimeSource
 
@@ -58,6 +62,51 @@ internal class FileStructureCache(private val moduleResolveComponents: LLCfirMod
     /** target 整树换代时，声明、表达式、partial mapper 和诊断均属于旧结构产品，整体淘汰。 */
     fun invalidateFile(cjFile: CjFile) {
         cache.remove(cjFile)
+    }
+
+    /**
+     * 来源换代只退休 PSI 映射；未修改声明继续继承绑定原始 PSI 的 checker 结果。
+     * 直接读取已登记旧 target 的缓存，不能经失效原始 PSI 再次请求 raw 文件。
+     */
+    internal fun prepareSourceReplacement(
+        previous: LLCfirFileSourceGeneration,
+        next: LLCfirFileSourceGeneration,
+        invalidatedDeclarations: Set<CfirDeclaration>,
+    ): SourceReplacement {
+        val old = cache[previous.product.file]
+        val diagnostics = old?.cachedDiagnostics().orEmpty()
+        val retained = diagnostics.filterKeys { it !== previous.cfirFile && it !in invalidatedDeclarations }
+        val retainedDiagnostics = retained.values.toSet()
+        val invalidated = diagnostics.values.filter { it !in retainedDiagnostics }.distinct()
+        val successor = old?.let { FileStructure.forSourceGeneration(next, moduleResolveComponents, retained) }
+        return SourceReplacement(
+            invalidated,
+            validate = { check(cache[previous.product.file] === old) { "File structure changed before source adoption." } },
+            commit = {
+                cache.remove(previous.product.file)
+                if (successor != null) cache[next.product.file] = successor
+            },
+        )
+    }
+
+    /** 与 IR 来源和文件结构一同提交的已准备缓存替换。 */
+    internal class SourceReplacement(
+        val invalidatedDiagnostics: Collection<FileStructureElementDiagnostics>,
+        private val validate: () -> Unit,
+        private val commit: () -> Unit,
+    ) : DiagnosticSourceUpdate {
+        private var committed = false
+
+        override fun validate() {
+            check(!committed)
+            validate.invoke()
+        }
+
+        override fun commit() {
+            validate()
+            commit.invoke()
+            committed = true
+        }
     }
 
     /** 清除基于旧物理 CFIR 构造的 PSI 到 CFIR 映射。 */

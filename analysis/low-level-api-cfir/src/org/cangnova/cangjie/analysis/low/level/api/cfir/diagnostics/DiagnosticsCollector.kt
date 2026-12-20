@@ -67,9 +67,21 @@ internal class DiagnosticsCollector(
         return contextualDiagnostics.computeIfAbsent(key) { compute() }
     }
 
-    /** 同一文件的整树 source 换代使所有跨 session 诊断投影的旧范围失效。 */
-    fun invalidateSourceGeneration() {
-        contextualDiagnostics.clear()
+    /** 只移除实际退休的声明投影，未修改声明继续复用其 Common/Platform 完成结果。 */
+    fun invalidateSourceGeneration(invalidated: Collection<FileStructureElementDiagnostics>) {
+        val filters =
+            listOf(
+                DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS,
+                DiagnosticCheckerFilter.ONLY_EXTRA_CHECKERS,
+                DiagnosticCheckerFilter.ONLY_EXPERIMENTAL_CHECKERS,
+            )
+        for (diagnostics in invalidated) {
+            for (filter in filters) {
+                for (kind in MppCheckerKind.entries) {
+                    contextualDiagnostics.remove(ContextualDiagnosticsKey(diagnostics, filter, kind))
+                }
+            }
+        }
     }
 
     private data class ContextualDiagnosticsKey(

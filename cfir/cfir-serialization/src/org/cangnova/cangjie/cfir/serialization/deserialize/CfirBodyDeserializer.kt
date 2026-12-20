@@ -76,12 +76,16 @@ internal class CfirBodyDeserializer(private val context: CfirDeserializationCont
 
     /** 真正保存了body槽才读取；原F身份、metadata和body选择分别验证。 */
     fun deserializeBody(function: CfirCallableDeclaration): CfirBlock? = context.materialize {
-        val declaration = context.declarations.entries.singleOrNull { it.value === function }?.key
+        val declaration = context.workingDeclarationIndexOrNull(function)
         if (function is CfirEnumConstructor && declaration != null &&
             checkNotNull(context.pkg.allDecls(declaration)).kind == PackageFormat.DeclKind.VarDecl) return@materialize null
         val headers = context.sourceHeaderRegistry
-        val identity = if (declaration != null) headers.functionByDeclaration.getValue((declaration + 1).toUInt())
-            else context.sourceFunctions.entries.single { it.value === function }.key
+        val identity =
+            if (declaration != null) {
+                headers.functionByDeclaration.getValue((declaration + 1).toUInt())
+            } else {
+                context.workingSourceFunctionIdentity(function)
+            }
         val reference = headers.functions.getValue(identity).body.body
         if (reference == 0u) return@materialize null
         val body = block(deserializeExpression(reference, CjoSourceContentRoot.FunctionBody(identity)))
@@ -91,7 +95,7 @@ internal class CfirBodyDeserializer(private val context: CfirDeserializationCont
 
     /** initializer由原d保存槽取得，不能误把e下标传作声明根。 */
     fun deserializeInitializer(variable: CfirVariable): CfirExpression? = context.materialize {
-        val index = context.declarations.entries.single { it.value === variable }.key
+        val index = checkNotNull(context.workingDeclarationIndexOrNull(variable))
         val wire = checkNotNull(context.pkg.allDecls(index))
         val reference = when (wire.kind) {
             PackageFormat.DeclKind.VarDecl -> (wire.info(PackageFormat.VarInfo()) as? PackageFormat.VarInfo)?.initializer ?: 0u
@@ -103,7 +107,7 @@ internal class CfirBodyDeserializer(private val context: CfirDeserializationCont
     }
 
     fun deserializeDefault(parameter: CfirValueParameter): CfirExpression? = context.materialize {
-        val index = context.declarations.entries.single { it.value === parameter }.key
+        val index = checkNotNull(context.workingDeclarationIndexOrNull(parameter))
         val wire = checkNotNull(context.pkg.allDecls(index))
         check(wire.kind == PackageFormat.DeclKind.FuncParam)
         val reference = when (wire.infoType) {

@@ -9,6 +9,9 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.LLCfirSourcePsiGeneration
+import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.LLCfirFileSourceGeneration
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.FileStructureElementDiagnosticRetriever
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.FileStructureElementDiagnostics
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.LLCfirDiagnosticVisitor
@@ -71,6 +74,8 @@ internal class FileStructure private constructor(
      * 当前模块的 low-level 解析组件。
      */
     private val moduleComponents: LLCfirModuleResolveComponents,
+    /** 仅继承已证明未失效的声明诊断；目标 PSI 映射仍在本代结构中重新创建。 */
+    private val inheritedDiagnostics: Map<CfirDeclaration, FileStructureElementDiagnostics> = emptyMap(),
 ) {
     companion object {
         fun build(
@@ -81,6 +86,12 @@ internal class FileStructure private constructor(
             val compilationFile = checkNotNull(cfirFile.psi as? CjFile)
             return FileStructure(compilationFile, cfirFile, moduleComponents)
         }
+
+        internal fun forSourceGeneration(
+            source: LLCfirFileSourceGeneration,
+            components: LLCfirModuleResolveComponents,
+            diagnostics: Map<CfirDeclaration, FileStructureElementDiagnostics>,
+        ): FileStructure = FileStructure(source.product.file, source.cfirFile, components, diagnostics)
 
         /**
          * Returns [CjElement] which will be used inside [getStructureElementFor].
@@ -112,6 +123,13 @@ internal class FileStructure private constructor(
      * PSI 容器到 structure element 的缓存。
      */
     private val structureElements = ConcurrentHashMap<CjElement, FileStructureElement>()
+
+    /** 包含尚未再次建立 PSI 映射的继承结果，连续编辑不能丢失它们。此读取不会运行 checker。 */
+    internal fun cachedDiagnostics(): Map<CfirDeclaration, FileStructureElementDiagnostics> =
+        inheritedDiagnostics + structureElements.values.associate { it.declaration to it.diagnostics }
+
+    private fun diagnosticsFor(retriever: FileStructureElementDiagnosticRetriever): FileStructureElementDiagnostics =
+        inheritedDiagnostics[retriever.declaration] ?: FileStructureElementDiagnostics(retriever)
 
     /**
      * Must be called only under write-lock.
@@ -199,16 +217,20 @@ internal class FileStructure private constructor(
             }
         }
 
-    /**
-     * 为指定 PSI 元素创建或取得 structure element，并加入结果集合。
-     */
-    private fun addStructureElementForTo(element: CjElement, result: MutableCollection<FileStructureElement>) {
+    /** 单个结构创建保留正式诊断失败记录；宏多输出声明由其语义容器统一拥有。 */
+    private fun structureElementForOrNull(element: CjElement): FileStructureElement? {
         checkCanceled()
-        if (element is CjDeclaration && !hasSemanticStructure(element)) return
-        LLCfirDiagnosticVisitor.suppressAndLogExceptions {
-            result += getStructureElementFor(element)
+        if (element is CjDeclaration && !hasSemanticStructure(element)) return null
+        return LLCfirDiagnosticVisitor.suppressAndLogExceptions {
+            getStructureElementFor(element)
         }
     }
+
+    private fun structureElementForContainerOrNull(container: CjElement): FileStructureElement? =
+        LLCfirDiagnosticVisitor.suppressAndLogExceptions {
+            checkCanceled()
+            getStructureElementForContainer(container)
+        }
 
     /** 声明只有在最终快照中有精确的一对一 PSI 身份映射时才拥有独立结构。 */
     private fun hasSemanticStructure(declaration: CjDeclaration): Boolean {
@@ -312,33 +334,51 @@ internal class FileStructure private constructor(
         }
     }
 
-    /**
-     * 返回文件中所有可独立收集 diagnostics 的 structure element。
-     */
-    fun getAllStructureElements(): Collection<FileStructureElement> {
+    /** 后序惰性创建诊断结构，实际声明解析先于其外层容器；文件级解析最后执行。 */
+    fun getAllStructureElements(): Collection<FileStructureElement> = getStructureElementsFor(cjFile).toList()
+
+    private fun getStructureElementsFor(element: CjElement): Sequence<FileStructureElement> {
         sourceGeneration.requireCurrent()
-        val structureElements = mutableSetOf<FileStructureElement>()
-        addStructureElementForTo(cjFile, structureElements)
-
-        cjFile.accept(object : CjVisitorUnit() {
-            override fun visitElement(element: PsiElement) {
-                element.acceptChildren(this)
-            }
-
-            override fun visitDeclaration(dcl: CjDeclaration) {
-                addStructureElementForTo(dcl, structureElements)
-
-                // Go down only in the case of container declaration
-                val canHaveInnerStructure = dcl is CjTypeStatement
-                if (canHaveInnerStructure) {
-                    dcl.acceptChildren(this)
-                }
-            }
-
-        })
-
-        return structureElements.toList().asReversed()
+        val closestContainer = getContainerCjElement(element, findNonLocalContainer(element))
+        val innerElements =
+            collectInnerAnchorsFor(element, closestContainer)
+                .asSequence()
+                .mapNotNull(::structureElementForOrNull)
+        val outerElements = containersOf(closestContainer).mapNotNull(::structureElementForContainerOrNull)
+        return (innerElements + outerElements).distinct()
     }
+
+    /** 只遍历能拥有独立结构的容器；函数正文中的局部声明由其函数结构收集。 */
+    private fun collectInnerAnchorsFor(
+        element: CjElement,
+        closestContainer: CjElement,
+    ): List<CjElement> {
+        if (!closestContainer.canHaveInnerStructureElements) return emptyList()
+        val anchors = mutableListOf<CjElement>()
+        element.accept(
+            object : CjVisitorUnit() {
+                override fun visitElement(element: PsiElement) {
+                    checkCanceled()
+                    element.acceptChildren(this)
+                }
+
+                override fun visitDeclaration(dcl: CjDeclaration) {
+                    if (dcl.canHaveInnerStructureElements) {
+                        dcl.acceptChildren(this)
+                    }
+                    anchors += dcl
+                }
+
+                override fun visitSuperTypeCallEntry(call: CjSuperTypeCallEntry) {
+                    anchors += call
+                }
+            },
+        )
+        return anchors
+    }
+
+    private val CjElement.canHaveInnerStructureElements: Boolean
+        get() = this is CjFile || this is CjTypeStatement
 
     /**
      * 创建根文件 structure element。
@@ -406,6 +446,7 @@ internal class FileStructure private constructor(
             cfirFile = semanticCfirFile,
             moduleComponents = moduleComponents,
             additionalMappings = semanticMappings,
+            diagnosticsFactory = ::diagnosticsFor,
         )
     }
 

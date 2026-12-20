@@ -208,15 +208,33 @@ class AnalysisApiLspProjectStructureState(
     private val modulesByPsiFile = ConcurrentHashMap<CjFile, CaModule>()
 
     /**
-     * 当前项目结构中所有 LSP 管理的模块。
+     * 当前项目结构中所有 LSP 管理的模块（含活跃目标平台的 builtins 模块）。
+     *
+     * 对齐 IDE `CaIdeProjectStructureState`：`DecompiledBinaryIndexImpl.findOwningModule` 与
+     * `DecompiledCjoModuleDataProvider` 依赖 `allModules` 中的 `CaBuiltinsModule` 识别 stdlib `.cjo` 归属；
+     * 若缺失则所有 builtins `.cjo` 会退化为无依赖会话的 detached producer，导致跨包 `FullId` 解析失败。
      */
+    @OptIn(LLCfirInternals::class)
     val allModules: List<CaModule>
-        get() =
-            buildList {
-                addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
-                addAll(libraryModulesByRoot.values)
-                addAll(danglingSnapshotsByUri.values.map(DanglingSnapshotEntry::module))
+        get() {
+            val baseModules =
+                buildList {
+                    addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
+                    addAll(libraryModulesByRoot.values)
+                    addAll(danglingSnapshotsByUri.values.map(DanglingSnapshotEntry::module))
+                }
+            val activePlatforms =
+                baseModules
+                    .map(CaModule::targetPlatform)
+                    .distinct()
+            val builtinsFactory = LLCfirBuiltinsSessionFactory.getInstance(project)
+            return buildList {
+                activePlatforms.forEach { platform ->
+                    add(builtinsFactory.getBuiltinsModule(platform))
+                }
+                addAll(baseModules)
             }
+        }
 
     /**
      * 当前项目结构中所有可作为源码根输入的 PSI 文件系统项。
@@ -348,9 +366,9 @@ class AnalysisApiLspProjectStructureState(
     }
 
     /**
-     * 返回指定模块的修改计数。
+     * 返回指定模块的修改计数（单调递增，始终叠加全局计数）。
      */
-    internal fun getModuleModificationCount(module: CaModule): Long = moduleModificationCounts[module]?.get() ?: modificationCount
+    internal fun getModuleModificationCount(module: CaModule): Long = modificationCount + (moduleModificationCounts[module]?.get() ?: 0L)
 
     /**
      * 根据稳定模块名查找当前项目结构中的模块。

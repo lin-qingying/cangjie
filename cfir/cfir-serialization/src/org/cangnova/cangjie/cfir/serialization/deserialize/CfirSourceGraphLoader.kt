@@ -16,6 +16,7 @@ import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 
 /** VarDecl 的引用使用唯一 wire binding，声明树和初始化器仍由实际模式根拥有。 */
 internal fun CfirDeclaration.cjoWireDeclaration(kind: UShort?): CfirDeclaration =
@@ -266,13 +267,39 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
         fun prepareHeaders(selected: CjoSourceContentSelection) {
             selection = selected
             check(selected.registeredHeaders === plan)
-            selected.borrowedContexts.declarations.keys.forEach(::bindDeclaration)
+            selected.borrowedContexts.declarations.keys.forEach { reference ->
+                ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                bindDeclaration(reference)
+            }
             selected.borrowedContexts.functions.keys.forEach(::bindFunction)
-            selected.typeBindings.forEach { binding -> if (binding.reference != 0u) type(binding.reference) }
-            selected.declarationBindings.forEach { binding -> bindTargetHeader(binding.target) }
+            selected.typeBindings.forEach { binding ->
+                if (binding.reference != 0u) {
+                    val typeIndex = binding.reference.toInt() - 1
+                    if (typeIndex !in context.types || context.isGenericTypePending(typeIndex)) {
+                        type(binding.reference)
+                    }
+                }
+            }
+            if (selected.declarationBindings.isNotEmpty()) {
+                val seenLocalTargets = HashSet<UInt>()
+                val seenExternalTargets = HashSet<Triple<Int, UInt, String?>>()
+                selected.declarationBindings.forEach { binding ->
+                    val target = binding.target
+                    val key =
+                        if (target.pkgId == -2 && target.index != 0u) {
+                            if (!seenLocalTargets.add(target.index)) return@forEach
+                            null
+                        } else {
+                            Triple(target.pkgId, target.index, target.decl)
+                        }
+                    if (key == null || seenExternalTargets.add(key)) {
+                        bindTargetHeader(target)
+                    }
+                }
+            }
             context.completeTypeHeaders()
             selected.borrowedContexts.declarations.values.forEach { entry ->
-                val declaration = declaration(entry.reference)
+                val declaration = context.declarations[entry.reference.toInt() - 1] ?: declaration(entry.reference)
                 if (entry.isPatternBinding) check(declaration is CfirPatternBindingVariable)
                 if (declaration is CfirValueParameter) {
                     val owner = entry.scope.declarationContext as CjoSourceContext.Function
@@ -282,7 +309,8 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
                     check((declaration as CfirNamedFunction).defaultParameterHelperInfo?.owner === function(owner))
                 }
                 entry.accessorOwner?.let { owner ->
-                    check((declaration as CfirPropertyAccessor).propertySymbol === declaration(owner).symbol)
+                    val ownerDeclaration = context.declarations[owner.toInt() - 1] ?: declaration(owner)
+                    check((declaration as CfirPropertyAccessor).propertySymbol === ownerDeclaration.symbol)
                 }
             }
             selected.borrowedContexts.functions.values.forEach { entry ->
@@ -292,7 +320,9 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
                     declarationContext(entry.lexicalScope.declarationContext),
                     entry.lexicalScope.function?.let(::function),
                 )
-                header(function, entry.body)
+                if (function !in context.sourceHeaders) {
+                    header(function, entry.body)
+                }
             }
         }
 

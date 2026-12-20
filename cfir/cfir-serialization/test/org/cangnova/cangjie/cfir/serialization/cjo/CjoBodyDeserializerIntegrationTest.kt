@@ -225,7 +225,7 @@ class CjoBodyDeserializerIntegrationTest {
             loader.discoverFunctionHeaders(function)
             assertTrue(context.metadataGeneration > beforeBodyGeneration, "原 named e14 保存槽的实际发现必须推进目录代次")
             assertNull(context.preparedMetadataType(3u))
-            assertNull(context.completedMetadataDeclaration(1u), "旧 publication proof 也必须按目录代次失效")
+            assertSame(function, context.completedMetadataDeclaration(1u), "已发表的签名绑定在兄弟目录发现后仍保持复用")
             assertSame(metadataType, CfirTypeDeserializer(context).deserializeType(2))
             assertSame(metadataType, context.preparedMetadataType(3u))
 
@@ -242,7 +242,7 @@ class CjoBodyDeserializerIntegrationTest {
             assertNull(context.preparedMetadataType(3u))
             assertNull(context.materialization.completedMetadataWork(context, CjoSourceContentRoot.TypeMetadata(3u)))
             assertNull(context.completedMetadataType(3u))
-            assertNull(context.completedMetadataDeclaration(1u))
+            assertSame(function, context.completedMetadataDeclaration(1u))
             val newDemand = context.metadataDemand(CjoSourceContentRoot.TypeMetadata(3u))
             assertEquals(rootDemand.roots, newDemand.roots)
             assertEquals(rootDemand.types.keys, newDemand.types.keys)
@@ -254,9 +254,8 @@ class CjoBodyDeserializerIntegrationTest {
             assertSame(metadataType, CfirTypeDeserializer(context).deserializeType(2))
             assertSame(metadataType, context.preparedMetadataType(3u))
             assertSame(function, loader.headerDeclaration(0))
-            assertSame(function, context.preparedMetadataDeclaration(1u))
-            assertNull(context.completedMetadataDeclaration(1u), "新代 proof 必须等待共同 publication")
-            assertNull(context.completedMetadataType(3u))
+            assertSame(function, context.completedMetadataDeclaration(1u))
+            assertNull(context.completedMetadataType(3u), "新代未发表 type proof 必须等待共同 publication")
             finalGeneration = context.metadataGeneration
             assertNull(function.body)
             assertNull(function.valueParameters.single().defaultValue)
@@ -381,7 +380,7 @@ class CjoBodyDeserializerIntegrationTest {
                     discoverOwningSeedLambdaHeaders(context)
                     assertTrue(context.metadataGeneration > oldGeneration)
                     assertNull(context.preparedMetadataType(3u))
-                    assertNull(context.completedMetadataDeclaration(1u))
+                    assertSame(function, context.completedMetadataDeclaration(1u))
                     context.materialization.onCompletion(publish = {}, fail = { cause ->
                         rollbackObserved = true
                         assertSame(failure, cause)
@@ -410,11 +409,11 @@ class CjoBodyDeserializerIntegrationTest {
             assertSame(recoveredType, context.preparedMetadataType(3u))
             discoverOwningSeedLambdaHeaders(context)
             assertNull(context.preparedMetadataType(3u))
-            assertNull(context.completedMetadataDeclaration(1u))
+            assertSame(function, context.completedMetadataDeclaration(1u))
             assertSame(recoveredType, CfirTypeDeserializer(context).deserializeType(2))
             assertSame(function, loader.headerDeclaration(0))
             assertSame(recoveredType, context.preparedMetadataType(3u))
-            assertSame(function, context.preparedMetadataDeclaration(1u))
+            assertSame(function, context.completedMetadataDeclaration(1u))
         }
         assertTrue(context.metadataGeneration > oldGeneration)
         assertTrue(context.sourceHeaderRegistry.functionByLambda.containsKey(4u))

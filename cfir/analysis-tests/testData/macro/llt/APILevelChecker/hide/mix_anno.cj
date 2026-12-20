@@ -115,7 +115,7 @@ public open class B {
 import ohos.dep.*
 
 main() {
-    <!UNRESOLVED_REFERENCE!>A()<!> // apilevel check error, hide check error.
-    <!UNRESOLVED_REFERENCE!>B()<!> // apilevel check error, hide check error.
+    <!UNRESOLVED_REFERENCE!>A<!>() // apilevel check error, hide check error.
+    <!UNRESOLVED_REFERENCE!>B<!>() // apilevel check error, hide check error.
     0
 }

@@ -82,14 +82,14 @@ import ohos.dep
 
 class D<T> <: <!UNRESOLVED_REFERENCE!>A<!> where T <: <!UNRESOLVED_REFERENCE!>A<!> {
     func xxx<R>(d: <!UNRESOLVED_REFERENCE!>A<!>): <!UNRESOLVED_REFERENCE!>A<!> where R <: <!UNRESOLVED_REFERENCE!>A<!> {
-        var a: <!UNRESOLVED_REFERENCE!>A<!> = <!UNRESOLVED_REFERENCE!>A()<!>
-        <!UNRESOLVED_REFERENCE!>B.AA<!>
-        <!UNRESOLVED_REFERENCE!>B.BB(1)<!>
-        <!UNRESOLVED_REFERENCE!>E.AA<!>
-        <!UNRESOLVED_REFERENCE!>E.BB(1)<!>
-        <!UNRESOLVED_REFERENCE!>goo(1)<!>
+        var a: <!UNRESOLVED_REFERENCE!>A<!> = <!UNRESOLVED_REFERENCE!>A<!>()
+        B.<!UNRESOLVED_REFERENCE!>AA<!>
+        B.<!UNRESOLVED_REFERENCE!>BB<!>(1)
+        E.<!UNRESOLVED_REFERENCE!>AA<!>
+        E.<!UNRESOLVED_REFERENCE!>BB<!>(1)
+        <!UNRESOLVED_REFERENCE!>goo<!>(1)
         var b: D<<!UNRESOLVED_REFERENCE!>A<!>>
-        var c: <!UNRESOLVED_REFERENCE!>dep.A<!>
+        var c: dep.<!UNRESOLVED_REFERENCE!>A<!>
         a is <!UNRESOLVED_REFERENCE!>A<!>
         a as <!UNRESOLVED_REFERENCE!>A<!>
         <!UNRESOLVED_REFERENCE!>aaa<!> // hiden global var
