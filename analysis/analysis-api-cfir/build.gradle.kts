@@ -31,34 +31,40 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
     @get:LocalState
     abstract val archiveCacheDirectory: DirectoryProperty
 
+    private data class StdxReleaseAsset(
+        val releaseTag: String,
+        val releaseVersion: String,
+        val archiveName: String,
+        val downloadUrl: String,
+        val expectedSha256: String,
+    )
+
+    companion object {
+        private const val PINNED_RELEASE_TAG = "v1.2.1.1"
+        private const val PINNED_RELEASE_VERSION = "1.2.1.1"
+
+        private val PINNED_SHA256_BY_PLATFORM =
+            mapOf(
+                "linux-x64" to "21464b7a53ebf22f8f6a00d6f5837a11c177f35f37cecb9b5422e49b3237c89b",
+                "linux-aarch64" to "d78c61afefdedf7290ec0d195c19753cbb71d0f5f88f70fe35f5cad0430be53e",
+                "windows-x64" to "36a91c5b588895944d2f317b1f0427f5f64f25290e5507c1655645a3343247b8",
+                "mac-aarch64" to "95f891aa9dae3f08328af830cd3d48ad0c7aad009b76930b748463d96dc8e57b",
+                "mac-x64" to "9edb61861f2cb9a4f0f9b7df69bbf1172bdba5dd95f9daf5201fb606719bb616",
+            )
+    }
+
     @TaskAction
     fun prepare() {
-        val release = fetchRelease()
-        val releaseTag =
-            release["tag_name"] as? String
-                ?: error("AtomGit stdx release response has no tag_name")
-        val releaseVersion = releaseTag.removePrefix("v")
-        val archiveName = "cangjie-stdx-${platformAssetName.get()}-$releaseVersion.zip"
-        val assets =
-            release["assets"] as? List<*>
-                ?: error("AtomGit stdx release $releaseTag has no assets list")
-        val asset =
-            assets
-                .mapNotNull { it as? Map<*, *> }
-                .singleOrNull { it["name"] == archiveName }
-                ?: error("AtomGit stdx release $releaseTag must contain exactly one $archiveName asset")
-        val downloadUrl =
-            asset["browser_download_url"] as? String
-                ?: error("AtomGit stdx asset $archiveName has no browser_download_url")
-        val expectedSha256 =
-            (asset["digest"] as? String)
-                ?.takeIf { it.startsWith("sha256:") }
-                ?.removePrefix("sha256:")
-                ?.lowercase(Locale.ROOT)
-                ?: error("AtomGit stdx asset $archiveName has no SHA-256 digest")
-        require(expectedSha256.matches(Regex("[0-9a-f]{64}"))) {
-            "AtomGit stdx asset $archiveName has an invalid SHA-256 digest: $expectedSha256"
-        }
+        val platform = platformAssetName.get()
+        // 优先使用固定版本的直接下载直链与 SHA-256（不请求 api.atomgit.com/releases/latest），
+        // 规避 AtomGit API 在 GitHub Actions 共享出口 IP 上频繁返回 HTTP 429 导致整条发布/测试流水线失败；
+        // 未覆盖的新平台再查询 latest API。
+        val resolved = resolvePinnedAsset(platform) ?: fetchLatestAsset(platform)
+        val releaseTag = resolved.releaseTag
+        val releaseVersion = resolved.releaseVersion
+        val archiveName = resolved.archiveName
+        val downloadUrl = resolved.downloadUrl
+        val expectedSha256 = resolved.expectedSha256
 
         val archiveDirectory =
             archiveCacheDirectory
@@ -66,7 +72,7 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
                 .asFile
                 .toPath()
                 .resolve(releaseVersion)
-                .resolve(platformAssetName.get())
+                .resolve(platform)
         Files.createDirectories(archiveDirectory)
         val archive = archiveDirectory.resolve("$expectedSha256-$archiveName")
         if (!Files.isRegularFile(archive) || sha256(archive) != expectedSha256) {
@@ -125,6 +131,55 @@ abstract class PrepareOfficialStdxTestLibrary : DefaultTask() {
         }
         logger.lifecycle(
             "Prepared official stdx $releaseTag ($archiveName, SHA-256 $expectedSha256) at $dynamicStdxDirectory",
+        )
+    }
+
+    private fun resolvePinnedAsset(platform: String): StdxReleaseAsset? {
+        val sha256 = PINNED_SHA256_BY_PLATFORM[platform] ?: return null
+        val archiveName = "cangjie-stdx-$platform-$PINNED_RELEASE_VERSION.zip"
+        val downloadUrl = "https://atomgit.com/Cangjie/cangjie_stdx/releases/download/$PINNED_RELEASE_TAG/$archiveName"
+        return StdxReleaseAsset(
+            releaseTag = PINNED_RELEASE_TAG,
+            releaseVersion = PINNED_RELEASE_VERSION,
+            archiveName = archiveName,
+            downloadUrl = downloadUrl,
+            expectedSha256 = sha256,
+        )
+    }
+
+    private fun fetchLatestAsset(platform: String): StdxReleaseAsset {
+        val release = fetchRelease()
+        val releaseTag =
+            release["tag_name"] as? String
+                ?: error("AtomGit stdx release response has no tag_name")
+        val releaseVersion = releaseTag.removePrefix("v")
+        val archiveName = "cangjie-stdx-$platform-$releaseVersion.zip"
+        val assets =
+            release["assets"] as? List<*>
+                ?: error("AtomGit stdx release $releaseTag has no assets list")
+        val asset =
+            assets
+                .mapNotNull { it as? Map<*, *> }
+                .singleOrNull { it["name"] == archiveName }
+                ?: error("AtomGit stdx release $releaseTag must contain exactly one $archiveName asset")
+        val downloadUrl =
+            asset["browser_download_url"] as? String
+                ?: error("AtomGit stdx asset $archiveName has no browser_download_url")
+        val expectedSha256 =
+            (asset["digest"] as? String)
+                ?.takeIf { it.startsWith("sha256:") }
+                ?.removePrefix("sha256:")
+                ?.lowercase(Locale.ROOT)
+                ?: error("AtomGit stdx asset $archiveName has no SHA-256 digest")
+        require(expectedSha256.matches(Regex("[0-9a-f]{64}"))) {
+            "AtomGit stdx asset $archiveName has an invalid SHA-256 digest: $expectedSha256"
+        }
+        return StdxReleaseAsset(
+            releaseTag = releaseTag,
+            releaseVersion = releaseVersion,
+            archiveName = archiveName,
+            downloadUrl = downloadUrl,
+            expectedSha256 = expectedSha256,
         )
     }
 
