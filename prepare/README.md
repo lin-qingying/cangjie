@@ -19,7 +19,7 @@
 
 - `cangjie-frontend-common-for-ide`
 - `cangjie-frontend-psi-for-ide`
-- `cangjie-frontend-cfir-for-ide`（包含 `:cfir:*`、`:compiler:config`、`:compiler:frontend` 与 `:common:diagnostics`）
+- `cangjie-frontend-cfir-for-ide`（包含 `:cfir:*`、`:compiler:config`、`:compiler:frontend`、`:compiler:phaser`、`:chir:chir-tree`、`:chir:cfir2chir`、`:compiler:jvm-codegen` 与 `:common:diagnostics`；ASM 运行时依赖写入 POM）
 - `cangjie-frontend-code-insight-for-ide`
 - `cangjie-frontend-analysis-api-for-ide`
 - `cangjie-frontend-analysis-api-cfir-for-ide`
@@ -68,7 +68,8 @@ configurations.configureEach {
 
 ## IDE 子项目联动
 
-`intellij-ide/` 通过 `includeBuild("../")` + dependency substitution 直接消费 `ide-plugin-dependencies-module:*` 的源码产物，**无需先发布工件**。详见 `../intellij-ide/PROJECT_STRUCTURE.md`。
+`intellij-ide/` 只从 GitHub Packages 消费已发布的 IDE 门面工件，不接入相邻主仓库源码。
+发布门面的内容变更须先发布到 `dev-SNAPSHOT`，再由宿主刷新依赖；仅修改本地打包配置不会改变宿主当前解析到的 JAR。
 
 ## 相关文档
 
