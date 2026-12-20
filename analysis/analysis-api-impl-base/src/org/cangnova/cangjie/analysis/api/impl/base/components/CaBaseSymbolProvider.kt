@@ -13,6 +13,7 @@ import org.cangnova.cangjie.psi.CjFieldVariable
 import org.cangnova.cangjie.psi.CjFinalizer
 import org.cangnova.cangjie.psi.CjFunctionLiteral
 import org.cangnova.cangjie.psi.CjMacroDeclaration
+import org.cangnova.cangjie.psi.CjMainFunction
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjParameter
 import org.cangnova.cangjie.psi.CjPatternVariable
@@ -41,6 +42,7 @@ abstract class CaBaseSymbolProvider<T : CaSession> : CaBaseSessionComponent<T>()
 
                 is CjParameter -> symbol
                 is CjNamedFunction -> symbol
+                is CjMainFunction -> symbol
                 is CjFunctionLiteral -> symbol
                 is CjConstructor<*> -> symbol
                 is CjMacroDeclaration -> symbol

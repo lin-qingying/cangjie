@@ -91,7 +91,10 @@ internal class LLCangJieSourceSymbolProvider(
      */
     private val topLevelExtendFiles =
         session.cfirCachesFactory.createLazyValue {
-            declarationProvider.getTopLevelExtendFiles().distinctBy { file -> file.virtualFile ?: file }
+            declarationProvider
+                .getTopLevelExtendFiles()
+                .filter { !it.isCompiled }
+                .distinctBy { file -> file.virtualFile ?: file }
         }
 
     /**
@@ -164,6 +167,9 @@ internal class LLCangJieSourceSymbolProvider(
             val currentDeclaration = classLikeDeclaration
                 ?: declarationProvider.getClassLikeDeclarationByClassId(classId)
                 ?: return@tolerateMissingCachedSymbol null
+            if (currentDeclaration.containingCjFile.isCompiled) {
+                return@tolerateMissingCachedSymbol null
+            }
             // 非物理文件由自己的 dangling session 提供声明；普通 ClassId 查询没有精确 PSI context。
             // 对位 Kotlin 的无 context 路径，避免把非物理声明送进只服务物理 PSI 的精确缓存。
             if (classLikeDeclaration == null && !currentDeclaration.isPhysical) {
@@ -198,7 +204,11 @@ internal class LLCangJieSourceSymbolProvider(
         moduleComponents.macroSemanticSnapshotStore.snapshot?.let { snapshot ->
             return snapshot.classifiers(classId).map { it.symbol }
         }
-        val declarations = declarationProvider.getAllClassesByClassId(classId) + declarationProvider.getAllTypeAliasesByClassId(classId)
+        val declarations =
+            (
+                declarationProvider.getAllClassesByClassId(classId) +
+                    declarationProvider.getAllTypeAliasesByClassId(classId)
+            ).filter { !it.containingCjFile.isCompiled }
 
         // We're specifically taking the declarations from the declaration provider, so they're guaranteed to be in the symbol provider's
         // module.
@@ -216,6 +226,7 @@ internal class LLCangJieSourceSymbolProvider(
     private fun computeClassLikeSymbolByClassId(classId: ClassId, context: CjClassLikeDeclaration?): CfirClassLikeSymbol<*>? {
         require(context == null || context.isPhysical)
         val classLikeDeclaration = context ?: declarationProvider.getClassLikeDeclarationByClassId(classId) ?: return null
+        if (classLikeDeclaration.containingCjFile.isCompiled) return null
 
         if (classLikeDeclaration.getClassId() == null) return null
         return findClassLikeSymbol(classId, classLikeDeclaration) { file ->
@@ -230,6 +241,7 @@ internal class LLCangJieSourceSymbolProvider(
      */
     private fun computeClassLikeSymbolByPsi(declaration: CjClassLikeDeclaration): CfirClassLikeSymbol<*>? {
         require(declaration.isPhysical)
+        if (declaration.containingCjFile.isCompiled) return null
 
         val classId = declaration.getClassId() ?: return null
         return findClassLikeSymbol(classId, declaration) { file ->
@@ -417,7 +429,9 @@ internal class LLCangJieSourceSymbolProvider(
         // we want to use `getTopLevelCallableFiles` instead of
         // `getTopLevelFunctions/Properties`, because it is highly optimized
         // to retrieve the files in the IDE mode
-        val files = context ?: declarationProvider.getTopLevelCallableFiles(callableId)
+        val files =
+            (context ?: declarationProvider.getTopLevelCallableFiles(callableId))
+                .filter { !it.isCompiled }
 
         if (files.isEmpty()) return emptyList()
 
@@ -477,6 +491,7 @@ internal class LLCangJieSourceSymbolProvider(
         if (constructors.isEmpty()) return emptyList()
         return constructors.mapNotNull { constructor ->
             val enumDeclaration = constructor.parentEnum ?: return@mapNotNull null
+            if (enumDeclaration.containingCjFile.isCompiled) return@mapNotNull null
             val cfirFile = moduleComponents.cfirFileBuilder.buildRawCfirFileWithCaching(enumDeclaration.containingCjFile)
             val cfirEnum = CfirElementFinder.findDeclaration(cfirFile, enumDeclaration) as? CfirEnum
                 ?: return@mapNotNull null

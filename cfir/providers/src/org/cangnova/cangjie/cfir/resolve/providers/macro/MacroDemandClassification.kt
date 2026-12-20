@@ -405,21 +405,28 @@ private fun MacroSurface.collectImportCandidatePackages(
         // demand 必须指向真实宏包 FFF，否则 artifact preparation 找不到编译源根。
         return listOfNotNull(packageAliases[qualifier.shortName()] ?: qualifier)
     }
-    val result = linkedSetOf<FqName>()
+    val explicitMatches = linkedSetOf<FqName>()
+    val wildcardMatches = linkedSetOf<FqName>()
     qualifiedName
         ?.parent()
         ?.takeUnless { it.isRoot || it == scopeContext.packageFqName }
-        ?.let(result::add)
+        ?.let(explicitMatches::add)
     for (import in preFile.cfirFile.imports) {
         val importedFqName = import.importedFqName ?: continue
         val packageFqName = if (import.isAllUnder) importedFqName else importedFqName.parent()
         if (packageFqName.isRoot || packageFqName == scopeContext.packageFqName) continue
-        val canBind = import.isAllUnder ||
-            import.aliasName == name ||
-            (import.aliasName == null && importedFqName.shortName() == name)
-        if (canBind) result += packageFqName
+        if (import.isAllUnder) {
+            wildcardMatches += packageFqName
+        } else if (import.aliasName == name || (import.aliasName == null && importedFqName.shortName() == name)) {
+            explicitMatches += packageFqName
+        }
     }
-    return result.toList()
+    return buildList(explicitMatches.size + wildcardMatches.size) {
+        addAll(explicitMatches)
+        for (candidate in wildcardMatches) {
+            if (candidate !in explicitMatches) add(candidate)
+        }
+    }
 }
 
 /** 推导该 surface 是否需要某个外部 macro package 的 artifact preparation。 */
@@ -451,7 +458,18 @@ private fun MacroSurface.externalDemandPackage(
             .plus(importCandidates)
             .firstOrNull { it in knownMacroPackages || it in OFFICIAL_STDLIB_MACRO_PACKAGES }
     }
-    return qualifiedPackage ?: importCandidates.firstOrNull()
+    // 表达式/声明位置的未限定宏调用可能同时存在 `import std.collection.*` 与 `import my.macros.*`；
+    // 优先命中已知宏包或官方标准库宏包，其次跳过明确不是宏包的普通 `std.*` 标准库包，避免误把普通库包当宏包校验。
+    return qualifiedPackage
+        ?: importCandidates.firstOrNull { it in knownMacroPackages || it in OFFICIAL_STDLIB_MACRO_PACKAGES }
+        ?: importCandidates.firstOrNull { !it.isKnownNonMacroStdlibPackage() }
+        ?: importCandidates.firstOrNull()
+}
+
+private fun FqName.isKnownNonMacroStdlibPackage(): Boolean {
+    if (this in OFFICIAL_STDLIB_MACRO_PACKAGES) return false
+    val path = asString()
+    return path == "std" || path.startsWith("std.")
 }
 
 /**

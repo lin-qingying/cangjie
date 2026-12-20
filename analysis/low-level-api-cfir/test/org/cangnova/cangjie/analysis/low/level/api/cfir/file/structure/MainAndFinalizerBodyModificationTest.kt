@@ -154,4 +154,47 @@ class MainAndFinalizerBodyModificationTest :
             }
         assertTrue(errors.isNotEmpty(), "修改后的 finalizer 错误必须被实时重新收集")
     }
+
+    @Test
+    fun invalidatedQueuedElementPublishesOutOfBlock(mainFile: CjFile) {
+        val mainFunc = PsiTreeUtil.findChildOfType(mainFile, CjMainFunction::class.java)!!
+        val initialFacade = mainFile.getResolutionFacadeForTest()
+        mainFile.getOrBuildCfirFile(initialFacade)
+        mainFunc.resolveToCfirSymbol(initialFacade, CfirResolvePhase.BODY_RESOLVE)
+
+        val service = LLCfirDeclarationModificationService.getInstance(mainFile.project)
+        val replacementBody =
+            requireNotNull(
+                CjPsiFactory(mainFile.project).createFunction("func replacement() { return 1 }").bodyExpression,
+            )
+        val replacementMain =
+            requireNotNull(
+                PsiTreeUtil.findChildOfType(
+                    CjPsiFactory(mainFile.project).createFile("package demo\nmain(): Int64 { return 2 }\n"),
+                    CjMainFunction::class.java,
+                ),
+            )
+        WriteCommandAction.runWriteCommandAction(mainFile.project) {
+            val body = requireNotNull(mainFunc.bodyExpression).replace(replacementBody)
+            val locality = service.detectLocality(body, CaElementModificationType.Unknown)
+            assertTrue(locality is CaSourceModificationLocality.InBlock)
+            service.handleInvalidation(body, locality)
+            // 模拟同一次写动作内粘贴/撤销把已入队的声明整体替换，使其 PSI 锚点变为 invalid。
+            mainFunc.replace(replacementMain)
+            service.flushDeferredModifications()
+        }
+
+        val nextFacade = mainFile.getResolutionFacadeForTest()
+        assertNotSame(
+            initialFacade.useSiteCfirSession,
+            nextFacade.useSiteCfirSession,
+            "已入队 PSI 锚点在同一写动作内失效后，flushDeferredModifications 必须发布模块级 OOBM 而非残留过期代次",
+        )
+        assertTrue(
+            mainFile.collectDiagnosticsForFile(nextFacade, DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS).none {
+                it.severity == Severity.ERROR
+            },
+            "模块级 OOBM 后的新代次必须能正常收集诊断，不能抛出 PSI source view 过期异常",
+        )
+    }
 }

@@ -1502,6 +1502,7 @@ CaSymbolProvider.public val CjTypeStatement.classSymbol: CaClassSymbol
 CaSymbolProvider.public val CjExtend.symbol: CaExtendSymbol
 CaSymbolProvider.public val CjTypeAlias.symbol: CaTypeAliasSymbol
 CaSymbolProvider.public val CjNamedFunction.symbol: CaNamedFunctionSymbol
+CaSymbolProvider.public val CjMainFunction.symbol: CaMainFunctionSymbol
 CaSymbolProvider.public val CjFunctionLiteral.symbol: CaAnonymousFunctionSymbol
 CaSymbolProvider.public val CjConstructor<*>.symbol: CaConstructorSymbol
 CaSymbolProvider.public val CjMacroDeclaration.symbol: CaMacroSymbol

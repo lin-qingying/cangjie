@@ -1174,6 +1174,58 @@ class MacroPackageCompilationOrchestrationTest {
     }
 
     /**
+     * 同时 `import std.collection.*` 与 `import app.macros.*` 并调用 `@EmitMarker(arg)` 时，
+     * 必须优先指向已知同项目宏包，不能把非宏标准库包 `std.collection` 当成宏包产物。
+     */
+    @Test
+    fun wildcardMacroCallPrefersKnownMacroPackageOverStdCollection() {
+        val macroFile =
+            tempDir.resolve("src/macros/emit.cj").toFile().apply {
+                parentFile.mkdirs()
+                writeText("macro package app.macros\n")
+            }
+        val fixture =
+            macroDemandFixture(
+                imports =
+                    listOf(
+                        macroImport("std.collection", isAllUnder = true),
+                        macroImport("app.macros", isAllUnder = true),
+                    ),
+                surface = macroSurface("EmitMarker"),
+                extraFiles = listOf(macroPackageFile("app.macros", macroFile)),
+            )
+
+        val classification = MacroDemandClassification.create(fixture.pre)
+        assertEquals(
+            setOf(FqName("app.macros")),
+            classification.preArtifactSnapshot.externalPackageDemandSurfaces.keys,
+        )
+    }
+
+    /**
+     * 宏包来自外部且同时存在 `import std.collection.*` 与 `import ext.macros.*` 时，
+     * 应跳过已知非宏的普通 `std.collection` 包，避免误报 `std.collection is not a macro package artifact`。
+     */
+    @Test
+    fun wildcardMacroCallSkipsKnownNonMacroStdlibPackageForExternalMacroPackage() {
+        val fixture =
+            macroDemandFixture(
+                imports =
+                    listOf(
+                        macroImport("std.collection", isAllUnder = true),
+                        macroImport("ext.macros", isAllUnder = true),
+                    ),
+                surface = macroSurface("EmitMarker"),
+            )
+
+        val classification = MacroDemandClassification.create(fixture.pre)
+        assertEquals(
+            setOf(FqName("ext.macros")),
+            classification.preArtifactSnapshot.externalPackageDemandSurfaces.keys,
+        )
+    }
+
+    /**
      * 宏包 demand 测试夹具。
      */
     private data class MacroDemandFixture(
