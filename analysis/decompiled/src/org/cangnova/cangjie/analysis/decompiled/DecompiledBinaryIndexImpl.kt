@@ -5,21 +5,26 @@
 
 package org.cangnova.cangjie.analysis.decompiled
 
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiFileSystemItem
-import com.intellij.psi.util.PsiModificationTracker
-import org.cangnova.cangjie.analysis.decompiled.psi.BuiltinsVirtualFileProvider
+import com.intellij.psi.search.GlobalSearchScope
 import org.cangnova.cangjie.analysis.api.decompiled.CaDecompiledBinaryIndex
-import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTracker
+import org.cangnova.cangjie.analysis.api.platform.CangJieMessageBusProvider
+import org.cangnova.cangjie.analysis.api.platform.modification.KotlinGlobalModuleStateModificationEvent
+import org.cangnova.cangjie.analysis.api.platform.modification.KotlinModificationEvent
+import org.cangnova.cangjie.analysis.api.platform.modification.KotlinModificationEventListener
+import org.cangnova.cangjie.analysis.api.platform.modification.KotlinModuleStateModificationEvent
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleProvider
 import org.cangnova.cangjie.analysis.api.projectStructure.CaBuiltinsModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.analysis.decompiled.psi.BuiltinsVirtualFileProvider
 import org.cangnova.cangjie.analysis.decompiler.stub.file.CjoBinaryFileReader
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.platform.TargetPlatform
@@ -36,21 +41,39 @@ class DecompiledBinaryIndexImpl(
      * 提供项目结构、修改计数、builtins session factory 等服务的 IntelliJ project。
      */
     private val project: Project,
-) : CaDecompiledBinaryIndex {
+) : CaDecompiledBinaryIndex,
+    Disposable {
     /**
-     * 上次同步 binary index 缓存时观察到的项目结构修改计数。
+     * 上次同步 binary index 缓存时观察到的 VFS 结构修改计数。
+     *
+     * `.cjo` 二进制索引只受 VFS 结构变更、二进制文件内容戳变更以及模块状态变更影响，
+     * 绝不随普通 `.cj` 源码编辑（`PsiModificationTracker`）整库清空重读。
      */
     @Volatile
-    private var knownModificationCount: Long = Long.MIN_VALUE
+    private var knownVfsStructureModificationCount: Long = Long.MIN_VALUE
+
+    /**
+     * 单 `.cjo` 文件的轻量包名头部缓存，按 `(modificationStamp, timeStamp, length)` 校验。
+     *
+     * 即使目录结构变化触发索引快照重建，未改动的 `.cjo` 文件也不必重新从磁盘读取 FlatBuffers 字节。
+     */
+    private val filePackageCache = ConcurrentHashMap<VirtualFile, CachedCjoPackageName>()
+
+    /**
+     * Library module 索引键：名字不代表模块身份，同名模块及其根代不能共享文件索引。
+     */
+    private class LibraryIndexKey(
+        val module: CaLibraryModule,
+        val roots: List<String>,
+    ) {
+        override fun equals(other: Any?): Boolean = other is LibraryIndexKey && module === other.module && roots == other.roots
+
+        override fun hashCode(): Int = 31 * System.identityHashCode(module) + roots.hashCode()
+    }
 
     /**
      * Library module 对应的 `.cjo` binary index 缓存。
      */
-    /** 名字不代表模块身份；同名模块及其根代不能共享文件索引。 */
-    private class LibraryIndexKey(val module: CaLibraryModule, val roots: List<String>) {
-        override fun equals(other: Any?): Boolean = other is LibraryIndexKey && module === other.module && roots == other.roots
-        override fun hashCode(): Int = 31 * System.identityHashCode(module) + roots.hashCode()
-    }
     private val libraryIndexes = ConcurrentHashMap<LibraryIndexKey, ModuleBinaryIndex>()
 
     /**
@@ -60,6 +83,53 @@ class DecompiledBinaryIndexImpl(
      * 只按平台缓存会把旧 SDK 的包名索引留给新 SDK。
      */
     private val builtinsIndexes = ConcurrentHashMap<BuiltinsIndexKey, ModuleBinaryIndex>()
+
+    init {
+        project
+            .getService(CangJieMessageBusProvider::class.java)
+            ?.getMessageBus()
+            ?.connect(this)
+            ?.subscribe(
+                KotlinModificationEvent.TOPIC,
+                KotlinModificationEventListener(::onModificationEvent),
+            )
+    }
+
+    private fun onModificationEvent(event: KotlinModificationEvent) {
+        when (event) {
+            is KotlinGlobalModuleStateModificationEvent -> {
+                libraryIndexes.clear()
+                builtinsIndexes.clear()
+            }
+
+            is KotlinModuleStateModificationEvent -> {
+                when (val module = event.module) {
+                    is CaLibraryModule -> {
+                        libraryIndexes.entries.removeIf { it.key.module === module }
+                    }
+
+                    is CaBuiltinsModule -> {
+                        builtinsIndexes.clear()
+                    }
+
+                    else -> {
+                        Unit
+                    }
+                }
+            }
+
+            else -> {
+                // 源码块内/块外修改不改变已编译 `.cjo` 二进制归属，保留全部二进制索引缓存。
+                Unit
+            }
+        }
+    }
+
+    override fun dispose() {
+        libraryIndexes.clear()
+        builtinsIndexes.clear()
+        filePackageCache.clear()
+    }
 
     /**
      * 返回指定 library module 可见的 `.cjo` 二进制文件列表。
@@ -147,29 +217,46 @@ class DecompiledBinaryIndexImpl(
      * 这是"能否从二进制头取得包身份"的唯一判据：`.cjo` 之外的库内文件
      * （stub-origin 源文件、宏调用文件）不在索引内，其包名来自自身 PSI。
      */
-    override fun isIndexedLibraryBinary(module: CaLibraryModule, binaryFile: VirtualFile): Boolean {
+    override fun isIndexedLibraryBinary(
+        module: CaLibraryModule,
+        binaryFile: VirtualFile,
+    ): Boolean {
         refreshIfNeeded()
-        return indexFor(module).files.any { it == binaryFile }
+        return binaryFile in indexFor(module).fileSet
     }
 
     /**
      * 反查库内已索引 `.cjo` 文件的包名。
      *
-     * `ModuleBinaryIndex` 以包名为键构建，反查时遍历该缓存映射，
-     * 命中即返回，因此不触碰 `CjoBinaryFileReader` 的字节读取路径。
+     * 直接命中缓存中的反向映射，O(1) 返回，不触碰 `CjoBinaryFileReader` 的字节读取路径。
      */
-    override fun findLibraryPackageFqName(module: CaLibraryModule, binaryFile: VirtualFile): FqName? {
+    override fun findLibraryPackageFqName(
+        module: CaLibraryModule,
+        binaryFile: VirtualFile,
+    ): FqName? {
         refreshIfNeeded()
-        return indexFor(module).packageFiles.entries
-            .firstOrNull { (_, file) -> file == binaryFile }
-            ?.key
+        return indexFor(module).fileToPackage[binaryFile]
     }
 
     /**
-     * 从 `.cjo` 二进制头部读取包全限定名。
+     * 从 `.cjo` 二进制头部读取包全限定名，按文件元信息戳缓存以跳过重复磁盘 I/O。
      */
     override fun readPackageFqName(binaryFile: VirtualFile): FqName? {
-        return CjoBinaryFileReader.readPackageFqName(binaryFile)
+        if (!binaryFile.isValid) {
+            filePackageCache.remove(binaryFile)
+            return CjoBinaryFileReader.readPackageFqName(binaryFile)
+        }
+        val modificationStamp = binaryFile.modificationStamp
+        val timeStamp = binaryFile.timeStamp
+        val length = binaryFile.length
+        filePackageCache[binaryFile]?.let { cached ->
+            if (cached.matches(modificationStamp, timeStamp, length)) {
+                return cached.packageFqName
+            }
+        }
+        val packageFqName = CjoBinaryFileReader.readPackageFqName(binaryFile)
+        filePackageCache[binaryFile] = CachedCjoPackageName(modificationStamp, timeStamp, length, packageFqName)
+        return packageFqName
     }
 
     /**
@@ -208,16 +295,20 @@ class DecompiledBinaryIndexImpl(
      */
     override fun findOwningModule(binaryFile: VirtualFile): CaModule? {
         refreshIfNeeded()
+        val targetUrl = binaryFile.url
         val projectStructure = CaModuleProvider.getInstance(project)
-        val builtinOwners = knownBuiltinsModules(projectStructure).filter { module ->
-            builtinsIndex(module.targetPlatform).files.any { it.url == binaryFile.url }
-        }.toList()
-        check(builtinOwners.size <= 1) { "Multiple builtins platform owners for " + binaryFile.url }
+        val builtinOwners =
+            knownBuiltinsModules(projectStructure)
+                .filter { module -> targetUrl in builtinsIndex(module.targetPlatform).fileUrls }
+                .toList()
+        check(builtinOwners.size <= 1) { "Multiple builtins platform owners for $targetUrl" }
         builtinOwners.singleOrNull()?.let { return it }
 
-        val owners = projectStructure.allModules.filterIsInstance<CaLibraryModule>()
-            .filter { module -> indexFor(module).files.any { it.url == binaryFile.url } }
-        check(owners.size <= 1) { "Multiple binary module owners for " + binaryFile.url }
+        val owners =
+            projectStructure.allModules
+                .filterIsInstance<CaLibraryModule>()
+                .filter { module -> targetUrl in indexFor(module).fileUrls }
+        check(owners.size <= 1) { "Multiple binary module owners for $targetUrl" }
         return owners.singleOrNull()
     }
 
@@ -226,9 +317,14 @@ class DecompiledBinaryIndexImpl(
      */
     private fun indexFor(module: CaLibraryModule): ModuleBinaryIndex {
         val key = LibraryIndexKey(module, module.binaryRoots.mapNotNull { it.virtualFile?.url }.sorted())
-        return libraryIndexes.computeIfAbsent(key) {
-            buildIndex(collectBinaryFiles(module.binaryRoots))
-        }
+        libraryIndexes[key]?.takeIf(ModuleBinaryIndex::matchesCurrentContent)?.let { return it }
+        return libraryIndexes.compute(key) { _, existing ->
+            if (existing != null && existing.matchesCurrentContent()) {
+                existing
+            } else {
+                buildIndex(collectBinaryFiles(module.binaryRoots))
+            }
+        }!!
     }
 
     /**
@@ -239,9 +335,14 @@ class DecompiledBinaryIndexImpl(
         val key = BuiltinsIndexKey(targetPlatform, builtinsRootUrls(builtinsFiles))
         // 同一平台换了根列表时丢弃旧根的索引条目。
         builtinsIndexes.entries.removeIf { it.key.targetPlatform == targetPlatform && it.key != key }
-        return builtinsIndexes.computeIfAbsent(key) {
-            buildIndex(builtinsFiles.toList())
-        }
+        builtinsIndexes[key]?.takeIf(ModuleBinaryIndex::matchesCurrentContent)?.let { return it }
+        return builtinsIndexes.compute(key) { _, existing ->
+            if (existing != null && existing.matchesCurrentContent()) {
+                existing
+            } else {
+                buildIndex(builtinsFiles.toList())
+            }
+        }!!
     }
 
     /**
@@ -261,17 +362,31 @@ class DecompiledBinaryIndexImpl(
     }
 
     /**
-     * 根据 `.cjo` 文件集合构建包名到文件的索引。
+     * 根据 `.cjo` 文件集合构建包名到文件的索引及 O(1) 反查视图。
      *
      * 同一包名出现多次时保留第一个文件，保持索引结果稳定。
      */
     private fun buildIndex(files: List<VirtualFile>): ModuleBinaryIndex {
         val packageFiles = linkedMapOf<FqName, VirtualFile>()
+        val fileToPackage = HashMap<VirtualFile, FqName>(files.size)
+        val fileSet = HashSet<VirtualFile>(files.size)
+        val fileUrls = HashSet<String>(files.size)
         files.forEach { file ->
+            fileSet += file
+            fileUrls += file.url
             val packageFqName = readPackageFqName(file) ?: return@forEach
-            packageFiles.putIfAbsent(packageFqName, file)
+            if (packageFiles.putIfAbsent(packageFqName, file) == null) {
+                fileToPackage[file] = packageFqName
+            }
         }
-        return ModuleBinaryIndex(files, packageFiles)
+        return ModuleBinaryIndex(
+            files = files,
+            packageFiles = packageFiles,
+            fileToPackage = fileToPackage,
+            fileSet = fileSet,
+            fileUrls = fileUrls,
+            contentStamp = computeContentStamp(files),
+        )
     }
 
     /**
@@ -302,16 +417,31 @@ class DecompiledBinaryIndexImpl(
     }
 
     /**
-     * 项目结构发生变化时清理 library 与 builtins binary index 缓存。
+     * 仅在 VFS 结构变化（增删/移动文件）时刷新目录级 binary index 缓存；
+     * 普通 `.cj` 源码编辑不触发 `.cjo` 索引失效。
      */
     private fun refreshIfNeeded() {
-        val modificationCount = CaModificationTracker.getInstance(project)?.modificationCount
-            ?: PsiModificationTracker.getInstance(project).modificationCount
-        if (knownModificationCount == modificationCount) return
+        val vfsStructureModificationCount = VirtualFileManager.VFS_STRUCTURE_MODIFICATIONS.modificationCount
+        if (knownVfsStructureModificationCount == vfsStructureModificationCount) return
         libraryIndexes.clear()
         builtinsIndexes.clear()
-        knownModificationCount = modificationCount
+        filePackageCache.entries.removeIf { !it.key.isValid }
+        knownVfsStructureModificationCount = vfsStructureModificationCount
     }
+}
+
+/** 单个 `.cjo` 虚拟文件的包名缓存项。 */
+private data class CachedCjoPackageName(
+    val modificationStamp: Long,
+    val timeStamp: Long,
+    val length: Long,
+    val packageFqName: FqName?,
+) {
+    fun matches(
+        modificationStamp: Long,
+        timeStamp: Long,
+        length: Long,
+    ): Boolean = this.modificationStamp == modificationStamp && this.timeStamp == timeStamp && this.length == length
 }
 
 /**
@@ -322,13 +452,34 @@ private data class BuiltinsIndexKey(
     val rootUrls: List<String>,
 )
 
+/** 计算一组 `.cjo` 虚拟文件的轻量内容指纹（纯内存字段运算，无磁盘 I/O）。 */
+private fun computeContentStamp(files: List<VirtualFile>): Long {
+    var stamp = files.size.toLong()
+    for (file in files) {
+        if (!file.isValid) return Long.MIN_VALUE
+        stamp = stamp * 31L + file.modificationStamp
+        stamp = stamp * 31L + file.timeStamp
+        stamp = stamp * 31L + file.length
+    }
+    return stamp
+}
+
 /**
  * 单个 module 或 builtins 平台的 `.cjo` binary index 快照。
  */
 internal data class ModuleBinaryIndex(
     /** 参与索引的 `.cjo` 文件列表，顺序与包名索引中首次出现顺序一致。 */
     val files: List<VirtualFile>,
-
     /** 包全限定名到承载该包的 `.cjo` 文件的映射。 */
     val packageFiles: Map<FqName, VirtualFile>,
-)
+    /** 已索引 `.cjo` 文件到其包全限定名的 O(1) 反向映射。 */
+    val fileToPackage: Map<VirtualFile, FqName>,
+    /** 已索引 `.cjo` 文件集合（O(1) 成员判定）。 */
+    val fileSet: Set<VirtualFile>,
+    /** 已索引 `.cjo` 文件 URL 集合（O(1) 归属判定）。 */
+    val fileUrls: Set<String>,
+    /** 构建该快照时所有 `.cjo` 文件的内容元信息指纹。 */
+    val contentStamp: Long,
+) {
+    fun matchesCurrentContent(): Boolean = computeContentStamp(files) == contentStamp
+}
