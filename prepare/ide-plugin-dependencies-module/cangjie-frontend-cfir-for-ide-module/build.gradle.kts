@@ -2,7 +2,7 @@ plugins {
     kotlin("jvm")
 }
 
-description = "IDE 插件依赖：打包 :cfir:* 全系列、:compiler:frontend、:compiler:config、:common:diagnostics。"
+description = "IDE 插件依赖：通过项目传递依赖提供 CFIR、编译器前端及其 phaser / CHIR / JVM 生成依赖。"
 
 
 
@@ -15,6 +15,7 @@ dependencies {
     api(project(":cfir:providers"))
     api(project(":cfir:resolve"))
     api(project(":cfir:semantics"))
+    api(project(":cfir:semantics.api"))
     api(project(":compiler:config"))
     api(project(":cfir:checkers"))
     api(project(":cfir:diagnostic-renderers"))
