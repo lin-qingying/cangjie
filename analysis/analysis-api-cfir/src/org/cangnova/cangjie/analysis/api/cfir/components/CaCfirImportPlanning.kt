@@ -7,11 +7,14 @@ import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbol
 import org.cangnova.cangjie.analysis.api.completion.CaCompletionCandidateDecision
 import org.cangnova.cangjie.analysis.api.completion.CaCompletionCandidateStatus
+import org.cangnova.cangjie.analysis.api.components.CaScopeWithKind
+import org.cangnova.cangjie.analysis.api.components.CaUseSiteVisibilityChecker
 import org.cangnova.cangjie.analysis.api.components.createUseSiteVisibilityChecker
 import org.cangnova.cangjie.analysis.api.components.CaScopeKind
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.resolve.createFileLookupScopes
+import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.analysis.api.imports.CaImportOptimizationPlan
 import org.cangnova.cangjie.analysis.api.imports.CaReferenceShorteningCommand
@@ -152,29 +155,119 @@ internal class CaCfirImportOptimizationPlanImpl(
 ) : CaImportOptimizationPlan
 
 /**
+ * 单个补全位置在当前 [CaCfirSession] 内的共享查询上下文。
+ *
+ * 复用位置可见性检查器、词法/成员层作用域列表、文件级 lookup 作用域列表，
+ * 以及按短名缓存的首层绑定结果，避免批量判定候选时将 O(N) 放大为 O(N * scopes)。
+ */
+internal class CompletionPositionLookupContext(
+    val file: CjFile,
+    val position: CjElement,
+    val visibilityChecker: CaUseSiteVisibilityChecker,
+    private val session: CaCfirSession,
+) {
+    private val isCodeFragment: Boolean = file is CjCodeFragment
+
+    private val positionScopes: List<CaScopeWithKind> by lazy(LazyThreadSafetyMode.NONE) {
+        with(session) { file.scopeContext(position) }.scopes.filter { entry ->
+            entry.kind.indexInTower < CaScopeKind.FILE_SCOPE.indexInTower || isCodeFragment
+        }
+    }
+
+    private val fileLookupScopes: List<CfirScope> by lazy(LazyThreadSafetyMode.NONE) {
+        val currentCfirSession = session.cfirSession
+        val cfirFile = file.getOrBuildCfirFile(session.resolutionFacade)
+        cfirFile.lazyResolveToPhase(CfirResolvePhase.IMPORTS)
+        currentCfirSession
+            .createFileLookupScopes(
+                file = cfirFile,
+                scopeSession = session.getScopeSessionFor(currentCfirSession),
+            ).typeResolutionScopes
+    }
+
+    private val firstBoundSymbolsByName = HashMap<Name, List<CaSymbol>>()
+
+    /**
+     * 返回 [shortName] 在作用域塔中最内层首次绑定的符号列表；全塔未绑定时返回空列表。
+     */
+    fun firstBoundSymbols(shortName: Name): List<CaSymbol> =
+        firstBoundSymbolsByName.getOrPut(shortName) { computeFirstBoundSymbols(shortName) }
+
+    private fun computeFirstBoundSymbols(shortName: Name): List<CaSymbol> {
+        for (entry in positionScopes) {
+            val scope = entry.scope
+            val bound =
+                buildList<CaSymbol> {
+                    scope.classifiers(shortName).forEach { add(it) }
+                    scope.callables(shortName).forEach { add(it) }
+                    scope.typeParameters { it == shortName }.forEach { add(it) }
+                }
+            if (bound.isNotEmpty()) return bound
+        }
+
+        for (scope in fileLookupScopes) {
+            val bound =
+                buildList<CaSymbol> {
+                    scope.processClassifiersByName(shortName) { classifier ->
+                        add(session.cfirSymbolBuilder.buildSymbol(classifier))
+                    }
+                    scope.processCallablesByName(shortName) { callable ->
+                        add(session.cfirSymbolBuilder.buildSymbol(callable))
+                    }
+                }
+            if (bound.isNotEmpty()) return bound
+        }
+        return emptyList()
+    }
+}
+
+/**
+ * 为指定补全位置创建会话内可复用的候选判定上下文。
+ */
+internal fun CaCfirSession.createCompletionPositionLookupContext(position: CjElement): CompletionPositionLookupContext {
+    val file =
+        position.containingFile as? CjFile
+            ?: error("补全候选判定只能在 CjFile 内执行：${position::class.simpleName}")
+    val visibilityChecker =
+        with(this) {
+            createUseSiteVisibilityChecker(
+                useSiteFile = file.symbol,
+                position = position,
+            )
+        }
+    return CompletionPositionLookupContext(
+        file = file,
+        position = position,
+        visibilityChecker = visibilityChecker,
+        session = this,
+    )
+}
+
+/**
  * 在指定位置判定补全候选是否可直接使用、是否需要导入或应被隐藏。
  */
 internal fun CaCfirSession.checkCompletionCandidate(
     symbol: CaSymbol,
     position: CjElement,
+): CaCompletionCandidateDecision = checkCompletionCandidate(symbol, createCompletionPositionLookupContext(position))
+
+/**
+ * 使用预先准备的 [CompletionPositionLookupContext] 判定补全候选状态。
+ */
+internal fun CaCfirSession.checkCompletionCandidate(
+    symbol: CaSymbol,
+    context: CompletionPositionLookupContext,
 ): CaCompletionCandidateDecision {
-    val file = position.containingFile as? CjFile
-        ?: error("补全候选判定只能在 CjFile 内执行：${position::class.simpleName}")
     val importPath = symbol.asTopLevelImportPath()
     val visible = when (symbol) {
-        is CaDeclarationSymbol -> with(this) {
-            createUseSiteVisibilityChecker(
-                useSiteFile = file.symbol,
-                position = position,
-            ).isVisible(symbol)
-        }
+        is CaDeclarationSymbol -> context.visibilityChecker.isVisible(symbol)
         is CaPackageSymbol -> true
         else -> false
     }
     // 短名在**当前位置**的绑定（A1/A2 的位置 scope + shadow）：只查文件 lookup scope 会漏掉
     // 局部遮蔽与成员层，也就分不出「够不着」和「被别的声明占了」。
     val shortNameBinding =
-        if (visible) resolveShortNameBinding(symbol, file, position) else ShortNameBinding.UNBOUND
+        if (visible) resolveShortNameBinding(symbol, context) else ShortNameBinding.UNBOUND
     // 五种状态各按自己的理由给出，**不把「不适用」与「未知」并进 HIDDEN**（设计 §6.6）：
     // 权限/遮蔽是「确定看不见」，文件符号是「不是一类东西」，最后一种情况是「判定不出来」。
     // 后两者一旦并进 HIDDEN，消费者就再也分不出「该移除」与「不知道」。
@@ -213,77 +306,20 @@ private enum class ShortNameBinding {
 }
 
 /**
- * 在 [position] 的作用域链上解析 [symbol] 短名的绑定。
- *
- * **位置层**（词法、类型/成员、片段顶层）只能从位置上下文取：这些层按真实查找次序
- * 从内到外排列，**首次绑定即结论**——内层先绑定就代表外层同名声明已被遮蔽。
- * 这与 `CfirLocalScopeCompletionSection` 的「首个同名者胜」同源，也是解析塔的真实次序——
- * 官方编译器实测（cjc 1.1.3）：`let Foo = 3` 之后连类型位置写 `Foo` 都报
- * `'Foo' is not a type`，即仓颉的类型名与值名共享一套遮蔽，不存在「值遮蔽不影响类型位置」
- * 的例外，所以这里不必按符号种类分情况。
- *
- * **文件层**（本文件顶层、包、显式/默认导入、内建）改走 resolver 共用的
- * `CfirFileLookupScopes`：位置上下文的公开投影只包装 names-aware 作用域，而导入作用域
- * （`CfirImportScope`）与内建原始类型作用域不是，于是投影里**没有这两层**——
- * 早先只查文件查找布局的实现之所以能看见 `import sample.*` 带来的名字，正是因为它是
- * 直接在 CFIR 作用域上查询的。这里保持同一通道，行为不因投影缺口而改变。
- *
- * 片段是例外：宿主文件顶层声明那一层**只存在于位置上下文**里，因此片段位置一并消费
- * 位置上下文的文件级带（导入层仍由上面的 CFIR 通道补齐）。
- *
- * 只按名字查询（classifiers / callables / typeParameters），不枚举作用域全部声明：
- * 成员作用域与包作用域的全量枚举代价随被查类型/包规模增长，而这些名字查询走的是
- * 各 scope 的按名通道。
+ * 在 [context] 的作用域链上解析 [symbol] 短名的绑定。
  */
 private fun CaCfirSession.resolveShortNameBinding(
     symbol: CaSymbol,
-    file: CjFile,
-    position: CjElement,
+    context: CompletionPositionLookupContext,
 ): ShortNameBinding {
     val shortName = symbol.shortNameForBinding() ?: return ShortNameBinding.UNBOUND
-
-    val isCodeFragment = file is CjCodeFragment
-    val positionEntries = with(this) { file.scopeContext(position) }.scopes
-    for (entry in positionEntries) {
-        if (entry.kind.indexInTower >= CaScopeKind.FILE_SCOPE.indexInTower && !isCodeFragment) continue
-        val scope = entry.scope
-        val bound = buildList<CaSymbol> {
-            scope.classifiers(shortName).forEach { add(it) }
-            scope.callables(shortName).forEach { add(it) }
-            scope.typeParameters { it == shortName }.forEach { add(it) }
-        }
-        if (bound.isEmpty()) continue
-        return if (bound.any { candidate -> with(this) { candidate.isEquivalentTo(symbol) } }) {
-            ShortNameBinding.EQUIVALENT
-        } else {
-            ShortNameBinding.SHADOWED
-        }
+    val bound = context.firstBoundSymbols(shortName)
+    if (bound.isEmpty()) return ShortNameBinding.UNBOUND
+    return if (bound.any { candidate -> with(this) { candidate.isEquivalentTo(symbol) } }) {
+        ShortNameBinding.EQUIVALENT
+    } else {
+        ShortNameBinding.SHADOWED
     }
-
-    val currentCfirSession = cfirSession
-    val cfirFile = file.getOrBuildCfirFile(resolutionFacade)
-    cfirFile.lazyResolveToPhase(CfirResolvePhase.IMPORTS)
-    val fileScopes = currentCfirSession.createFileLookupScopes(
-        file = cfirFile,
-        scopeSession = getScopeSessionFor(currentCfirSession),
-    ).typeResolutionScopes
-    for (scope in fileScopes) {
-        val bound = buildList<CaSymbol> {
-            scope.processClassifiersByName(shortName) { classifier ->
-                add(cfirSymbolBuilder.buildSymbol(classifier))
-            }
-            scope.processCallablesByName(shortName) { callable ->
-                add(cfirSymbolBuilder.buildSymbol(callable))
-            }
-        }
-        if (bound.isEmpty()) continue
-        return if (bound.any { candidate -> with(this) { candidate.isEquivalentTo(symbol) } }) {
-            ShortNameBinding.EQUIVALENT
-        } else {
-            ShortNameBinding.SHADOWED
-        }
-    }
-    return ShortNameBinding.UNBOUND
 }
 
 /**

@@ -64,6 +64,40 @@ interface CjParserLanguageModuleNameProvider {
 }
 
 /**
+ * 编译/反编译文件的轻量顶层声明名称摘要。
+ *
+ * 允许声明 provider 在不触发完整 `.cjo` 反序列化与 stub 树构建的前提下，
+ * 直接回答顶层 classifier / callable / enum constructor 名称与 extend 存在性查询。
+ */
+data class CjCompiledTopLevelSummary(
+    /** 顶层 class / interface / struct / enum / typealias 名称集合（不含 BuiltInDecl 与 extend）。 */
+    val classLikeNames: Set<Name>,
+    /** 顶层函数 / 属性 / 包级变量名称集合（不含枚举构造器）。 */
+    val callableNames: Set<Name>,
+    /** 顶层 enum 下的枚举构造器名称集合。 */
+    val enumConstructorNames: Set<Name>,
+    /** 文件是否包含至少一个顶层 extend 声明。 */
+    val hasTopLevelExtends: Boolean,
+) {
+    companion object {
+        /** 空摘要，对应版本不兼容或不含顶层声明的编译文件。 */
+        val EMPTY: CjCompiledTopLevelSummary =
+            CjCompiledTopLevelSummary(
+                classLikeNames = emptySet(),
+                callableNames = emptySet(),
+                enumConstructorNames = emptySet(),
+                hasTopLevelExtends = false,
+            )
+    }
+}
+
+/** 为编译文件提供无需构建完整 stub 树的轻量顶层声明摘要。 */
+interface CjCompiledTopLevelSummaryProvider {
+    /** 返回该编译文件的轻量顶层声明摘要；若当前文件形态需要完整反序列化则返回 `null`。 */
+    fun compiledTopLevelSummary(): CjCompiledTopLevelSummary?
+}
+
+/**
  * 仓颉文件的抽象基类，实现了通用功能。
  * 此类为IntelliJ PSI结构中的仓颉语言文件提供核心实现。
  *

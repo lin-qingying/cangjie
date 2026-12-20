@@ -17,6 +17,8 @@ import org.cangnova.cangjie.analysis.decompiler.stub.file.CjoBinaryFileReader
 import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
 import org.cangnova.cangjie.lang.CangJieFileType
 import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.psi.CjCompiledTopLevelSummary
+import org.cangnova.cangjie.psi.CjCompiledTopLevelSummaryProvider
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjImplementationDetail
 import org.cangnova.cangjie.psi.CjParserLanguageModuleNameProvider
@@ -37,11 +39,12 @@ abstract class CjDecompiledFile(
      */
     private val provider: CangJieDecompiledFileViewProvider,
 ) : CjFile(provider, true),
-    CjParserLanguageModuleNameProvider {
-    /** 仅从 `.cjo` 文件头提取包名，避免查询包名时触发整包反序列化与 stub 构建。 */
-    private val binaryPackageFqName =
+    CjParserLanguageModuleNameProvider,
+    CjCompiledTopLevelSummaryProvider {
+    /** 仅从 `.cjo` 文件头提取包名与顶层名称摘要，避免查询包名或顶层名称时触发整包反序列化与 stub 构建。 */
+    private val binaryHeaderFacts =
         LockedClearableLazyValue(Any()) {
-            java.util.Optional.ofNullable(CjoBinaryFileReader.readDecompiledPackageFqName(provider.virtualFile))
+            java.util.Optional.ofNullable(CjoBinaryFileReader.readDecompiledHeaderFacts(provider.virtualFile))
         }
 
     /** binary stub 是反编译文本与声明 PSI 的共同数据源。 */
@@ -54,10 +57,12 @@ abstract class CjDecompiledFile(
      * 优先通过 `.cjo` 文件头返回包名，避免索引未就绪或大文件跳过索引时强制构建完整 stub 树。
      */
     override var packageFqName: FqName
-        get() = binaryPackageFqName.get().orElse(null) ?: super.packageFqName
+        get() = binaryHeaderFacts.get().orElse(null)?.packageFqName ?: super.packageFqName
         set(value) {
             super.packageFqName = value
         }
+
+    override fun compiledTopLevelSummary(): CjCompiledTopLevelSummary? = binaryHeaderFacts.get().orElse(null)?.topLevelSummary
 
     /**
      * 返回用于反编译 PSI 的自定义 stub builder。
@@ -81,7 +86,7 @@ abstract class CjDecompiledFile(
     /** 优先从 `.cjo` 文件头提取 parser 所需模块名，避免反解析刚生成的文本或提前构建完整 stub。 */
     override fun parserLanguageModuleName(): String =
         BuiltInAnnotationRegistry.sourceModuleName(
-            binaryPackageFqName.get().orElse(null) ?: compiledFileStub.get().getPackageFqName(),
+            binaryHeaderFacts.get().orElse(null)?.packageFqName ?: compiledFileStub.get().getPackageFqName(),
         )
 
     /**
@@ -120,7 +125,7 @@ abstract class CjDecompiledFile(
         super.onContentReload()
 
         provider.content.drop()
-        binaryPackageFqName.drop()
+        binaryHeaderFacts.drop()
         compiledFileStub.drop()
         decompiledText.drop()
     }

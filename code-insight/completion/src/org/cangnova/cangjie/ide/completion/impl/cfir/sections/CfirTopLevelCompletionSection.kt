@@ -19,6 +19,7 @@ import org.cangnova.cangjie.ide.completion.api.lookup.ImportCost
 import org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
+import org.cangnova.cangjie.name.Name
 
 /**
  * 顶层声明、类型与包候选。
@@ -59,6 +60,9 @@ class CfirTopLevelCompletionSection :
         val context = request.positionContext.kind
         val file = position.containingCjFile ?: return emptyList()
         val prefix = request.prefix
+        val nameFilter: (Name) -> Boolean = { name ->
+            prefix.isEmpty() || name.asString().startsWith(prefix)
+        }
         return analyze(file) {
             val importing = file.importingScopeContext
             buildList {
@@ -67,12 +71,12 @@ class CfirTopLevelCompletionSection :
                     if (entry.kind == CaScopeKind.LOCAL_SCOPE) continue
                     // 文件与包作用域的声明在当前文件已直接可达；导入层同样无需再写 import。
                     val origin = originFor(entry.kind)
-                    for (classifier in entry.scope.classifiers { true }) {
+                    for (classifier in entry.scope.classifiers(nameFilter)) {
                         for (snapshot in classifierCandidates(classifier, request, origin, context)) {
                             if (prefix.isEmpty() || snapshot.lookupString.startsWith(prefix)) add(snapshot)
                         }
                     }
-                    for (callable in entry.scope.callables { true }) {
+                    for (callable in entry.scope.callables(nameFilter)) {
                         if (!callable.matchesPrefix(prefix)) continue
                         // 与分类器候选同等对待：单个 callable 的符号不可恢复时只丢该候选，
                         // 不能让一条坏声明把整个区段（以及后续区段）带走。

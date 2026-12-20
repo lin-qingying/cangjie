@@ -3,8 +3,10 @@ package org.cangnova.cangjie.analysis.decompiler.stub.file
 import com.intellij.testFramework.LightVirtualFile
 import org.cangnova.cangjie.lang.declarations.CangJieBuiltInFileType
 import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.name.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 import java.nio.file.Path
@@ -37,6 +39,19 @@ class CjoBinaryFileReaderTest {
         assertNotNull(packageFqName, "reader should extract package fqName from `.cjo`")
         assertEquals(FqName("std.core"), packageFqName)
         assertEquals(FqName("std.core"), CjoBinaryFileReader.readDecompiledPackageFqName(virtualFile))
+
+        val headerFacts = CjoBinaryFileReader.readDecompiledHeaderFacts(virtualFile)
+        assertNotNull(headerFacts, "reader should extract header facts from `.cjo`")
+        assertEquals(FqName("std.core"), headerFacts!!.packageFqName)
+        val summary = headerFacts.topLevelSummary
+        assertNotNull(summary, "std.core.cjo should expose lightweight top-level summary")
+        assertTrue(Name.identifier("Object") in summary!!.classLikeNames)
+        assertTrue(Name.identifier("String") in summary.classLikeNames)
+        assertTrue(Name.identifier("Option") in summary.classLikeNames)
+        assertTrue(Name.identifier("println") in summary.callableNames)
+        assertTrue(Name.identifier("Some") in summary.enumConstructorNames)
+        assertTrue(Name.identifier("None") in summary.enumConstructorNames)
+        assertTrue(summary.hasTopLevelExtends)
     }
 
     /**
