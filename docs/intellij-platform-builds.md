@@ -53,7 +53,7 @@ Standalone 扩展装配由 `CangJieStandalonePlatformAdapter` 承接：261/262 �
 
 `publish-ide-platforms.yml` 根据主仓 profile 生成矩阵，各平台使用独立 Windows checkout。先构建完整工件集，再跑 PSI、增量 Analysis、状态保持、stubs、宏协议和编辑器能力测试；随后把完整集暂存到本地 Maven，checkout 独立宿主仓库，执行匹配平台的产品构建、平台声明、宏语义快照、二进制导航文档测试及 Plugin Verifier。真实宏测试使用官方 Windows 1.1.3 SDK，归档摘要和组件由 `.github/actions/setup-macro-acceptance-sdk` 固定并校验；两项宏用例报告必须全部执行且没有失败或跳过。全部通过后上传所有 JAR/POM。Python 脚本逐件重新下载远端 JAR 与 POM，校验摘要、坐标及主仓依赖版本，产生与当前契约摘要绑定的验证凭据。最后单独调用 `publishIdeReleaseContract`。
 
-跨仓验收的 `hostSource` 默认使用当前宿主 origin `https://gitee.com/Lin_Qing_Ying/intellij-cangjie.git`，`hostRef` 默认 main，可指定已包含本次消费改造的分支/tag/commit。两个仓库的改造需要协调提交；主仓验收不接受缺少平台 profile 或完整契约校验的旧宿主。暂存 Maven 用于验收，不构成外部完成版本。
+跨仓验收的 `hostSource` 默认使用正式发布所在的 GitHub 宿主仓库 `https://github.com/lin-qingying/intellij-cangjie.git`，`hostRef` 默认 main，可指定已包含本次消费改造的分支/tag/commit。两个仓库的改造需要协调提交；主仓验收不接受缺少平台 profile 或完整契约校验的旧宿主。暂存 Maven 用于验收，不构成外部完成版本。
 
 Maven 上传不是事务。部分失败时禁止复用版本，改用新的不可变版本。消费者版本指针只能在完成契约已经存在且宿主三平台构建、真实产品测试及 Plugin Verifier 通过后提交。主仓普通 `1.2.0` 和原平台发布集已经发布；平台修复集 `1.2.0-r1-ij261/262/263` 由运行 `52557684176` 发布并独立核验成功。宿主 profile 默认选择对应的 `1.2.0-r1-ij<branch>`，插件正式基础版本为 `2.2.0`。
 

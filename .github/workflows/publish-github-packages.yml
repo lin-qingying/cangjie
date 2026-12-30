@@ -20,7 +20,7 @@ on:
         default: true
       hostSource:
         type: string
-        default: https://gitee.com/Lin_Qing_Ying/intellij-cangjie.git
+        default: https://github.com/lin-qingying/intellij-cangjie.git
       hostRef:
         type: string
         default: main
@@ -45,7 +45,7 @@ on:
       hostSource:
         description: "包含平台消费改造的独立宿主仓库 Git 地址"
         type: string
-        default: https://gitee.com/Lin_Qing_Ying/intellij-cangjie.git
+        default: https://github.com/lin-qingying/intellij-cangjie.git
       hostRef:
         description: "匹配宿主验收的分支/tag/commit"
         type: string
@@ -249,7 +249,7 @@ jobs:
     with:
       version: ${{ needs.publish.outputs.version }}
       publish: ${{ inputs.publishIde != false || github.event_name == 'push' }}
-      hostSource: ${{ inputs.hostSource || 'https://gitee.com/Lin_Qing_Ying/intellij-cangjie.git' }}
+      hostSource: ${{ inputs.hostSource || 'https://github.com/lin-qingying/intellij-cangjie.git' }}
       hostRef: ${{ inputs.hostRef || 'main' }}
     permissions:
       contents: read
