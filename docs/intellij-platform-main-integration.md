@@ -35,3 +35,5 @@
 相同扩展模型的全量查询保持同一发布版本；作用域缓存退役测试以第二份真实扩展源码触发新模型发布。不会为满足旧断言重复发布相同索引。默认 IDE 文件头诊断保持正文惰性，完整的未使用导入检查归 IDE EXTRA；CLI 继续默认执行同一个检查器。
 
 三平台正式插件版本均为 `2.2.0-ij<平台>`。从 main 成功上传的 Marketplace 更新为 `1243995`、`1243996`、`1243997`，核验时处于 Under review；错误的 r1 产品更新已隐藏。三平台正式验收各 532 个独立用例、最终失败 0、强制真实宏 2 项通过，Verifier 的 Internal API 和 Override-only 使用均为 0。正式版本编号、上传回执和完整包摘要见独立宿主仓库的 `platform/INTERNAL_API_ACCEPTANCE.md`。
+
+独立宿主验收默认读取 GitHub 的 `lin-qingying/intellij-cangjie` main；此前的 Gitee 默认地址没有 main，导致已经完成前端构建的矩阵在宿主 checkout 时失败。同一 PR 的新 validation 取消旧 validation；真正发布仍按不可变 Maven 基础版本跨 ref 串行执行。

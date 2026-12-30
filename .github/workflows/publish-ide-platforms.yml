@@ -10,7 +10,7 @@ on:
         type: boolean
       hostSource:
         type: string
-        default: https://gitee.com/Lin_Qing_Ying/intellij-cangjie.git
+        default: https://github.com/lin-qingying/intellij-cangjie.git
       hostRef:
         type: string
         default: main
@@ -27,7 +27,7 @@ on:
       hostSource:
         description: '宿主独立仓库的 Git 地址；必须已包含本次平台消费改造'
         type: string
-        default: https://gitee.com/Lin_Qing_Ying/intellij-cangjie.git
+        default: https://github.com/lin-qingying/intellij-cangjie.git
       hostRef:
         description: '宿主验收的分支、tag 或 commit'
         type: string
@@ -36,9 +36,9 @@ permissions:
   contents: read
   packages: write
 concurrency:
-  # 同一 Maven 基础版本跨 ref 串行，避免两个发布在预检后同时写入同一组坐标。
-  group: ide-frontend-publish-${{ inputs.version }}
-  cancel-in-progress: false
+  # 正式 Maven 坐标跨 ref 串行；同一 PR 的验证采用新源码，旧验证没有发布资格。
+  group: ide-frontend-publish-${{ inputs.version == 'validation' && !inputs.publish && github.ref || inputs.version }}
+  cancel-in-progress: ${{ inputs.version == 'validation' && !inputs.publish }}
 jobs:
   matrix:
     runs-on: ubuntu-24.04
