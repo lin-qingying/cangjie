@@ -366,7 +366,7 @@ CaModuleProvider.public companion object
 CaModuleProvider.Companion.public fun getInstance(project: Project): CaModuleProvider
 ## org/cangnova/cangjie/analysis/api/platform/projectStructure/CaResolutionScope.kt
 package org.cangnova.cangjie.analysis.api.platform.projectStructure
-public abstract class CaResolutionScope(project: Project) : GlobalSearchScope(project)
+public abstract class CaResolutionScope( project: Project, ) : GlobalSearchScope(project)
 CaResolutionScope.public abstract fun contains(element: PsiElement): Boolean
 CaResolutionScope.public abstract val underlyingSearchScope: GlobalSearchScope
 CaResolutionScope.public companion object
