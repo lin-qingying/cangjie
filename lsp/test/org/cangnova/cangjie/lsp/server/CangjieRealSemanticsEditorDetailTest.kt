@@ -2,7 +2,6 @@ package org.cangnova.cangjie.lsp.server
 
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.state.LspTextDocument
-import org.cangnova.cangjie.lsp.testkit.KNOWN_DEFECT_TAG
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixture
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
 import org.eclipse.lsp4j.DocumentHighlightKind
@@ -14,7 +13,6 @@ import org.eclipse.lsp4j.TextDocumentIdentifier
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -64,13 +62,61 @@ class CangjieRealSemanticsEditorDetailTest : AbstractLspIntegrationTest() {
     }
 
     /**
+     * 重载函数按实参个数选择签名，并随逗号推进 `activeParameter`。
+     */
+    @Test
+    fun `signature help selects the overload matching the argument count`() {
+        val source = """
+            package sample.overload
+            public func add(a: Int64): Int64 { return a }
+            public func add(a: Int64, b: Int64): Int64 { return a + b }
+            public func use(): Int64 {
+                let single = add(1)
+                let double = add(1, 2)
+                return single + double
+            }
+        """.trimIndent()
+        val fixture = LspWorkspaceFixtureBuilder().source("main.cj", source).build()
+        fixture.use {
+            createSession(fixture.initializeParams()).use { session ->
+                val uri = fixture.uri("src/main.cj")
+                val text = fixture.text("src/main.cj")
+                session.openDocument(uri, text)
+
+                val twoArgsCaret = positionAt(text, text.indexOf("add(1, 2)") + "add(1, ".length)
+                val twoArgs = session.signatureHelp(
+                    SignatureHelpParams(TextDocumentIdentifier(uri), twoArgsCaret),
+                )
+                assertFalse(twoArgs.signatures.isEmpty(), "两参调用必须给出签名帮助")
+                val twoArgsLabel = twoArgs.signatures[(twoArgs.activeSignature ?: 0).coerceIn(0, twoArgs.signatures.lastIndex)].label
+                assertTrue(
+                    twoArgsLabel.contains("b: Int64"),
+                    "两参调用必须选中两参重载，实际 `$twoArgsLabel`（全部=${twoArgs.signatures.map { it.label }}）",
+                )
+                assertEquals(1, twoArgs.activeParameter ?: -1, "位于第二个实参，activeParameter 应为 1")
+
+                val oneArgCaret = positionAt(text, text.indexOf("add(1)") + "add(".length)
+                val oneArg = session.signatureHelp(
+                    SignatureHelpParams(TextDocumentIdentifier(uri), oneArgCaret),
+                )
+                assertFalse(oneArg.signatures.isEmpty(), "单参调用必须给出签名帮助")
+                val oneArgLabel = oneArg.signatures[(oneArg.activeSignature ?: 0).coerceIn(0, oneArg.signatures.lastIndex)].label
+                assertTrue(
+                    oneArgLabel.contains("a: Int64") && !oneArgLabel.contains("b: Int64"),
+                    "单参调用必须选中单参重载，实际 `$oneArgLabel`（全部=${oneArg.signatures.map { it.label }}）",
+                )
+                assertEquals(0, oneArg.activeParameter ?: -1, "单参调用 activeParameter 应为 0")
+            }
+        }
+    }
+
+    /**
      * 高亮必须区分读与写：写位置给 `Write`，读位置给 `Read`。
      *
      * LSP 定义这三个 kind 就是为了让编辑器用不同颜色区分读写；全部返回 `Text`
      * 会让「谁在改这个字段」失去视觉线索。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `document highlight distinguishes reads and writes`() {
         editorWorkspace("kind.cj", "realSemantics/highlight.cj").use { fixture ->
             createSession(fixture.initializeParams()).use { session ->

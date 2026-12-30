@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.declarations.CfirControlFlowGraphOwner
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.ownedInitializerExpression
+import org.cangnova.cangjie.cfir.declarations.parsingSourceContext
 import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
@@ -32,7 +33,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -49,10 +49,6 @@ class CfirLiteralConsumptionSourceLifecycleTest {
     private fun assertConsumption(lightTree: Boolean) {
         val root = Path.of(checkNotNull(System.getProperty("cangjie.test.project.root")))
         val source = root.resolve("cfir/analysis-tests/testData/ownedGraphAnalysis/literalInitializers.cj")
-        val text = Files.readString(source, Charsets.UTF_8)
-        val narrowStart = text.indexOf("acceptNarrow((1, 1.5))")
-        val narrowEnd = narrowStart + "acceptNarrow((1, 1.5))".length
-        assertTrue(narrowStart >= 0)
         val disposable = Disposer.newDisposable("literal-consumption-source")
         try {
             val diagnostics = DiagnosticsCollectorImpl()
@@ -78,6 +74,11 @@ class CfirLiteralConsumptionSourceLifecycleTest {
                     .single()
                     .fir
                     .single()
+            // 所有 source offset 属于本次 parser 的 LF 快照，磁盘 CRLF 不能参与范围判定。
+            val text = checkNotNull(file.parsingSourceContext).snapshot.text
+            val narrowStart = text.indexOf("acceptNarrow((1, 1.5))")
+            val narrowEnd = narrowStart + "acceptNarrow((1, 1.5))".length
+            assertTrue(narrowStart >= 0)
             val elements = mutableListOf<CfirElement>()
             val seen = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
             file.accept(

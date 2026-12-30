@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirDceUnusedDecl
 import org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirExtendChecker
 import org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirFileChecker
 import org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirUnusedExpressionChecker
+import org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirUnusedImportChecker
 import org.cangnova.cangjie.cfir.analysis.checkers.declaration.DeclarationCheckers
 
 /**
@@ -31,9 +32,10 @@ object ExtraDeclarationCheckers : DeclarationCheckers() {
      */
     override val callableDeclarationCheckers: Set<CfirCallableDeclarationChecker> = emptySet()
 
-    /** 额外声明检查中面向文件级 DCE warning 的 checker 集合。 */
+    /** 额外声明检查中面向文件级 unused/DCE warning 的 checker 集合。 */
     override val fileCheckers: Set<CfirFileChecker> = setOf(
         CfirDceUnusedDeclarationChecker,
+        CfirUnusedImportChecker,
     )
 
     /**

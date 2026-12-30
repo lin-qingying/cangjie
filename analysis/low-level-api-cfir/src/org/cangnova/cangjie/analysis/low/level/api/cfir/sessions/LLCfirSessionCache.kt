@@ -92,10 +92,10 @@ class LLCfirSessionCache(
     /**
      * 返回已经缓存的可解析 session，不创建 session，也不触发 session configurator。
      *
-     * PSI 修改分类只需要判断已有语义状态是否需要模块级失效；在编辑路径中创建 session 会导致每次修改都启动
-     * 宏构造任务，因此这里仅检查源码 session 缓存。
+     * PSI 修改分类、宏生成引用搜索等只读探测路径只需判断已有语义状态；
+     * 若在这些路径中创建 session 会导致每次查询都启动宏构造任务，因此这里仅检查源码 session 缓存。
      */
-    internal fun getCachedResolvableSession(module: CaModule): LLCfirResolvableModuleSession? {
+    fun getCachedResolvableSession(module: CaModule): LLCfirResolvableModuleSession? {
         val cached =
             when (module) {
                 is CaDanglingFileModule -> {

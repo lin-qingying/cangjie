@@ -45,8 +45,6 @@ class CfirTopLevelCompletionSection :
                 CompletionPositionKind.FUNCTION_BODY,
                 CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
                 CompletionPositionKind.CODE_FRAGMENT_BLOCK,
-                CompletionPositionKind.IMPORT,
-                CompletionPositionKind.PACKAGE,
                 CompletionPositionKind.DECLARATION_NAME,
                 CompletionPositionKind.NAMED_ARGUMENT,
                 CompletionPositionKind.OPERATOR,
@@ -66,17 +64,27 @@ class CfirTopLevelCompletionSection :
         return analyze(file) {
             val importing = file.importingScopeContext
             buildList {
+                // 同一类可同时来自文件和包 scope，只在最高优先级来源枚举一次构造器集合。
+                val seenClassifiers = hashSetOf<String>()
+                val higherPriorityNames = hashSetOf<String>()
                 for (entry in importing.scopes) {
                     // 词法层由局部区段负责；这里只取文件、包与导入来源。
                     if (entry.kind == CaScopeKind.LOCAL_SCOPE) continue
                     // 文件与包作用域的声明在当前文件已直接可达；导入层同样无需再写 import。
                     val origin = originFor(entry.kind)
-                    for (classifier in entry.scope.classifiers(nameFilter)) {
+                    val classifiers = entry.scope.classifiers(nameFilter).toList()
+                    for (classifier in classifiers) {
+                        // 高优先级文件/包分类器遮蔽低优先级默认导入的同名类型。
+                        // 同一 scope 中的歧义候选仍完整保留，不能按一个名字任取一项。
+                        if ((classifier as? CaNamedSymbol)?.name?.asString() in higherPriorityNames) continue
+                        if (!seenClassifiers.add(classifierIdentityKey(classifier))) continue
                         for (snapshot in classifierCandidates(classifier, request, origin, context)) {
                             if (prefix.isEmpty() || snapshot.lookupString.startsWith(prefix)) add(snapshot)
                         }
                     }
+                    classifiers.mapNotNullTo(higherPriorityNames) { (it as? CaNamedSymbol)?.name?.asString() }
                     for (callable in entry.scope.callables(nameFilter)) {
+                        if (!callable.isCompletableIdentifier()) continue
                         if (!callable.matchesPrefix(prefix)) continue
                         // 与分类器候选同等对待：单个 callable 的符号不可恢复时只丢该候选，
                         // 不能让一条坏声明把整个区段（以及后续区段）带走。

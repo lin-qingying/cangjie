@@ -2,11 +2,13 @@ package org.cangnova.cangjie.analysis.api.cfir.test
 
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
+import org.cangnova.cangjie.analysis.api.cfir.types.CaCfirType
 import org.cangnova.cangjie.analysis.api.impl.base.test.configurators.CaAnalysisApiDecompiledTestServiceRegistrar
 import org.cangnova.cangjie.analysis.api.standalone.projectStructure.AnalysisApiServiceRegistrar
 import org.cangnova.cangjie.test.services.TestServices
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
+import org.cangnova.cangjie.analysis.api.types.CaErrorType
 import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.analysis.api.types.CaUsualClassType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.resolveToCfirSymbol
@@ -14,8 +16,10 @@ import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExec
 import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
+import org.cangnova.cangjie.cfir.diagnostic.ConeAmbiguityError
 import org.cangnova.cangjie.cfir.symbols.CfirMacroDeclarationSymbol
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjMacroDeclaration
 import org.junit.jupiter.api.Assertions.*
@@ -69,7 +73,18 @@ class MacroSignatureLazyResolveTest : AbstractAnalysisApiExecutionTest(
     }
 
     private fun assertTokens(type: CaType) {
-        val classType = assertInstanceOf(CaUsualClassType::class.java, type)
+        val classType = assertInstanceOf(
+            CaUsualClassType::class.java,
+            type,
+            if (type is CaErrorType) {
+                val diagnostic = ((type as CaCfirType).coneType as ConeErrorType).diagnostic
+                val candidates = (diagnostic as? ConeAmbiguityError)?.candidatesWithErrors?.keys?.map { candidate ->
+                    val declaration = candidate.symbol.cfir
+                    "${candidate.symbol}: owner=${declaration.moduleData}, origin=${declaration.origin}, source=${declaration.source}"
+                }.orEmpty()
+                "${type.errorMessage}; candidates=$candidates"
+            } else type.toString(),
+        )
         // ClassId 只作为类型结果 oracle，不用它查询或恢复声明。
         assertEquals("std.ast.Tokens", classType.classId.asSingleFqName().asString())
     }

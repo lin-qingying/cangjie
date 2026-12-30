@@ -4,7 +4,9 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiNamedElement
 import com.intellij.psi.PsiReference
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
+import org.cangnova.cangjie.psi.CjConstructor
 import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjTypeStatement
 
 /**
  * 仓颉 references / find usages / navigation 共享的目标匹配协议。
@@ -26,8 +28,8 @@ internal object CangJieReferenceSearchSupport {
      */
     fun baseSearchNames(target: PsiElement): Set<String> {
         return linkedSetOf<String>().apply {
-            addNamedElement(target)
-            addNamedElement(target.originalElement.takeIf { it != target })
+            addTargetNames(target)
+            addTargetNames(target.originalElement.takeIf { it != target })
         }
     }
 
@@ -36,14 +38,16 @@ internal object CangJieReferenceSearchSupport {
      *
      * 当目标声明被 `import ... as alias` 引入时，`find usages` 搜索原声明也必须能命中
      * alias 调用位，否则“引用可解析、但 usages 搜不到”的链路会断掉。
+     * 对构造器而言，源码调用书写的是所属类型名或所属类型的 import alias，因此一并按所属类型扩展。
      */
     fun searchNamesForFile(
         file: CjFile,
         target: PsiElement,
         baseNames: Set<String>,
     ): Set<String> {
+        val referenceTarget = if (target is CjConstructor<*>) target.getContainingTypeStatement() else target
         val declaration = CangJieReferenceProvidersService.getInstance(target.project)
-            .getNamedDeclarationTarget(target) ?: return baseNames
+            .getNamedDeclarationTarget(referenceTarget) ?: return baseNames
         val fqName = CangJieReferenceProvidersService.getInstance(target.project)
             .getDeclarationFqName(declaration) ?: return baseNames
 
@@ -81,17 +85,36 @@ internal object CangJieReferenceSearchSupport {
 
     /**
      * 判断一组解析目标是否与候选目标等价。
+     *
+     * 对齐 Kotlin `KtSimpleNameReference.isReferenceTo`：当引用解析到某类型的构造器
+     * （例如 `Meter(42)` 解析到 `Meter.init`）时，查找所属类型 `class Meter` 的使用者也应命中该调用位；
+     * 反向不成立（类型引用 `let x: Meter` 不会误匹配具体 `init` 构造器）。
      */
     fun matchesResolvedTargets(
         resolvedTargets: Set<PsiElement>,
         candidateTarget: PsiElement,
     ): Boolean {
         val candidateChain = candidateTarget.referenceIdentityChain()
+        val candidateIsTypeStatement = candidateChain.any { it is CjTypeStatement }
         return resolvedTargets.any { resolved ->
             val resolvedChain = resolved.referenceIdentityChain()
-            resolvedChain.any { resolvedIdentity ->
-                candidateChain.any { candidateIdentity ->
-                    areEquivalent(resolvedIdentity, candidateIdentity)
+            if (resolvedChain.any { resolvedIdentity ->
+                    candidateChain.any { candidateIdentity ->
+                        areEquivalent(resolvedIdentity, candidateIdentity)
+                    }
+                }
+            ) {
+                return@any true
+            }
+            if (!candidateIsTypeStatement) {
+                return@any false
+            }
+            resolvedChain.filterIsInstance<CjConstructor<*>>().any { constructor ->
+                val ownerChain = constructor.getContainingTypeStatement().referenceIdentityChain()
+                ownerChain.any { ownerIdentity ->
+                    candidateChain.any { candidateIdentity ->
+                        areEquivalent(ownerIdentity, candidateIdentity)
+                    }
                 }
             }
         }
@@ -131,6 +154,21 @@ internal object CangJieReferenceSearchSupport {
         }
 
         return left.manager == right.manager && left.manager.areElementsEquivalent(left, right)
+    }
+
+    /**
+     * 将目标元素的搜索名加入集合。
+     *
+     * 仓颉构造器在调用点通过所属类型名（如 `Meter(42)`）或委托关键字（`super(...)` / `this(...)`）引用，
+     * 不以 `init` 出现，因此必须纳入所属类型名和委托关键字。
+     */
+    private fun MutableSet<String>.addTargetNames(element: PsiElement?) {
+        if (element is CjConstructor<*>) {
+            addNamedElement(element.getContainingTypeStatement())
+            add("super")
+            add("this")
+        }
+        addNamedElement(element)
     }
 
     /**

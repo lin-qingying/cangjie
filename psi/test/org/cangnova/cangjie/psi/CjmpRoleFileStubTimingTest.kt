@@ -379,12 +379,16 @@ class CjmpRoleFileStubTimingTest : CjParsingTestCase(
                 rootNode.firstChildNode
                 val snapshot = requireNotNull((file as CjFile).parsedRoleSnapshot)
                 val visitor = object : StubBuildingWalkingVisitor(rootNode, root) {
-                    override fun createStub(parentStub: StubElement<*>, node: ASTNode): StubElement<*>? {
-                        val stub = super.createStub(parentStub, node) ?: return null
+                    override fun visitNode(parentStub: StubElement<*>, node: ASTNode, immediateParentStubbed: Boolean) {
+                        val previousCount = parentStub.childrenStubs.size
+                        super.visitNode(parentStub, node, immediateParentStubbed)
+                        val children = parentStub.childrenStubs
+                        check(children.size in previousCount..previousCount + 1)
+                        if (children.size == previousCount) return
+                        val stub = children.last()
                         val events = generateSequence(node.firstChildNode) { it.treeNext }
                             .mapNotNull { it.cjmpDeclarationRoleEventsIn(snapshot) }.flatten().toList()
                         if (events.isNotEmpty()) captured[stub] = events
-                        return stub
                     }
                 }
                 visitor.buildStubTree()

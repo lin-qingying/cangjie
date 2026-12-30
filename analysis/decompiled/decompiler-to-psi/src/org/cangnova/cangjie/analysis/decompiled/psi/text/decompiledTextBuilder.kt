@@ -53,6 +53,7 @@ import org.cangnova.cangjie.psi.CjStringTemplateExpression
 import org.cangnova.cangjie.psi.stubs.CangJieConstantExpressionStub
 import org.cangnova.cangjie.psi.stubs.CangJieFileStubKind
 import org.cangnova.cangjie.psi.stubs.CangJieImportDirectiveStub
+import org.cangnova.cangjie.psi.stubs.CangJiePackageDirectiveStub
 import org.cangnova.cangjie.psi.stubs.elements.CjStubElementTypes
 import org.cangnova.cangjie.psi.stubs.elements.CjTokenSets.FILE_DECLARATION_TYPES
 import org.cangnova.cangjie.name.Name
@@ -247,6 +248,12 @@ internal fun buildDecompiledText(fileStub: CangJieFileStubImpl): String = Pretty
 
     val packageFqName = fileStub.getPackageFqName()
     if (!packageFqName.isRoot) {
+        val isMacroPackage = fileStub.childrenStubs
+            .filterIsInstance<CangJiePackageDirectiveStub>()
+            .firstOrNull()?.isMacroPackage == true
+        if (isMacroPackage) {
+            append("macro ")
+        }
         append("package ")
         appendLine(renderFqName(packageFqName))
         appendLine()

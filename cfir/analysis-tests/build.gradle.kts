@@ -17,6 +17,7 @@ dependencies {
     testFixturesApi(project(":cfir:raw-cfir:raw-cfir-common"))
     testFixturesApi(project(":psi"))
     testFixturesApi(project(":compiler:frontend"))
+    testFixturesApi(project(":compiler:cli"))
     testFixturesApi(project(":macro:macro-common"))
     testFixturesApi(project(":macro:macro-process"))
     testFixturesApi(testFixtures(project(":tests:test-infrastructure")))

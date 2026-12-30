@@ -6,6 +6,7 @@
 package org.cangnova.cangjie.analysis.decompiled
 
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
@@ -314,21 +315,23 @@ class DecompiledBinaryIndexImpl(
 
     /**
      * 返回或构建指定 library module 的 binary index。
+     *
+     * 索引构建（VFS 遍历与 `.cjo` 头部读取）在 `ConcurrentHashMap.compute` 桶锁之外完成，
+     * 避免并发线程阻塞在不可取消的哈希桶 monitor 锁上。
      */
     private fun indexFor(module: CaLibraryModule): ModuleBinaryIndex {
         val key = LibraryIndexKey(module, module.binaryRoots.mapNotNull { it.virtualFile?.url }.sorted())
         libraryIndexes[key]?.takeIf(ModuleBinaryIndex::matchesCurrentContent)?.let { return it }
+        val built = buildIndex(collectBinaryFiles(module.binaryRoots))
         return libraryIndexes.compute(key) { _, existing ->
-            if (existing != null && existing.matchesCurrentContent()) {
-                existing
-            } else {
-                buildIndex(collectBinaryFiles(module.binaryRoots))
-            }
+            if (existing != null && existing.matchesCurrentContent()) existing else built
         }!!
     }
 
     /**
      * 返回或构建指定目标平台的 builtins binary index。
+     *
+     * 索引构建在 `ConcurrentHashMap.compute` 桶锁之外完成，避免阻塞并发 `.cjo` 反编译读动作。
      */
     private fun builtinsIndex(targetPlatform: TargetPlatform): ModuleBinaryIndex {
         val builtinsFiles = BuiltinsVirtualFileProvider.getInstance().getBuiltinVirtualFiles(project)
@@ -336,12 +339,9 @@ class DecompiledBinaryIndexImpl(
         // 同一平台换了根列表时丢弃旧根的索引条目。
         builtinsIndexes.entries.removeIf { it.key.targetPlatform == targetPlatform && it.key != key }
         builtinsIndexes[key]?.takeIf(ModuleBinaryIndex::matchesCurrentContent)?.let { return it }
+        val built = buildIndex(builtinsFiles.toList())
         return builtinsIndexes.compute(key) { _, existing ->
-            if (existing != null && existing.matchesCurrentContent()) {
-                existing
-            } else {
-                buildIndex(builtinsFiles.toList())
-            }
+            if (existing != null && existing.matchesCurrentContent()) existing else built
         }!!
     }
 
@@ -372,6 +372,7 @@ class DecompiledBinaryIndexImpl(
         val fileSet = HashSet<VirtualFile>(files.size)
         val fileUrls = HashSet<String>(files.size)
         files.forEach { file ->
+            ProgressManager.checkCanceled()
             fileSet += file
             fileUrls += file.url
             val packageFqName = readPackageFqName(file) ?: return@forEach
@@ -398,6 +399,7 @@ class DecompiledBinaryIndexImpl(
             when (item) {
                 is PsiDirectory -> {
                     VfsUtilCore.iterateChildrenRecursively(item.virtualFile, null) { child ->
+                        ProgressManager.checkCanceled()
                         if (!child.isDirectory && CjoBinaryFileReader.isCjoBinaryFile(child)) {
                             files += child
                         }

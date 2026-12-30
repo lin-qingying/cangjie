@@ -17,6 +17,7 @@ import org.cangnova.cangjie.analysis.api.resolution.CaFunctionCall
 import org.cangnova.cangjie.analysis.api.resolution.calls
 import org.cangnova.cangjie.analysis.api.resolution.successfulFunctionCallOrNull
 import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
 import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.resolveToCfirSymbolOrUnresolved
@@ -69,8 +70,6 @@ import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjParameter
 import org.cangnova.cangjie.psi.CjOperationExpression
-import org.cangnova.cangjie.psi.CjParenthesizedExpression
-import org.cangnova.cangjie.psi.CjPrefixExpression
 import org.cangnova.cangjie.psi.CjReturnExpression
 import org.cangnova.cangjie.psi.CjStringTemplateExpression
 import org.cangnova.cangjie.psi.CjValueArgument
@@ -299,7 +298,7 @@ internal class CaCfirExpressionTypeProvider(
                     }
 
                 is CjReturnExpression ->
-                    return owner.getStrictParentOfType<CjNamedFunction>()?.returnType
+                    return owner.expectedReturnValueType()
 
                 else -> return null
             }
@@ -397,8 +396,17 @@ internal class CaCfirExpressionTypeProvider(
     private fun getExpectedTypeByReturnExpression(element: PsiElement): CaType? {
         val returnedExpression = element as? CjExpression ?: return null
         val returnExpression = returnedExpression.parent as? CjReturnExpression ?: return null
-        val ownerFunction = returnExpression.getStrictParentOfType<CjNamedFunction>() ?: return null
-        return ownerFunction.returnType
+        return returnExpression.expectedReturnValueType()
+    }
+
+    /** return 义务来自正式绑定的 target；构造器的源码返回值固定为 Unit，与 checker 一致。 */
+    private fun CjReturnExpression.expectedReturnValueType(): CaType? = with(analysisSession) {
+        val target = returnTargetSymbol ?: return null
+        if (target is CaConstructorSymbol) {
+            cfirSession.builtinTypes.unitType.asCaType()
+        } else {
+            target.returnType
+        }
     }
 
     /**
@@ -494,25 +502,10 @@ internal class CaCfirExpressionTypeProvider(
     }
 
     /**
-     * 从当前 PSI 的父级开始查找指定类型的严格父节点。
+     * 分组括号保持同一使用点；一元运算本身有独立类型义务，不能下钻成 operand。
      */
-    private inline fun <reified T : PsiElement> PsiElement.getStrictParentOfType(): T? {
-        var current = parent
-        while (current != null) {
-            if (current is T) return current
-            current = current.parent
-        }
-        return null
-    }
-
-    /**
-     * 去除不改变期望类型目标的轻量 PSI 包装。
-     */
-    private fun PsiElement.unwrapExpectedTypeTarget(): PsiElement = when (this) {
-        is CjParenthesizedExpression -> expression ?: this
-        is CjPrefixExpression -> baseExpression ?: this
-        else -> this
-    }
+    private fun PsiElement.unwrapExpectedTypeTarget(): PsiElement =
+        (this as? CjExpression)?.getOutermostParenthesizerOrThis() ?: this
 }
 
 /**

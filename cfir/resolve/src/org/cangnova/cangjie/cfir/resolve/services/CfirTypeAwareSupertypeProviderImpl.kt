@@ -45,8 +45,11 @@ import org.cangnova.cangjie.cfir.resolve.CfirTypeResolutionConfiguration
 import org.cangnova.cangjie.cfir.resolve.SupertypeSupplier
 import org.cangnova.cangjie.cfir.resolve.isReferenceCycleTarget
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.providers.CfirDirectSupertypeProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
+import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeDescriptor
+import java.util.concurrent.ConcurrentHashMap
 import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeOrigin
 import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeSources
@@ -93,8 +96,46 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
     private val sourceProviders = mutableMapOf<CfirTypeAwareSupertypeSources, CfirTypeAwareSupertypeProviderImpl>()
     /** 实际读取的 Source 声明拥有图；use-site 的图版本不能代替 refinement 声明的原图版本。 */
     private val declarationSessions = linkedSetOf<CfirSession>()
+    /** 只在新增 ownerSession 时发布的不可变快照，避免高频读取 `inputStamp` 反复加锁拷贝。 */
+    @Volatile
+    private var declarationSessionsSnapshot: List<CfirSession> = emptyList()
     /** 另一直接图是显式父边查询源；默认 session 图保留既有声明 AST 生产合同。 */
     private val declaredFromGraph = boundSources != null && boundSources.directSupertypes !== session.directSupertypeProviderOrNull
+
+    private fun recordDeclarationSession(ownerSession: CfirSession) {
+        val snapshot = declarationSessionsSnapshot
+        for (i in snapshot.indices) {
+            if (snapshot[i] === ownerSession) return
+        }
+        synchronized(declarationSessions) {
+            if (declarationSessions.add(ownerSession)) {
+                declarationSessionsSnapshot = ArrayList(declarationSessions)
+            }
+        }
+    }
+
+    private class CachedInputStamp(
+        val stamp: CfirTypeAwareSupertypeInputStamp,
+        val symbols: CfirSymbolProvider,
+        val extends: CfirExtendProvider?,
+        val graph: CfirDirectSupertypeProvider,
+        val extendModCount: Long?,
+        val graphModCount: Long,
+        val canonicalSymbols: CfirSymbolProvider,
+        val canonicalExtends: CfirExtendProvider?,
+        val canonicalGraph: CfirDirectSupertypeProvider?,
+        val canonicalExtendModCount: Long?,
+        val canonicalGraphModCount: Long?,
+        val canonicalProvider: CfirTypeAwareSupertypeProvider?,
+        val canonicalStamp: CfirTypeAwareSupertypeInputStamp?,
+        val declSessions: List<CfirSession>,
+        val declSymbols: Array<CfirSymbolProvider>,
+        val declGraphs: Array<CfirDirectSupertypeProvider>,
+        val declGraphModCounts: LongArray,
+    )
+
+    @Volatile
+    private var lastCachedStamp: CachedInputStamp? = null
 
     init {
         val graph = if (boundSources == null) session.directSupertypeProviderOrNull else boundSources.directSupertypes
@@ -118,46 +159,125 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
     /** 结构父图始终读取这些真实来源；不受某次 scope 禁止直接 extend 成员的开关影响。 */
     override val inputStamp: CfirTypeAwareSupertypeInputStamp
         get() {
-            val sources = currentSources()
-            val graph = checkNotNull(sources.directSupertypes) {
+            val bound = boundSources
+            val symbols = bound?.symbols ?: session.symbolProvider
+            val extends = bound?.extends ?: session.extendProvider
+            val graph = checkNotNull(if (bound == null) session.directSupertypeProviderOrNull else bound.directSupertypes) {
                 "The completed source-publication graph cannot be removed from a live semantic session"
             }
-            val revision = CfirTypeAwareSupertypeInputRevision(sources.extends?.modificationCount, graph.modificationCount, 0L)
-            val canonicalSources = CfirTypeAwareSupertypeSources(session, session.symbolProvider, session.extendProvider, session.directSupertypeProviderOrNull)
+            val extendMod = extends?.modificationCount
+            val graphMod = graph.modificationCount
+            val canonicalSymbols = session.symbolProvider
+            val canonicalExtends = session.extendProvider
+            val canonicalGraph = session.directSupertypeProviderOrNull
+            val canonicalExtendMod = canonicalExtends?.modificationCount
+            val canonicalGraphMod = canonicalGraph?.modificationCount
             val canonical = session.typeAwareSupertypeProviderOrNull
+            val canonicalStamp = if (canonical != null && canonical !== this) canonical.inputStamp else null
+            val declSessions = declarationSessionsSnapshot
+
+            val cached = lastCachedStamp
+            if (cached != null &&
+                cached.symbols === symbols &&
+                cached.extends === extends &&
+                cached.graph === graph &&
+                cached.extendModCount == extendMod &&
+                cached.graphModCount == graphMod &&
+                cached.canonicalSymbols === canonicalSymbols &&
+                cached.canonicalExtends === canonicalExtends &&
+                cached.canonicalGraph === canonicalGraph &&
+                cached.canonicalExtendModCount == canonicalExtendMod &&
+                cached.canonicalGraphModCount == canonicalGraphMod &&
+                cached.canonicalProvider === canonical &&
+                cached.canonicalStamp === canonicalStamp &&
+                cached.declSessions === declSessions
+            ) {
+                var declMatched = true
+                for (i in declSessions.indices) {
+                    val ownerSession = declSessions[i]
+                    val ownerGraph = checkNotNull(ownerSession.directSupertypeProviderOrNull) {
+                        "An original Source supertype provider was removed"
+                    }
+                    if (ownerSession.symbolProvider !== cached.declSymbols[i] ||
+                        ownerGraph !== cached.declGraphs[i] ||
+                        ownerGraph.modificationCount != cached.declGraphModCounts[i]
+                    ) {
+                        declMatched = false
+                        break
+                    }
+                }
+                if (declMatched) return cached.stamp
+            }
+
+            val sources = bound ?: CfirTypeAwareSupertypeSources(session, symbols, extends, graph)
+            val revision = CfirTypeAwareSupertypeInputRevision(extendMod, graphMod, 0L)
+            val canonicalSources = CfirTypeAwareSupertypeSources(session, canonicalSymbols, canonicalExtends, canonicalGraph)
             val dependencies = linkedSetOf(CfirTypeAwareSupertypeInputDependency(
                 null, canonicalSources,
-                CfirTypeAwareSupertypeInputRevision(canonicalSources.extends?.modificationCount, canonicalSources.directSupertypes?.modificationCount, 0L),
+                CfirTypeAwareSupertypeInputRevision(canonicalExtendMod, canonicalGraphMod, 0L),
             ))
-            if (canonical != null && canonical !== this) {
-                val stamp = canonical.inputStamp
-                dependencies += CfirTypeAwareSupertypeInputDependency(canonical, stamp.sources, stamp.revision)
-                dependencies += stamp.dependencies
+            if (canonical != null && canonical !== this && canonicalStamp != null) {
+                dependencies += CfirTypeAwareSupertypeInputDependency(canonical, canonicalStamp.sources, canonicalStamp.revision)
+                dependencies += canonicalStamp.dependencies
             }
-            synchronized(declarationSessions) { declarationSessions.toList() }.forEach { ownerSession ->
-                val ownerSources = CfirTypeAwareSupertypeSources(ownerSession, ownerSession.symbolProvider, null,
-                    checkNotNull(ownerSession.directSupertypeProviderOrNull) { "An original Source supertype provider was removed" })
-                dependencies += CfirTypeAwareSupertypeInputDependency(null, ownerSources,
-                    CfirTypeAwareSupertypeInputRevision(null, checkNotNull(ownerSources.directSupertypes).modificationCount, 0L))
+            val declCount = declSessions.size
+            val declSymbols = arrayOfNulls<CfirSymbolProvider>(declCount)
+            val declGraphs = arrayOfNulls<CfirDirectSupertypeProvider>(declCount)
+            val declGraphModCounts = LongArray(declCount)
+            for (i in 0 until declCount) {
+                val ownerSession = declSessions[i]
+                val ownerSymbols = ownerSession.symbolProvider
+                val ownerGraph = checkNotNull(ownerSession.directSupertypeProviderOrNull) {
+                    "An original Source supertype provider was removed"
+                }
+                val ownerGraphMod = ownerGraph.modificationCount
+                declSymbols[i] = ownerSymbols
+                declGraphs[i] = ownerGraph
+                declGraphModCounts[i] = ownerGraphMod
+                val ownerSources = CfirTypeAwareSupertypeSources(ownerSession, ownerSymbols, null, ownerGraph)
+                dependencies += CfirTypeAwareSupertypeInputDependency(
+                    null, ownerSources,
+                    CfirTypeAwareSupertypeInputRevision(null, ownerGraphMod, 0L),
+                )
             }
-            return CfirTypeAwareSupertypeInputStamp(sources, revision, dependencies)
+            val stamp = CfirTypeAwareSupertypeInputStamp(sources, revision, dependencies)
+            @Suppress("UNCHECKED_CAST")
+            lastCachedStamp = CachedInputStamp(
+                stamp = stamp,
+                symbols = symbols,
+                extends = extends,
+                graph = graph,
+                extendModCount = extendMod,
+                graphModCount = graphMod,
+                canonicalSymbols = canonicalSymbols,
+                canonicalExtends = canonicalExtends,
+                canonicalGraph = canonicalGraph,
+                canonicalExtendModCount = canonicalExtendMod,
+                canonicalGraphModCount = canonicalGraphMod,
+                canonicalProvider = canonical,
+                canonicalStamp = canonicalStamp,
+                declSessions = declSessions,
+                declSymbols = declSymbols as Array<CfirSymbolProvider>,
+                declGraphs = declGraphs as Array<CfirDirectSupertypeProvider>,
+                declGraphModCounts = declGraphModCounts,
+            )
+            return stamp
         }
 
     /**
-     * 具体类型到来源保留父边列表的缓存。
+     * 具体类型到来源保留父边列表的按代无锁缓存状态。
      *
      * 类型系统的去重父类型视图由该缓存投影得到，禁止反向用去重类型重建成员来源。
+     * 类型系统可能在 EXTENSIONS 阶段之前查询父类型；索引 rebuild 后通过切换整个状态对象整体失效。
      */
-    private val directSupertypeDescriptorsCache =
-        mutableMapOf<ConeCangJieType, List<CfirInstantiatedSupertypeDescriptor>>()
+    private class SupertypeCacheState(
+        val stamp: CfirTypeAwareSupertypeInputStamp,
+        val map: ConcurrentHashMap<ConeCangJieType, List<CfirInstantiatedSupertypeDescriptor>> = ConcurrentHashMap(),
+    )
 
-    /**
-     * 缓存对应的 extend 索引版本。
-     *
-     * 类型系统可能在 EXTENSIONS 阶段之前查询父类型；这时 extend 索引尚未完成，
-     * 不能把空结果带到后续 BODY_RESOLVE。索引 rebuild 后必须整体失效。
-     */
-    private var cachedInputStamp: CfirTypeAwareSupertypeInputStamp? = null
+    @Volatile
+    private var cacheState: SupertypeCacheState? = null
+    private val cacheLock = Any()
 
     /**
      * 当前调用栈上正在计算直接父类型的类型集合。
@@ -166,7 +286,7 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
      * 在收集 extend 接口之前先用 `CheckGenericDeclInstantiation` 求值 extend 的 where 约束，
      * 后者再调用 `IsSubtype`，而子类型判定又会回来查询父类型。递归只发生在同一调用栈内，
      * 因此用线程封闭状态记录“计算中”标记，既能覆盖所有调用入口，
-     * 又不改变 [directSupertypeDescriptorsCache] 既有的 `synchronized` 语义。
+     * 又不改变缓存的并发安全语义。
      */
     private val computingSupertypes: ThreadLocal<MutableSet<ConeCangJieType>> =
         ThreadLocal.withInitial { linkedSetOf() }
@@ -183,10 +303,9 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
         type: ConeCangJieType,
     ): List<CfirInstantiatedSupertypeDescriptor> {
         while (true) {
-            val revision = ensureCacheFresh()
-            synchronized(directSupertypeDescriptorsCache) {
-                directSupertypeDescriptorsCache[type]?.let { return it }
-            }
+            val revision = inputStamp
+            val state = ensureCacheFreshState(revision)
+            state.map[type]?.let { return it }
 
             val semanticType = expandForSources(type)
             val computingTypes = computingSupertypes.get()
@@ -200,12 +319,9 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
             }
 
             // 正规解析回调可能发布新的完成图；跨代结果重新计算，不能写入新代缓存。
-            if (ensureCacheFresh() != revision) continue
-            synchronized(directSupertypeDescriptorsCache) {
-                if (currentRevision() == revision) {
-                    return directSupertypeDescriptorsCache.getOrPut(type) { computed }
-                }
-            }
+            val afterState = ensureCacheFreshState(inputStamp)
+            if (afterState.stamp != revision) continue
+            return afterState.map.putIfAbsent(type, computed) ?: computed
         }
     }
 
@@ -267,17 +383,14 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
     /**
      * 根据 session 级 extend 索引版本清理本地父类型缓存。
      */
-    private fun currentRevision(): CfirTypeAwareSupertypeInputStamp = inputStamp
-
-    private fun ensureCacheFresh(): CfirTypeAwareSupertypeInputStamp {
-        val revision = currentRevision()
-        synchronized(directSupertypeDescriptorsCache) {
-            if (cachedInputStamp != revision) {
-                directSupertypeDescriptorsCache.clear()
-                cachedInputStamp = revision
-            }
+    private fun ensureCacheFreshState(revision: CfirTypeAwareSupertypeInputStamp): SupertypeCacheState {
+        val current = cacheState
+        if (current != null && current.stamp === revision) return current
+        synchronized(cacheLock) {
+            val locked = cacheState
+            if (locked != null && locked.stamp == revision) return locked
+            return SupertypeCacheState(revision).also { cacheState = it }
         }
-        return revision
     }
 
     /**
@@ -323,7 +436,7 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
             val ownerGraph = checkNotNull(ownerSession.directSupertypeProviderOrNull) {
                 "A Source declaration requires its original completed supertype source"
             }
-            synchronized(declarationSessions) { declarationSessions += ownerSession }
+            recordDeclarationSession(ownerSession)
             checkNotNull(ownerGraph.getCompletedSupertypeProduct(declaration.symbol)) {
                 "The original Source declaration has no completed supertype product: ${declaration.symbol}"
             }.superTypeRefs
@@ -512,7 +625,7 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
         }
         if (!symbol.cfir.origin.fromSource) return symbol.cfir.isInReferenceCycle
         val ownerSession = symbol.cfir.moduleData.session
-        synchronized(declarationSessions) { declarationSessions += ownerSession }
+        recordDeclarationSession(ownerSession)
         return type.isReferenceCycleTarget(session, symbolProvider)
     }
 
@@ -584,7 +697,7 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
             val graph = if (declaredFromGraph) checkNotNull(currentSources().directSupertypes)
                 else checkNotNull(ownerSession.directSupertypeProviderOrNull) {
                     "A Source alias requires its original completed supertype source"
-                }.also { synchronized(declarationSessions) { declarationSessions += ownerSession } }
+                }.also { recordDeclarationSession(ownerSession) }
             val product = checkNotNull(graph.getCompletedSupertypeProduct(alias.symbol)) {
                 "A Source alias has no completed RHS product: ${alias.symbol}"
             }

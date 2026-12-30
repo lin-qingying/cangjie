@@ -46,8 +46,34 @@ class CfirCompletionRecoveryService : CompletionRecoveryService {
             return RecoveredTarget(identity, identity.qualifiedName, CompletionImportPlan.NoImport, visible = true)
         }
         val file = useSite.containingCjFile ?: return null
+        if (identity.kind == CompletionIdentityKind.PACKAGE) {
+            return analyze(file) {
+                val fqName = FqName(identity.qualifiedName.ifEmpty { identity.name })
+                if (getPackageScope(fqName) == null) return@analyze null
+                RecoveredTarget(
+                    identity = identity,
+                    qualifiedName = identity.qualifiedName.ifEmpty { identity.name },
+                    importPlan = CompletionImportPlan.NoImport,
+                    visible = true,
+                )
+            }
+        }
+        val inImportOrPackageDirective =
+            com.intellij.psi.util.PsiTreeUtil.getParentOfType(
+                useSite,
+                org.cangnova.cangjie.psi.CjImportDirective::class.java,
+                org.cangnova.cangjie.psi.CjPackageDirective::class.java,
+            ) != null
         return analyze(file) {
             val symbol = locateSymbol(file, identity) ?: return@analyze null
+            if (inImportOrPackageDirective) {
+                return@analyze RecoveredTarget(
+                    identity = identity,
+                    qualifiedName = identity.qualifiedName.ifEmpty { identity.name },
+                    importPlan = CompletionImportPlan.NoImport,
+                    visible = true,
+                )
+            }
             val decision = symbol.checkCompletionCandidate(useSite)
             if (!decision.status.isDeterminedUsable) return@analyze null
             val importPlan = when (decision.status) {

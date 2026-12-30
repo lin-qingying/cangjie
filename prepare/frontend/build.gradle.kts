@@ -8,7 +8,7 @@ plugins {
     `java-library`
 }
 
-description = "供 IntelliJ Platform / IDEA 插件等受控 classpath 场景使用的仓颉前端公开工件，不做 relocation。"
+description = "供受控 classpath 的编译器与测试宿主使用的完整仓颉前端公开工件，不做 relocation；IDE 生产插件消费独立的 for-ide 门面。"
 
 /**
  * 编译器前端完整一方模块列表（闭包传递依赖，手工展开）。
@@ -19,6 +19,16 @@ description = "供 IntelliJ Platform / IDEA 插件等受控 classpath 场景使�
 val frontendProjectPaths = listOf(
     // 编译器核心
     ":compiler:frontend",
+    ":compiler:cli",
+    ":compiler:cli:cli-base",
+    ":compiler:arguments",
+    ":compiler:codegen",
+    ":chir:cjmp-linker",
+    ":chir:chir-tree",
+    ":chir:cfir2chir",
+    ":compiler:jvm-codegen",
+    ":llvm-interop:llvm-interop-api",
+    ":llvm-interop:llvm-interop-jni",
     ":compiler:phaser",
     ":compiler:config",
     ":compiler:compiler.version",
@@ -30,6 +40,7 @@ val frontendProjectPaths = listOf(
     ":cfir:providers",
     ":cfir:resolve",
     ":cfir:semantics",
+    ":cfir:semantics.api",
     ":cfir:checkers",
     ":cfir:diagnostic-renderers",
     ":cfir:cfir-serialization",
@@ -44,6 +55,7 @@ val frontendProjectPaths = listOf(
     ":resolution.common",
     // 宏
     ":macro:macro-common",
+    ":macro:macro-process",
     // FlatBuffers 生成
     ":flatbuffers-gen",
 )
@@ -53,6 +65,9 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.flatbuffers.java)
     implementation(libs.kotlinx.collections.immutable)
+    implementation(libs.asm)
+    implementation(libs.jna)
+    implementation(libs.jna.platform)
     implementation("com.ibm.icu:icu4j:72.1")
 }
 

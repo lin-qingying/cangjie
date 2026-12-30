@@ -45,6 +45,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.util.*
 import org.cangnova.cangjie.analysis.utils.errors.requireIsInstance
 import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -54,8 +55,10 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
+import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.psi.*
+import org.cangnova.cangjie.psi.psiUtil.parentOfType
 import org.cangnova.cangjie.utils.exceptions.errorWithAttachment
 import org.cangnova.cangjie.utils.exceptions.requireWithAttachment
 
@@ -137,6 +140,14 @@ class LLResolutionFacade internal constructor(
      * @see org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.CfirElementBuilder.getOrBuildCfirFor
      */
     internal fun getOrBuildCfirFor(element: CjElement): CfirElement? {
+        if (element.containingCjFile.isCompiled) {
+            val typeReference = when (element) {
+                is CjTypeReference -> element
+                is CjTypeElement, is CjSimpleNameExpression -> element.parentOfType<CjTypeReference>()
+                else -> null
+            }
+            if (typeReference != null) return findCompiledTypeRef(typeReference)
+        }
         val patternDeclaration: CjElement? = when (element) {
             is CjNamedPattern, is CjPatternVariable, is CjFieldVariable, is CjEnumConstructor -> element
             else -> when (val parent = element.parent) {
@@ -159,14 +170,20 @@ class LLResolutionFacade internal constructor(
                 }
             return (result as? CfirResolution.Resolved)?.value
         }
+        if (element.containingCjFile.isCompiled) return null
         val moduleComponents = getModuleComponentsForElement(element)
         return moduleComponents.elementsBuilder.getOrBuildCfirFor(element)
     }
+
+    /** CJO 签名类型与声明符号共用二进制所属 session，不能由反编译文本创建另一组类型参数。 */
+    private fun findCompiledTypeRef(typeReference: CjTypeReference): CfirResolvedTypeRef? =
+        compiledDeclarationSearcher(typeReference).findTypeReference(typeReference)
 
     /**
      * Get or build or get cached [CfirFile] for the requested file in undefined phase
      */
     internal fun getOrBuildCfirFile(cjFile: CjFile): CfirFile {
+        require(!cjFile.isCompiled) { "A CJO file belongs to its binary declaration model, not a source CFIR file." }
         val moduleComponents = getModuleComponentsForElement(cjFile)
         return moduleComponents.cfirFileBuilder.getOrBuildFileForResolution(cjFile)
     }
@@ -197,6 +214,13 @@ class LLResolutionFacade internal constructor(
      */
     internal fun collectDiagnosticsForFile(cjFile: CjFile, filter: DiagnosticCheckerFilter): Collection<CjPsiDiagnostic> {
         return diagnosticProvider.collectDiagnostics(cjFile, filter)
+    }
+
+    /** 宏刷新消费已有 construction 诊断，普通 checker 与函数体解析不属于该查询。 */
+    internal fun collectMacroConstructionDiagnosticsForFile(cjFile: CjFile): Collection<CjPsiDiagnostic> {
+        val components = getModuleComponentsForElement(cjFile)
+        val file = components.cfirFileBuilder.getOrBuildFileForResolution(cjFile)
+        return org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.collectMacroConstructionDiagnostics(file, cjFile, components)
     }
 
     /**
@@ -253,6 +277,13 @@ class LLResolutionFacade internal constructor(
         val moduleComponents = getModuleComponentsForElement(sourceDeclaration)
         val snapshot = moduleComponents.macroSemanticSnapshotStore.snapshot
         if (snapshot?.ownsReparsedPsi(sourceDeclaration) == true) {
+            // 规范生成声明已由快照按 PSI 身份索引。符号查询由外层推进请求 phase，
+            // 不能为恢复 enum/class owner 先进入 BODY_RESOLVE 并破坏当前解析的阶段契约。
+            snapshot.generatedDeclarationForPsi(sourceDeclaration)?.let { return it.symbol }
+            // identity 宏也可以保留原声明 source；按快照已登记的规范 PSI 恢复它的实际 owner。
+            val owner = snapshot.declarationForReparsedPsi(sourceDeclaration)
+            val canonicalPsi = snapshot.canonicalPsiForReparsedPsi(sourceDeclaration)
+            if (owner != null && owner.psi === canonicalPsi) return owner.symbol
             return findSourceCfirDeclarationViaResolve(sourceDeclaration).symbol
         }
         moduleComponents.cfirFileBuilder.getOrBuildFileForResolution(sourceDeclaration.containingCjFile)

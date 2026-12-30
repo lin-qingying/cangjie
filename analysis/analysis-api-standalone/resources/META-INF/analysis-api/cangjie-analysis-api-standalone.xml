@@ -69,5 +69,9 @@
         serviceInterface="org.cangnova.cangjie.analysis.api.platform.declarations.CangJieAnnotationsResolverFactory"
         serviceImplementation="org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneAnnotationsResolverFactory"
     />
+    <projectService
+        serviceInterface="org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDirectInheritorsProvider"
+        serviceImplementation="org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDirectInheritorsProvider"
+    />
   </extensions>
 </idea-plugin>

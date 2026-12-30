@@ -61,6 +61,8 @@ class CfirIndexCompletionSection :
      * 计算索引召回候选。
      */
     override fun compute(request: CompletionRequest): List<CompletionSnapshot> {
+        // 与 Kotlin K2 相同：空前缀只查询已有作用域，不能广域恢复所有未导入声明。
+        if (request.prefix.isEmpty()) return emptyList()
         val position = request.completionPosition
         val kind = request.positionContext.kind
         val file = position.containingCjFile ?: return emptyList()
@@ -83,6 +85,7 @@ class CfirIndexCompletionSection :
                     ProgressManager.checkCanceled()
                     // 类型位置只收类型：把函数名放进类型槽位，用户选中即编译失败。
                     if (kind == CompletionPositionKind.TYPE && symbol !is CaClassifierSymbol) continue
+                    if (symbol is CaCallableSymbol && !symbol.isCompletableIdentifier()) continue
                     val name = symbol.name?.asString() ?: continue
                     val own = ownDeclarations
                         ?: file.declarations

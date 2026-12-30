@@ -13,6 +13,7 @@ import org.cangnova.cangjie.analysis.decompiled.psi.file.CjDecompiledFile
 import org.cangnova.cangjie.lang.CangJieLanguage
 import org.cangnova.cangjie.lang.declarations.CangJieBuiltInFileType
 import org.cangnova.cangjie.utils.concurrent.block.LockedClearableLazyValue
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * 仓颉 `.cjo` 反编译文件的单根 PSI view provider。
@@ -34,7 +35,7 @@ class CangJieDecompiledFileViewProvider(
      *
      * 文本通过临时 PSI 文件生成，生成后立即将临时 PSI 标记为失效，避免它被误当成真实 PSI 树继续使用。
      */
-    val content: LockedClearableLazyValue<String> = LockedClearableLazyValue(Any()) {
+    val content: LockedClearableLazyValue<String> = LockedClearableLazyValue(ReentrantLock()) {
         val psiFile = createFile(manager.project, file, CangJieBuiltInFileType)
         val text = psiFile?.text ?: ""
 

@@ -35,7 +35,7 @@ class CfirIndexDegradationTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun indexAbsentDropsSourceModuleCandidates(indexAbsentDropsSourceModuleCandidates: CjFile) {
         val names = section.collectCandidates(
-            indexAbsentDropsSourceModuleCandidates.requestAtReference(SOURCE_TARGET),
+            indexAbsentDropsSourceModuleCandidates.requestAtReference(SOURCE_TARGET, prefix = SOURCE_TARGET),
         ).lookupNames()
 
         assertTrue(
@@ -44,8 +44,11 @@ class CfirIndexDegradationTest : AbstractAnalysisApiExecutionTest(
         )
         // 库侧名字通道与索引无关，降级不得把它一起关掉：
         // 若这里为空，说明降级退化成「不给」，而不是「少给」。
+        val libraryNames = section.collectCandidates(
+            indexAbsentDropsSourceModuleCandidates.requestAtReference(SOURCE_TARGET, prefix = "println"),
+        ).lookupNames()
         assertTrue(
-            names.isNotEmpty(),
+            "println" in libraryNames,
             "库侧（.cjo）名字不依赖宿主索引，降级时仍须给出候选：空结果意味着降级过度",
         )
     }

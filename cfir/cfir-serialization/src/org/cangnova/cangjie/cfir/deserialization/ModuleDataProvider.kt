@@ -171,13 +171,37 @@ class MultipleModuleDataProvider(
         val matches = moduleDataWithFilters.entries.filter { it.value.accepts(normalizedPath) }
         if (matches.size <= 1) return matches.singleOrNull()?.key
         // 普通库可以嵌套登记目录。最具体的来源决定归属，同一深度的不同 owner 必须拒绝。
-        val ownersByDepth = matches.groupBy { (_, filter) ->
-            checkNotNull(filter.registeredPaths) { "Overlapping library filters have no explicit root ownership" }
-                .filter(normalizedPath::startsWith).maxOf { it.nameCount }
+        fun ownershipDepth(filter: LibraryPathFilter): Int {
+            val roots = checkNotNull(filter.registeredPaths) { "Overlapping library filters have no explicit root ownership" }
+            var depth = -1
+            for (root in roots) {
+                if (normalizedPath.startsWith(root)) depth = maxOf(depth, root.nameCount)
+            }
+            if (depth < 0) throw NoSuchElementException("No registered library root contains $normalizedPath")
+            return depth
         }
-        val owners = ownersByDepth.getValue(ownersByDepth.keys.max())
-        check(owners.size == 1) { "Multiple module owners for CJO $normalizedPath: ${owners.map { it.key }}" }
-        return owners.single().key
+        // 先完成全部实际 accepts，再比较本次匹配的来源；开放 filter 的动态行为仍可见。
+        // 单个自定义 filter 不要求 registeredPaths，多 owner 才需要完整的根归属证明。
+        var owner = matches.first().key
+        var depth = ownershipDepth(matches.first().value)
+        var ambiguousOwners: MutableList<CfirModuleData>? = null
+        for (index in 1 until matches.size) {
+            val candidate = matches[index]
+            val candidateDepth = ownershipDepth(candidate.value)
+            when {
+                candidateDepth > depth -> {
+                    owner = candidate.key
+                    depth = candidateDepth
+                    ambiguousOwners = null
+                }
+                candidateDepth == depth -> {
+                    val owners = ambiguousOwners ?: arrayListOf(owner).also { ambiguousOwners = it }
+                    owners.add(candidate.key)
+                }
+            }
+        }
+        check(ambiguousOwners == null) { "Multiple module owners for CJO $normalizedPath: $ambiguousOwners" }
+        return owner
     }
 
     override fun getModuleDataPaths(moduleData: CfirModuleData): Set<Path>? =

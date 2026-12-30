@@ -148,5 +148,7 @@ Ada, Grace
         is AuthorsSection -> "Authors"
         is SeeAlsoSection -> "See Also"
         is SamplesSection -> "Samples"
+        is org.cangnova.cangjie.documentation.api.DeclarationsSection -> "Declarations"
+        is org.cangnova.cangjie.documentation.api.SubpackagesSection -> "Subpackages"
     }
 }

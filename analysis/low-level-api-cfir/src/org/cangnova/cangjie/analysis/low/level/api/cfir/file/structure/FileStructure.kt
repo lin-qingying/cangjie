@@ -29,6 +29,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.realPsi
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.requiresPackageImportUsageCheck
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 import org.cangnova.cangjie.psi.*
@@ -127,6 +128,16 @@ internal class FileStructure private constructor(
     /** 包含尚未再次建立 PSI 映射的继承结果，连续编辑不能丢失它们。此读取不会运行 checker。 */
     internal fun cachedDiagnostics(): Map<CfirDeclaration, FileStructureElementDiagnostics> =
         inheritedDiagnostics + structureElements.values.associate { it.declaration to it.diagnostics }
+
+    /** 包级导入诊断依赖同包所有正文；不构造结构元素，也不预热 checker。 */
+    internal fun dependsOnPackageImportUsageOf(file: CfirFile): Boolean =
+        cfirFile.packageDirective.packageFqName == file.packageDirective.packageFqName &&
+            cfirFile.requiresPackageImportUsageCheck(moduleComponents.session)
+
+    internal fun cachedFileDiagnostics(): FileStructureElementDiagnostics? = structureElements[cjFile]?.diagnostics
+
+    /** 只退休文件级使用图；独立声明的诊断仍可复用。换代继承结果本身从不包含文件级诊断。 */
+    internal fun invalidateFileDiagnostics(): FileStructureElementDiagnostics? = structureElements.remove(cjFile)?.diagnostics
 
     private fun diagnosticsFor(retriever: FileStructureElementDiagnosticRetriever): FileStructureElementDiagnostics =
         inheritedDiagnostics[retriever.declaration] ?: FileStructureElementDiagnostics(retriever)

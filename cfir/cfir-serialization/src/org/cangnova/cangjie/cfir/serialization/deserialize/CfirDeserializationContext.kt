@@ -1,7 +1,6 @@
 package org.cangnova.cangjie.cfir.serialization.deserialize
 
 import PackageFormat.Package
-import kotlin.concurrent.withLock
 import PackageFormat.Position
 import org.cangnova.cangjie.LanguageVersionSettings
 import org.cangnova.cangjie.cfir.common.CfirModuleData
@@ -426,18 +425,7 @@ class CfirDeserializationContext(
                 }
             }
         }
-        materialization.completeMetadataRoot(this, root) {
-            val demand = metadataDemand(root)
-            if (!hasCompletedPublishedMetadata(demand)) {
-                materialize {
-                    registerSourceSelection(demand)
-                    withSourceSelection(demand) {
-                        CfirSourceGraphLoader(this).prepareMetadataHeaders(demand)
-                    }
-                }
-            }
-            rememberCompletedMetadataDemand(root, demand)
-        }
+        materialization.completeMetadataRoot(this, root)
         if (inMaterialization) {
             checkNotNull(activeRootCompletion).deferredMetadataDemands += (root to selection)
             return
@@ -464,23 +452,31 @@ class CfirDeserializationContext(
         if (roots.isEmpty()) return
         check(!inMaterialization)
         check(selection.registeredHeaders.ownerPackage === pkg)
-        roots.forEach { root ->
+        val batchRoots = roots.toList()
+        check(selection.roots == batchRoots)
+        batchRoots.forEach { root ->
             check(root is CjoSourceContentRoot.DeclarationHeader || root is CjoSourceContentRoot.TypeMetadata)
-            materialization.completeMetadataRoot(this, root) {
-                val demand = metadataDemand(root)
-                if (!hasCompletedPublishedMetadata(demand)) {
-                    materialize {
-                        registerSourceSelection(demand)
-                        withSourceSelection(demand) {
-                            CfirSourceGraphLoader(this).prepareMetadataHeaders(demand)
-                        }
-                    }
-                }
-                rememberCompletedMetadataDemand(root, demand)
-            }
         }
+        materialization.completeMetadataRoots(this, batchRoots)
         if (selection.registeredHeaders !== sourceHeaderRegistry) return
-        finalizeCompletedMetadataRoots(roots, selection)
+        finalizeCompletedMetadataRoots(batchRoots, selection)
+    }
+
+    /** 同包共同工作只消费实际已选 metadata 根全集；目录增长重新闭合，不增加内容授权。 */
+    internal fun completeMetadataDemands(roots: List<CjoSourceContentRoot>) {
+        check(!inMaterialization)
+        roots.forEach { check(it is CjoSourceContentRoot.DeclarationHeader || it is CjoSourceContentRoot.TypeMetadata) }
+        var demand: CjoSourceContentSelection
+        do {
+            demand = CjoSourceOwnershipPlan.request(sourceHeaderRegistry, roots)
+            materialize {
+                registerSourceSelection(demand)
+                withSourceSelection(demand) {
+                    CfirSourceGraphLoader(this).prepareMetadataHeaders(demand)
+                }
+            }
+        } while (demand.registeredHeaders !== sourceHeaderRegistry)
+        finalizeCompletedMetadataRoots(roots, demand)
     }
 
     private fun finalizeCompletedMetadataRoots(
@@ -675,11 +671,11 @@ class CfirDeserializationContext(
         override fun snapshot(): org.cangnova.cangjie.cfir.CfirPublishedContentSnapshot = publishedGraph.bodies
         override val binderIdentity: Any get() = sourceExportBinderIdentity
         override fun completedSnapshotOf(original: org.cangnova.cangjie.cfir.source.CfirSourceGraph): CjoSourceExportSnapshot = completedGraphSnapshotOf(original)
-        override fun currentPublicationIdentity(): Any = materialization.lock.withLock {
+        override fun currentPublicationIdentity(): Any = materialization.withLock {
             check(transactionDepth == 0) { "SOURCE export cannot observe a running materialization transaction" }
             publishedGraph
         }
-        override fun requirePublicationUnchanged(publicationIdentity: Any) = materialization.lock.withLock {
+        override fun requirePublicationUnchanged(publicationIdentity: Any) = materialization.withLock {
             check(transactionDepth == 0 && publishedGraph === publicationIdentity) { "SOURCE export publication changed after final preparation" }
         }
 
@@ -897,11 +893,14 @@ class CfirDeserializationContext(
     /** 同一轮待处理的显式 header 内容共享一次闭包请求，避免每个成员/注解重复做整包 BFS。 */
     private fun runBatchedHeaderContentCompletions(batch: List<DeclarationCompletion>) {
         var activeSelection: CjoSourceContentSelection? = null
+        var activeRoots: Set<CjoSourceContentRoot> = emptySet()
         var index = 0
         while (index < batch.size) {
             val pending = batch[index]
             val request = checkNotNull(pending.headerContentRequest)
-            if (activeSelection == null || activeSelection.registeredHeaders !== sourceHeaderRegistry) {
+            // 前一项回调可向尚未启动的后续项追加合法内容根；目录身份不变也要重建实际需求闭包。
+            if (activeSelection == null || activeSelection.registeredHeaders !== sourceHeaderRegistry ||
+                !activeRoots.containsAll(request.roots)) {
                 val combinedRoots = LinkedHashSet<CjoSourceContentRoot>()
                 for (i in index until batch.size) {
                     combinedRoots.addAll(checkNotNull(batch[i].headerContentRequest).roots)
@@ -910,6 +909,7 @@ class CfirDeserializationContext(
                     CjoSourceOwnershipPlan
                         .request(sourceHeaderRegistry, combinedRoots.toList())
                         .also(::registerSourceSelection)
+                activeRoots = combinedRoots
             }
             check(declarationCompletionsInProgress.add(pending.declaration))
             try {
@@ -992,7 +992,7 @@ class CfirDeserializationContext(
     internal fun completedSourceHeader(
         function: CfirCallableDeclaration,
     ): org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader? =
-        materialization.lock.withLock {
+        materialization.withLock {
             if (workspaceCreated) completedWorkHeaders[function] else completedGraph.sourceHeaders[function]
         }
 
@@ -1651,7 +1651,7 @@ class CfirDeserializationContext(
     }
 
     /** 包级变量的 wire binding 只投影其真实拥有根；两者共享一个已发布 d 条目。 */
-    internal fun publishedDeclarationRoot(declaration: CfirDeclaration): CfirDeclaration? = materialization.lock.withLock {
+    internal fun publishedDeclarationRoot(declaration: CfirDeclaration): CfirDeclaration? = materialization.withLock {
         if (declaration in publishedGraph.declarationIdentities) return@withLock declaration
         val index = declaration.cjoDeclarationIndex ?: return@withLock null
         val record = (declarationEntries[index] as? CjoDeclarationCacheEntry.Ready)?.record ?: return@withLock null
@@ -1663,7 +1663,7 @@ class CfirDeserializationContext(
 
     /** 完成根的 initializer 收据独立于公开快照，普通引用不能因旧快照未发布而重复生产。 */
     internal fun completedInitializer(variable: CfirVariable): org.cangnova.cangjie.cfir.expressions.CfirExpression? =
-        materialization.lock.withLock {
+        materialization.withLock {
             if (workspaceCreated) completedWorkInitializers[variable] else publishedGraph.bodies.initializer(variable)
         }
 
@@ -1791,7 +1791,7 @@ class CfirDeserializationContext(
     internal val sourceGraphPublicationOwner: org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceGraphPublicationOwner
         get() = publishedContentSource as org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceGraphPublicationOwner
 
-    private fun completedGraphSnapshotOf(original: org.cangnova.cangjie.cfir.source.CfirSourceGraph): CjoSourceExportSnapshot = materialization.lock.withLock {
+    private fun completedGraphSnapshotOf(original: org.cangnova.cangjie.cfir.source.CfirSourceGraph): CjoSourceExportSnapshot = materialization.withLock {
             check(transactionDepth == 0) { "SOURCE export cannot capture a running materialization transaction" }
             check((original.provenance as? org.cangnova.cangjie.cfir.source.CfirSourceGraphProvenance.Published)?.owner === sourceGraphPublicationOwner) {
                 "SOURCE graph belongs to a different publication owner"
@@ -1829,7 +1829,7 @@ class CfirDeserializationContext(
     }
 
     /** 只导出同一实际 context 已完成的产品；不交出事务工作容器或活动 reader。 */
-    internal fun sourceExportSnapshot(source: org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage, includeContent: Boolean): CjoSourceExportSnapshot = materialization.lock.withLock {
+    internal fun sourceExportSnapshot(source: org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage, includeContent: Boolean): CjoSourceExportSnapshot = materialization.withLock {
         check(transactionDepth == 0) { "SOURCE export cannot capture a running materialization transaction" }
         check(source === loadedPackage)
         val completed = publishedGraph
@@ -1846,7 +1846,7 @@ class CfirDeserializationContext(
     }
 
     /** 原 request 的 source/binder/session 和 canonical d 必须同时属于当前 context。 */
-    internal fun definitionRequestViolation(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest): String? = materialization.lock.withLock {
+    internal fun definitionRequestViolation(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest): String? = materialization.withLock {
         if (request.source !== loadedPackage || request.binderIdentity !== sourceExportBinderIdentity || request.domain !== moduleData.session)
             return@withLock "Definition request belongs to a different source/binder/session"
         (request.seeds + request.contents.map { it.declaration }).forEach { declaration ->
@@ -1884,7 +1884,7 @@ class CfirDeserializationContext(
     }
 
     /** 只查成功 request 目录；别名升级由同一次 body/graph publication 提供最终图。 */
-    internal fun completedDefinitionSnapshot(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest): org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotResult.Completed? = materialization.lock.withLock {
+    internal fun completedDefinitionSnapshot(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest): org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotResult.Completed? = materialization.withLock {
         check(transactionDepth == 0) { "Definition snapshot cannot observe a running materialization" }
         val completed = publishedGraph
         val scope = completed.definitionScopes[request.identity] ?: return@withLock null

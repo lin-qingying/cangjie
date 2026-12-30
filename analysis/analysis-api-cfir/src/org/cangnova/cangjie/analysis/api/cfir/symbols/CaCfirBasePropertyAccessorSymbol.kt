@@ -100,6 +100,16 @@ internal sealed interface CaCfirBasePropertyAccessorSymbol :
         }
 
     /**
+     * 安全取得属性访问器的 CFIR 符号，避免回落到 [CaCfirPsiSymbol.cfirSymbolOrNull] 访问
+     * 未实现的 [lazyCfirSymbol] 抛出 [UnsupportedOperationException]。
+     */
+    override val cfirSymbolOrNull: CfirPropertyAccessorSymbol?
+        get() {
+            val propertySymbol = owningCfirProperty.cfirSymbolOrNull ?: return null
+            return if (isGetterAccessor) propertySymbol.getterSymbol else propertySymbol.setterSymbol
+        }
+
+    /**
      * 访问器复用所属属性绑定的 Analysis session。
      */
     override val analysisSession: CaCfirSession

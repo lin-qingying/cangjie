@@ -37,7 +37,6 @@ class CfirKeywordCompletionSection :
                 CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
                 CompletionPositionKind.CODE_FRAGMENT_BLOCK,
                 CompletionPositionKind.MEMBER_ACCESS,
-                CompletionPositionKind.PACKAGE,
                 CompletionPositionKind.DECLARATION_NAME,
                 CompletionPositionKind.OPERATOR,
             ),
@@ -107,7 +106,7 @@ class CfirKeywordCompletionSection :
                 "class", "struct", "interface", "enum", "extend", "func", "prop", "main", "operator",
             )
             CompletionPositionKind.IMPORT -> emptyList()
-            CompletionPositionKind.PACKAGE -> listOf("import")
+            CompletionPositionKind.PACKAGE -> emptyList()
             CompletionPositionKind.NAMED_ARGUMENT -> emptyList()
             CompletionPositionKind.OPERATOR -> listOf("operator")
             CompletionPositionKind.DOCUMENTATION -> emptyList()

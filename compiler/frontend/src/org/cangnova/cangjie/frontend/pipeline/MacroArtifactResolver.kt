@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagno
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDefinitionEntry
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoExportedTopLevelNamesResolver
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoMacroSignature
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoFormatVersionPolicy
@@ -108,7 +109,7 @@ data class MacroArtifactResolverResult(
 class MacroArtifactResolver {
     companion object {
         /** Artifact resolver 算法版本；搜索路径、校验规则或签名算法变化时必须递增。 */
-        const val ALGORITHM_VERSION: Int = 3
+        const val ALGORITHM_VERSION: Int = 4
     }
 
     /**
@@ -120,6 +121,10 @@ class MacroArtifactResolver {
         expectedExecutorAbiVersion: String? = null,
         searchRoots: List<String> = emptyList(),
         sdkHome: String? = null,
+        candidateMacroNames: Map<FqName, Set<Name>> = emptyMap(),
+        requiredPackages: Set<FqName> = packages.mapTo(linkedSetOf()) { it.packageFqName },
+        nonMacroCandidateNames: Map<FqName, Set<Name>> = emptyMap(),
+        requiredMacroNames: Map<FqName, Set<Name>> = emptyMap(),
     ): MacroArtifactResolverResult {
         val definitions = mutableListOf<MacroDefinitionEntry>()
         val diagnostics = mutableListOf<MacroConstructionDiagnostic>()
@@ -134,7 +139,14 @@ class MacroArtifactResolver {
         val fileHashCache = mutableMapOf<String, String>()
 
         for (artifact in packages) {
-            val packageDiagnostics = validateFiles(artifact, expectedExecutorAbiVersion)
+            val isCandidate = artifact.packageFqName !in requiredPackages && artifact.packageFqName in candidateMacroNames
+            val requestedMacroNames = candidateMacroNames[artifact.packageFqName]
+            val requiredNames = requiredMacroNames[artifact.packageFqName]
+            fun isRequiredName(name: Name): Boolean = artifact.packageFqName in requiredPackages &&
+                (requiredNames == null || name in requiredNames)
+            val packageDiagnostics = if (!isCandidate && !File(artifact.cjoPath).isFile) {
+                validateFiles(artifact, expectedExecutorAbiVersion)
+            } else emptyList()
             diagnostics += packageDiagnostics
             if (packageDiagnostics.any { it.severity == MacroConstructionDiagnostic.Severity.ERROR }) continue
 
@@ -156,21 +168,85 @@ class MacroArtifactResolver {
                 )
                 continue
             }
-            if (header.kind != PackageKind.Macro) {
+            if (header.kind != PackageKind.Macro && artifact.packageFqName in requiredPackages && requiredNames == null) {
                 diagnostics += artifact.error(
                     kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
-                    message = "Package `${artifact.packageFqName.asString()}` is not a macro package artifact.",
+                    message = "Package `${artifact.packageFqName}` is not a macro package artifact.",
                     artifactPath = artifact.cjoPath,
                 )
                 continue
             }
-
             val exportedMacros = resolveExportedMacros(
                 artifact = artifact,
                 header = header,
                 exportedTopLevelNamesResolver = exportedTopLevelNamesResolver,
             )
-            if (exportedMacros.isEmpty()) {
+            // 通配导入先按真实导出名称发现声明；未命中的包没有执行库、ABI 或 BCHIR 需求。
+            val matchingCandidateNames = if (requestedMacroNames != null) {
+                val exportedClassifiers = exportedTopLevelNamesResolver?.resolve(artifact.packageFqName)?.classifierNames
+                    ?: header.topLevelClassNames
+                val exportedNames = exportedMacros.mapTo(linkedSetOf()) { it.visibleName } + exportedClassifiers
+                val matchingNames = requestedMacroNames.filterTo(linkedSetOf()) { it in exportedNames }
+                for (missingName in requestedMacroNames.filter { it !in matchingNames && isRequiredName(it) }) {
+                    diagnostics += artifact.error(
+                        kind = MacroConstructionDiagnostic.Kind.MACRO_UNDECLARED_IDENTIFIER,
+                        message = "Package `${artifact.packageFqName}` has no imported declaration `${missingName.asString()}`.",
+                        artifactPath = artifact.cjoPath,
+                        relatedName = missingName,
+                    )
+                }
+                if (matchingNames.isEmpty()) continue
+                matchingNames
+            } else emptySet()
+            if (header.kind != PackageKind.Macro) {
+                val invalidNames = matchingCandidateNames.filter { isRequiredName(it) ||
+                    it !in nonMacroCandidateNames[artifact.packageFqName].orEmpty() }
+                if (requestedMacroNames != null) {
+                    for (name in invalidNames) diagnostics += artifact.error(
+                        kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
+                        message = "Package `${artifact.packageFqName}` is not a macro package artifact.",
+                        artifactPath = artifact.cjoPath, relatedName = name, requiresParenthesizedCall = true,
+                    )
+                } else diagnostics += artifact.error(
+                    kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
+                    message = "Package `${artifact.packageFqName}` is not a macro package artifact.",
+                    artifactPath = artifact.cjoPath,
+                )
+                continue
+            }
+
+            val relevantExports = if (requestedMacroNames != null) {
+                exportedMacros.filter { it.visibleName in requestedMacroNames }
+            } else {
+                exportedMacros
+            }
+            val requestedNames = candidateMacroNames[artifact.packageFqName].orEmpty()
+            val nonMacroTargets = relevantExports.filter { !it.isMacro && it.visibleName in requestedNames &&
+                (isRequiredName(it.visibleName) || it.visibleName !in nonMacroCandidateNames[artifact.packageFqName].orEmpty()) }
+            for (target in nonMacroTargets) {
+                diagnostics += artifact.error(
+                    kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
+                    message = "Imported declaration is not a macro definition: " +
+                        target.visibleName.asString(),
+                    artifactPath = artifact.cjoPath,
+                    relatedName = target.visibleName,
+                    requiresParenthesizedCall = true,
+                )
+            }
+            val macroExports = relevantExports.filter { it.isMacro }
+            if (macroExports.isEmpty()) {
+                if (nonMacroTargets.isNotEmpty()) continue
+                if (requestedMacroNames != null) {
+                    for (name in matchingCandidateNames.filter { isRequiredName(it) ||
+                        it !in nonMacroCandidateNames[artifact.packageFqName].orEmpty() }) {
+                        diagnostics += artifact.error(
+                            kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
+                            message = "Imported declaration `${name.asString()}` is not a macro function.",
+                            artifactPath = artifact.cjoPath, relatedName = name, requiresParenthesizedCall = true,
+                        )
+                    }
+                    continue
+                }
                 diagnostics += artifact.error(
                     kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
                     message = "Macro package `${artifact.packageFqName.asString()}` contains no exported macro definitions.",
@@ -179,10 +255,39 @@ class MacroArtifactResolver {
                 continue
             }
 
-            val visibleCjoHash = hashFile(artifact.cjoPath, fileHashCache)
-            val visibleDynamicLibHash = hashFile(artifact.dynamicLibPath, fileHashCache)
+            val executionDiagnostics = validateFiles(
+                artifact, expectedExecutorAbiVersion,
+                requireExecutionLibrary = macroExports.any { it.executablePackageFqName == artifact.packageFqName },
+            )
+            diagnostics += if (requestedMacroNames == null) executionDiagnostics else executionDiagnostics.flatMap { diagnostic ->
+                macroExports.map { diagnostic.copy(relatedName = it.visibleName) }
+            }
+            if (executionDiagnostics.any { it.severity == MacroConstructionDiagnostic.Severity.ERROR }) continue
 
-            definitions += exportedMacros.mapNotNull { exportedMacro ->
+            val visibleCjoHash = hashFile(artifact.cjoPath, fileHashCache)
+
+            val signatures = macroExports.flatMap { exportedMacro ->
+                exportedMacro.signatures.map { exportedMacro to it }
+            }
+            for (exportedMacro in macroExports.filter { it.signatures.isEmpty() }) {
+                diagnostics += artifact.error(
+                    kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
+                    message = "Macro `${exportedMacro.visibleName.asString()}` has no physical function signature.",
+                    artifactPath = artifact.cjoPath,
+                    relatedName = exportedMacro.visibleName,
+                )
+            }
+            definitions += signatures.mapNotNull { (exportedMacro, signature) ->
+                val parameterCount = signature.parameterCount
+                if (parameterCount == null || parameterCount !in 1..2) {
+                    diagnostics += artifact.error(
+                        kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
+                        message = "Macro `${exportedMacro.visibleName.asString()}` has an invalid Tokens parameter signature: $parameterCount.",
+                        artifactPath = artifact.cjoPath,
+                        relatedName = exportedMacro.visibleName,
+                    )
+                    return@mapNotNull null
+                }
                 val executableArtifact = resolveExecutableArtifact(
                     exportedMacro = exportedMacro,
                     ownerArtifact = artifact,
@@ -195,6 +300,7 @@ class MacroArtifactResolver {
                         kind = MacroConstructionDiagnostic.Kind.MACRO_UNDEFINED_PACKAGE,
                         message = "Re-exported macro `${macroFqName(artifact.packageFqName, exportedMacro.visibleName).asString()}` resolves to `${exportedMacro.executableFqName.asString()}`, but the executable macro artifact package `${exportedMacro.executablePackageFqName.asString()}` was not found.",
                         relatedTargets = listOf(exportedMacro.executableFqName),
+                        relatedName = exportedMacro.visibleName,
                     )
                     return@mapNotNull null
                 }
@@ -206,11 +312,11 @@ class MacroArtifactResolver {
                     expectedExecutorAbiVersion = expectedExecutorAbiVersion,
                 )
                 if (executionDiagnostics.any { it.severity == MacroConstructionDiagnostic.Severity.ERROR }) {
-                    diagnostics += executionDiagnostics
+                    diagnostics += executionDiagnostics.map { it.copy(relatedName = exportedMacro.visibleName) }
                     return@mapNotNull null
                 }
 
-                val runtimeArtifact = selectRuntimeArtifact(artifact, executableArtifact)
+                val runtimeArtifact = executableArtifact
                 val executableCjoHash = hashFile(executableArtifact.cjoPath, fileHashCache)
                 val executableDynamicLibHash = hashFile(runtimeArtifact.dynamicLibPath, fileHashCache)
                 val executableBchirHash = StableHash.sha256Of(
@@ -221,9 +327,9 @@ class MacroArtifactResolver {
                     exportedMacro.visibleName.asString(),
                     "visibleCjo=${artifact.cjoPath}",
                     "visibleCjoHash=$visibleCjoHash",
-                    "visibleDylib=${artifact.dynamicLibPath}",
-                    "visibleDylibHash=$visibleDynamicLibHash",
                     "executableTarget=${exportedMacro.executableFqName.asString()}",
+                    "executableDeclaration=${signature.declarationIndex}",
+                    "parameterCount=$parameterCount",
                     "executableCjo=${executableArtifact.cjoPath}",
                     "executableCjoHash=$executableCjoHash",
                     "runtimeArtifact=${runtimeArtifact.packageFqName.asString()}",
@@ -249,6 +355,8 @@ class MacroArtifactResolver {
                     dynamicLibHash = executableDynamicLibHash,
                     dependenciesArtifactHash = executableBchirHash,
                     resolverAlgorithmVersion = ALGORITHM_VERSION,
+                    parameterCount = parameterCount,
+                    declarationIdentity = "${exportedMacro.executableFqName.asString()}@${signature.declarationIndex}",
                 )
             }
         }
@@ -273,6 +381,8 @@ class MacroArtifactResolver {
                     visibleName = visibleName,
                     executablePackageFqName = executableTarget?.packageFqName ?: artifact.packageFqName,
                     executableName = executableTarget?.name ?: visibleName,
+                    isMacro = executableTarget?.isMacro ?: (visibleName in header.topLevelMacroNames),
+                    signatures = executableTarget?.macroSignatures ?: header.topLevelMacroSignatures[visibleName].orEmpty(),
                 )
             }
     }
@@ -285,23 +395,22 @@ class MacroArtifactResolver {
         searchRoots: List<String>,
         languageVersionSettings: LanguageVersionSettings,
     ): CjoExportedTopLevelNamesResolver? {
-        val resolvedRoots = (searchRoots + packages.mapNotNull { File(it.cjoPath).parentFile?.absolutePath })
+        val explicitInputs = packages.map { File(it.cjoPath).absoluteFile.normalize() }
+        val resolvedRoots = searchRoots
             .map(String::trim)
             .filter(String::isNotEmpty)
             .map(::File)
             .filter(File::isDirectory)
             .map(File::getAbsolutePath)
             .distinct()
-        if (resolvedRoots.isEmpty()) return null
-
-        val joinedRoots = resolvedRoots.joinToString(File.pathSeparator)
+        if (resolvedRoots.isEmpty() && explicitInputs.isEmpty()) return null
         val manager = CjoManager(
-            CjoSearchPath { envName ->
-                when (envName) {
-                    "CANGJIE_LIBRARY", "CANGJIE_STDLIB_MODULE" -> joinedRoots
-                    else -> null
-                }
-            },
+            // 单文件根按其实际包头绑定，优先于普通搜索根；不重新选取相邻同名工件。
+            CjoSearchPath(
+                additionalLibrarySearchPaths = explicitInputs,
+                explicitStdlibSearchPaths = resolvedRoots.map(::File),
+                envProvider = { if (it == "CANGJIE_LIBRARY") resolvedRoots.joinToString(File.pathSeparator) else null },
+            ),
             CjoFormatVersionPolicy.Compilation(languageVersionSettings),
         )
         return CjoExportedTopLevelNamesResolver(manager)
@@ -313,6 +422,7 @@ class MacroArtifactResolver {
     private fun validateFiles(
         artifact: MacroArtifactPackage,
         expectedExecutorAbiVersion: String?,
+        requireExecutionLibrary: Boolean = true,
     ): List<MacroConstructionDiagnostic> {
         val diagnostics = mutableListOf<MacroConstructionDiagnostic>()
         if (!File(artifact.cjoPath).isFile) {
@@ -322,14 +432,15 @@ class MacroArtifactResolver {
                 artifactPath = artifact.cjoPath,
             )
         }
-        if (!File(artifact.dynamicLibPath).isFile) {
+        if (requireExecutionLibrary && !File(artifact.dynamicLibPath).isFile) {
             diagnostics += artifact.error(
                 kind = MacroConstructionDiagnostic.Kind.MACRO_CANNOT_OPEN_LIB,
                 message = "Cannot find macro dynamic library for package `${artifact.packageFqName.asString()}`: ${artifact.dynamicLibPath}",
+                artifactPath = artifact.dynamicLibPath,
                 macroLibraryPath = artifact.dynamicLibPath,
             )
         }
-        for (bchirPath in artifact.dependenciesBchirPaths) {
+        for (bchirPath in if (requireExecutionLibrary) artifact.dependenciesBchirPaths else emptyList()) {
             if (!File(bchirPath).isFile) {
                 diagnostics += artifact.error(
                     kind = MacroConstructionDiagnostic.Kind.MACRO_CANNOT_FIND_DEPENDENCY_BCHIR,
@@ -425,7 +536,7 @@ class MacroArtifactResolver {
             return provided
         }
 
-        val located = artifactLocator.locate(
+        val located = artifactLocator.locateCandidates(
             packageDemands = setOf(exportedMacro.executablePackageFqName),
             searchRoots = searchRoots,
             explicitArtifacts = providedArtifactsByPackage.values.toList(),
@@ -462,6 +573,7 @@ class MacroArtifactResolver {
             diagnostics += ownerArtifact.error(
                 kind = MacroConstructionDiagnostic.Kind.MACRO_CANNOT_OPEN_LIB,
                 message = "Re-exported macro `${visibleMacroFqName.asString()}` resolves to `${executableMacroFqName.asString()}`, but the executable macro dynamic library was not found: ${executableArtifact.dynamicLibPath}",
+                artifactPath = executableArtifact.dynamicLibPath,
                 macroLibraryPath = executableArtifact.dynamicLibPath,
                 relatedTargets = listOf(executableMacroFqName),
             )
@@ -497,10 +609,18 @@ class MacroArtifactResolver {
                 relatedTargets = listOf(executableMacroFqName),
             )
         }
-        if (header.kind != PackageKind.Macro && !ownerArtifact.allowsStdMacroFacadeCommonExecutable(executableArtifact, header)) {
+        if (header.kind != PackageKind.Macro) {
             diagnostics += ownerArtifact.error(
                 kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
                 message = "Re-exported macro `${visibleMacroFqName.asString()}` resolves to `${executableMacroFqName.asString()}`, but package `${ownerMacro.executablePackageFqName.asString()}` is not a macro package artifact.",
+                artifactPath = executableArtifact.cjoPath,
+                relatedTargets = listOf(executableMacroFqName),
+            )
+        }
+        if (ownerMacro.executableName !in header.topLevelMacroNames) {
+            diagnostics += ownerArtifact.error(
+                kind = MacroConstructionDiagnostic.Kind.MACRO_EXPECT_MACRO_DEFINITION,
+                message = "Re-exported target `${executableMacroFqName.asString()}` is not a macro function declaration.",
                 artifactPath = executableArtifact.cjoPath,
                 relatedTargets = listOf(executableMacroFqName),
             )
@@ -520,37 +640,6 @@ class MacroArtifactResolver {
         }
         return diagnostics
     }
-
-    /**
-     * 官方标准宏包（如 `std.deriving`）是宏入口包，但其公开宏可重导出到普通实现包。
-     * executor 动态库仍按标准宏入口包加载，wrapper identity 则保留真实实现包。
-     */
-    private fun selectRuntimeArtifact(
-        ownerArtifact: MacroArtifactPackage,
-        executableArtifact: MacroArtifactPackage,
-    ): MacroArtifactPackage {
-        if (ownerArtifact.isOfficialStdMacroFacade() && executableArtifact.origin == MacroArtifactPackage.Origin.SDK_STDLIB) {
-            return ownerArtifact
-        }
-        return executableArtifact
-    }
-
-    /**
-     * 标准宏入口包可以 re-export SDK 普通实现包；普通外部宏包仍必须指向 macro artifact。
-     */
-    private fun MacroArtifactPackage.allowsStdMacroFacadeCommonExecutable(
-        executableArtifact: MacroArtifactPackage,
-        header: CjoPackageHeader,
-    ): Boolean {
-        return isOfficialStdMacroFacade() &&
-            executableArtifact.origin == MacroArtifactPackage.Origin.SDK_STDLIB &&
-            executableArtifact.packageFqName != packageFqName &&
-            header.kind == PackageKind.Normal
-    }
-
-    /** 是否为官方编译器内置标准宏包入口。 */
-    private fun MacroArtifactPackage.isOfficialStdMacroFacade(): Boolean =
-        origin == MacroArtifactPackage.Origin.SDK_STDLIB && packageFqName in OFFICIAL_STDLIB_MACRO_PACKAGES
 
     /**
      * 读取 `.cjo` 文件头部元数据。
@@ -583,6 +672,8 @@ class MacroArtifactResolver {
         artifactPath: String? = null,
         macroLibraryPath: String? = null,
         relatedTargets: List<FqName> = emptyList(),
+        relatedName: Name? = null,
+        requiresParenthesizedCall: Boolean = false,
     ): MacroConstructionDiagnostic {
         return MacroConstructionDiagnostic(
             severity = MacroConstructionDiagnostic.Severity.ERROR,
@@ -595,6 +686,8 @@ class MacroArtifactResolver {
             compileInvocationId = compileInvocationId,
             sourceDiagnosticsRef = sourceDiagnosticsRef,
             relatedTargets = relatedTargets,
+            relatedName = relatedName,
+            requiresParenthesizedCall = requiresParenthesizedCall,
         )
     }
 
@@ -605,18 +698,13 @@ class MacroArtifactResolver {
         if (packageFqName.isRoot) FqName.topLevel(name) else packageFqName.child(name)
 
     /**
-     * 官方 `ImportManager::GetImportedStdMacroPackages` 中的标准宏包入口。
-     */
-    private val OFFICIAL_STDLIB_MACRO_PACKAGES: Set<FqName> = setOf(
-        FqName("std.deriving"),
-        FqName("std.unittest.testmacro"),
-        FqName("std.unittest.mock.mockmacro"),
-    )
-
-    /**
      * 已解析的导出宏信息。
      */
     private data class ResolvedExportedMacro(
+        /** 真实声明属性，不能仅凭包种类把普通函数或包装函数当成宏。 */
+        val isMacro: Boolean,
+        /** 真实声明的物理索引与参数个数，保持同名宏重载。 */
+        val signatures: List<CjoMacroSignature>,
         /**
          * 当前包对外可见的宏名称。
          */

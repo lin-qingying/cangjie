@@ -43,14 +43,25 @@ import org.cangnova.cangjie.analysis.api.symbols.CaSymbolLocation
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeAliasSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
 import org.cangnova.cangjie.analysis.api.resolution.CaCall
+import org.cangnova.cangjie.analysis.api.resolution.CaCallInfo
 import org.cangnova.cangjie.analysis.api.resolution.CaCallableMemberCall
 import org.cangnova.cangjie.analysis.api.resolution.CaEnumConstructorCall
+import org.cangnova.cangjie.analysis.api.resolution.CaErrorCallInfo
 import org.cangnova.cangjie.analysis.api.resolution.CaFunctionValueCall
 import org.cangnova.cangjie.analysis.api.resolution.CaFunctionCall
+import org.cangnova.cangjie.analysis.api.resolution.CaSuccessCallInfo
 import org.cangnova.cangjie.analysis.api.resolution.CaSymbolResolutionSuccess
 import org.cangnova.cangjie.analysis.api.resolution.symbol
 import org.cangnova.cangjie.psi.CjClass
 import org.cangnova.cangjie.psi.CjConstructor
+import org.cangnova.cangjie.analysis.api.types.CaClassLikeType
+import org.cangnova.cangjie.analysis.api.types.CaErrorType
+import org.cangnova.cangjie.analysis.api.types.CaFunctionType
+import org.cangnova.cangjie.analysis.api.types.CaTupleType
+import org.cangnova.cangjie.analysis.api.types.CaType
+import org.cangnova.cangjie.analysis.api.components.type
+import org.cangnova.cangjie.psi.CjBinaryExpression
+import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
 import org.cangnova.cangjie.psi.CjBindingPattern
@@ -215,6 +226,86 @@ object CangJieSemanticHighlightingRules {
         }
 
         else -> null
+    }
+
+    /**
+     * 按调用解析结果提取唯一的语义高亮分类。
+     *
+     * - 成功调用直接分类；
+     * - 失败调用仅在「不存在真实调用点歧义」时回退到一致的候选分类：
+     *   1. 唯一候选（如单重载传错实参类型/个数），无歧义；
+     *   2. 多重载候选但调用包含错误类型实参（如上游错误导致的 `println(err.size)` 无法消歧），
+     *      且全部候选归入完全一致的语义高亮分类；
+     * - 真实的重载/构造器歧义（如 `AmbiguousBox(1)`，实参均合法）不得授予成功调用着色。
+     */
+    @OptIn(CaExperimentalApi::class)
+    fun classifyCallInfo(
+        session: CaSession,
+        callInfo: CaCallInfo,
+        callExpression: CjElement? = null,
+    ): CangJieSemanticHighlighting? = when (callInfo) {
+        is CaSuccessCallInfo -> classifyCall(session, callInfo.call)
+        is CaErrorCallInfo -> {
+            val candidates = callInfo.candidateCalls
+            if (candidates.isEmpty()) {
+                null
+            } else if (candidates.size > 1 && !hasErroneousArgument(session, callExpression, candidates)) {
+                null
+            } else {
+                val classifications = candidates.map { candidate ->
+                    classifyCall(session, candidate) ?: return null
+                }
+                classifications.distinct().singleOrNull()
+            }
+        }
+    }
+
+    @OptIn(CaExperimentalApi::class)
+    private fun hasErroneousArgument(
+        session: CaSession,
+        callExpression: CjElement?,
+        candidates: List<CaCall>,
+    ): Boolean = with(session) {
+        when (callExpression) {
+            is CjCallExpression -> {
+                if (callExpression.valueArguments.any { arg ->
+                        arg.getArgumentExpression()?.expressionType?.containsErrorType() == true
+                    }
+                ) return@with true
+                if (callExpression.typeArguments.any { typeArg ->
+                        typeArg.typeReference?.type?.containsErrorType() == true
+                    }
+                ) return@with true
+            }
+
+            is CjBinaryExpression -> {
+                if (callExpression.left?.expressionType?.containsErrorType() == true ||
+                    callExpression.right?.expressionType?.containsErrorType() == true
+                ) return@with true
+            }
+        }
+        candidates.any { candidate ->
+            when (candidate) {
+                is CaFunctionCall<*> -> candidate.argumentMapping.keys.any { arg ->
+                    arg.expressionType?.containsErrorType() == true
+                }
+
+                is CaEnumConstructorCall<*> -> candidate.payloadArgumentMapping.keys.any { arg ->
+                    arg.expressionType?.containsErrorType() == true
+                }
+
+                else -> false
+            }
+        }
+    }
+
+    @OptIn(CaExperimentalApi::class)
+    private fun CaType.containsErrorType(): Boolean = when (this) {
+        is CaErrorType -> true
+        is CaClassLikeType -> typeArguments.any { it.containsErrorType() }
+        is CaTupleType -> elementTypes.any { it.containsErrorType() }
+        is CaFunctionType -> parameterTypes.any { it.containsErrorType() } || returnType.containsErrorType()
+        else -> false
     }
 
     /** 按唯一成功解析到的函数符号分类运算符引用。 */

@@ -17,6 +17,9 @@ import org.cangnova.cangjie.psi.CjTypeReference
  * 对齐 Kotlin Analysis API 的 `KaTypeProvider`。
  */
 interface CaTypeProvider : CaLifetimeOwner {
+    /** 计算同一会话中一组实际类型的公共父类型；仓颉不存在合法共有类型时返回缺失。 */
+    fun commonSupertype(types: Iterable<CaType>): CaType?
+
     /**
      * 该 class-like 声明对应的默认类型(未带类型实参或带全部类型参数自身)。
      */

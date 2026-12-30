@@ -9,14 +9,18 @@ import org.cangnova.cangjie.analysis.api.impl.base.references.CaBaseSimpleNameRe
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
+import org.cangnova.cangjie.analysis.api.types.CaClassLikeType
+import org.cangnova.cangjie.analysis.api.types.CaPrimitiveType
+import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.cfir.expressions.CfirLoopJump
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
 import org.cangnova.cangjie.cfir.psi
-import org.cangnova.cangjie.idea.references.mainReference
 import org.cangnova.cangjie.idea.references.CjReferenceRole
+import org.cangnova.cangjie.idea.references.CjSimpleNameReference
 import org.cangnova.cangjie.psi.CangJieResolveResult
 import org.cangnova.cangjie.psi.CjAnnotation
+import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjConstructorCalleeExpression
 import org.cangnova.cangjie.psi.CjDotQualifiedExpression
@@ -24,6 +28,7 @@ import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjThisExpression
 import org.cangnova.cangjie.psi.CjParameter
 import org.cangnova.cangjie.psi.CjProperty
+import org.cangnova.cangjie.psi.CjTypePattern
 import org.cangnova.cangjie.psi.CjVariable
 import org.cangnova.cangjie.psi.CjImportAlias
 import org.cangnova.cangjie.psi.CjLabelReferenceExpression
@@ -116,7 +121,7 @@ internal class CaCfirSimpleNameReference(
             }
         }
         val referenceTargetSymbols = resolveToSymbols()
-        return super.getResolveResults(analysisSession, referenceTargetSymbols, expression.libraryReceiverHint())
+        return super.getResolveResults(analysisSession, referenceTargetSymbols, libraryReceiverHint(expression))
     }
 
     /**
@@ -157,7 +162,7 @@ internal class CaCfirSimpleNameReference(
          */
         override val referenceProvider: CangJiePsiReferenceProviderContributor.ReferenceProvider<CjSimpleNameExpression>
             get() = CangJiePsiReferenceProviderContributor.ReferenceProvider { nameReferenceExpression: CjSimpleNameExpression ->
-                if (nameReferenceExpression.isMacroCallee()) {
+                if (nameReferenceExpression.isMacroCallee() || nameReferenceExpression is CjBindingPattern) {
                     emptyList()
                 } else {
                     when (nameReferenceExpression.readWriteAccess(useResolveForReadWrite = true)) {
@@ -244,18 +249,31 @@ private fun CjExpression.unwrapQualifiedOrWrappedExpression(): CjExpression {
  * `ConeSimpleCangJieType`），因此 `this.toString()` 这类调用只能借助 PSI 上下文定位：
  * 所在 extend 的接收者，或显式接收者声明上的类型文本。
  */
-private fun CjSimpleNameExpression.libraryReceiverHint(): String? {
-    val call = parent as? CjCallExpression ?: return null
+private fun CaSession.libraryReceiverHint(expression: CjSimpleNameExpression): String? {
+    val call = expression.parent as? CjCallExpression ?: return null
     val receiver = (call.parent as? CjDotQualifiedExpression)?.receiverExpression
     if (receiver == null || receiver is CjThisExpression) {
-        return getStrictParentOfType<CjExtend>()?.receiverTypeReceiver?.text
+        return expression.getStrictParentOfType<CjExtend>()?.receiverTypeReceiver?.text
     }
+    // 优先使用已解析的接收者表达式类型，覆盖隐式推导、解构绑定、模式匹配绑定和复合表达式接收者。
+    receiver.expressionType?.let(::libraryReceiverTypeName)?.let { return it }
     val receiverName = receiver as? CjSimpleNameExpression ?: return null
-    val declaration = receiverName.mainReference.resolve()
+    val declaration = receiverName.references
+        .filterIsInstance<CjSimpleNameReference>()
+        .firstOrNull()
+        ?.resolve()
     return when (declaration) {
         is CjParameter -> declaration.typeReference?.text
         is CjProperty -> declaration.typeReference?.text
         is CjVariable<*> -> declaration.typeReference?.text
+        is CjTypePattern -> declaration.typeReference?.text
+        is CjBindingPattern -> declaration.variable?.typeReference?.text
         else -> null
     }
+}
+
+private fun libraryReceiverTypeName(type: CaType): String? = when (type) {
+    is CaPrimitiveType -> type.kind.typeName
+    is CaClassLikeType -> type.classId.relativeClassName.shortName().asString()
+    else -> null
 }

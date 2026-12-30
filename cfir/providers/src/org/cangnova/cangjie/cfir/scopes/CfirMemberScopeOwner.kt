@@ -16,6 +16,9 @@ sealed interface CfirMemberScopeOwner {
     /** 当前 owner 图是否通过 extend provider 查询扩展成员。 */
     val includesExtendScopes: Boolean
 
+    /** 当前节点是否拥有直接扩展成员域；结构父图与继承节点的扩展来源仍独立保留。 */
+    val includesDirectExtendScopes: Boolean
+
     /** 判断给定 extend 是否能作为当前节点的直接成员来源。 */
     fun includesDirectExtend(extend: CfirExtend): Boolean
 
@@ -32,6 +35,7 @@ sealed interface CfirMemberScopeOwner {
     data object UseSite : CfirMemberScopeOwner {
         override val extendOwner: CfirExtend? = null
         override val includesExtendScopes: Boolean = true
+        override val includesDirectExtendScopes: Boolean = true
         override fun includesDirectExtend(extend: CfirExtend): Boolean = true
         override fun includesPrivateMembersFrom(extend: CfirExtend): Boolean = true
         override fun includesDirectSupertype(origin: CfirInstantiatedSupertypeOrigin): Boolean = true
@@ -42,6 +46,7 @@ sealed interface CfirMemberScopeOwner {
     data object InheritedUseSite : CfirMemberScopeOwner {
         override val extendOwner: CfirExtend? = null
         override val includesExtendScopes: Boolean = true
+        override val includesDirectExtendScopes: Boolean = true
         override fun includesDirectExtend(extend: CfirExtend): Boolean = true
         override fun includesPrivateMembersFrom(extend: CfirExtend): Boolean = false
         override fun includesDirectSupertype(origin: CfirInstantiatedSupertypeOrigin): Boolean = true
@@ -52,6 +57,7 @@ sealed interface CfirMemberScopeOwner {
     data object CompilerFieldLookup : CfirMemberScopeOwner {
         override val extendOwner: CfirExtend? = null
         override val includesExtendScopes: Boolean = true
+        override val includesDirectExtendScopes: Boolean = true
 
         override fun includesDirectExtend(extend: CfirExtend): Boolean = true
 
@@ -66,6 +72,7 @@ sealed interface CfirMemberScopeOwner {
     data object NominalInstantiation : CfirMemberScopeOwner {
         override val extendOwner: CfirExtend? = null
         override val includesExtendScopes: Boolean = true
+        override val includesDirectExtendScopes: Boolean = false
         override fun includesDirectExtend(extend: CfirExtend): Boolean = false
         override fun includesPrivateMembersFrom(extend: CfirExtend): Boolean = true
         override fun includesDirectSupertype(origin: CfirInstantiatedSupertypeOrigin): Boolean =
@@ -78,6 +85,7 @@ sealed interface CfirMemberScopeOwner {
     data object DeclarationOnlyInstantiation : CfirMemberScopeOwner {
         override val extendOwner: CfirExtend? = null
         override val includesExtendScopes: Boolean = false
+        override val includesDirectExtendScopes: Boolean = false
         override fun includesDirectExtend(extend: CfirExtend): Boolean = false
         override fun includesPrivateMembersFrom(extend: CfirExtend): Boolean = true
         override fun includesDirectSupertype(origin: CfirInstantiatedSupertypeOrigin): Boolean =
@@ -90,6 +98,7 @@ sealed interface CfirMemberScopeOwner {
     data object DeclarationOnlyInheritance : CfirMemberScopeOwner {
         override val extendOwner: CfirExtend? = null
         override val includesExtendScopes: Boolean = false
+        override val includesDirectExtendScopes: Boolean = false
         override fun includesDirectExtend(extend: CfirExtend): Boolean = false
         override fun includesPrivateMembersFrom(extend: CfirExtend): Boolean = true
         override fun includesDirectSupertype(origin: CfirInstantiatedSupertypeOrigin): Boolean = true
@@ -102,6 +111,7 @@ sealed interface CfirMemberScopeOwner {
         val relatedExtends: Set<CfirExtend>,
     ) : CfirMemberScopeOwner {
         override val includesExtendScopes: Boolean = true
+        override val includesDirectExtendScopes: Boolean = true
 
         init {
             require(extendOwner in relatedExtends)
@@ -123,6 +133,7 @@ sealed interface CfirMemberScopeOwner {
         override val extendOwner: CfirExtend,
     ) : CfirMemberScopeOwner {
         override val includesExtendScopes: Boolean = true
+        override val includesDirectExtendScopes: Boolean = true
         override fun includesDirectExtend(extend: CfirExtend): Boolean = true
         override fun includesPrivateMembersFrom(extend: CfirExtend): Boolean = extend === extendOwner
         override fun includesDirectSupertype(origin: CfirInstantiatedSupertypeOrigin): Boolean = true

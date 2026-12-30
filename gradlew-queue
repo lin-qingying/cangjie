@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# 与 Windows 包装器共用 GradleQueueMain 的跨进程锁，CI 也通过同一入口串行构建。
+set -euo pipefail
+repository="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+queue_jar="$repository/gradle-queue-cli/build/libs/gradle-queue-cli-2.jar"
+mkdir -p "$repository/.gradle/queue"
+if [[ ! -f "$queue_jar" ]]; then
+  (
+    flock -x 9
+    if [[ ! -f "$queue_jar" ]]; then
+      "$repository/gradlew" -p "$repository" :gradle-queue-cli:shadowJar --no-configuration-cache
+    fi
+  ) 9>"$repository/.gradle/queue/bootstrap.lock"
+fi
+exec java -jar "$queue_jar" --project-dir "$repository" --gradlew "$repository/gradlew" --exec-dir "$repository" "$@"

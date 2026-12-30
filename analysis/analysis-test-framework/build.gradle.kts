@@ -17,6 +17,7 @@ dependencies {
     testFixturesApi(project(":analysis:decompiled:decompiler-to-psi"))
     testFixturesApi(project(":analysis:decompiled:decompiler-to-file-stubs"))
     testFixturesApi(project(":psi"))
+    testFixturesApi(project(":compiler:cli:cli-base"))
     testFixturesApi(project(":cfir:cfir-tree"))
 
     testFixturesApi(testFixtures(project(":tests:test-infrastructure")))

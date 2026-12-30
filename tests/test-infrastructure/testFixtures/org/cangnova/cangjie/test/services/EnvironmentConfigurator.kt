@@ -299,32 +299,30 @@ fun addStdlibClasspathRoots(configuration: CompilerConfiguration) {
         .forEach { configuration.addClasspathRoot(it.path) }
 }
 
-private fun resolveStdlibRoots(): List<File> {
-    val fromEnv =
-        System
-            .getenv("CANGJIE_STDLIB_MODULE")
-            ?.split(File.pathSeparator)
-            .orEmpty()
-            .asSequence()
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .map(::File)
-            .map(::normalizeStdlibRoot)
-            .filter { it.exists() && it.isDirectory }
-            .toList()
-    if (fromEnv.isNotEmpty()) return fromEnv
-
-    val fallbackCandidates =
-        listOf(
-            File("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative"),
-            File("cfir/cfir-serialization/build/resources/test/cjo-sdk/windows_x86_64_cjnative"),
-        )
-
-    return fallbackCandidates
-        .asSequence()
-        .filter { it.exists() && it.isDirectory }
-        .map(::normalizeStdlibRoot)
-        .toList()
+/**
+ * 编译器与 Analysis 测试共享的标准库输入来源。
+ *
+ * 显式系统属性/环境变量指定实际 SDK；否则使用仓库源码中的唯一 fixture。
+ * build/resources/test 是该 fixture 的构建副本，不能再作为第二个 SDK 加入模块图。
+ */
+fun resolveStdlibRoots(): List<File> {
+    val configured = System.getProperty("cangjie.stdlib.module")?.takeIf(String::isNotBlank)
+        ?: System.getenv("CANGJIE_STDLIB_MODULE")?.takeIf(String::isNotBlank)
+    val roots = if (configured == null) {
+        listOf(File("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative"))
+    } else {
+        configured.split(File.pathSeparator).map { path ->
+            require(path.isNotBlank()) { "标准库配置不能包含空搜索根：$configured" }
+            File(path.trim())
+        }
+    }
+    return roots.map { normalizeStdlibRoot(it.absoluteFile.normalize()) }
+        .distinctBy { it.path }
+        .onEach { root ->
+            require(root.isDirectory && root.resolve("std/std.core.cjo").isFile) {
+                "测试标准库根必须包含 std/std.core.cjo：$root"
+            }
+        }
 }
 
 /** 将 SDK 根或 std 包目录统一到 CJO manager 使用的包搜索根。 */

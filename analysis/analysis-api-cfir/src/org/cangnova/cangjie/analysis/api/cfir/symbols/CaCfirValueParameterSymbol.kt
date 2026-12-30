@@ -15,6 +15,7 @@ import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.cfir.CfirFunctionBodyOwner
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.hasInitialDefaultValue
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.resolve.calls.cangjieVariadicParameterOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
@@ -207,7 +208,9 @@ internal class CaCfirValueParameterSymbol private constructor(
      * 值参数是否声明默认值。
      */
     override val hasDefaultValue: Boolean
-        get() = parameterDeclarationOrNull?.defaultValue != null || resolvedParameterPsi?.defaultValue != null
+        get() = withValidityAssertion {
+            parameterDeclarationOrNull?.hasInitialDefaultValue ?: (resolvedParameterPsi?.hasDefaultValue() == true)
+        }
 
     /**
      * 值参数可见性固定为 local。

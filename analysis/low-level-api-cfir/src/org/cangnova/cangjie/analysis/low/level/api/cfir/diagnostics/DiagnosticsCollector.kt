@@ -11,6 +11,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFil
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.FileStructureCache
 import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
+import org.cangnova.cangjie.cfir.resolve.providers.macro.macroSemanticAvailabilityOrNull
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjFile
 import java.util.concurrent.ConcurrentMap
@@ -27,7 +28,7 @@ internal class DiagnosticsCollector(
     /**
      * Platform 诊断按 use-site session 缓存；软键/软值遵循 LL structure 缓存的生命周期。
      */
-    private val contextualDiagnostics: ConcurrentMap<ContextualDiagnosticsKey, FileStructureElementDiagnosticList> =
+    private val contextualDiagnostics: ConcurrentMap<ContextualDiagnosticsKey, ContextualDiagnosticProduct> =
         ContainerUtil.createConcurrentSoftKeySoftValueMap()
 
     /**
@@ -61,11 +62,27 @@ internal class DiagnosticsCollector(
         diagnostics: FileStructureElementDiagnostics,
         filter: DiagnosticCheckerFilter,
         checkerKind: MppCheckerKind,
+        checkerComponents: LLCfirModuleResolveComponents,
         compute: () -> FileStructureElementDiagnosticList,
     ): FileStructureElementDiagnosticList {
         val key = ContextualDiagnosticsKey(diagnostics, filter, checkerKind)
-        return contextualDiagnostics.computeIfAbsent(key) { compute() }
+        fun token(): Pair<Pair<Long, Boolean>?, Pair<Long, Boolean>?> =
+            diagnostics.macroDiagnosticToken() to checkerComponents.session.macroSemanticAvailabilityOrNull
+                ?.current()?.let { it.token to it.isComplete }
+        val before = token()
+        contextualDiagnostics[key]?.takeIf { it.token == before }?.let { return it.diagnostics }
+        val result = compute()
+        // Common owner 与 Platform use-site 的可用性必须同时稳定，不能只检查其中一个会话。
+        if (before == token() && before.first?.second != false && before.second?.second != false) {
+            contextualDiagnostics[key] = ContextualDiagnosticProduct(before, result)
+        }
+        return result
     }
+
+    private class ContextualDiagnosticProduct(
+        val token: Pair<Pair<Long, Boolean>?, Pair<Long, Boolean>?>,
+        val diagnostics: FileStructureElementDiagnosticList,
+    )
 
     /** 只移除实际退休的声明投影，未修改声明继续复用其 Common/Platform 完成结果。 */
     fun invalidateSourceGeneration(invalidated: Collection<FileStructureElementDiagnostics>) {

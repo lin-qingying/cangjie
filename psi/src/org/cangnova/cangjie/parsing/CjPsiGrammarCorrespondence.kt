@@ -17,9 +17,11 @@ import java.util.UUID
  * 两个真实 parser 图的语法对应。匹配只能在已经匹配的实际父节点下发生；
  * 声明头和正文中的每个子节点分别验证，不把相同词元身份升级为声明或签名等价。
  */
-internal class CjPsiGrammarCorrespondence(
-    origin: CjFile,
-    target: CjFile,
+class CjPsiGrammarCorrespondence internal constructor(
+    /** 本次结构匹配实际读取的来源文件。 */
+    val sourceFile: CjFile,
+    /** 本次编译语境完整解析的目标文件。 */
+    val targetFile: CjFile,
     context: CjParserSourceContext,
     lexicalInput: CjLexicalSourceInput,
     originSourceView: CjPsiSourceView,
@@ -28,8 +30,10 @@ internal class CjPsiGrammarCorrespondence(
     private val origins = IdentityHashMap<ASTNode, ASTNode>()
 
     init {
-        val source = GrammarCapture(origin, context, lexicalInput, GrammarTreeRole.SOURCE, originSourceView).capture()
-        val destination = GrammarCapture(target, context, lexicalInput, GrammarTreeRole.COMPILED, originSourceView).capture()
+        // 两个真实 parser 图只在本次对应中共享完整语法键；子键用规范 ID 表示，避免重复递归比较子树。
+        val signatures = GrammarSignaturePool()
+        val source = GrammarCapture(sourceFile, context, lexicalInput, GrammarTreeRole.SOURCE, originSourceView, signatures).capture()
+        val destination = GrammarCapture(targetFile, context, lexicalInput, GrammarTreeRole.COMPILED, originSourceView, signatures).capture()
         check(source.span == destination.span && source.kind == destination.kind)
         match(source, destination)
     }
@@ -37,23 +41,69 @@ internal class CjPsiGrammarCorrespondence(
     fun targetFor(element: PsiElement): PsiElement? = targets[element.node]?.psi
     fun originFor(element: PsiElement): PsiElement? = origins[element.node]?.psi
 
-    fun captureOriginalElements(): Map<PsiElement, PsiElement> = Collections.unmodifiableMap(
-        IdentityHashMap<PsiElement, PsiElement>().apply {
-            origins.forEach { (target, origin) -> put(target.psi, origin.psi) }
-        },
-    )
+    /** 语法对应完成后不可变；不同 CFIR 产品登记来源时共享完整对应表，不再逐节点分配副本。 */
+    private val originalElements: Map<PsiElement, PsiElement> by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        Collections.unmodifiableMap(
+            IdentityHashMap<PsiElement, PsiElement>().apply {
+                origins.forEach { (target, origin) -> put(target.psi, origin.psi) }
+            },
+        )
+    }
+
+    fun captureOriginalElements(): Map<PsiElement, PsiElement> = originalElements
 
     private fun match(source: GrammarNode, target: GrammarNode) {
         check(source.kind == target.kind && source.span == target.span)
         if (source.psiClass != target.psiClass) return
         targets[source.node] = target.node
         origins[target.node] = source.node
-        val sources = source.semanticChildren.groupBy { it.signature }
-        val destinations = target.semanticChildren.groupBy { it.signature }
+        val sourceChildren = source.semanticChildren
+        val targetChildren = target.semanticChildren
+        val size = sourceChildren.size
+        if (size == 0 || targetChildren.isEmpty()) return
+        if (size == 1 && targetChildren.size == 1) {
+            val s = sourceChildren[0]
+            val t = targetChildren[0]
+            if (s.signature == t.signature) match(s, t)
+            return
+        }
+        // 绝大多数非 CJMP 文件中两棵树的子节点签名完全一一对应；先走无 Map 分配的顺序快路径。
+        if (size == targetChildren.size && allPositionallyMatchedAndUnique(sourceChildren, targetChildren)) {
+            for (i in 0 until size) {
+                match(sourceChildren[i], targetChildren[i])
+            }
+            return
+        }
+        val sources = sourceChildren.groupBy { it.signature }
+        val destinations = targetChildren.groupBy { it.signature }
         for ((signature, candidates) in sources) {
             val successors = destinations[signature] ?: continue
             if (candidates.size == 1 && successors.size == 1) match(candidates.single(), successors.single())
         }
+    }
+
+    private fun allPositionallyMatchedAndUnique(
+        sourceChildren: List<GrammarNode>,
+        targetChildren: List<GrammarNode>,
+    ): Boolean {
+        val size = sourceChildren.size
+        for (i in 0 until size) {
+            if (sourceChildren[i].signature != targetChildren[i].signature) return false
+        }
+        if (size <= 4) {
+            for (i in 0 until size) {
+                val sig = sourceChildren[i].signature
+                for (j in i + 1 until size) {
+                    if (sig == sourceChildren[j].signature) return false
+                }
+            }
+            return true
+        }
+        val seen = HashSet<Int>(size * 2)
+        for (i in 0 until size) {
+            if (!seen.add(sourceChildren[i].signature)) return false
+        }
+        return true
     }
 }
 
@@ -69,8 +119,14 @@ private data class GrammarSignature(
     val kind: IElementType,
     val span: TokenSpan,
     val owner: OwnerGrammar?,
-    val children: List<GrammarSignature>,
+    val children: List<Int>,
 )
+
+/** 完整字段的 HashMap 相等性消解碰撞；ID 仅属于同次双树捕获，不能跨产品或按 hash 匹配。 */
+private class GrammarSignaturePool {
+    private val identities = HashMap<GrammarSignature, Int>()
+    fun intern(signature: GrammarSignature): Int = identities.getOrPut(signature) { identities.size }
+}
 
 private class GrammarNode(
     val node: ASTNode,
@@ -78,28 +134,60 @@ private class GrammarNode(
     rawSpan: TokenSpan,
     val owner: OwnerGrammar?,
     children: List<GrammarNode>,
+    signatures: GrammarSignaturePool,
 ) {
     val psiClass: Class<out PsiElement> = node.psi.javaClass
     private val errorWrapper = node.psi is PsiErrorElement
-    val semanticChildren: List<GrammarNode> = children.flatMap { child ->
-        if (child.errorWrapper && child.semanticChildren.isNotEmpty()) child.semanticChildren
-        else if (child.errorWrapper && child.span.start == child.span.end) emptyList()
-        else if (child.kind in CjTokens.ALL_WHITESPACE_TOKENS || child.kind in CjTokens.COMMENTS) emptyList()
-        else listOf(child)
-    }
+    val semanticChildren: List<GrammarNode>
     /**
      * 逐叶输入验证仍消费全部 trivia。签名区间由本树实际非空语法子节点确定，
      * 零宽诊断前的空白在 SDK 中改变父归属时，不改变声明头或正文的语法身份。
      */
-    val span: TokenSpan = semanticChildren.filter { it.span.start != it.span.end }.let { actual ->
-        if (actual.isEmpty()) rawSpan else TokenSpan(actual.first().span.start, actual.last().span.end)
+    val span: TokenSpan
+    val signature: Int
+
+    init {
+        if (children.isEmpty()) {
+            semanticChildren = emptyList()
+            span = rawSpan
+            signature = signatures.intern(GrammarSignature(kind, span, owner, emptyList()))
+        } else {
+            val collected = ArrayList<GrammarNode>(children.size)
+            for (i in children.indices) {
+                val child = children[i]
+                if (child.errorWrapper && child.semanticChildren.isNotEmpty()) {
+                    collected.addAll(child.semanticChildren)
+                } else if (child.errorWrapper && child.span.start == child.span.end) {
+                    // skip empty error wrapper
+                } else if (child.kind in CjTokens.ALL_WHITESPACE_TOKENS || child.kind in CjTokens.COMMENTS) {
+                    // skip trivia
+                } else {
+                    collected.add(child)
+                }
+            }
+            semanticChildren = if (collected.isEmpty()) emptyList() else collected
+            var firstNonEmpty: TokenSpan? = null
+            var lastNonEmpty: TokenSpan? = null
+            for (i in semanticChildren.indices) {
+                val childSpan = semanticChildren[i].span
+                if (childSpan.start != childSpan.end) {
+                    if (firstNonEmpty == null) firstNonEmpty = childSpan
+                    lastNonEmpty = childSpan
+                }
+            }
+            span = if (firstNonEmpty == null) rawSpan else TokenSpan(firstNonEmpty.start, lastNonEmpty!!.end)
+            val childSignatures = if (kind in BODY_CONTAINERS || semanticChildren.isEmpty()) {
+                emptyList()
+            } else {
+                ArrayList<Int>(semanticChildren.size).apply {
+                    for (i in semanticChildren.indices) add(semanticChildren[i].signature)
+                }
+            }
+            // 来源块可由独立 factory/fragment 生产后插入另一真实父节点；历史 entry context 不成为
+            // 当前文法身份。两树仍在已匹配父节点下逐叶核验，owner/projection 保持；目标语义由完整新产品证明。
+            signature = signatures.intern(GrammarSignature(kind, span, owner, childSignatures))
+        }
     }
-    val signature: GrammarSignature = GrammarSignature(
-        // 来源块可由独立 factory/fragment 生产后插入另一真实父节点；历史 entry context 不成为
-        // 当前文法身份。两树仍在已匹配父节点下逐叶核验，owner/projection 保持；目标语义由完整新产品证明。
-        kind, span, owner,
-        if (kind in BODY_CONTAINERS) emptyList() else semanticChildren.map { it.signature },
-    )
 }
 
 /** 词元位置来自实际 AST 叶的顺序消费；它是本树的来源校验，不是另一树的 owner 查找表。 */
@@ -109,6 +197,7 @@ private class GrammarCapture(
     private val input: CjLexicalSourceInput,
     private val role: GrammarTreeRole,
     private val sourceView: CjPsiSourceView,
+    private val signatures: GrammarSignaturePool,
 ) {
     private var cursor = context.inputStart
     private var ordinal = input.boundaryAt(context.inputStart)
@@ -138,21 +227,25 @@ private class GrammarCapture(
         val start = position()
         starts[actual] = start
         val beginning = cursor
-        val children = mutableListOf<GrammarNode>()
         // The outer lexer owns a complete comment token. CDoc can independently parse its contents.
         var child = if (actual.elementType in CjTokens.COMMENTS) null else actual.firstChildNode
+        val children: List<GrammarNode>
         if (child == null) {
-            val text = actual.chars.toString()
-            check(cursor + text.length <= context.inputEnd &&
-                input.source.text.regionMatches(cursor, text, 0, text.length)) {
+            val chars = actual.chars
+            val length = chars.length
+            check(cursor + length <= context.inputEnd &&
+                regionMatchesCharSequence(input.source.text, cursor, chars, length)) {
                 "A grammar leaf must consume its actual frozen source text."
             }
-            cursor += text.length
+            cursor += length
+            children = emptyList()
         } else {
+            val list = ArrayList<GrammarNode>()
             while (child != null) {
-                children += node(child)
+                list += node(child)
                 child = child.treeNext
             }
+            children = list
         }
         val end = position()
         check(cursor - beginning == actual.textLength)
@@ -179,7 +272,7 @@ private class GrammarCapture(
             check(input.matchesParserKind(token, binding.carrier.elementType))
             OwnerGrammar(token.id, it.declarationKind, it.scope, projection)
         }
-        return GrammarNode(actual, actual.elementType, TokenSpan(start, end), owner, children)
+        return GrammarNode(actual, actual.elementType, TokenSpan(start, end), owner, children, signatures)
     }
 
     /**
@@ -231,10 +324,26 @@ private class GrammarCapture(
         } else if (tokens.size == 1 && input.matchesParserKind(tokens.single(), kind)) {
             return
         } else if (kind is CjSingleValueToken) {
-            check(node.chars.toString() == kind.value)
+            check(charsEqualsString(node.chars, kind.value))
         }
         // 原生文法也会折叠多词元的 grammar 节点；类型与完整子结构继续参与两树匹配。
     }
+}
+
+private fun regionMatchesCharSequence(source: String, offset: Int, target: CharSequence, length: Int): Boolean {
+    for (i in 0 until length) {
+        if (source[offset + i] != target[i]) return false
+    }
+    return true
+}
+
+private fun charsEqualsString(chars: CharSequence, expected: String): Boolean {
+    val length = expected.length
+    if (chars.length != length) return false
+    for (i in 0 until length) {
+        if (chars[i] != expected[i]) return false
+    }
+    return true
 }
 
 /** 来源语法用于导航证明；目标语法必须由本代完整parser产品证明。 */

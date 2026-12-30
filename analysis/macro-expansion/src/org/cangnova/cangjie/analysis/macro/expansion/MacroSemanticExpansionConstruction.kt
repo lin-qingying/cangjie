@@ -40,6 +40,9 @@ internal data class MacroExpansionCompletion(
     val publishedRevision: MacroExpansionRevision? = null,
     /** 本次稳定输入中唯一解析成功的宏/注解 surface。 */
     val macroCallResolutionSites: List<MacroCallResolutionSite> = emptyList(),
+    val registry: org.cangnova.cangjie.cfir.resolve.providers.macro.MacroExpansionRegistry? = null,
+    /** 结果实际检查的输入；无快照终态也不能借用完成时的新 revision。 */
+    val inputRevision: MacroExpansionRevision? = null,
 )
 
 /** 单次构造尝试的推进方式；只有 [INPUT_CHANGED] 会在稳定输入后重试。 */
@@ -96,6 +99,8 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
         var publishedRevision: MacroExpansionRevision? = null
         var macroCallResolutionSites: List<MacroCallResolutionSite> = emptyList()
         var outcome = MacroExpansionOutcome.CANCELLED
+        var registry: org.cangnova.cangjie.cfir.resolve.providers.macro.MacroExpansionRegistry? = null
+        var inputRevision: MacroExpansionRevision? = null
 
         runMacroSemanticExpansionUntilStable(
             shouldContinue = {
@@ -119,13 +124,15 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
             publishedFiles = attempt.publishedFiles
             publishedRevision = attempt.publishedRevision
             macroCallResolutionSites = attempt.macroCallResolutionSites
+            registry = attempt.registry
+            inputRevision = attempt.inputRevision
             attempt.progress
         }
 
         if (attemptIndex == 0) {
             outcome = MacroExpansionOutcome.CANCELLED
         }
-        return MacroExpansionCompletion(outcome, publishedFiles, publishedRevision, macroCallResolutionSites)
+        return MacroExpansionCompletion(outcome, publishedFiles, publishedRevision, macroCallResolutionSites, registry, inputRevision)
     }
 
     /** 单次构造尝试；异常由 [construct] 统一归类。 */
@@ -161,8 +168,7 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
                 "Skip macro semantic snapshot for ${module.moduleDescription}: " +
                     "no macro call candidates in module sources",
             )
-            session.invalidateMacroSemanticSnapshot()
-            return AttemptResult(MacroExpansionAttempt.COMPLETED, MacroExpansionOutcome.NO_MACRO_SURFACE)
+            return AttemptResult(MacroExpansionAttempt.COMPLETED, MacroExpansionOutcome.NO_MACRO_SURFACE, inputRevision = revisionBeforeBuild)
         }
 
         val pre = session.buildPreMacroRawBuildResultForModule() ?: run {
@@ -170,7 +176,7 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
                 "Macro semantic snapshot input is unavailable for ${module.moduleDescription}: " +
                     "the source module has no complete pre-macro raw CFIR input",
             )
-            return AttemptResult(MacroExpansionAttempt.COMPLETED, MacroExpansionOutcome.FAILED)
+            return AttemptResult(MacroExpansionAttempt.COMPLETED, MacroExpansionOutcome.FAILED, inputRevision = revisionBeforeBuild)
         }
 
         /*
@@ -182,8 +188,7 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
          */
         if (!MacroSemanticSnapshotContract.canHaveMacroSemanticEffect(pre)) {
             LOG.info("Skip macro semantic snapshot for ${module.moduleDescription}: no macro surfaces")
-            session.invalidateMacroSemanticSnapshot()
-            return AttemptResult(MacroExpansionAttempt.COMPLETED, MacroExpansionOutcome.NO_MACRO_SURFACE)
+            return AttemptResult(MacroExpansionAttempt.COMPLETED, MacroExpansionOutcome.NO_MACRO_SURFACE, inputRevision = revisionBeforeBuild)
         }
 
         val capturedInput = readAccess.compute<CapturedInput?> {
@@ -235,6 +240,13 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
             externalMacroPackages = environment.externalMacroPackages(module),
         )
         session.register(MacroDemandClassification::class, classification)
+        environment.barrier().publish {
+            if (capturedInput.isCurrent(session, module, environment)) {
+                session.ensureMacroSemanticAvailability(module, environment, capturedInput.revision)
+                    .classified(capturedInput.revision, classification)
+            }
+        }
+        if (!capturedInput.isCurrent(session, module, environment)) return INPUT_CHANGED
         val engine = environment.engine()
 
         // 宏源码编译和 artifact 校验必须留在后台，不持有 PSI 读锁。
@@ -266,6 +278,8 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
                 progress = MacroExpansionAttempt.COMPLETED,
                 outcome = MacroExpansionOutcome.FAILED,
                 macroCallResolutionSites = macroCallResolutionSites,
+                registry = result.registry,
+                inputRevision = capturedInput.revision,
             )
         }
         if (!readAccess.compute<Boolean> {
@@ -289,6 +303,8 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
                 progress = MacroExpansionAttempt.COMPLETED,
                 outcome = MacroExpansionOutcome.FAILED,
                 macroCallResolutionSites = macroCallResolutionSites,
+                registry = result.registry,
+                inputRevision = capturedInput.revision,
             )
         }
 
@@ -297,7 +313,12 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
             if (!capturedInput.isCurrent(session, module, environment)) {
                 null
             } else {
-                session.publishMacroSemanticSnapshot(pre, recordableResult, preparedSnapshot)
+                session.publishMacroSemanticSnapshot(pre, recordableResult, preparedSnapshot).also { accepted ->
+                    if (accepted) {
+                        session.ensureMacroSemanticAvailability(module, environment, capturedInput.revision)
+                            .completed(capturedInput.revision, MacroExpansionOutcome.PUBLISHED, result.registry, invalidateAnalysis = false)
+                    }
+                }
             }
         } ?: return INPUT_CHANGED
 
@@ -309,6 +330,8 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
                 progress = MacroExpansionAttempt.COMPLETED,
                 outcome = MacroExpansionOutcome.FAILED,
                 macroCallResolutionSites = macroCallResolutionSites,
+                registry = result.registry,
+                inputRevision = capturedInput.revision,
             )
         }
 
@@ -319,6 +342,8 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
             publishedFiles = capturedInput.sourceFiles,
             publishedRevision = capturedInput.revision,
             macroCallResolutionSites = macroCallResolutionSites,
+            registry = result.registry,
+            inputRevision = capturedInput.revision,
         )
     }
 
@@ -367,13 +392,13 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
         }
     }
 
-    /** 记录不可发布的结果类别与结构化诊断，便于定位"为什么没有快照"。 */
+    /** 记录不可发布的结果类别与结构化诊断（含宏展开产物语法解析失败），便于定位"为什么没有快照"。 */
     private fun logUnpublishableResult(
         session: LLCfirResolvableModuleSession,
         result: MacroConstructionResult,
     ) {
         val surfacesById = result.registry.originSurfaceById
-        val details = result.registry.diagnostics.joinToString(separator = "; ") { diagnostic ->
+        val diagnosticDetails = result.registry.diagnostics.map { diagnostic ->
             val surface = diagnostic.originSurfaceId?.let(surfacesById::get)
             val call = surface?.let {
                 val syntax = it.capturedRawSyntax
@@ -384,6 +409,23 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
             }.orEmpty()
             "${diagnostic.severity}/${diagnostic.kind}${call}: ${diagnostic.message}"
         }
+        val parsingFailureDetails = result.registry.parsingFailures.map { failure ->
+            val surface = failure.originNode.surface
+            val errors = failure.diagnostics
+                .filter { it.isError }
+                .take(3)
+                .joinToString(separator = ", ") { diag ->
+                    val snippetStart = (diag.startOffset - 40).coerceAtLeast(0)
+                    val snippetEnd = (diag.endOffset + 40).coerceAtMost(failure.parsedText.length)
+                    val snippet = failure.parsedText
+                        .substring(snippetStart, snippetEnd)
+                        .replace("\r", "\\r")
+                        .replace("\n", "\\n")
+                    "${diag.message}@${diag.startOffset}..${diag.endOffset} near `$snippet`"
+                }
+            "SYNTAX_FAILURE [macro=${surface.qualifiedName}, offset=${surface.sourceRange?.startOffset}, diagnostics=${failure.diagnostics.size}]: $errors"
+        }
+        val details = (diagnosticDetails + parsingFailureDetails).joinToString(separator = "; ")
         LOG.warn(
             "Macro semantic snapshot was not published for ${session.caModule.moduleDescription}: " +
                 "${result::class.simpleName}${details.takeIf(String::isNotBlank)?.let { "; $it" }.orEmpty()}",
@@ -446,6 +488,8 @@ internal class MacroSemanticExpansionConstruction(private val project: Project) 
         val publishedFiles: Set<VirtualFile> = emptySet(),
         val publishedRevision: MacroExpansionRevision? = null,
         val macroCallResolutionSites: List<MacroCallResolutionSite> = emptyList(),
+        val registry: org.cangnova.cangjie.cfir.resolve.providers.macro.MacroExpansionRegistry? = null,
+        val inputRevision: MacroExpansionRevision? = null,
     )
 
     private companion object {

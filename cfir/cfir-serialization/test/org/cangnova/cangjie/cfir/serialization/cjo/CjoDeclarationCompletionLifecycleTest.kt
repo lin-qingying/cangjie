@@ -21,6 +21,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.hasInitialDefaultValue
 import org.cangnova.cangjie.cfir.declarations.annotationInfo
 import org.cangnova.cangjie.cfir.declarations.builder.buildClassCopy
 import org.cangnova.cangjie.cfir.declarations.builder.buildConstructorCopy
@@ -50,6 +51,7 @@ import org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
+import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoMetadataBinding
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentRoot
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceOwnershipPlan
@@ -200,6 +202,133 @@ class CjoDeclarationCompletionLifecycleTest {
         )
         assertAnnotation(context, assertIs<CfirClass>(declarations[2]), Message.DEFAULT_STRING)
         assertStringHeaders(fixture)
+    }
+
+    /** 原始已选 metadata 根唯一登记，同包 completeWork 在后置 owning 发现后共同重验并原子发布。 */
+    @Test
+    fun registeredMetadataRootsShareCompletionAndSurviveLaterOwningDiscovery(
+        @TempDir root: Path,
+    ) {
+        for (failPublication in listOf(false, true)) {
+            val context = fixture(root.resolve(failPublication.toString()), Message.DEFAULT_STRING, withLateNamedBody = true).context
+            val original = RootSnapshot(context)
+            val originalContent = context.publishedContentSource.snapshot()
+            val indices = listOf(TAG, RELATION)
+            val roots = indices.map { CjoSourceContentRoot.DeclarationHeader((it + 1).toUInt()) }
+            val publicationFailure = IllegalStateException("shared batch late publication failure")
+            lateinit var tag: CfirClass
+            lateinit var relation: CfirInterface
+            lateinit var stringType: ConeStructType
+            var publicationReached = false
+            var rollbackReached = false
+
+            val readBatch = {
+                context.materialization.read {
+                    context.materialization.completeMetadataRoot(context, roots.first())
+                    assertEquals(setOf(roots.first()), assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]))
+                    context.materialization.completeMetadataRoots(context, roots)
+                    context.materialization.completeMetadataRoot(context, roots.last())
+                    val registeredRoots = assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context])
+                    assertEquals(roots.toSet(), registeredRoots, "single/batch/重复 single 只能登记实际两个原始请求根")
+                    assertEquals(2, registeredRoots.size)
+                    val selection = CjoSourceOwnershipPlan.request(context.sourceHeaderRegistry, roots)
+                    context.materialize {
+                        context.registerSourceSelection(selection)
+                        context.withSourceSelection(selection) {
+                            CfirSourceGraphLoader(context).prepareMetadataHeaders(selection)
+                        }
+                    }
+                    context.rememberCompletedBatchMetadataDemands(roots, selection)
+                    tag = assertIs<CfirClass>(context.declarations[TAG])
+                    relation = assertIs<CfirInterface>(context.declarations[RELATION])
+                    val declarations = context.declarations
+                    val bodies = context.bodyState
+                    original.assertUnchanged()
+                    assertSame(originalContent, context.publishedContentSource.snapshot())
+                    assertSame(tag, context.preparedMetadataDeclaration(roots.first().declaration))
+                    assertSame(relation, context.preparedMetadataDeclaration(roots.last().declaration))
+
+                    assertEquals(roots.toSet(), assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]),
+                        "完成已选 metadata 不能登记额外声明、函数正文或局部内容根")
+
+                    // 类型绑定增长不是目录增长；未选具名 F.body 中真实 local d 的 owning 发现才增加目录。
+                    val batchGeneration = context.metadataGeneration
+                    val batchRegistry = context.sourceHeaderRegistry
+                    val laterFunctionIndex = (0 until context.pkg.allDeclsLength).single { context.pkg.allDecls(it)?.identifier == "laterFunction" }
+                    val localIndex = (0 until context.pkg.allDeclsLength).single { context.pkg.allDecls(it)?.identifier == "laterLocal" }
+                    val functionReference = (laterFunctionIndex + 1).toUInt()
+                    val localReference = (localIndex + 1).toUInt()
+                    val functionBody = assertNotNull(assertIs<FuncInfo>(assertNotNull(context.pkg.allDecls(laterFunctionIndex)).info(FuncInfo())).funcBody)
+                    assertFalse(localReference in batchRegistry.declarations, "未选具名正文中的局部声明尚未取得 owning 目录身份")
+                    assertFalse(functionBody.body in batchRegistry.expressionContexts, "未选具名正文的 Block 尚未登记表达式上下文")
+                    val additionalContent = CjoSourceOwnershipPlan.discover(batchRegistry,
+                        listOf(CjoSourceContentRoot.FunctionBody(batchRegistry.functionByDeclaration.getValue(functionReference))))
+                    assertNotSame(batchRegistry, additionalContent)
+                    assertTrue(localReference in additionalContent.declarations, "实际正文拥有槽必须发现其 local d")
+                    assertTrue(functionBody.body in additionalContent.expressionContexts)
+                    context.materialize { context.registerDiscoveredHeaders(additionalContent) }
+                    assertEquals(roots.toSet(), assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]),
+                        "owning 目录发现不能把未选择的 FunctionBody 或 local d 登记为 metadata 请求根")
+                    stringType = assertIs<ConeStructType>(CfirTypeDeserializer(context).deserializeType(6))
+                    assertEquals(roots.toSet() + CjoSourceContentRoot.TypeMetadata(7u),
+                        assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]),
+                        "后置实际 TypeMetadata 请求只添加其本身，不扩大原批请求权限")
+                    assertTrue(context.metadataGeneration > batchGeneration, "必须由真实后置 metadata 请求增长目录，不能手改代次")
+                    roots.forEach { metadataRoot ->
+                        assertNull(context.materialization.completedMetadataWork(context, metadataRoot), "目录增长后旧批根不能提前取得新代凭据")
+                    }
+                    assertSame(declarations, context.declarations)
+                    assertSame(bodies, context.bodyState)
+                    assertSame(tag, context.declarations[TAG])
+                    assertSame(relation, context.declarations[RELATION])
+                    assertNull(context.declarations[laterFunctionIndex], "目录发现不授予未请求的具名函数 CFIR 完成身份")
+                    assertNull(context.declarations[localIndex], "目录发现不授予未请求的局部声明或 initializer 内容")
+                    original.assertUnchanged()
+
+                    // 已登记根由 read 的真实 completeWork/freeze/publish 流程共同完成，不注入完成动作。
+                    context.materialization.onMetadataPublication(
+                        publish = {
+                            publicationReached = true
+                            assertSame(tag, context.declCache[TAG])
+                            assertSame(relation, context.declCache[RELATION])
+                            assertTrue(context.isCompletedDeclaration(tag))
+                            assertTrue(context.isCompletedDeclaration(relation))
+                            assertSame(stringType, context.typeCache[6], "后置实际 TypeMetadata 根与原声明根必须共同发布")
+                            if (failPublication) throw publicationFailure
+                        },
+                        rollback = { rollbackReached = true },
+                    )
+                }
+            }
+            if (failPublication) {
+                assertSame(publicationFailure, assertFailsWith<IllegalStateException> { readBatch() })
+                assertTrue(publicationReached, "失败必须发生在共享工作真正完成之后的末 publication")
+                assertTrue(rollbackReached)
+                original.assertUnchanged()
+                assertSame(originalContent, context.publishedContentSource.snapshot())
+                roots.forEach { assertNull(context.completedMetadataDeclaration(it.declaration)) }
+                assertNull(context.completedMetadataType(7u))
+                assertFalse(context.isCompletedDeclaration(tag))
+                assertFalse(context.isCompletedDeclaration(relation))
+                assertMetadataWorkCleared(context.materialization)
+                val retried = context.createDeclDeserializer().deserializeDecls(indices)
+                assertNotSame(tag, retried.first())
+                assertNotSame(relation, retried.last())
+                retried.forEach { assertTrue(context.isCompletedDeclaration(it)) }
+            } else {
+                readBatch()
+                assertTrue(publicationReached)
+                assertFalse(rollbackReached)
+                assertSame(tag, context.completedMetadataDeclaration(roots.first().declaration))
+                assertSame(relation, context.completedMetadataDeclaration(roots.last().declaration))
+                assertSame(stringType, context.completedMetadataType(7u))
+                assertDeclarationIdentity(context, TAG, tag)
+                assertDeclarationIdentity(context, RELATION, relation)
+                assertMetadataContentUnselected(context, tag)
+                assertSame(org.cangnova.cangjie.cfir.CfirPublishedAnnotations.Unselected, context.publishedContentSource.snapshot().annotations(relation))
+            }
+            assertMetadataWorkCleared(context.materialization)
+        }
     }
 
     /** 批量入口保留原 d 次序和重复项，并与独立普通入口完成相同的根和外部引用身份。 */
@@ -353,6 +482,56 @@ class CjoDeclarationCompletionLifecycleTest {
         assertSame(originalMarkerDeclaration, markerContext.declCache[0])
         assertTrue(context.isCompletedDeclaration(originalTag))
         assertTrue(markerContext.isCompletedDeclaration(originalMarkerDeclaration))
+    }
+
+    /** compiled stub 保留默认值标记；晚到的普通 signature reader 才消费原保存槽且不替换参数身份。 */
+    @Test
+    fun compiledStubDefersOrdinaryDefaultsUntilTheSameSignatureReaderRequestsThem(@TempDir root: Path) {
+        val original = fixture(root, Message.DEFAULT_STRING).context
+        val context = original.withMode(CjoDeserializationMode.SIGNATURE_ONLY)
+        val stubReader = CfirDeclDeserializer.forCompiledFileStub(original, original.createTypeDeserializer())
+        val tag = assertIs<CfirClass>(stubReader.deserializeDecl(TAG))
+        val constructor = tag.declarations.filterIsInstance<CfirConstructor>().single()
+        val parameters = constructor.valueParameters
+        assertEquals(2, parameters.size)
+        for ((position, index) in listOf(MESSAGE, RANK).withIndex()) {
+            val parameter = parameters[position]
+            assertSame(parameter, context.declCache[index])
+            assertTrue(parameter.hasInitialDefaultValue)
+            assertNull(parameter.defaultValue)
+            assertNull(context.publishedContentSource.snapshot().defaultValue(parameter))
+        }
+        assertNull(constructor.body)
+        val completed = assertIs<CfirClass>(context.createDeclDeserializer().deserializeDecl(TAG))
+        assertSame(tag, completed)
+        assertSame(constructor, completed.declarations.filterIsInstance<CfirConstructor>().single())
+        for ((position, index) in listOf(MESSAGE, RANK).withIndex()) {
+            val parameter = parameters[position]
+            assertSame(parameter, context.declCache[index])
+            val value = assertIs<CfirLiteralExpression>(parameter.defaultValue)
+            assertEquals(if (index == MESSAGE) "ready中😀" else "19", value.value)
+            assertSame(value, context.publishedContentSource.snapshot().defaultValue(parameter))
+        }
+        assertNull(constructor.body)
+        assertFalse(original.declCache.containsKey(TAG))
+    }
+
+    /** stub 的注解默认参数仍是明确内容请求，真实参数与默认表达式共同形成 argumentView。 */
+    @Test
+    fun compiledStubKeepsActualOmittedAnnotationDefaults(@TempDir root: Path) {
+        val original = fixture(root, Message.DEFAULT_STRING).context
+        val context = original.withMode(CjoDeserializationMode.SIGNATURE_ONLY)
+        val stubReader = CfirDeclDeserializer.forCompiledFileStub(original, original.createTypeDeserializer())
+        val marked = assertIs<CfirClass>(stubReader.deserializeDecl(MARKED))
+        assertSame(marked, context.declCache[MARKED])
+        assertAnnotation(context, marked, Message.DEFAULT_STRING)
+        val constructor = assertIs<CfirConstructor>(context.declCache[TAG_INIT])
+        for (parameter in constructor.valueParameters) {
+            val value = assertIs<CfirLiteralExpression>(parameter.defaultValue)
+            assertSame(value, context.publishedContentSource.snapshot().defaultValue(parameter))
+        }
+        assertNull(constructor.body)
+        assertFalse(original.declCache.containsKey(MARKED))
     }
 
     /** 空 wire annotation 与非零 default 槽首次共同完成；不另调用 default/initializer 补全入口。 */
@@ -2188,7 +2367,7 @@ class CjoDeclarationCompletionLifecycleTest {
         var beforeMarkerHeader: (() -> Unit)? = null
     }
 
-    private fun fixture(root: Path, message: Message, editableWire: Boolean = false): Fixture {
+    private fun fixture(root: Path, message: Message, editableWire: Boolean = false, withLateNamedBody: Boolean = false): Fixture {
         val marker = CjoPackageMetadata("lifecycle.marker", "lifecycle-marker",
             schemaProfile = CjoSchemaProfile.OFFICIAL_CJMP, allFiles = listOf("marker.cj"),
             declarations = listOf(CjoPackageDeclaration("Marker", DeclKind.InterfaceDecl, type = 1u,
@@ -2197,7 +2376,7 @@ class CjoDeclarationCompletionLifecycleTest {
         val coreRoot = Files.createDirectories(root.resolve("core"))
         val markerRoot = Files.createDirectories(root.resolve("marker"))
         CjoPackageWriter.write(markerRoot.resolve("lifecycle.marker.cjo"), marker)
-        val core = seed(message)
+        val core = seed(message).let { if (withLateNamedBody) withLateNamedFunctionBody(it) else it }
         if (!editableWire) CjoPackageWriter.write(coreRoot.resolve("std.core.cjo"), core)
         val materialization = CjoDeclarationMaterialization()
         val policy = CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT)
@@ -2302,6 +2481,33 @@ class CjoDeclarationCompletionLifecycleTest {
                 ExprKind.LitConstExpr, type = 7u, literal = CjoLiteralExpressionMetadata("ready中😀", LitConstKind.String)),
         ),
     )
+
+    /** 复用 mixed Block 的正式 wire 槽格式；在编码前添加未选具名正文，不改 loaded Package 或既有声明索引。 */
+    private fun withLateNamedFunctionBody(metadata: CjoPackageMetadata): CjoPackageMetadata {
+        val localReference = (metadata.declarations.size + 2).toUInt()
+        val functionTypeReference = (metadata.types.size + 1).toUInt()
+        val bodyReference = (metadata.expressions.size + 1).toUInt()
+        val valueReference = bodyReference + 1u
+        val localInitializerReference = bodyReference + 2u
+        return metadata.copy(
+            declarations = metadata.declarations + listOf(
+                CjoPackageDeclaration("laterFunction", type = functionTypeReference,
+                    attributes = flags(Attribute.PUBLIC, Attribute.GLOBAL),
+                    info = CjoFunctionInfo(body = CjoFunctionBodyInfo(
+                        parameterLists = listOf(emptyList()), desugaredParameterLists = listOf(emptyList()),
+                        returnType = 1u, body = bodyReference))),
+                CjoPackageDeclaration("laterLocal", DeclKind.VarDecl, isTopLevel = false, type = 1u,
+                    attributes = flags(Attribute.INITIALIZED), info = CjoVariableInfo(isVar = false, initializer = localInitializerReference)),
+            ),
+            types = metadata.types + functionType(emptyList(), 1u),
+            expressions = metadata.expressions + listOf(
+                CjoExpressionMetadata(ExprKind.Block, type = 1u, operands = listOf(localReference, valueReference),
+                    additionalInfo = CjoAdditionalExpressionInfoMetadata.Block(listOf(false, true, false))),
+                integer(),
+                integer(),
+            ),
+        )
+    }
 
     private fun constructor(type: UInt, result: UInt, body: UInt, parameters: List<UInt> = emptyList(), isConst: Boolean = false) =
         CjoPackageDeclaration("init", isTopLevel = false, type = type,

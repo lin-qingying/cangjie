@@ -103,6 +103,8 @@ class CfirDeserializedExtendProvider(
 
     /** 反查反序列化 extend 所属包名。 */
     override fun getPackageFqName(extend: CfirExtend): FqName? {
+        // 源码 extend 不属于二进制 CJO 索引，提前分流避免误触发全量包反序列化。
+        if (extend.origin.fromSource) return null
         synchronized(indexLock) { byDeclarationPackage[extend] }?.let { return it }
         ensureAllPackagesLoaded()
         return synchronized(indexLock) { byDeclarationPackage[extend] }

@@ -60,7 +60,7 @@ class CjFunctionLiteral(node: ASTNode) : CjFunctionNotStubbed(node) {
      * 提供 `hasParameterSpecification` 操作，封装仓颉 PSI节点的访问、构造或判断逻辑。
      */
     fun hasParameterSpecification(): Boolean {
-        return findChildByType<PsiElement?>(CjTokens.ARROW) != null
+        return findChildByType<PsiElement?>(CjTokens.DOUBLE_ARROW) != null
     }
 
     /**
@@ -92,7 +92,7 @@ class CjFunctionLiteral(node: ASTNode) : CjFunctionNotStubbed(node) {
      * 保存 `arrow`，供仓颉 PSI流程读取节点结构或语义信息。
      */
     val arrow: PsiElement?
-        get() = findChildByType(CjTokens.ARROW)
+        get() = findChildByType(CjTokens.DOUBLE_ARROW)
 
     /**
      * 暴露 `fqName`，实现仓颉 PSI节点对上层接口的属性契约。

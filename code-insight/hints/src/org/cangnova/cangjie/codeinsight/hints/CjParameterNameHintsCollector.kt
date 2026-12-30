@@ -2,6 +2,7 @@ package org.cangnova.cangjie.codeinsight.hints
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.TextRange
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.resolution.successfulFunctionCallOrNull
@@ -27,7 +28,10 @@ internal object CjParameterNameHintsCollector {
         range: TextRange?,
         session: CaSession,
     ): List<CangJieInlayHint> =
-        candidates(file, range).flatMap { candidate -> hintsFor(file, candidate, session) }
+        candidates(file, range).flatMap { candidate ->
+            ProgressManager.checkCanceled()
+            hintsFor(file, candidate, session)
+        }
 
     /**
      * 挑选所有「写了位置实参」的调用。
@@ -38,8 +42,15 @@ internal object CjParameterNameHintsCollector {
     fun candidates(
         file: CjFile,
         range: TextRange?,
-    ): List<CjParameterNameHintCandidate> =
-        file.collectDescendantsOfType<CjCallExpression>().mapNotNull { call -> candidate(call, range) }
+    ): List<CjParameterNameHintCandidate> {
+        val result = ArrayList<CjParameterNameHintCandidate>()
+        CjInlayHintFilters.walkInRange(file, range) { element ->
+            if (element is CjCallExpression) {
+                candidate(element, range)?.let(result::add)
+            }
+        }
+        return result
+    }
 
     /**
      * 单个调用的候选判定：至少要有一个落在 range 内的位置实参。

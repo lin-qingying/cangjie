@@ -110,7 +110,7 @@ import com.intellij.psi.util.PsiTreeUtil
 
             val arrowOffset: Int = arrow.startOffsetInParent + literal.startOffsetInParent
 
-            return hasTokenMoved(lambdaExpression.text, buffer, arrowOffset, CjTokens.ARROW)
+            return hasTokenMoved(lambdaExpression.text, buffer, arrowOffset, CjTokens.DOUBLE_ARROW)
         }
 
         private fun wasParameterCommaMovedOrDeleted(parent: ASTNode?, buffer: CharSequence): Boolean {

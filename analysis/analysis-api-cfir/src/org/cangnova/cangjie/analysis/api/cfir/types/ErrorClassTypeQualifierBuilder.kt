@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.analysis.api.cfir.types
 
 import org.cangnova.cangjie.analysis.api.cfir.CaSymbolByCfirBuilder
+import org.cangnova.cangjie.analysis.api.cfir.utils.asPublicTypeProjection
 import org.cangnova.cangjie.analysis.api.types.CaResolvedClassTypeQualifier
 import org.cangnova.cangjie.analysis.api.types.CaClassTypeQualifier
 import org.cangnova.cangjie.analysis.api.types.CaTypeProjection
@@ -12,6 +13,7 @@ import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedSymbolError
 import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedTypeQualifierError
 import org.cangnova.cangjie.cfir.resolve.getContainingClassSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.types.ConeTypeProjection
 
 /**
  * 对齐 Kotlin `ErrorClassTypeQualifierBuilder`：
@@ -25,6 +27,7 @@ internal object ErrorClassTypeQualifierBuilder {
     fun createQualifiersForUnresolvedType(
         diagnostic: ConeUnresolvedError,
         builder: CaSymbolByCfirBuilder,
+        fallbackTypeArguments: List<ConeTypeProjection> = emptyList(),
     ): List<CaClassTypeQualifier> {
         return when (diagnostic) {
             is ConeUnresolvedTypeQualifierError -> diagnostic.qualifiers.map { qualifier ->
@@ -40,12 +43,18 @@ internal object ErrorClassTypeQualifierBuilder {
                 )
             }
 
-            is ConeUnresolvedSymbolError -> diagnostic.classId.asSingleFqName().pathSegments().map { segment ->
-                CaCfirUnresolvedClassTypeQualifierImpl(
-                    name = segment,
-                    typeArguments = emptyList(),
-                    token = builder.token,
-                )
+            is ConeUnresolvedSymbolError -> {
+                val segments = diagnostic.classId.asSingleFqName().pathSegments()
+                val publicTypeArguments = fallbackTypeArguments.map { projection ->
+                    projection.asPublicTypeProjection(builder.analysisSession)
+                }
+                segments.mapIndexed { index, segment ->
+                    CaCfirUnresolvedClassTypeQualifierImpl(
+                        name = segment,
+                        typeArguments = if (index == segments.lastIndex) publicTypeArguments else emptyList(),
+                        token = builder.token,
+                    )
+                }
             }
 
             is ConeUnresolvedNameError -> listOf(

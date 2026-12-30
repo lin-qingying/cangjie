@@ -175,6 +175,26 @@ object CDocRenderer {
         return tuneAttributesForLink(EditorColorsManager.getInstance().globalScheme.getAttributes(key))
     }
 
+    /**
+     * 按链接目标 PSI 的真实声明类别（类、函数、属性、包等）生成带链接配色调整的高亮文本，
+     * 供 IDE 宿主 `DocumentationLinkSupport` 复用，避免所有文档链接硬编码为类名样式。
+     */
+    fun highlightLinkTarget(label: String, target: PsiElement?): String =
+        highlightQualifiedName(label, getTargetLinkElementAttributes(target))
+
+    /**
+     * 按显式 [TextAttributesKey]（如由 `CaSymbol` 推导的高亮键）生成带链接配色调整的高亮文本，
+     * 使宿主在无需物化 `.cjo` 反编译 PSI 的前提下保持与 PSI 目标完全一致的语义着色。
+     */
+    fun highlightLinkTarget(label: String, attributesKey: TextAttributesKey?): String {
+        val attributes = attributesKey?.let(::getTargetLinkElementAttributes)
+            ?: TextAttributes().apply {
+                foregroundColor = EditorColorsManager.getInstance().globalScheme
+                    .getColor(DefaultLanguageHighlighterColors.DOC_COMMENT_LINK)
+            }
+        return highlightQualifiedName(label, attributes)
+    }
+
     internal fun highlightQualifiedName(qualifiedName: String, lastSegmentAttributes: TextAttributes): String {
         val linkComponents = qualifiedName.split(".")
         val qualifiedPath = linkComponents.subList(0, linkComponents.lastIndex)
@@ -387,11 +407,11 @@ object CDocRenderer {
                                 }
                                 ?: run {
                                     val link = DocumentationLink(label, label.takeIf { '.' in it })
-                                    val rendered = linkSupport?.hyperlink(link, label)
+                                    val rendered = linkSupport?.hyperlink(link, linkText)
                                     when {
                                         rendered != null -> sb.append(rendered)
-                                        comment == null -> sb.append(label)
-                                        else -> sb.appendStyledFragment(label, CodeInsightColors.WRONG_REFERENCES_ATTRIBUTES)
+                                        comment == null -> sb.append(linkText)
+                                        else -> sb.appendStyledFragment(linkText, CodeInsightColors.WRONG_REFERENCES_ATTRIBUTES)
                                     }
                                 }
                         }
@@ -528,7 +548,8 @@ object CDocRenderer {
      */
     private fun tuneAttributesForLink(attributes: TextAttributes): TextAttributes {
         val globalScheme = EditorColorsManager.getInstance().globalScheme
-        if (attributes.foregroundColor == globalScheme.getAttributes(HighlighterColors.TEXT).foregroundColor
+        if (attributes.foregroundColor == null
+            || attributes.foregroundColor == globalScheme.getAttributes(HighlighterColors.TEXT).foregroundColor
             || attributes.foregroundColor == globalScheme.getAttributes(DefaultLanguageHighlighterColors.IDENTIFIER).foregroundColor
         ) {
             val tuned = attributes.clone()

@@ -43,7 +43,7 @@ class CangjieSemanticDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
                 createSession(fixture.initializeParams()).use { testSession ->
                     val uri = fixture.uri("src/stdlib.cj")
                     testSession.openDocument(uri, fixture.text("src/stdlib.cj"))
-                    testSession.awaitDiagnosticsCount(1)
+                    testSession.awaitPublishedDiagnostics(uri) { it.version == 1 && it.diagnostics.isEmpty() }
 
                     assertTrue(diagnosticsFor(testSession, uri).isEmpty())
                 }
@@ -62,7 +62,8 @@ class CangjieSemanticDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
 
                 testSession.openDocument(mainUri, fixture.text("src/main.cj"))
                 testSession.openDocument(dependencyUri, fixture.text("src/a/helper.cj"))
-                testSession.awaitDiagnosticsCount(2)
+                testSession.awaitPublishedDiagnostics(mainUri) { it.version == 1 && it.diagnostics.isEmpty() }
+                testSession.awaitPublishedDiagnostics(dependencyUri) { it.version == 1 && it.diagnostics.isEmpty() }
 
                 testSession.clearPublishedDiagnostics()
                 testSession.changeDocument(
@@ -77,7 +78,7 @@ class CangjieSemanticDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
                     2,
                 )
                 testSession.awaitPublishedDiagnostics(mainUri) { published ->
-                    published.diagnostics.any { diagnostic ->
+                    published.version == 1 && published.diagnostics.any { diagnostic ->
                         diagnostic.message.left?.contains("Unresolved reference") == true
                     }
                 }
@@ -95,7 +96,8 @@ class CangjieSemanticDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
 
                 testSession.clearPublishedDiagnostics()
                 testSession.closeDocument(dependencyUri)
-                testSession.awaitDiagnosticsCount(2)
+                testSession.awaitPublishedDiagnostics(dependencyUri) { it.version == 2 && it.diagnostics.isEmpty() }
+                testSession.awaitPublishedDiagnostics(mainUri) { it.version == 1 && it.diagnostics.isEmpty() }
 
                 assertTrue(diagnosticsFor(testSession, dependencyUri).isEmpty())
                 assertTrue(diagnosticsFor(testSession, mainUri).isEmpty())
@@ -201,8 +203,5 @@ class CangjieSemanticDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
     private fun diagnosticsFor(
         session: org.cangnova.cangjie.lsp.framework.LspIntegrationTestSession,
         uri: String,
-    ) = session.publishedDiagnostics()
-        .lastOrNull { published -> published.uri == uri }
-        ?.diagnostics
-        .orEmpty()
+    ) = session.awaitPublishedDiagnostics(uri).diagnostics
 }

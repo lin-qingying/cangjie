@@ -10,6 +10,7 @@
 |---|---|
 | `org.cangnova.cangjie.cli` | `CangJieFrontendCLICompiler` 前端 CLI 基类（自由参数装配为源码输入后调用前端管线） |
 | `org.cangnova.cangjie.cli.common` | `CangJieCLICompiler` CLI 公共执行层、`CangJieCLIExecutionResult` 执行结果模型 |
+| `org.cangnova.cangjie.frontend.pipeline` | CLI 管线产物、阶段组合、完整 CFIR/CJO/JVM 执行序列和生命周期 |
 
 ## 依赖
 
@@ -19,7 +20,7 @@
 - `:common:diagnostics`
 - `:dependencies:intellij-core`（runtimeOnly）
 
-依赖方向：`cli` 依赖 `cli-base`；`cli-base` 只负责参数解析、不依赖前端管线。
+依赖方向：`cli` 依赖 `cli-base` 和共享 `frontend`；`cli-base` 负责参数解析与 Core 环境、不依赖前端管线。共享宏语义引擎、fragment parser、stable splice 保留在 `compiler:frontend`，它的生产代码不反向依赖 CLI。
 
 ## 命令
 

@@ -253,7 +253,7 @@ internal fun createEmptyDeclarationHeaderStubs(
             check(parameter.returnTypeRef.coneType == prop.returnTypeRef.coneType)
                 { "CJO setter parameter type disagrees with its property signature" }
             CangJieCompiledSetterParameter(parameter.name.asString(), parameter.name.isSpecial, parameter.isNamed,
-                parameter.defaultValue != null, parameter.status.toCompiledStatus())
+                parameter.hasInitialDefaultValue, parameter.status.toCompiledStatus())
         } },
     )
     CangJieModifierListStubImpl(parent, modifierMask, CjStubElementTypes.MODIFIER_LIST, metadata)

@@ -40,6 +40,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
@@ -90,6 +91,9 @@ import org.cangnova.cangjie.cfir.types.declarationSelfType
 import org.cangnova.cangjie.cfir.resolve.providers.isBareOrDeclarationSelfTypeOf
 import org.cangnova.cangjie.cfir.types.expandedExtendTargetKey
 import org.cangnova.cangjie.name.FqName
+import jdk.jfr.Event
+import jdk.jfr.Name as JfrName
+import jdk.jfr.Label
 
 /**
  * 同一稳定来源分区中一个完成代的证明。来源观察只读已发布版本，不执行解析回调。
@@ -119,6 +123,21 @@ internal data class CfirPreparedScopeProduct<out PRODUCT : Any>(
  * 仓颉语言的 scope 提供者，对标 K2 FirKotlinScopeProvider。
  */
 open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent {
+    /** JFR 只在采样开启时记录实际缓存退休，区分来源换代与完成输入校验失败。 */
+    @JfrName("org.cangnova.cangjie.ScopeCacheRetirement")
+    @Label("Scope cache retirement")
+    private class ScopeCacheRetirementEvent : Event() {
+        @JvmField var reason: String = ""
+        @JvmField var sourceGraphBefore: Long = -1L
+        @JvmField var sourceGraphAfter: Long = -1L
+        @JvmField var canonicalGraphBefore: Long = -1L
+        @JvmField var canonicalGraphAfter: Long = -1L
+        @JvmField var extendBefore: Long = -1L
+        @JvmField var extendAfter: Long = -1L
+        @JvmField var typeAwareChanged: Boolean = false
+        @JvmField var classScopes: Int = 0
+        @JvmField var extendScopes: Int = 0
+    }
     /**
      * 泛型实例化检查使用的一对声明成员图和实例化 use-site 成员图。
      *
@@ -281,6 +300,114 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         val memberDeclarations: List<CfirDeclaration>,
     )
 
+    private class DeclaredValidation(
+        val symbol: CfirClassDeclarationSymbol<*>,
+        val view: CfirCjmpMemberScopeView,
+        val snapshot: CfirCjmpMemberSnapshot?,
+        val declarations: List<CfirDeclaration>,
+        val memberStatuses: Array<org.cangnova.cangjie.cfir.declarations.CfirResolvedDeclarationStatus?>,
+        val memberReturnTypeRefs: Array<org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef?>,
+        /** 非 Source 声明的 superTypeRefs 直接读取自声明节点，需要逐元素复核；Source 声明由已发布图版本覆盖。 */
+        val nonSourceSuperTypeRefs: List<CfirTypeRef>?,
+        val parameters: List<Pair<CfirTypeParameterRef, List<CfirTypeRef>>>,
+    ) {
+        fun matches(provider: CfirCangJieScopeProvider, sources: ScopeInputSources): Boolean {
+            val declaration = symbol.cfir
+            val currentDeclarations = declaration.declarations
+            if (!sameElementsByIdentity(currentDeclarations, declarations)) return false
+            if (!sameMemberHeaders(currentDeclarations, memberStatuses, memberReturnTypeRefs)) return false
+            if (nonSourceSuperTypeRefs != null && !sameElementsByIdentity(declaration.superTypeRefs, nonSourceSuperTypeRefs)) return false
+            val currentParams = declaration.typeParameters
+            if (currentParams.size != parameters.size) return false
+            for (i in currentParams.indices) {
+                val (expectedParam, expectedBounds) = parameters[i]
+                val currentParam = currentParams[i]
+                if (currentParam !== expectedParam) return false
+                if (!sameElementsByIdentity(currentParam.symbol.cfir.bounds, expectedBounds)) return false
+            }
+            if (provider.memberSnapshot(sources, symbol, view) != snapshot) return false
+            return true
+        }
+    }
+
+    private class ExtendValidation(
+        val extend: CfirExtend,
+        val view: CfirCjmpMemberScopeView,
+        val snapshot: CfirCjmpMemberSnapshot?,
+        val declarations: List<CfirDeclaration>,
+        val memberStatuses: Array<org.cangnova.cangjie.cfir.declarations.CfirResolvedDeclarationStatus?>,
+        val memberReturnTypeRefs: Array<org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef?>,
+        val targetRef: CfirTypeRef,
+        val superTypeRefs: List<CfirTypeRef>,
+        val parameters: List<Pair<org.cangnova.cangjie.cfir.declarations.CfirTypeParameter, List<CfirTypeRef>>>,
+    ) {
+        fun matches(session: CfirSession): Boolean {
+            if (extend.extendedTypeRef !== targetRef) return false
+            val currentDeclarations = extend.declarations
+            if (!sameElementsByIdentity(currentDeclarations, declarations)) return false
+            if (!sameMemberHeaders(currentDeclarations, memberStatuses, memberReturnTypeRefs)) return false
+            if (!sameElementsByIdentity(extend.superTypeRefs, superTypeRefs)) return false
+            val currentParams = extend.typeParameters
+            if (currentParams.size != parameters.size) return false
+            for (i in currentParams.indices) {
+                val (expectedParam, expectedBounds) = parameters[i]
+                val currentParam = currentParams[i]
+                if (currentParam !== expectedParam) return false
+                if (!sameElementsByIdentity(currentParam.bounds, expectedBounds)) return false
+            }
+            if (view != CfirCjmpMemberScopeView.RAW && session.isCjmpSpecificCompilationEnabled() &&
+                extend.isCjmpMatchingCandidate(CfirCjmpDeclarationRole.SPECIFIC)
+            ) {
+                val currentSnapshot = if (view == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) {
+                    session.cjmpFamilyAggregate.matchingGroupFor(extend)
+                } else if (session.requiresDeferredCjmpFinalMatching()) {
+                    session.cjmpFamilyAggregate.structureFor(extend)
+                } else {
+                    session.cjmpFamilyAggregate.matchingGroupFor(extend)
+                }
+                if (currentSnapshot != snapshot) return false
+            } else if (snapshot != null) {
+                return false
+            }
+            return true
+        }
+    }
+
+    private class ScopeValidationSnapshot(
+        val declaredChecks: List<DeclaredValidation>,
+        val extendChecks: List<ExtendValidation>,
+    ) {
+        fun matches(provider: CfirCangJieScopeProvider, sources: ScopeInputSources): Boolean {
+            for (i in declaredChecks.indices) {
+                if (!declaredChecks[i].matches(provider, sources)) return false
+            }
+            for (i in extendChecks.indices) {
+                if (!extendChecks[i].matches(sources.session)) return false
+            }
+            return true
+        }
+    }
+
+    private class CachedUseSiteScope(
+        val scope: CfirClassUseSiteMemberScope,
+        val validation: ScopeValidationSnapshot,
+        var highestExtendPhase: CfirResolvePhase?,
+    )
+
+    private class CachedExtendScope(
+        val generation: Long,
+        val product: CfirPreparedScopeProduct<CfirExtendMemberScope>,
+        val extendChecks: List<ExtendValidation>,
+        var highestRequiredPhase: CfirResolvePhase?,
+    ) {
+        fun matches(session: CfirSession): Boolean {
+            for (i in extendChecks.indices) {
+                if (!extendChecks[i].matches(session)) return false
+            }
+            return true
+        }
+    }
+
     private class ScopeCachePartition(
         val owner: ScopeSessionCacheOwner,
         var revision: ScopeInputRevision,
@@ -291,6 +418,10 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         val extensions = hashMapOf<ExtendScopeInput, CfirExtendMemberScope.ScopeInput>()
         val instantiationHeaders = hashMapOf<DeclaredSlot, Map<CfirCallableSymbol<*>, CfirInheritanceMemberHeader>>()
         val dependencies = linkedSetOf<CfirScopeCacheEpoch>()
+        /** 按完整请求直达已构建的 use-site scope，命中时仅做零分配签名复核，跳过重复的 extend/parent 准备。 */
+        val useSiteScopes = hashMapOf<ClassScopeRequest, CachedUseSiteScope>()
+        val scopeValidations = java.util.IdentityHashMap<CfirClassUseSiteMemberScope, ScopeValidationSnapshot>()
+        val extendScopes = hashMapOf<ExtendScopeInput, CachedExtendScope>()
     }
 
     /** 完整查询语境不包含构造检查 path 或普通 requiredPhase 分区。 */
@@ -350,12 +481,22 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
     ): ScopeInputSources {
         val candidate = session.typeAwareSupertypeProviderOrNull
         val typedSources = candidate?.inputStamp?.sources
-        val structuralSources = typedSources?.let {
-            CfirTypeAwareSupertypeSources(session, symbols, extends ?: it.extends, directSupertypes ?: it.directSupertypes)
+        if (candidate == null || typedSources == null) {
+            return ScopeInputSources(session, symbols, extends, directSupertypes, null, null)
         }
-        val typeAware = if (candidate == null || structuralSources == null) null else candidate.forSources(structuralSources)
+        val effectiveExtends = extends ?: typedSources.extends
+        val effectiveGraph = directSupertypes ?: typedSources.directSupertypes
+        if (typedSources.session === session &&
+            typedSources.symbols === symbols &&
+            typedSources.extends === effectiveExtends &&
+            typedSources.directSupertypes === effectiveGraph
+        ) {
+            return ScopeInputSources(session, symbols, extends, directSupertypes, candidate, typedSources)
+        }
+        val structuralSources = CfirTypeAwareSupertypeSources(session, symbols, effectiveExtends, effectiveGraph)
+        val typeAware = candidate.forSources(structuralSources)
         // null 只禁止直接 extend 成员；匹配的结构父图仍保留真实 extend 接口来源。
-        return ScopeInputSources(session, symbols, extends, directSupertypes, typeAware, typeAware?.inputStamp?.sources)
+        return ScopeInputSources(session, symbols, extends, directSupertypes, typeAware, typeAware.inputStamp.sources)
     }
 
     private fun currentRevision(sources: ScopeInputSources): ScopeInputRevision {
@@ -388,12 +529,30 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         partition: ScopeCachePartition,
         revision: ScopeInputRevision = currentRevision(sources),
     ) {
+        val event = ScopeCacheRetirementEvent()
+        if (event.isEnabled) {
+            val previous = partition.revision
+            event.reason = if (previous != revision) "SOURCE_REVISION" else if (partition.dependencies.any { !it.isCurrent() }) "DEPENDENCY" else "INPUT_VALIDATION"
+            event.sourceGraphBefore = previous.graphRevision ?: -1L
+            event.sourceGraphAfter = revision.graphRevision ?: -1L
+            event.canonicalGraphBefore = previous.canonicalGraphRevision ?: -1L
+            event.canonicalGraphAfter = revision.canonicalGraphRevision ?: -1L
+            event.extendBefore = previous.extendRevision ?: -1L
+            event.extendAfter = revision.extendRevision ?: -1L
+            event.typeAwareChanged = previous.typeAwareStamp != revision.typeAwareStamp || previous.canonicalTypeAwareStamp != revision.canonicalTypeAwareStamp
+            event.classScopes = partition.useSiteScopes.size
+            event.extendScopes = partition.extendScopes.size
+            event.commit()
+        }
         scopeSession.retire(partition.owner)
         partition.declarations.clear()
         partition.dependencies.clear()
         partition.aliases.clear()
         partition.extensions.clear()
         partition.instantiationHeaders.clear()
+        partition.useSiteScopes.clear()
+        partition.scopeValidations.clear()
+        partition.extendScopes.clear()
         partition.revision = revision
         partition.epoch = cacheEpoch(partition.owner, sources, revision)
     }
@@ -414,12 +573,18 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
     private fun memberSnapshot(
         sources: ScopeInputSources,
         request: ClassScopeRequest,
+    ): CfirCjmpMemberSnapshot? = memberSnapshot(sources, request.symbol, request.view)
+
+    private fun memberSnapshot(
+        sources: ScopeInputSources,
+        symbol: CfirClassDeclarationSymbol<*>,
+        view: CfirCjmpMemberScopeView,
     ): CfirCjmpMemberSnapshot? {
         val session = sources.session
-        if (request.view == CfirCjmpMemberScopeView.RAW || !session.isCjmpSpecificCompilationEnabled()) return null
-        val declaration = request.symbol.cfir
+        if (view == CfirCjmpMemberScopeView.RAW || !session.isCjmpSpecificCompilationEnabled()) return null
+        val declaration = symbol.cfir
         if (!declaration.isCjmpMatchingCandidate(CfirCjmpDeclarationRole.SPECIFIC)) return null
-        return if (request.view == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) {
+        return if (view == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) {
             session.cjmpFamilyAggregate.matchingGroupFor(declaration)
         } else if (session.requiresDeferredCjmpFinalMatching()) {
             session.cjmpFamilyAggregate.structureFor(declaration)
@@ -487,17 +652,56 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
             maxOf(requiredPhase ?: CfirResolvePhase.IMPLICIT_TYPES, CfirResolvePhase.IMPLICIT_TYPES) else requiredPhase
         while (true) {
             // null 只免除 callable member 阶段；父引用必须先完成正常 SUPER_TYPES 生命周期。
+            val phaseBeforeSupertypes = request.symbol.cfir.resolvePhase
             request.symbol.lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
-            val selectedSources = inputSources(sources.session, sources.symbols, sources.extends, sources.directSupertypes)
-            if (selectedSources != sources) {
-                sources = selectedSources
-                partition = partition(scopeSession, sources)
+            if (phaseBeforeSupertypes < CfirResolvePhase.SUPER_TYPES) {
+                val selectedSources = inputSources(sources.session, sources.symbols, sources.extends, sources.directSupertypes)
+                if (selectedSources != sources) {
+                    sources = selectedSources
+                    partition = partition(scopeSession, sources)
+                }
             }
             val generation = refreshPartition(scopeSession, sources, partition)
             val stampId = partition.owner.id(request)
             val phaseStamp = scopeSession.getOrBuild(stampId, USE_SITE_REQUIRED_MEMBERS_PHASE) {
                 CfirRequiredMembersPhaseStamp()
             }
+
+            // 前置快路径：同一分区代次内重复查询相同请求时，仅做阶段保障与零分配原地变更复核，跳过重复的 extend/parent 准备。
+            val fastCached = partition.useSiteScopes[request]
+            if (fastCached != null &&
+                fastCached.scope.cacheGeneration == generation &&
+                fastCached.scope.cacheDependencies.all(CfirScopeCacheEpoch::isCurrent)
+            ) {
+                scopeSession.ensureRequiredMembersPhase(
+                    stampId, USE_SITE_REQUIRED_MEMBERS_PHASE, memberRequiredPhase,
+                    resolveOwner = { request.symbol.cfir.lazyResolveToPhaseWithCallableMembers(it) },
+                    resolveHierarchy = {
+                        request.symbol.cfir.lazyResolveToPhaseWithCallableMembersInSupertypes(sources.session, it)
+                    },
+                )
+                if (request.kind == CfirClassMemberScopeKind.USE_SITE &&
+                    request.owner.includesDirectExtendScopes &&
+                    sources.extends != null &&
+                    request.ownerType != null &&
+                    memberRequiredPhase != null &&
+                    (fastCached.highestExtendPhase == null || fastCached.highestExtendPhase!! < memberRequiredPhase)
+                ) {
+                    request.ownerType.expandedExtendTargetKey?.let { target ->
+                        CfirExtendMemberScope.ensureRequiredMembersPhase(target, sources.extends, request.ownerType, memberRequiredPhase)
+                    }
+                    fastCached.highestExtendPhase = memberRequiredPhase
+                }
+                if (partition.owner.generation != generation) continue
+                if (fastCached.validation.matches(this, sources) &&
+                    fastCached.scope.cacheDependencies.all(CfirScopeCacheEpoch::isCurrent)
+                ) {
+                    return fastCached.scope
+                }
+                retirePartition(scopeSession, sources, partition)
+                continue
+            }
+
             scopeSession.ensureRequiredMembersPhase(
                 stampId, USE_SITE_REQUIRED_MEMBERS_PHASE, memberRequiredPhase,
                 resolveOwner = { request.symbol.cfir.lazyResolveToPhaseWithCallableMembers(it) },
@@ -506,7 +710,9 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                 },
             )
             if (refreshPartition(scopeSession, sources, partition) != generation) continue
-            if (request.kind == CfirClassMemberScopeKind.USE_SITE && sources.extends != null && request.ownerType != null) {
+            if (request.kind == CfirClassMemberScopeKind.USE_SITE && request.owner.includesDirectExtendScopes &&
+                sources.extends != null && request.ownerType != null
+            ) {
                 request.ownerType.expandedExtendTargetKey?.let { target ->
                     CfirExtendMemberScope.ensureRequiredMembersPhase(target, sources.extends, request.ownerType, memberRequiredPhase)
                 }
@@ -514,7 +720,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
             if (refreshPartition(scopeSession, sources, partition) != generation) continue
             val declared = declaredScopeInput(scopeSession, sources, partition, request)
             if (refreshPartition(scopeSession, sources, partition) != generation) continue
-            val ownExtend = ownExtendScope(scopeSession, sources, partition, request, declared, memberRequiredPhase)
+            val ownExtend = ownExtendScope(scopeSession, sources, partition, request, memberRequiredPhase)
             if (!ownExtend.isCurrent() || refreshPartition(scopeSession, sources, partition) != generation) continue
             if (declaredScopeInput(scopeSession, sources, partition, request) !== declared) continue
             if (refreshPartition(scopeSession, sources, partition) != generation) continue
@@ -532,9 +738,10 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
             }
             try {
                 val dependencies = linkedSetOf(partition.epoch).apply { addAll(ownExtend.dependencies); addAll(headerDependencies) }
-                val parents = buildParentScopes(sources, request, scopeSession, supertypePath, memberRequiredPhase, dependencies)
+                val parentRawScopes = mutableListOf<CfirClassUseSiteMemberScope>()
+                val parents = buildParentScopes(sources, request, scopeSession, supertypePath, memberRequiredPhase, dependencies, parentRawScopes)
                 if (refreshPartition(scopeSession, sources, partition) != generation) continue
-                val finalExtend = ownExtendScope(scopeSession, sources, partition, request, declared, memberRequiredPhase)
+                val finalExtend = ownExtendScope(scopeSession, sources, partition, request, memberRequiredPhase)
                 if (!finalExtend.isCurrent() || finalExtend.value.scope !== ownExtend.value.scope) continue
                 dependencies.addAll(finalExtend.dependencies)
                 val extendScope = finalExtend.value.scope
@@ -576,6 +783,9 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                 if (refreshPartition(scopeSession, sources, partition) != generation) continue
                 if (!completed.cacheDependencies.all(CfirScopeCacheEpoch::isCurrent)) continue
                 traversal.completed[preparation] = completed
+                val validation = buildScopeValidationSnapshot(partition, declared, extendScope, request.view, parentRawScopes)
+                partition.scopeValidations[completed] = validation
+                partition.useSiteScopes[request] = CachedUseSiteScope(completed, validation, memberRequiredPhase)
                 return completed
             } finally {
                 traversal.active.remove(preparation)
@@ -618,13 +828,18 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         }
         val headers = linkedMapOf<CfirCallableSymbol<*>, CfirInheritanceMemberHeader>()
         val substitutions = linkedMapOf<CfirCallableSymbol<*>, CfirPreparedMemberSubstitution>()
+        // 一个物理 owner 的 callable 阶段保障会扫描全部成员；同批成员只保障一次，头信息仍逐项捕获。
+        val preparedOwners = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirClassDeclaration, Boolean>())
         for (member in members) {
             val implicitConstructor = member is CfirConstructor && member.origin == CfirDeclarationOrigin.ImplicitDefault
             val physical = if (family == null || implicitConstructor) owner else checkNotNull(family.physicalOwnerFor(member))
             val logical = if (family == null || implicitConstructor) owner else checkNotNull(family.logicalOwnerFor(member))
             registerSource(physical)
             registerSource(logical)
-            checkNotNull(physical as? CfirClassDeclaration).lazyResolveToPhaseWithCallableMembers(CfirResolvePhase.IMPLICIT_TYPES)
+            val physicalOwner = checkNotNull(physical as? CfirClassDeclaration)
+            if (preparedOwners.add(physicalOwner)) {
+                physicalOwner.lazyResolveToPhaseWithCallableMembers(CfirResolvePhase.IMPLICIT_TYPES)
+            }
             val header = captureInheritanceMemberHeader(member, physical, logical, ::normalize) { parameter ->
                 registerSource(parameter.cfir)
                 parameter.lazyResolveToPhase(CfirResolvePhase.TYPES)
@@ -650,11 +865,12 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         sources: ScopeInputSources,
         partition: ScopeCachePartition,
         request: ClassScopeRequest,
-        declared: DeclaredScopeInput,
         requiredPhase: CfirResolvePhase?,
     ): CfirPreparedScopeProduct<OwnExtendScopeValue> {
         val epoch = partition.epoch
-        if (request.kind != CfirClassMemberScopeKind.USE_SITE || sources.extends == null || request.ownerType == null) {
+        if (request.kind != CfirClassMemberScopeKind.USE_SITE || !request.owner.includesDirectExtendScopes ||
+            sources.extends == null || request.ownerType == null
+        ) {
             return CfirPreparedScopeProduct(OwnExtendScopeValue(null), setOf(epoch))
         }
         val receiver = request.ownerType
@@ -662,29 +878,87 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
             receiver.expandedExtendTargetKey ?: CfirExtendTargetKey.ClassLike(request.symbol.classId),
             receiver, request.view, request.owner, request.excludedExtend, request.bareStaticExtends, request.symbol.cfir,
         )
-        val input = prepareExtendScopeInput(scopeSession, sources, partition, extendRequest, requiredPhase)
-        val dependencies = input.dependencies + epoch
-        if (!dependencies.all(CfirScopeCacheEpoch::isCurrent)) {
-            return CfirPreparedScopeProduct(OwnExtendScopeValue(null), dependencies)
+        // 类成员图与独立 extend 查询共享同一完成产品；声明/父图复核不重复生产扩展输入。
+        // 统一入口保留成员阶段、完整头信息、来源 epoch 和实际依赖校验。
+        val result = getExtendMemberScope(
+            session = sources.session,
+            scopeSession = scopeSession,
+            target = extendRequest.target,
+            receiver = receiver,
+            view = request.view,
+            requiredPhase = requiredPhase,
+            owner = request.owner,
+            excluded = request.excludedExtend,
+            bare = request.bareStaticExtends,
+            instantiationOwner = request.symbol.cfir,
+            symbolProvider = sources.symbols,
+            extendProvider = sources.extends,
+            directSupertypeProvider = sources.directSupertypes,
+        )
+        return CfirPreparedScopeProduct(OwnExtendScopeValue(result.value), result.dependencies + epoch)
+    }
+
+    private fun buildScopeValidationSnapshot(
+        partition: ScopeCachePartition,
+        declared: DeclaredScopeInput,
+        extendScope: CfirExtendMemberScope?,
+        view: CfirCjmpMemberScopeView,
+        parentRawScopes: List<CfirClassUseSiteMemberScope>,
+    ): ScopeValidationSnapshot {
+        val declaredBySlot = linkedMapOf<DeclaredSlot, DeclaredValidation>()
+        val sig = declared.signature
+        declaredBySlot[sig.slot] = DeclaredValidation(
+            symbol = sig.slot.symbol,
+            view = sig.slot.view,
+            snapshot = sig.snapshot,
+            declarations = sig.physicalMembers,
+            memberStatuses = captureMemberStatuses(sig.physicalMembers),
+            memberReturnTypeRefs = captureMemberReturnTypeRefs(sig.physicalMembers),
+            nonSourceSuperTypeRefs = if (sig.slot.symbol.cfir.origin.fromSource) null else sig.superTypeRefs,
+            parameters = sig.parameters,
+        )
+        val extendByOwner = linkedMapOf<CfirExtend, ExtendValidation>()
+        if (extendScope != null) {
+            collectExtendValidations(extendScope, view, extendByOwner)
         }
-        val result = scopeSession.getOrBuild(
-            epoch.owner.id(OwnExtendScopeInput(request, declared, input.value.members)), OWN_EXTEND_SCOPE,
-        ) {
-            CfirExtendMemberScope(
-                scopeSession = scopeSession,
-                scopeInput = input.value.members,
-                targetKey = extendRequest.target,
-                extendProvider = sources.extends,
-                session = sources.session,
-                receiverType = receiver,
-                allowBareGenericStaticQualifierExtends = request.bareStaticExtends,
-                excludingExtend = request.excludedExtend,
-                scopeOwner = request.owner,
-                memberScopeView = request.view,
-                instantiationOwner = request.symbol.cfir,
+        for (parentScope in parentRawScopes) {
+            val parentSnapshot = partition.scopeValidations[parentScope]
+            if (parentSnapshot != null) {
+                for (check in parentSnapshot.declaredChecks) {
+                    declaredBySlot.putIfAbsent(DeclaredSlot(check.symbol, check.view), check)
+                }
+                for (check in parentSnapshot.extendChecks) {
+                    extendByOwner.putIfAbsent(check.extend, check)
+                }
+            }
+        }
+        return ScopeValidationSnapshot(
+            declaredChecks = ArrayList(declaredBySlot.values),
+            extendChecks = ArrayList(extendByOwner.values),
+        )
+    }
+
+    private fun collectExtendValidations(
+        extendScope: CfirExtendMemberScope,
+        view: CfirCjmpMemberScopeView,
+        target: MutableMap<CfirExtend, ExtendValidation>,
+    ) {
+        for ((extend, input) in extendScope.scopeInput.owners) {
+            target.putIfAbsent(
+                extend,
+                ExtendValidation(
+                    extend = extend,
+                    view = view,
+                    snapshot = input.snapshot,
+                    declarations = input.declarations,
+                    memberStatuses = captureMemberStatuses(input.declarations),
+                    memberReturnTypeRefs = captureMemberReturnTypeRefs(input.declarations),
+                    targetRef = input.targetRef,
+                    superTypeRefs = input.superTypeRefs,
+                    parameters = input.parameters,
+                ),
             )
         }
-        return CfirPreparedScopeProduct(OwnExtendScopeValue(result), dependencies)
     }
 
     private fun buildParentScopes(
@@ -694,6 +968,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         supertypePath: CfirSupertypePath,
         requiredPhase: CfirResolvePhase?,
         dependencies: MutableSet<CfirScopeCacheEpoch>,
+        parentRawScopes: MutableList<CfirClassUseSiteMemberScope>,
     ): List<Pair<CfirInstantiatedSupertypeDescriptor, CfirTypeScope>> {
         val rootType = request.ownerType ?: return emptyList()
         val provenance = request.provenanceType ?: rootType
@@ -765,6 +1040,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                 memberRequiredPhase = requiredPhase,
             )
             val parent = prepareParent()
+            parentRawScopes += parent
             dependencies.addAll(parent.cacheDependencies)
             val substituted = if (
                 request.dispatchType != null && symbol.isBound && symbol.cfir.typeParameters.isNotEmpty() &&
@@ -1014,7 +1290,11 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         return checkNotNull(
             checkNotNull(declaration.moduleData.session.directSupertypeProviderOrNull)
                 .getCompletedSupertypeProduct(symbol),
-        ) { "The original Source scope has no completed supertype product: $symbol" }
+        ) {
+            "The original Source scope has no completed supertype product: $symbol; " +
+                "phase=${declaration.resolvePhase}; refs=${declaration.superTypeRefs.map { it::class.simpleName }}; " +
+                "canonical=${declaration.moduleData.session.symbolProvider.getClassLikeSymbolByClassId(symbol.classId) === symbol}"
+        }
             .superTypeRefs
     }
 
@@ -1109,14 +1389,17 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         val members: CfirExtendMemberScope.ScopeInput,
     )
 
+    /** 单次准备内同一完成父作用域的完整成员投影，来源和实例化类型分别保留。 */
+    private data class InheritedMembersCaptureKey(
+        val scope: CfirTypeScope,
+        val type: ConeCangJieType,
+        val sourceExtend: CfirExtend?,
+        val interfaceMember: Boolean,
+        val sources: CfirTypeAwareSupertypeSources,
+    )
+
     /** 空值仅表示此查询没有直接 extend；依赖证明失效时调用方必须重新准备。 */
     private data class OwnExtendScopeValue(val scope: CfirExtendMemberScope?)
-
-    private data class OwnExtendScopeInput(
-        val request: ClassScopeRequest,
-        val declared: DeclaredScopeInput,
-        val members: CfirExtendMemberScope.ScopeInput,
-    )
 
     private fun prepareExtendScopeInput(
         scopeSession: ScopeSession,
@@ -1161,6 +1444,22 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
             )
         val completedMembers =
             if (request.view == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) {
+                val capturedParentMembers = hashMapOf<InheritedMembersCaptureKey, List<CfirMappedInheritedMember>>()
+                fun captureParentMembers(
+                    parent: CfirTypeScope,
+                    type: ConeCangJieType,
+                    sourceExtend: CfirExtend?,
+                    interfaceMember: Boolean,
+                ): List<CfirMappedInheritedMember> {
+                    val key = InheritedMembersCaptureKey(parent, type, sourceExtend, interfaceMember, members.sources)
+                    // prepareParent 仍在每次读取前登记实际产品依赖；仅复用本轮已经完成的投影。
+                    // 外层 epoch 或父产品变化会拒绝整个结果，下一轮不保留本次 memo。
+                    return capturedParentMembers.getOrPut(key) {
+                        org.cangnova.cangjie.cfir.scopes.impl.captureInheritanceScopeMembers(
+                            parent, type, sourceExtend, interfaceMember, members.sources, aliasExpansion,
+                        )
+                    }
+                }
                 fun prepareParent(
                     type: ConeCangJieType,
                     owner: CfirMemberScopeOwner,
@@ -1193,7 +1492,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                     return product.value
                 }
                 // 索引桶包含目标同名但约束不成立的 extend；只为真实适用 owner 准备发布父表。
-                val declarationOwners = members.owners.keys.filter(request.owner::includesDirectExtend)
+                val declarationOwners = members.matchedPeers.keys.filter(request.owner::includesDirectExtend)
                 val publishedOwners =
                     declarationOwners
                         .mapNotNull { owner ->
@@ -1235,14 +1534,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                                 ref,
                                 concrete,
                                 parent,
-                                org.cangnova.cangjie.cfir.scopes.impl.captureInheritanceScopeMembers(
-                                    parent,
-                                    concrete,
-                                    null,
-                                    true,
-                                    members.sources,
-                                    aliasExpansion,
-                                ),
+                                captureParentMembers(parent, concrete, null, true),
                             )
                         }
                     }
@@ -1260,14 +1552,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                                 ref,
                                 concrete,
                                 parent,
-                                org.cangnova.cangjie.cfir.scopes.impl.captureInheritanceScopeMembers(
-                                    parent,
-                                    concrete,
-                                    if (pair.first === pair.second) null else pair.second,
-                                    true,
-                                    members.sources,
-                                    aliasExpansion,
-                                ),
+                                captureParentMembers(parent, concrete, if (pair.first === pair.second) null else pair.second, true),
                             )
                         }
                     }
@@ -1284,14 +1569,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                     nominalInheritanceMembers =
                         nominalDeclaration
                             ?.let {
-                                org.cangnova.cangjie.cfir.scopes.impl.captureInheritanceScopeMembers(
-                                    it,
-                                    request.receiver,
-                                    null,
-                                    false,
-                                    members.sources,
-                                    aliasExpansion,
-                                )
+                                captureParentMembers(it, request.receiver, null, false)
                             }.orEmpty(),
                 )
             } else {
@@ -1325,9 +1603,8 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                 ?.fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion) ?: return null
             if (type.containsErrorType()) return null
             val key = type.extendTargetKey ?: return null
-            val peers = session.extendProvider.getExtendsForTarget(key).toSet() + owner
             val scope = getExtendMemberScope(session, scopeSession, key, type, CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
-                CfirResolvePhase.TYPES, owner = CfirMemberScopeOwner.ExtendInstantiation(owner, peers), instantiationOwner = owner)
+                CfirResolvePhase.TYPES, owner = CfirMemberScopeOwner.ExtendInstantiation(owner, setOf(owner)), instantiationOwner = owner)
             dependencies.addAll(scope.dependencies)
             val input = CfirPreparedScopeProduct(scope.value.declarationInheritanceInput(owner), dependencies)
             if (refreshPartition(scopeSession, sources, inputPartition) != epoch.generation || !input.isCurrent()) continue
@@ -1350,31 +1627,67 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         symbolProvider: CfirSymbolProvider = session.symbolProvider,
         extendProvider: CfirExtendProvider = session.extendProvider,
         directSupertypeProvider: CfirDirectSupertypeProvider? = session.directSupertypeProviderOrNull,
-    ): CfirPreparedScopeProduct<CfirExtendMemberScope> = cacheWithPreparedInputs(
-        session, scopeSession, EXTEND_MEMBER_SCOPE,
-        prepare = {
-            val sources = inputSources(session, symbolProvider, extendProvider, directSupertypeProvider)
-            prepareExtendScopeInput(
-                scopeSession, sources, partition(scopeSession, sources),
-                ExtendScopeInput(target, receiver, view, owner, excluded, bare, instantiationOwner), requiredPhase,
+    ): CfirPreparedScopeProduct<CfirExtendMemberScope> {
+        val extendRequest = ExtendScopeInput(target, receiver, view, owner, excluded, bare, instantiationOwner)
+        val initialSources = inputSources(session, symbolProvider, extendProvider, directSupertypeProvider)
+        val initialPartition = partition(scopeSession, initialSources)
+        val initialGeneration = refreshPartition(scopeSession, initialSources, initialPartition)
+        val cached = initialPartition.extendScopes[extendRequest]
+        if (cached != null && cached.generation == initialGeneration && cached.product.isCurrent()) {
+            if (requiredPhase != null && (cached.highestRequiredPhase == null || cached.highestRequiredPhase!! < requiredPhase)) {
+                CfirExtendMemberScope.ensureRequiredMembersPhase(target, extendProvider, receiver, requiredPhase)
+                cached.highestRequiredPhase = requiredPhase
+            }
+            if (initialPartition.owner.generation == initialGeneration &&
+                cached.matches(session) &&
+                cached.product.isCurrent()
+            ) {
+                return cached.product
+            }
+            if (initialPartition.owner.generation == initialGeneration) {
+                retirePartition(scopeSession, initialSources, initialPartition)
+            }
+        }
+        val built = cacheWithPreparedInputs(
+            session, scopeSession, EXTEND_MEMBER_SCOPE,
+            prepare = {
+                val sources = inputSources(session, symbolProvider, extendProvider, directSupertypeProvider)
+                prepareExtendScopeInput(
+                    scopeSession, sources, partition(scopeSession, sources),
+                    extendRequest, requiredPhase,
+                )
+            },
+            create = { input ->
+                CfirExtendMemberScope(
+                    session = session,
+                    scopeSession = scopeSession,
+                    scopeInput = input.members,
+                    targetKey = input.request.target,
+                    receiverType = input.request.receiver,
+                    extendProvider = checkNotNull(input.members.sources.extends),
+                    memberScopeView = input.request.view,
+                    scopeOwner = input.request.owner,
+                    excludingExtend = input.request.excluded,
+                    allowBareGenericStaticQualifierExtends = input.request.bare,
+                    instantiationOwner = input.request.instantiationOwner,
+                )
+            },
+        )
+        val finalSources = inputSources(session, symbolProvider, extendProvider, directSupertypeProvider)
+        val finalPartition = partition(scopeSession, finalSources)
+        val finalGeneration = finalPartition.owner.generation
+        if (built.isCurrent()) {
+            val checks = linkedMapOf<CfirExtend, ExtendValidation>()
+            collectExtendValidations(built.value, view, checks)
+            finalPartition.extendScopes[extendRequest] = CachedExtendScope(
+                generation = finalGeneration,
+                product = built,
+                extendChecks = ArrayList(checks.values),
+                highestRequiredPhase = requiredPhase,
             )
-        },
-        create = { input ->
-            CfirExtendMemberScope(
-                session = session,
-                scopeSession = scopeSession,
-                scopeInput = input.members,
-                targetKey = input.request.target,
-                receiverType = input.request.receiver,
-                extendProvider = checkNotNull(input.members.sources.extends),
-                memberScopeView = input.request.view,
-                scopeOwner = input.request.owner,
-                excludingExtend = input.request.excluded,
-                allowBareGenericStaticQualifierExtends = input.request.bare,
-                instantiationOwner = input.request.instantiationOwner,
-            )
-        },
-    )
+        }
+        return built
+    }
 
     private data class GenericSubstitutionScopeInput(
         val scope: CfirTypeScope,
@@ -1677,13 +1990,13 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         val SCOPE_CACHE_PARTITION = scopeSessionKey<ScopePartitionKey, ScopeCachePartition>()
         val DECLARED_SCOPE_INPUT = scopeSessionKey<ScopeSessionOwnedId<DeclaredInputSignature>, DeclaredScopeInput>()
         val CLASS_USE_SITE_SCOPE = scopeSessionKey<ScopeSessionOwnedId<ClassScopeInput>, CfirClassUseSiteMemberScope>()
-        val OWN_EXTEND_SCOPE = scopeSessionKey<ScopeSessionOwnedId<OwnExtendScopeInput>, CfirExtendMemberScope>()
         val CLASS_SUBSTITUTION_SCOPE = scopeSessionKey<ScopeSessionOwnedId<SubstitutionScopeInput>, CfirPreparedScopeProduct<CfirClassSubstitutionScope>>()
         val USE_SITE_REQUIRED_MEMBERS_PHASE = requiredMembersPhaseStampKey<ScopeSessionOwnedId<ClassScopeRequest>>()
         val EXTEND_MEMBER_SCOPE = scopeSessionKey<ScopeSessionOwnedId<CfirPreparedScopeProduct<PreparedExtendScopeInput>>, CfirPreparedScopeProduct<CfirExtendMemberScope>>()
         val GENERIC_SUBSTITUTION_SCOPE =
             scopeSessionKey<ScopeSessionOwnedId<CfirPreparedScopeProduct<GenericSubstitutionScopeInput>>, CfirPreparedScopeProduct<CfirClassSubstitutionScope>>()
         val NON_NOMINAL_MEMBER_SCOPE = scopeSessionKey<ScopeSessionOwnedId<CfirPreparedScopeProduct<NonNominalScopeInput>>, CfirPreparedScopeProduct<CfirTypeScope>>()
+        val PACKAGE_MEMBER_SCOPE = scopeSessionKey<PackageMemberScopeKey, CfirPackageMemberScope>()
     }
 
     /**
@@ -1802,8 +2115,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         useSiteSession: CfirSession,
         scopeSession: ScopeSession,
     ): CfirPackageScope {
-        val key: ScopeSessionKey<PackageMemberScopeKey, CfirPackageMemberScope> = scopeSessionKey()
-        return scopeSession.getOrBuild(PackageMemberScopeKey(packageFqName, symbolProvider, useSiteSession), key) {
+        return scopeSession.getOrBuild(PackageMemberScopeKey(packageFqName, symbolProvider, useSiteSession), PACKAGE_MEMBER_SCOPE) {
             CfirPackageMemberScope(packageFqName, useSiteSession, symbolProvider)
         }
     }
@@ -1914,4 +2226,46 @@ internal fun createMemberDeclarationSubstitutor(
                 typeParameter.symbol.toLookupTag() to argument.type
             }
         return replacements.takeIf { it.isNotEmpty() }?.let { createTypeSubstitutorByTypeConstructor(it, session.typeContext, false) }
+}
+
+private fun <T> sameElementsByIdentity(actual: List<T>, expected: List<T>): Boolean {
+    if (actual.size != expected.size) return false
+    for (i in actual.indices) {
+        if (actual[i] !== expected[i]) return false
+    }
+    return true
+}
+
+private fun captureMemberStatuses(
+    declarations: List<CfirDeclaration>,
+): Array<org.cangnova.cangjie.cfir.declarations.CfirResolvedDeclarationStatus?> =
+    Array(declarations.size) { index ->
+        (declarations[index] as? CfirMemberDeclaration)?.status as? org.cangnova.cangjie.cfir.declarations.CfirResolvedDeclarationStatus
+    }
+
+private fun captureMemberReturnTypeRefs(
+    declarations: List<CfirDeclaration>,
+): Array<org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef?> =
+    Array(declarations.size) { index ->
+        (declarations[index] as? org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration)?.returnTypeRef as? org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+    }
+
+private fun sameMemberHeaders(
+    declarations: List<CfirDeclaration>,
+    expectedStatuses: Array<org.cangnova.cangjie.cfir.declarations.CfirResolvedDeclarationStatus?>,
+    expectedReturnTypeRefs: Array<org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef?>,
+): Boolean {
+    for (i in declarations.indices) {
+        val declaration = declarations[i]
+        val expectedStatus = expectedStatuses[i]
+        if (expectedStatus != null && declaration is CfirMemberDeclaration && declaration.status !== expectedStatus) return false
+        val expectedReturnType = expectedReturnTypeRefs[i]
+        if (expectedReturnType != null &&
+            declaration is org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration &&
+            declaration.returnTypeRef !== expectedReturnType
+        ) {
+            return false
+        }
+    }
+    return true
 }

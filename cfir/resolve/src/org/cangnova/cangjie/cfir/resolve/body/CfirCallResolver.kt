@@ -265,6 +265,9 @@ class CfirCallResolver(
         functionCall: CfirFunctionCall,
         resolutionMode: ResolutionMode,
     ): CallArgumentPrecheckFailure? {
+        if (functionCall.origin == CfirFunctionCallOrigin.Operator) return null
+        val originalCallee = functionCall.calleeReference as? CfirNamedReference ?: return null
+        if (!mightHaveCallArgumentPrecheckFailure(functionCall, originalCallee)) return null
         val probe = buildFunctionCallCopy(functionCall) {}
         transformer.context.implicitTypeComputationScope?.registerDerivedElement(functionCall, probe)
         val callee = probe.calleeReference as? CfirNamedReference ?: return null
@@ -309,6 +312,108 @@ class CfirCallResolver(
             components.resolutionStageRunner.fullyProcessCandidate(candidate, transformer.resolutionContext)
         }
         return CallArgumentPrecheckFailure.NamedArguments(writeFunctionCallResolution(probe, callee, collected), failures)
+    }
+
+    /**
+     * 廉价预筛：只有存在错误变量/属性 callee，或在含位置实参时存在具名形参/分类器/可调用值候选，
+     * 才需要复制调用节点并执行 ARGUMENT_SHAPE 探测；普通函数与方法调用直接跳过首次候选收集。
+     */
+    private fun mightHaveCallArgumentPrecheckFailure(
+        functionCall: CfirFunctionCall,
+        callee: CfirNamedReference,
+    ): Boolean {
+        val hasPositionalArguments = functionCall.argumentList.arguments.any { it !is CfirNamedArgumentExpression }
+        val name = callee.name
+        val explicitReceiver = functionCall.explicitReceiver
+        if (explicitReceiver == null) {
+            if (hasPositionalArguments && (
+                    name == org.cangnova.cangjie.builtins.StandardNames.CPOINTER ||
+                    name == org.cangnova.cangjie.builtins.StandardNames.CSTRING ||
+                    name == org.cangnova.cangjie.builtins.StandardNames.ARRAY ||
+                    name == org.cangnova.cangjie.builtins.StandardNames.VARRAY ||
+                    name == org.cangnova.cangjie.builtins.StandardNames.CFUNC
+                )
+            ) {
+                return true
+            }
+            val elements = components.towerDataContext.towerDataElements
+            for (index in elements.lastIndex downTo 0) {
+                for (scope in elements[index].getAvailableScopes()) {
+                    if (scopeMayNeedPrecheck(scope, name, hasPositionalArguments, checkClassifiers = hasPositionalArguments)) {
+                        return true
+                    }
+                }
+            }
+            return false
+        }
+
+        val unwrapped = explicitReceiver.unwrapSmartcastExpression()
+        val packageScope = unwrapped.importedPackageQualifierScopeOrNull(components.file, session)
+        val qualifierScope = unwrapped.qualifierScopeOrNull(session, components.scopeSession)
+        if (packageScope != null || qualifierScope != null) {
+            if (packageScope != null && scopeMayNeedPrecheck(packageScope, name, hasPositionalArguments, checkClassifiers = hasPositionalArguments)) {
+                return true
+            }
+            if (qualifierScope != null && scopeMayNeedPrecheck(qualifierScope, name, hasPositionalArguments, checkClassifiers = hasPositionalArguments)) {
+                return true
+            }
+            return false
+        }
+
+        val receiverType = explicitReceiver.coneTypeOrNull ?: return true
+        if (receiverType !is ConeClassLikeType &&
+            receiverType !is ConeStructType &&
+            receiverType !is ConeEnumType &&
+            receiverType !is ConePrimitiveType
+        ) {
+            return true
+        }
+        val memberScope = org.cangnova.cangjie.cfir.calls.ExpressionReceiverValue(explicitReceiver).scope(components) ?: return true
+        return scopeMayNeedPrecheck(memberScope, name, hasPositionalArguments, checkClassifiers = false)
+    }
+
+    private fun scopeMayNeedPrecheck(
+        scope: CfirScope,
+        name: Name,
+        hasPositionalArguments: Boolean,
+        checkClassifiers: Boolean,
+    ): Boolean {
+        if (!scope.mayContainName(name)) return false
+        var needsProbe = false
+        fun inspectCallable(symbol: CfirCallableSymbol<*>) {
+            if (needsProbe) return
+            when (symbol) {
+                is CfirVariableSymbol<*>, is CfirPropertySymbol -> {
+                    if (hasPositionalArguments) {
+                        needsProbe = true
+                        return
+                    }
+                    val returnRef = (symbol.takeIf { it.isBound }?.cfir as? CfirCallableDeclaration)?.returnTypeRef
+                    if (returnRef !is CfirResolvedTypeRef || returnRef.coneType is ConeErrorType) {
+                        needsProbe = true
+                    }
+                }
+                is CfirFunctionSymbol<*> -> {
+                    if (hasPositionalArguments && symbol.isBound && symbol.cfir.valueParameters.any { it.isNamed }) {
+                        needsProbe = true
+                    }
+                }
+                else -> Unit
+            }
+        }
+        scope.processCallablesByName(name, ::inspectCallable)
+        if (needsProbe) return true
+        scope.processFunctionsByName(name, ::inspectCallable)
+        if (needsProbe) return true
+        scope.processPropertiesByName(name, ::inspectCallable)
+        if (needsProbe) return true
+        scope.processVariablesByName(name, ::inspectCallable)
+        if (needsProbe) return true
+        if (checkClassifiers) {
+            scope.processClassifiersByName(name) { needsProbe = true }
+            if (needsProbe) return true
+        }
+        return false
     }
 
     /** 普通调用与参数形态探测共享名字查找、调用种类选择和候选收集。 */
@@ -357,15 +462,17 @@ class CfirCallResolver(
         }
         if (
             !classLikeCallResolved &&
+            functionCall.origin != CfirFunctionCallOrigin.Operator &&
             result.candidates.isNotEmpty() &&
             !result.hasExcludedCallableLookup &&
             !isCollectionLiteralCall
         ) {
-            val classifier = findClassifierForCall(functionCall, callee.name)
-            val classifierAtCurrentTowerPriority = classifier?.takeIf { matchedClassifier ->
-                functionCall.explicitReceiver != null || towerResolver.classifierLookupHasPriorityOver(
+            val explicitReceiver = functionCall.explicitReceiver
+            val classifierAtCurrentTowerPriority = if (explicitReceiver != null) {
+                findClassifierInQualifierScope(explicitReceiver, callee.name)
+            } else {
+                towerResolver.findClassifierWithPriorityOver(
                     name = callee.name,
-                    target = matchedClassifier,
                     candidates = result.candidates,
                 )
             }
@@ -1124,7 +1231,7 @@ class CfirCallResolver(
             )
         }
 
-        if (isUsedAsReceiver) {
+        if (isUsedAsReceiver && transformedAccess.explicitReceiver == null) {
             val importedPackageQualifier = components.file.resolveImportedPackageQualifier(callee.name, session)
             if (importedPackageQualifier != null) {
                 return resolveImportedPackageQualifier(transformedAccess, importedPackageQualifier)
@@ -1258,6 +1365,9 @@ class CfirCallResolver(
         }
 
         val reducedCandidates = result.candidates
+        if (isUsedAsReceiver && reducedCandidates.isEmpty()) {
+            tryResolveUnimportedPackageQualifier(transformedAccess, callee)?.let { return it }
+        }
         transformedAccess.resolveEnumConstructorAsImplicitInvokeReceiver(
             callee = callee,
             candidates = reducedCandidates,
@@ -1303,6 +1413,62 @@ class CfirCallResolver(
         }
         transformer.storeTypeFromCallee(transformedAccess)
         return transformedAccess
+    }
+
+    /**
+     * 对表达式接收者位置上未导入的裸包限定符链（如 `std.core.println`）做恢复解析。
+     *
+     * 对齐类型位置的 `CfirTypeResolver` 裸包恢复策略：
+     * - 仓颉语言要求先 `import std.core` 再使用 `core.xxx`，直接写 `std.core.xxx` 时首段 `std`
+     *   必须报告官方口径的 `UNRESOLVED_REFERENCE`（通过 `nonFatalDiagnostics` 挂在根限定符上）；
+     * - 同时将后续包段恢复为 `CfirResolvedQualifier`，保留 `std.core` 与其成员的解析结果，
+     *   供 IDE 高亮、跳转、快速文档与补全正常消费；若成员也不存在，则抑制级联 `NOT_MEMBER_OF`。
+     */
+    private fun isKnownTopLevelPackageNamespace(name: Name): Boolean {
+        val packageFqName = org.cangnova.cangjie.name.FqName.topLevel(name)
+        return session.symbolProvider.getImportNamespace(
+            org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext(packageFqName, organizationName = null),
+        ).hasPackage(includeSubpackages = true)
+    }
+
+    private fun tryResolveUnimportedPackageQualifier(
+        qualifiedAccess: CfirQualifiedAccessExpression,
+        callee: CfirNamedReference,
+    ): CfirResolvedQualifier? {
+        val explicitReceiver = qualifiedAccess.explicitReceiver
+        if (explicitReceiver == null) {
+            if (components.file.hasExplicitSimpleImportBinding(callee.name, session)) return null
+            if (!isKnownTopLevelPackageNamespace(callee.name)) return null
+            val packageFqName = org.cangnova.cangjie.name.FqName.topLevel(callee.name)
+            return buildResolvedQualifier {
+                source = qualifiedAccess.source
+                this.packageFqName = packageFqName
+                organizationName = null
+                referenceName = callee.name
+                explicitParent = null
+                nonFatalDiagnostics.add(ConeUnresolvedNameError(callee.name))
+                coneTypeOrNull = session.builtinTypes.unitType
+            }
+        }
+
+        val parentQualifier = explicitReceiver as? CfirResolvedQualifier ?: return null
+        if (parentQualifier.qualifierSymbol != null || !parentQualifier.hasUnimportedPackageRoot()) return null
+        val childPackageFqName = parentQualifier.packageFqName.child(callee.name)
+        val namespace = session.symbolProvider.getImportNamespace(
+            org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext(
+                childPackageFqName,
+                organizationName = parentQualifier.organizationName,
+            ),
+        )
+        if (!namespace.hasPackage(includeSubpackages = true)) return null
+        return buildResolvedQualifier {
+            source = qualifiedAccess.source
+            packageFqName = childPackageFqName
+            organizationName = parentQualifier.organizationName
+            referenceName = callee.name
+            explicitParent = parentQualifier
+            coneTypeOrNull = session.builtinTypes.unitType
+        }
     }
 
     /**
@@ -3108,6 +3274,8 @@ class CfirCallResolver(
                 ConeUnreportedDuplicateDiagnostic(memberLookupDominatingDiagnostic)
 
             functionReferenceTargetDiagnostic != null -> functionReferenceTargetDiagnostic
+            candidates.isEmpty() && forwardedDiagnostics.any { it is org.cangnova.cangjie.cfir.diagnostic.MacroLookupIncomplete } ->
+                forwardedDiagnostics.filterIsInstance<org.cangnova.cangjie.cfir.diagnostic.MacroLookupIncomplete>().first().diagnostic
             callInfo.isStandaloneGenericFunctionValueSet(candidates) ->
                 ConeGenericFunctionReferenceWithoutTypeArgumentsError(name)
 
@@ -3213,19 +3381,29 @@ class CfirCallResolver(
                         } else {
                             ConeNotMemberOfError(
                                 memberName = name,
-                                kind = if (callInfo.callKind == CallKind.Function) "method" else "member",
+                                kind = "enum",
                                 typeName = receiverType.classIdOrPrimitiveClassId?.shortClassName ?: name,
                             )
                         }
                     }
 
                     callInfo.callKind == CallKind.DelegatingConstructorCall -> ConeNoConstructorError
-                    explicitReceiver?.importedPackageQualifierOrNull(components.file, session)?.packageFqName != null ->
+                    explicitReceiver is CfirResolvedQualifier && explicitReceiver.hasUnimportedPackageRoot() ->
+                        ConeUnreportedDuplicateDiagnostic(
+                            explicitReceiver.rootNonFatalDiagnosticOrNull()
+                                ?: ConeUnresolvedNameError(explicitReceiver.referenceName),
+                        )
+
+                    explicitReceiver?.importedPackageQualifierOrNull(components.file, session)?.packageFqName != null -> {
+                        val packageFqName = explicitReceiver
+                            .importedPackageQualifierOrNull(components.file, session)!!
+                            .packageFqName!!
                         ConeNotMemberOfError(
                             memberName = name,
-                            kind = if (callInfo.callKind == CallKind.Function) "method" else "member",
-                            typeName = explicitReceiver.importedPackageQualifierNameOrNull() ?: name,
+                            kind = "package",
+                            typeName = Name.identifier(packageFqName.asString()),
                         )
+                    }
 
                     explicitReceiver?.diagnosticFromCalleeReference() != null ->
                         ConeUnreportedDuplicateDiagnostic(explicitReceiver.diagnosticFromCalleeReference()!!)
@@ -4182,6 +4360,10 @@ class CfirCallResolver(
         if (towerResolver.findTypeParameters(name).isNotEmpty()) return false
         if (towerResolver.findClassifiers(name)
                 .any { it.isValidClassifierExpression(isUsedAsReceiver = true) }
+        ) return false
+        if (!components.file.hasExplicitSimpleImportBinding(name, session) &&
+            isKnownTopLevelPackageNamespace(name) &&
+            collectEnumConstructorsForBareNamePattern(name, access.source).isEmpty()
         ) return false
         return true
     }

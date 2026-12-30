@@ -3,12 +3,12 @@ package org.cangnova.cangjie.lsp.analysis
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.application.WriteAction
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaSourceModule
-import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTracker
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
 import org.cangnova.cangjie.analysis.macro.expansion.MacroSemanticExpansionEnvironment
 import org.cangnova.cangjie.config.CompilerConfiguration
@@ -55,7 +55,7 @@ data class LspMacroExpansionOptions(
  *
  * 只负责 LSP 特有的取值与屏障：
  * - roots 来自 [CaSourceModule] 的 PSI 根与依赖库二进制根；
- * - revision 来自 LSP 的 [CaModificationTracker]（见 [revision] 的事实说明）；
+ * - revision 来自 LSP 项目结构的模块输入代次与独立 roots 代次；
  * - 宏 PSI 短读与普通 LSP Analysis API 请求共用 Application 的 ReadAction；
  * - 发布屏障使用同一 Application 的 WriteAction，等待已开始的读动作完成后切换快照和缓存。
  *   native 编译/执行在这些短读动作之外，发布回调在写动作退出后执行。
@@ -66,6 +66,14 @@ class LspMacroSemanticExpansionEnvironment(
     private val project: Project,
     options: LspMacroExpansionOptions,
 ) : MacroSemanticExpansionEnvironment {
+    @Volatile
+    private var publicationExecutor: org.cangnova.cangjie.lsp.server.CangjieRequestExecutor? = null
+
+    /** 语言服务器装配真实请求队列后绑定；宏发布与自动诊断使用同一调度生命周期。 */
+    internal fun attachPublicationExecutor(executor: org.cangnova.cangjie.lsp.server.CangjieRequestExecutor) {
+        check(publicationExecutor == null || publicationExecutor === executor)
+        publicationExecutor = executor
+    }
     @Volatile
     private var options: LspMacroExpansionOptions = options
 
@@ -112,24 +120,16 @@ class LspMacroSemanticExpansionEnvironment(
     /**
      * 输入 revision。
      *
-     * 事实依据（`AnalysisApiLspProjectStructureState`）：
-     * - 模块计数与全局计数只在 `invalidate(modules)` 中递增；
-     * - `configure(workspaceState)` 在文档打开/修改/保存/关闭与工作区变化时重建模块，
-     *   并对 `previousModules + currentModules` 调用 `invalidate`，因此其中任一变化都会同时
-     *   递增全局计数与相应模块计数，且模块对象会被重建；
-     * - LSP 没有独立的"编译器设置计数"；语言/模块设置变化会走同一条 `configure` 路径。
-     *
-     * 因此这里使用模块计数作为 `psiModificationCount`、全局计数作为 `projectRootModificationCount`，
-     * `compilerSettingsModificationCount` 固定为 0 是安全的（设置变化已由前两者覆盖）。
-     * 这不是"模块级隔离"：当前 LSP 的任何文档变化都会让所有模块失效，正确性优先，
-     * 后续若要细化，需要给 LSP 增加按文件/按模块的独立计数。
+     * 模块计数覆盖本模块源码及实际依赖输入变化；roots 计数只覆盖真实模块定义和根图变化。
+     * 无关源码编辑不能改变当前模块的宏构造输入。语言/CJMP 设置来自模块定义，已由 roots
+     * 代次覆盖；SDK 则由独立 sdkKey 表达，因此没有额外 compiler settings 计数。
      */
     override fun revision(module: CaSourceModule): MacroExpansionRevision {
-        val tracker = CaModificationTracker.getInstance(project)
+        val state = AnalysisApiLspProjectStructureState.getInstance(project)
         return MacroExpansionRevision(
             moduleKey = module.moduleDescription,
-            psiModificationCount = tracker?.getModuleModificationCount(module) ?: 0L,
-            projectRootModificationCount = tracker?.modificationCount ?: 0L,
+            psiModificationCount = state.getModuleModificationCount(module),
+            projectRootModificationCount = state.projectRootsModificationCount,
             compilerSettingsModificationCount = 0L,
             sdkKey = options.sdkProvider(module)?.id,
         )
@@ -137,7 +137,7 @@ class LspMacroSemanticExpansionEnvironment(
 
     override fun readAccess(): MacroConstructionReadAccess = LspMacroConstructionReadAccess
 
-    override fun barrier(): MacroExpansionBarrier = LspMacroExpansionBarrier
+    override fun barrier(): MacroExpansionBarrier = LspMacroExpansionBarrier()
 
     override fun compilerConfiguration(
         module: CaSourceModule,
@@ -219,13 +219,22 @@ class LspMacroSemanticExpansionEnvironment(
      *
      * 返回 `null` 表示屏障被放弃（例如容器不可用），框架按输入已变处理。
      */
-    private object LspMacroExpansionBarrier : MacroExpansionBarrier {
-        override fun <T> publish(block: () -> T): T? {
+    private inner class LspMacroExpansionBarrier : MacroExpansionBarrier {
+        override fun <T> publish(block: () -> T): T? = checkNotNull(publicationExecutor) {
+            "LSP macro publication requires its language server request executor"
+        }.withSemanticPublication {
             var result: T? = null
-            ApplicationManager.getApplication().invokeAndWait(
-                Runnable { result = WriteAction.compute<T?, RuntimeException> { block() } },
-            )
-            return result
+            try {
+                ApplicationManager.getApplication().invokeAndWait(
+                    Runnable { result = WriteAction.compute<T?, RuntimeException> { block() } },
+                )
+            } catch (failure: RuntimeException) {
+                // Headless Application 将等待中断包装为 RuntimeException；在宿主边界恢复正式取消合同。
+                val interrupted = failure.cause as? InterruptedException ?: throw failure
+                Thread.currentThread().interrupt()
+                throw ProcessCanceledException(interrupted)
+            }
+            result
         }
     }
 }

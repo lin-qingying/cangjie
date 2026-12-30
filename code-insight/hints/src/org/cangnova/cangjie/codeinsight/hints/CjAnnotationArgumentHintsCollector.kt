@@ -2,6 +2,7 @@ package org.cangnova.cangjie.codeinsight.hints
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.TextRange
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.psi.CjFile
@@ -30,7 +31,10 @@ internal object CjAnnotationArgumentHintsCollector {
         session: CaSession,
     ): List<CangJieInlayHint> {
         val candidates = collectAnnotationCandidates(file, range)
-        return candidates.flatMap { candidate -> hintsFor(file, candidate, session) }
+        return candidates.flatMap { candidate ->
+            ProgressManager.checkCanceled()
+            hintsFor(file, candidate, session)
+        }
     }
 
     /**

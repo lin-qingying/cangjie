@@ -2,6 +2,7 @@ package org.cangnova.cangjie.codeinsight.hints
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.TextRange
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.renderer.types.impl.CaTypeRendererForSource
@@ -37,7 +38,10 @@ internal object CjLambdaHintsCollector {
         range: TextRange?,
         session: CaSession,
     ): List<CangJieInlayHint> =
-        candidates(file, range).mapNotNull { candidate -> hintFor(file, candidate, session) }
+        candidates(file, range).mapNotNull { candidate ->
+            ProgressManager.checkCanceled()
+            hintFor(file, candidate, session)
+        }
 
     /**
      * 挑选所有「末表达式即返回值」的 lambda。
@@ -47,10 +51,15 @@ internal object CjLambdaHintsCollector {
     fun candidates(
         file: CjFile,
         range: TextRange?,
-    ): List<CjLambdaReturnHintCandidate> =
-        file.collectDescendantsOfType<CjFunctionLiteral>().mapNotNull { literal ->
-            candidate(literal, range)
+    ): List<CjLambdaReturnHintCandidate> {
+        val result = ArrayList<CjLambdaReturnHintCandidate>()
+        CjInlayHintFilters.walkInRange(file, range) { element ->
+            if (element is CjFunctionLiteral) {
+                candidate(element, range)?.let(result::add)
+            }
         }
+        return result
+    }
 
     /**
      * 单个 lambda 的候选判定。

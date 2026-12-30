@@ -29,6 +29,9 @@ data class MemberLookupBlockedByDeclaredSupertype(
     val rootDiagnostic: ConeDiagnostic,
 ) : ResolutionDiagnostic(CandidateApplicability.HIDDEN)
 
+/** 实际作用域存在未完成的宏语义依赖；不制造候选，最终空查找保留这个明确原因。 */
+data class MacroLookupIncomplete(val diagnostic: ConeDiagnostic) : ResolutionDiagnostic(CandidateApplicability.HIDDEN)
+
 /**
  * 官方 CheckWithCache 按当前候选的目标整数类型检查字面量范围。
  * 范围失败会淘汰该候选，但其根诊断是数值越界，不能改成参数类型不匹配。

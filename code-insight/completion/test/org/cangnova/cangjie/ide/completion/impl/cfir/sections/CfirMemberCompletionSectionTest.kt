@@ -164,6 +164,16 @@ class CfirMemberCompletionSectionTest : AbstractAnalysisApiExecutionTest(
         )
     }
 
+    /** 继承泛型父类字段在成员访问补全中不得显示为函数调用，也不得插入括号。 */
+    @Test
+    fun inheritedFieldMemberDoesNotInsertParenthesis(mainFile: CjFile) {
+        val snapshots = section.collectCandidates(mainFile.requestAtReference(TARGET, "va"))
+        val field = snapshots.singleOrNull { it.lookupString == "value" }
+        assertTrue(field != null, "继承字段 value 必须可见，实际 ${snapshots.map { it.lookupString }}")
+        assertFalse(field!!.insertion.insertParenthesis, "字段候选不得要求插入括号")
+        assertEquals(": Int64", field.tailText, "字段尾文本应为类型标注而非空参数列表")
+    }
+
     /**
      * 使用的区段实例。
      */

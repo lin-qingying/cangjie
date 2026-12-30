@@ -146,7 +146,7 @@ BODY_RESOLVE:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
     [ResolvedTo(BODY_RESOLVE)] internal? class Box<T> <: R|Object| {
-        [ResolvedTo(BODY_RESOLVE)] public abstract? prop value: R|T|
+        [ResolvedTo(STATUS)] public abstract? prop value: R|T|
         [ResolvedTo(BODY_RESOLVE)] init([ResolvedTo(BODY_RESOLVE)] value: R|T|) {
             FUNCTION_CALL(Object -> CfirConstructorSymbol) {
             }
@@ -160,10 +160,8 @@ BODY_RESOLVE:
                     NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             }
         }
-        [ResolvedTo(BODY_RESOLVE)] public func unwrap(): R|T| {
-            RETURN {
-                NAMED_ACCESS(value -> CfirPropertySymbol(value))
-            }
+        [ResolvedTo(STATUS)] public func unwrap(): R|T| {
+            <element: CfirLazyBlock>
         }
     }
     [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {

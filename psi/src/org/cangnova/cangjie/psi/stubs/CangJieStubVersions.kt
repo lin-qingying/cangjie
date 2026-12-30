@@ -133,7 +133,10 @@ object CangJieStubVersions {
      * 218：追加 const 修饰符编码位，并恢复 CJO 声明头的合法状态投影。
      */
     // 263：合入二进制声明槽与 CJMP 源码事实，重新构建两种来源的旧 stub。
-    const val SOURCE_STUB_VERSION = 263
+    // 264：参数表达式与声明边界的 stub 结构已更新，源码及二进制索引必须同步淘汰旧节点序列。
+    // 265：.cjo 宏声明反序列化恢复为 CfirMacroDeclaration/CangJieMacroStub，且 stub 版本纳入宿主 StubIndexService.stubIndexVersion 联动。
+    // 266：CjFileElementType.shouldBuildStubFor 排除 .macrocall 宏展开调试产物，升级后自动重建 Stub 索引以清除历史重复声明污染。
+    const val SOURCE_STUB_VERSION = 266
 
     /**
      * 保存 `BINARY_STUB_VERSION`，供PSI Stub流程读取节点结构或语义信息。
@@ -150,7 +153,8 @@ object CangJieStubVersions {
      * - `.cjo` 错误类型不再把 `<error>` 占位名物化为用户类型（改为 delegatedType 或 `std.core.Any`），
      *   保证反编译文本可被重新解析，stub 树与 AST 的 stubbed spine 节点数一致
      */
-    const val BUILTIN_STUB_VERSION = BINARY_STUB_VERSION + 6
+    // CJO 默认参数从独立 metadata 的 HAS_INITIAL 位创建 initializer 节点，旧 stub 必须重建。
+    const val BUILTIN_STUB_VERSION = BINARY_STUB_VERSION + 7
 
 
 }

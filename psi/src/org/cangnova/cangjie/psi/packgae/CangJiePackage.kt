@@ -39,6 +39,7 @@ import com.intellij.util.Processors
 import com.intellij.util.containers.ContainerUtil
 import org.cangnova.cangjie.lang.CangJieLanguage
 import org.cangnova.cangjie.psi.CangJiePsiFacade
+import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.name.Name
 
 /**
@@ -52,6 +53,20 @@ interface CangJiePackage :
     PsiQualifiedNamedElement {
     /** 包的组织限定，不属于 qualifiedName 的组成部分。 */
     val organizationName: Name?
+
+    /**
+     * 精确声明属于当前包的仓颉文件集合（不含子包）。
+     *
+     * 默认基于包目录直接子文件按包名与组织名筛选；平台实现可直接从索引提供精确结果（含 `.cjo` 库包）。
+     */
+    fun getPackageFiles(): Collection<CjFile> = directories.asSequence()
+        .flatMap { directory -> directory.files.asSequence() }
+        .filterIsInstance<CjFile>()
+        .filter { file ->
+            file.packageFqName.asString() == qualifiedName &&
+                (organizationName == null || file.packageDirective?.organizationName == organizationName)
+        }
+        .toList()
 }
 
 
@@ -108,7 +123,7 @@ abstract class AbstractCangJiePackage(
      * 实现 `navigate` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
     override fun navigate(requestFocus: Boolean) {
-
+        directories.firstOrNull()?.navigate(requestFocus)
     }
 
 

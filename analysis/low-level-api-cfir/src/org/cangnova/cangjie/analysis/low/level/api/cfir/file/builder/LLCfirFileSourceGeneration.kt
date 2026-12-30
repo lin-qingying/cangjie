@@ -77,6 +77,8 @@ internal class LLCfirFileSourceGeneration(
     /** 缓存产品保持源码代次与消费 session 的编译语境，不允许新配置读取旧 raw 属性。 */
     fun requireConsistentInput(session: CfirSession) {
         requireConsistentConfiguration(session)
+        // 源码编辑撤销本代产品时取消旧分析请求；不能将正常失效报告为 parser 编程错误。
+        if (!product.isCurrent()) throw LLCfirSourcePsiInvalidatedException()
         product.requireConsistentInput()
     }
 

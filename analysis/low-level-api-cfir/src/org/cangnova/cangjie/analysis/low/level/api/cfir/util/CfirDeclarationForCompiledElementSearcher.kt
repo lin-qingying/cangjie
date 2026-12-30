@@ -10,6 +10,8 @@ import org.cangnova.cangjie.analysis.api.platform.CaPlatformSettings
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.services.LLCfirElementByPsiElementChooser
 import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.containingDeclaration
+import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.findTypeRefAnchor
+import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.findNestedType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLModuleWithDependenciesSymbolProvider
@@ -33,10 +35,14 @@ import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
+import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.psi.psiUtil.getStrictParentOfType
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.psi.*
 import org.cangnova.cangjie.psi.psiUtil.containingTypeStatement
+import org.cangnova.cangjie.psi.psiUtil.parentsWithSelf
+import org.cangnova.cangjie.source.CjRealPsiSourceElement
 
 /**
  * 根据反编译或 stub PSI 声明查找对应 CFIR 声明的工具。
@@ -106,6 +112,29 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
         val symbol = symbols.filterIsInstance<CfirPatternBindingSymbol>().singleOrNull { it.cfir.realPsi === binding }
             ?: return unresolved(UnresolvedReason.MISSING_DECLARATION, "No compiled pattern binding found", psi = binding)
         return CfirResolution.Resolved(symbol.cfir)
+    }
+
+    /**
+     * 按真实声明签名恢复反序列化类型；嵌套类型沿原签名的实参结构定位，保留二进制类型参数身份。
+     * 注解等非签名类型没有声明锚点，不授予其源码解析入口。
+     */
+    fun findTypeReference(typeReference: CjTypeReference): CfirResolvedTypeRef? {
+        val signatureTypeReference = typeReference.parentsWithSelf.filterIsInstance<CjTypeReference>().last()
+        val owner = when (val parent = signatureTypeReference.parent) {
+            is CjCallableDeclaration, is CjTypeParameter, is CjTypeAlias -> parent as CjDeclaration
+            is CjSuperTypeListEntry -> parent.getStrictParentOfType<CjTypeStatement>()
+            is CjTypeConstraint -> parent.getStrictParentOfType<CjDeclaration>()
+            else -> null
+        } ?: return null
+        val declaration = (findNonLocalDeclaration(owner) as? CfirResolution.Resolved)?.value ?: return null
+        val signatureTypeRef = declaration.findTypeRefAnchor(signatureTypeReference) as? CfirResolvedTypeRef ?: return null
+        if (signatureTypeReference === typeReference) return signatureTypeRef
+
+        val nestedType = signatureTypeRef.coneType.findNestedType(signatureTypeReference, typeReference) ?: return null
+        return buildResolvedTypeRef {
+            source = CjRealPsiSourceElement(typeReference)
+            coneType = nestedType
+        }
     }
 
     private fun findNonLocalField(field: CjFieldVariable): CfirResolution<CfirDeclaration> {
@@ -456,8 +485,8 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
  * 在诊断路径上强转反而可能引入二次失败。
  */
 private fun List<CfirBasedSymbol<*>>.toDiagnosticEntries(): List<Pair<String, String>> = buildList {
-    add("candidatesCount" to size.toString())
-    forEachIndexed { index, candidate ->
+    add("candidatesCount" to this@toDiagnosticEntries.size.toString())
+    this@toDiagnosticEntries.forEachIndexed { index, candidate ->
         add("candidate#$index" to "${candidate::class.simpleName}: $candidate")
     }
 }

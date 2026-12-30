@@ -35,6 +35,7 @@ import org.cangnova.cangjie.analysis.api.cfir.references.CaCfirReference
 import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CJ_DIAGNOSTIC_CONVERTER
 import org.cangnova.cangjie.analysis.api.cfir.components.resolver.resolveSymbol
+import org.cangnova.cangjie.analysis.api.cfir.components.resolver.unwrapDuplicateDiagnostic
 import org.cangnova.cangjie.analysis.api.components.asSignature
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnostic
 import org.cangnova.cangjie.analysis.api.diagnostics.CaSeverity
@@ -206,12 +207,15 @@ internal class CaCfirResolver(
 
     /** 将已完成 body resolve 的 CFIR 调用投影为成功/失败的 Analysis API attempt。 */
     private fun computeCallResolutionAttempt(cfirCall: CfirFunctionCall): CaCallResolutionAttempt? {
-        val diagnostic = cfirCall.calleeReference.callResolutionErrorDiagnosticOrNull()
-            ?.takeUnless { it is ConeUnreportedDuplicateDiagnostic }
-        if (diagnostic != null) {
-            val callDiagnostic = buildCallResolutionDiagnostic(cfirCall, diagnostic)
-            val candidates = when (diagnostic) {
-                is ConeDiagnosticWithCandidates -> diagnostic.candidates.filterIsInstance<Candidate>()
+        val rawDiagnostic = cfirCall.calleeReference.callResolutionErrorDiagnosticOrNull()
+        if (rawDiagnostic != null) {
+            // ConeUnreportedDuplicateDiagnostic 只抑制面向用户的重复诊断上报，
+            // 调用本身依然是解析失败（calleeReference 为 CfirErrorNamedReference / CfirErrorFunctionSymbol），
+            // 绝不能落入 buildSuccessfulCall；必须递归解包后再映射真实诊断与候选。
+            val effectiveDiagnostic = rawDiagnostic.unwrapDuplicateDiagnostic()
+            val callDiagnostic = buildCallResolutionDiagnostic(cfirCall, effectiveDiagnostic)
+            val candidates = when (effectiveDiagnostic) {
+                is ConeDiagnosticWithCandidates -> effectiveDiagnostic.candidates.filterIsInstance<Candidate>()
                 else -> (cfirCall.calleeReference as? CfirNamedReferenceWithCandidate)
                     ?.candidate
                     ?.takeIf { candidate -> candidate.symbol !is CfirErrorFunctionSymbol }
@@ -316,12 +320,13 @@ internal class CaCfirResolver(
      * 从不同 CFIR 引用实现中提取已解析的函数符号。
      */
     private fun CfirReference.resolvedFunctionSymbol(): CfirFunctionSymbol<*>? {
-        return when (this) {
+        val symbol = when (this) {
             is CfirResolvedAppliedCallableReference -> resolvedSymbol as? CfirFunctionSymbol<*>
             is CfirResolvedNamedReference -> resolvedSymbol as? CfirFunctionSymbol<*>
             is CfirNamedReferenceWithCandidate -> candidateSymbol as? CfirFunctionSymbol<*>
             else -> null
         }
+        return symbol?.takeUnless { it is CfirErrorFunctionSymbol }
     }
 
     /** 从已解析引用中恢复函数值调用的变量符号。 */

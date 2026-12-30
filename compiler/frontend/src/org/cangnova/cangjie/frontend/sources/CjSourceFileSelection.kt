@@ -14,7 +14,7 @@ import org.cangnova.cangjie.macro.file.CangJieMacroCallFileType
  * FileType 优先于文件名；多段后缀只用完整文件名识别，不能把 `.cj.d` 的 `extension == "d"`
  * 当成文件种类。宏调用类型必须先于其 SOURCE 基类识别。
  */
-internal fun VirtualFile.cangjieSourceKind(): CjSourceKind? = when (fileType) {
+fun VirtualFile.cangjieSourceKind(): CjSourceKind? = when (fileType) {
     is CangJieDeclarationFileType -> CjSourceKind.DECLARATION
     is CangJieMacroCallFileType -> CjSourceKind.MACRO_CALL
     is CangJieFileType -> CjSourceKind.SOURCE
@@ -24,8 +24,8 @@ internal fun VirtualFile.cangjieSourceKind(): CjSourceKind? = when (fileType) {
     }
 }
 
-/** 编译输入互斥策略；文件的可识别性不等于它可以参与当前编译。 */
-internal fun CompilerConfiguration.acceptsCangjieSource(kind: CjSourceKind): Boolean = when (kind) {
+/** CLI 与两条共享源码收集路径使用同一输入互斥契约；可识别文件不一定属于当前编译。 */
+fun CompilerConfiguration.acceptsCangjieSource(kind: CjSourceKind): Boolean = when (kind) {
     CjSourceKind.SOURCE -> !compileCjd
     CjSourceKind.DECLARATION -> compileCjd
     CjSourceKind.MACRO_CALL -> false

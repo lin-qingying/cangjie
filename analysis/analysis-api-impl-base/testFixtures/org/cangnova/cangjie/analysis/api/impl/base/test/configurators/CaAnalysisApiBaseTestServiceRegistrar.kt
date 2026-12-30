@@ -9,11 +9,13 @@ import org.cangnova.cangjie.analysis.api.platform.CaPlatformSettings
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieAnnotationsResolverFactory
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProviderFactory
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProviderMerger
+import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDirectInheritorsProvider
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProviderFactory
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProviderMerger
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneAnnotationsResolverFactory
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDeclarationProviderFactory
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDeclarationProviderMerger
+import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDirectInheritorsProvider
 import org.cangnova.cangjie.analysis.api.standalone.base.packages.CangJieStandalonePackageProviderFactory
 import org.cangnova.cangjie.analysis.api.standalone.base.packages.CangJieStandalonePackageProviderMerger
 import org.cangnova.cangjie.analysis.api.impl.base.packages.CangJiePsiFacadeImpl
@@ -60,6 +62,10 @@ object CaAnalysisApiBaseTestServiceRegistrar : AnalysisApiTestServiceRegistrar()
             registerService(
                 CangJieDeclarationProviderMerger::class.java,
                 CangJieStandaloneDeclarationProviderMerger::class.java,
+            )
+            registerService(
+                CangJieDirectInheritorsProvider::class.java,
+                CangJieStandaloneDirectInheritorsProvider(project),
             )
             registerService(
                 CangJiePackageProviderFactory::class.java,

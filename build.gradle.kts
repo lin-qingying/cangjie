@@ -44,6 +44,7 @@ import org.gradle.api.tasks.TaskAction
 
 plugins {
     base
+    `maven-publish`
     idea
     alias(libs.plugins.kover)
     alias(libs.plugins.kotlinJvm) apply false
@@ -56,10 +57,18 @@ plugins {
 }
 
 val cangjieVersion = providers.gradleProperty("cangjieVersion").get()
+val intellijPlatformBuild = configureIntellijPlatformBuild()
+val requestedTaskNames = gradle.startParameter.taskNames.map { it.removePrefix(":") }.toSet()
+require(intellijPlatformBuild != null || requestedTaskNames.none {
+    it in setOf("generateIdeReleaseSet", "publishIdeArtifacts", "publishIdeReleaseContract", "installIdeArtifacts", "printIdeArtifactVersion")
+}) { "IDE 工件集任务必须指定 -PintellijPlatform=261/262/263" }
+require(intellijPlatformBuild == null || requestedTaskNames.none { it in setOf("publishPublicArtifacts", "installPublicArtifacts", "publish", "install") }) {
+    "普通发布不得选择 IntelliJ 平台；请使用 IDE 专属发布任务"
+}
 
 allprojects {
     group = "org.cangnova.cangjie"
-    version = cangjieVersion
+    version = intellijPlatformBuild?.artifactVersion(cangjieVersion) ?: cangjieVersion
 
     pluginManager.apply("common-configuration")
 }
@@ -1008,7 +1017,7 @@ val idePublicationArtifacts = linkedMapOf(
         **IDE plugin dependency:** packages the whole :code-insight surface (api, editor, highlighting, completion, code-actions, hints, refactoring) with :psi, :common, :util, :analysis:analysis-api and :analysis:analysis-api-cfir into a single fat jar.
     """)),
     ":prepare:ide-plugin-dependencies:cangjie-frontend-cfir-for-ide" to ("cangjie-frontend-cfir-for-ide" to md("""
-        **IDE plugin dependency:** packages :cfir:* full series and :common:diagnostics into a single fat jar.
+        **IDE plugin dependency:** packages :cfir:* full series, :compiler:frontend, :compiler:phaser, :chir:chir-tree, :chir:cfir2chir, :compiler:jvm-codegen, :compiler:config, and :common:diagnostics into a single fat jar.
     """)),
     ":prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-for-ide" to ("cangjie-frontend-analysis-api-for-ide" to md("""
         **IDE plugin dependency:** packages :analysis:analysis-api, :analysis:analysis-api-platform-interface, :analysis:analysis-api-impl-base into a single fat jar.
@@ -1052,11 +1061,179 @@ idePublicationArtifacts.forEach { (projectPath, publication) ->
 
 val allPublicationArtifacts = publicPublicationArtifacts + idePublicationArtifacts
 
+// 测试门面与生产门面一起逐平台重编，不能让 IDE 测试悄悄解析到普通前端版本。
+val ideReleaseArtifacts = idePublicationArtifacts + publicPublicationArtifacts.filterKeys {
+    it == ":prepare:test-infrastructure" || it == ":prepare:analysis-test-framework"
+}
+ideReleaseArtifacts.keys.forEach { project(it).pluginManager.apply("java-library") }
+val ideReleaseContractFile = layout.buildDirectory.file("ide-release/cangjie-frontend-ide-release-${project.version}.properties")
+
+val generateIdeReleaseSet = tasks.register<GenerateIdeReleaseSet>("generateIdeReleaseSet") {
+    group = "publishing"
+    description = "Validate the complete platform frontend set and generate its immutable contract."
+    artifactIds.set(ideReleaseArtifacts.values.map { it.first })
+    outputFile.set(ideReleaseContractFile)
+    jars.from(ideReleaseArtifacts.keys.map { path -> project(path).tasks.named<Jar>("jar").flatMap { it.archiveFile } })
+    doFirst { require(intellijPlatformBuild != null) { "IDE 工件集任务必须指定 -PintellijPlatform=261/262/263" } }
+}
+
+intellijPlatformBuild?.let { profile ->
+    val sourceRevision = providers.gradleProperty("cangjieSourceRevision").orElse(
+        providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.map(String::trim),
+    ).get()
+    require(sourceRevision.matches(Regex("[a-f0-9]{40}"))) { "构建来源必须为完整 commit SHA" }
+    // 构建来源只覆盖一方模块、生成器及构建定义；IDE/agent 运行目录不属于编译输入。
+    val buildInputPaths = (allprojects.filter { it != rootProject }.map {
+        it.projectDir.relativeTo(rootDir).invariantSeparatorsPath.substringBefore('/')
+    } + listOf(".github", "ci", "gradle", "repo", "build.gradle.kts", "settings.gradle.kts", "gradle.properties",
+        ".gitignore", "gradlew", "gradlew.bat", "gradlew-queue", "gradlew-queue.bat")).distinct().sorted()
+    val diff = providers.exec { commandLine(listOf("git", "diff", "HEAD", "--binary", "--") + buildInputPaths) }
+        .standardOutput.asText.get()
+    val untracked = providers.exec { commandLine(listOf("git", "ls-files", "-z", "--others", "--exclude-standard", "--") + buildInputPaths) }
+        .standardOutput.asText.get().split('\u0000').filter(String::isNotBlank).sorted()
+    val fingerprint = IdeReleaseContract.sha256(
+        (diff + untracked.joinToString("\n") { path -> "$path:${IdeReleaseContract.sha256(file(path).readBytes())}" })
+            .toByteArray(Charsets.UTF_8),
+    )
+    val buildId = providers.gradleProperty("cangjieBuildId").orElse("local.$fingerprint").get()
+    require(buildId.matches(Regex("[A-Za-z0-9._-]+"))) { "非法构建身份：$buildId" }
+    val identity = mapOf(
+        "schemaVersion" to IdeReleaseContract.SCHEMA, "platform" to profile.branch, "sdk" to profile.sdk,
+        "sinceBuild" to profile.sinceBuild, "untilBuild" to profile.untilBuild, "version" to version.toString(),
+        "sourceRevision" to sourceRevision, "buildId" to buildId, "sourceFingerprint" to fingerprint,
+        "kotlinCompiler" to profile.kotlinCompiler, "kotlinRuntime" to profile.kotlinRuntime,
+        "kotlinLanguage" to profile.kotlinLanguage, "kotlinApi" to profile.kotlinApi,
+        "coreApiModules" to profile.coreApiModules.joinToString(","),
+        "buildJdk" to profile.buildJdk.toString(), "jvmTarget" to profile.jvmTarget.toString(),
+    )
+    generateIdeReleaseSet.configure { this.identity.set(identity) }
+    ideReleaseArtifacts.forEach { (path, publication) ->
+        project(path).run {
+            val metadata = tasks.register<GenerateIdeArtifactMetadata>("generateIdeArtifactMetadata") {
+                this.identity.set(identity)
+                artifactId.set(publication.first)
+                outputDirectory.set(layout.buildDirectory.dir("ide-artifact-metadata"))
+            }
+            tasks.named<Jar>("jar") {
+                archiveBaseName.set(publication.first)
+                from(metadata.flatMap { it.outputDirectory }) {
+                    include("${IdeReleaseContract.METADATA_ROOT}/${publication.first}.properties")
+                }
+            }
+        }
+    }
+    publishing {
+        publications.create<MavenPublication>("ideRelease") {
+            artifactId = "cangjie-frontend-ide-release"
+            // 完成标记只发布前一阶段已经构建并验证的契约，不能在验证后重新生成另一份工件。
+            artifact(ideReleaseContractFile) { extension = "properties" }
+            pom {
+                name.set("Cangjie IntelliJ ${profile.branch} complete frontend release")
+                description.set("Immutable completion contract; consume only after the full artifact set is verified.")
+            }
+        }
+        repositories.maven { configureCangjieRepository(project) }
+    }
+}
+
+tasks.register("printIdeArtifactIds") {
+    group = "publishing"
+    doLast { ideReleaseArtifacts.values.map { it.first }.forEach(::println) }
+}
+tasks.register("printIdeArtifactVersion") {
+    group = "publishing"
+    doLast { require(intellijPlatformBuild != null); println(project.version) }
+}
+tasks.register("publishIdeArtifacts") {
+    group = "publishing"
+    description = "Publish platform JARs/POMs; publish the completion contract separately after verification."
+    dependsOn(generateIdeReleaseSet)
+    dependsOn(ideReleaseArtifacts.keys.map { "$it:publish" })
+}
+tasks.register("installIdeArtifacts") {
+    group = "publishing"
+    dependsOn(generateIdeReleaseSet)
+    dependsOn(ideReleaseArtifacts.keys.map { "$it:install" })
+    dependsOn(tasks.withType<org.gradle.api.publish.maven.tasks.PublishToMavenLocal>())
+}
+tasks.register("publishIdeReleaseContract") {
+    group = "publishing"
+    dependsOn(tasks.withType<org.gradle.api.publish.maven.tasks.PublishToMavenRepository>())
+}
+tasks.withType<org.gradle.api.publish.maven.tasks.PublishToMavenLocal>().configureEach {
+    // Maven Local 也遵循完成标记最后写入，任一门面安装失败时不生成可消费的完成版本。
+    dependsOn(ideReleaseArtifacts.keys.map { "$it:install" })
+}
+tasks.withType<org.gradle.api.publish.maven.tasks.PublishToMavenRepository>().configureEach {
+    doFirst {
+        val contractFile = ideReleaseContractFile.get().asFile
+        require(contractFile.isFile) { "完成契约不存在；必须先构建并上传完整 IDE 工件集：$contractFile" }
+        val contract = IdeReleaseContract.read(contractFile)
+        val profile = requireNotNull(intellijPlatformBuild)
+        require(contract["schemaVersion"] == IdeReleaseContract.SCHEMA && contract["version"] == project.version.toString() &&
+            contract["platform"] == profile.branch && contract["sdk"] == profile.sdk &&
+            contract["sinceBuild"] == profile.sinceBuild && contract["untilBuild"] == profile.untilBuild &&
+            contract["kotlinCompiler"] == profile.kotlinCompiler && contract["kotlinRuntime"] == profile.kotlinRuntime &&
+            contract["kotlinLanguage"] == profile.kotlinLanguage && contract["kotlinApi"] == profile.kotlinApi &&
+            contract["buildJdk"] == profile.buildJdk.toString() && contract["jvmTarget"] == profile.jvmTarget.toString() &&
+            contract["coreApiModules"] == profile.coreApiModules.joinToString(",") &&
+            contract["artifacts"]?.split(',')?.toSet() == ideReleaseArtifacts.values.map { it.first }.toSet()
+        ) { "已验证的完成契约与当前发布目标不一致：$contractFile" }
+        if (repository.url.scheme == "file") {
+            val location = File(repository.url).resolve("org/cangnova/cangjie")
+            val files = ideReleaseArtifacts.values.associate { (id, _) ->
+                id to location.resolve("$id/${project.version}/$id-${project.version}.jar")
+            }
+            files.forEach { (id, jar) ->
+                require(jar.isFile && IdeReleaseContract.sha256(jar.readBytes()) == contract["artifact.$id.sha256"]) {
+                    "完成契约发布前必须先上传完整工件：$jar"
+                }
+                val pomFile = jar.resolveSibling(jar.name.removeSuffix(".jar") + ".pom")
+                require(pomFile.isFile) { "$id 缺少已上传 POM" }
+                val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
+                    setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+                }
+                val root = factory.newDocumentBuilder().parse(pomFile).documentElement
+                val coordinates = (0 until root.childNodes.length).mapNotNull { index ->
+                    (root.childNodes.item(index) as? org.w3c.dom.Element)?.let { it.tagName to it.textContent.trim() }
+                }.toMap()
+                require(coordinates["groupId"] == project.group.toString() && coordinates["artifactId"] == id &&
+                    coordinates["version"] == project.version.toString()
+                ) { "$id 的已上传 POM 坐标与完整发布集不一致" }
+            }
+        } else {
+            val receiptFile = providers.gradleProperty("cangjieIdeReleaseVerification").orNull
+                ?: error("完成契约需要远端全量校验凭据：-PcangjieIdeReleaseVerification=<receipt.properties>")
+            val receipt = IdeReleaseContract.read(file(receiptFile))
+            require(receipt["repository"] == repository.url.toString().trimEnd('/')) { "远端验证凭据指向其他仓库" }
+            require(receipt["contractSha256"] == IdeReleaseContract.sha256(contractFile.readBytes())) {
+                "远端校验凭据与当前完整发布集不一致"
+            }
+            require(providers.gradleProperty("cangjieBuildId").isPresent) { "远端 IDE 发布必须提供 CI 构建身份" }
+            require(contract["buildId"] == providers.gradleProperty("cangjieBuildId").get()) { "远端契约与 CI 构建身份不一致" }
+        }
+    }
+}
+
+// 直接调用子项目发布也必须服从版本轴，避免绕过聚合任务发布错误平台。
+allPublicationArtifacts.keys.forEach { path ->
+    project(path).tasks.withType<org.gradle.api.publish.maven.tasks.AbstractPublishToMaven>().configureEach {
+        val isIde = path in idePublicationArtifacts
+        val isInIdeRelease = path in ideReleaseArtifacts
+        if (intellijPlatformBuild != null && isInIdeRelease) dependsOn(generateIdeReleaseSet)
+        doFirst {
+            require(if (isIde) intellijPlatformBuild != null else intellijPlatformBuild == null || isInIdeRelease) {
+                "${project.path} 发布版本轴错误：IDE 门面须选择平台，普通前端须使用普通构建"
+            }
+        }
+    }
+}
+
 tasks.register("printPublicArtifactIds") {
     group = "publishing"
     description = "Print all public Maven artifactIds, one per line."
     doLast {
-        allPublicationArtifacts.values
+        publicPublicationArtifacts.values
             .map { (artifactId, _) -> artifactId }
             .forEach(::println)
     }
@@ -1064,20 +1241,22 @@ tasks.register("printPublicArtifactIds") {
 
 tasks.register("publishPublicArtifacts") {
     group = "publishing"
-    description = "Publish all public frontend, analysis, and IDE integration Maven artifacts."
-    dependsOn(allPublicationArtifacts.keys.map { "$it:publish" })
+    description = "Publish ordinary frontend and analysis artifacts; IDE releases have a separate platform matrix."
+    dependsOn(publicPublicationArtifacts.keys.map { "$it:publish" })
+    doFirst { require(intellijPlatformBuild == null) { "普通发布不得选择 IntelliJ 平台" } }
 }
 
-tasks.register("publish") {
+tasks.named("publish") {
     group = "publishing"
     description = "Publish all public frontend, analysis, and IDE integration Maven artifacts."
-    dependsOn("publishPublicArtifacts")
+    setDependsOn(listOf("publishPublicArtifacts"))
 }
 
 tasks.register("installPublicArtifacts") {
     group = "publishing"
     description = "Install all public frontend and analysis Maven artifacts to Maven Local."
-    dependsOn(allPublicationArtifacts.keys.map { "$it:install" })
+    dependsOn(publicPublicationArtifacts.keys.map { "$it:install" })
+    doFirst { require(intellijPlatformBuild == null) { "普通发布不得选择 IntelliJ 平台" } }
 }
 
 tasks.register("install") {

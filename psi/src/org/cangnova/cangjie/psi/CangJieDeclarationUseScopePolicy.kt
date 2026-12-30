@@ -62,3 +62,61 @@ internal fun computeCangJieDeclarationUseScope(
 
     return scope
 }
+
+/**
+ * 仓颉模式绑定（[CjBindingPattern]、[CjTypePattern]、[CjVarOrEnumPattern]）的统一 use-scope 策略。
+ *
+ * - 属于 [CjPatternVariable] 时，委托变量声明的 use-scope（区分顶层/private/局部块）；
+ * - 属于 `match` 分支、`for` 循环或 `if/while let` 条件时，收窄到对应宿主可见范围的 [LocalSearchScope]，
+ *   避免局部模式绑定退化为全项目 [GlobalSearchScope]。
+ */
+internal fun computeCangJiePatternUseScope(
+    pattern: CjCasePatternElement,
+    defaultScope: SearchScope,
+): SearchScope {
+    var owner = pattern.parent
+    while (owner is CjCasePatternElement) {
+        owner = owner.parent
+    }
+
+    return when (owner) {
+        is CjPatternVariable -> owner.useScope
+        is CjMatchEntry -> LocalSearchScope(owner)
+        is CjForExpression -> {
+            val targets = listOfNotNull(owner.patternGuard, owner.body)
+            if (targets.isEmpty()) LocalSearchScope(owner) else LocalSearchScope(targets.toTypedArray())
+        }
+        is CjLetExpression -> computeLetPatternUseScope(owner, defaultScope)
+        else -> {
+            val enclosingBlock = PsiTreeUtil.getParentOfType(pattern, CjBlockExpression::class.java, true)
+            if (enclosingBlock != null) LocalSearchScope(enclosingBlock) else defaultScope
+        }
+    }
+}
+
+/**
+ * 计算 `if (let ... <- ...)` / `while (let ... <- ...)` 条件中模式绑定的可见作用域。
+ */
+private fun computeLetPatternUseScope(
+    letExpression: CjLetExpression,
+    defaultScope: SearchScope,
+): SearchScope {
+    var current = letExpression.parent
+    while (current != null) {
+        when (current) {
+            is CjIfExpression -> {
+                val targets = listOfNotNull(current.condition, current.then)
+                return if (targets.isEmpty()) LocalSearchScope(current) else LocalSearchScope(targets.toTypedArray())
+            }
+            is CjWhileExpression -> {
+                val targets = listOfNotNull(current.condition, current.body)
+                return if (targets.isEmpty()) LocalSearchScope(current) else LocalSearchScope(targets.toTypedArray())
+            }
+            is CjBlockExpression -> return LocalSearchScope(current)
+            is CjDeclaration -> break
+        }
+        current = current.parent
+    }
+    val enclosingBlock = PsiTreeUtil.getParentOfType(letExpression, CjBlockExpression::class.java, true)
+    return if (enclosingBlock != null) LocalSearchScope(enclosingBlock) else defaultScope
+}

@@ -116,9 +116,9 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
      * 因为后续查询会从惰性入口自然完成解析。
      */
     private fun addModificationToQueue(modification: LLModificationLocality.Deferrable) {
-        // target 是不可变整树。即使 body 尚未 resolve，已缓存的 raw 图也必须换代，否则 lazy 会读旧正文。
-        // 在元素尚有效时提前解析所属模块，避免后续写动作（如粘贴/撤销）使 PSI 失效后无法定位模块发 OOBM。
-        modification.module
+        // 必须在元素仍然有效时冻结模块与代码片段标记：后续若同一写动作触发整文件重解析使 PSI 失效，
+        // 仍可精确升级对应模块的 OOBM，绝不静默丢弃。
+        modification.captureTargetInfo()
         val queue = modificationQueue ?: HashSet<LLModificationLocality.Deferrable>().also { modificationQueue = it }
         queue += modification
     }
@@ -128,35 +128,13 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
      * anyway.
      */
     private fun dropOutdatedModifications(caModuleWithOutOfBlockModification: CaModule) {
-        processQueue { value, iterator ->
-            if (value.module == caModuleWithOutOfBlockModification) iterator.remove()
-        }
-    }
-
-    /**
-     * Process valid elements in the current modification queue.
-     * Non-valid elements will be dropped from the queue during this iteration.
-     *
-     * @param action will be executed for each valid element in the queue;
-     * **value** is a current element;
-     * **iterator** is the corresponding iterator for this element.
-     */
-    private inline fun processQueue(
-        onInvalidated: (LLModificationLocality.Deferrable) -> Unit = {},
-        action: (value: LLModificationLocality.Deferrable, iterator: MutableIterator<LLModificationLocality.Deferrable>) -> Unit,
-    ) {
         val queue = modificationQueue ?: return
         val iterator = queue.iterator()
         while (iterator.hasNext()) {
-            val element = iterator.next()
-            val affectedElement = element.affectedElement
-            if (!affectedElement.isValid || (affectedElement.containingFile as? CjCodeFragment)?.context?.isValid == false) {
+            val value = iterator.next()
+            if (value.capturedModuleOrNull() == caModuleWithOutOfBlockModification) {
                 iterator.remove()
-                onInvalidated(element)
-                continue
             }
-
-            action(element, iterator)
         }
     }
 
@@ -166,23 +144,34 @@ class LLCfirDeclarationModificationService(val project: Project) : Disposable {
      */
     fun flushDeferredModifications() {
         ApplicationManager.getApplication().assertWriteAccessAllowed()
-        val modifications = mutableListOf<LLModificationLocality.Deferrable>()
-        val invalidatedModules = linkedSetOf<CaModule>()
-        processQueue(
-            onInvalidated = { invalidated ->
-                invalidated.cachedModuleOrNull?.let(invalidatedModules::add)
-            },
-        ) { value, _ ->
-            modifications += value
-        }
+        val queue = modificationQueue
         modificationQueue = null
-        // 写动作内若粘贴/撤销使已入队的 PSI 锚点失效，则文件 AST/代次已变化但局部替换无法完成，
-        // 必须升级为模块级 OOBM，防止旧代次的 LLCfirFileSourceGeneration 留在缓存中持续触发 requireCurrent() 失败。
-        for (module in invalidatedModules) {
+        if (queue.isNullOrEmpty()) return
+
+        val modifications = mutableListOf<LLModificationLocality.Deferrable>()
+        val modulesNeedingOobm = linkedSetOf<CaModule>()
+        for (element in queue) {
+            val affectedElement = element.affectedElement
+            if (!affectedElement.isValid) {
+                // 同一写动作内已入队的物理 PSI 在刷出前失效（例如后续整文件重解析/重载且 generic CHILDREN_CHANGED
+                // 被去重拦截）：按冻结模块立即升级为 OOBM，避免缓存中的 LLCfirFileSourceGeneration 永久失步。
+                if (!element.isCodeFragment) {
+                    element.capturedModuleOrNull()?.let { modulesNeedingOobm += it }
+                }
+                continue
+            }
+            if ((affectedElement.containingFile as? CjCodeFragment)?.context?.isValid == false) {
+                continue
+            }
+            modifications += element
+        }
+
+        for (module in modulesNeedingOobm) {
             module.publishModuleOutOfBlockModificationEvent()
         }
+
         modifications
-            .filter { it.module !in invalidatedModules }
+            .filterNot { it.module in modulesNeedingOobm }
             .groupBy { it.module to it.affectedElement.containingCjFile }
             .forEach { (key, values) ->
                 handleFileModification(key.second, key.first, values)
@@ -495,12 +484,19 @@ private sealed interface LLModificationLocality {
         abstract val project: Project
 
         private var cachedModule: CaModule? = null
+        var isCodeFragment: Boolean = false
+            private set
 
-        /**
-         * 已在 PSI 有效时缓存的模块；元素失效后仍可通过该属性触发模块级 OOBM。
-         */
-        val cachedModuleOrNull: CaModule?
-            get() = cachedModule
+        /** 在入队且 PSI 有效时提前冻结模块和代码片段标记，供 PSI 失效时升级 OOBM 使用。 */
+        fun captureTargetInfo() {
+            if (!affectedElement.isValid) return
+            isCodeFragment = affectedElement.containingFile is CjCodeFragment
+            if (cachedModule == null) {
+                cachedModule = CangJieProjectStructureProvider.getModule(project, affectedElement, useSiteModule = null)
+            }
+        }
+
+        fun capturedModuleOrNull(): CaModule? = cachedModule ?: if (affectedElement.isValid) module else null
 
         /**
          * [affectedElement] 对应的项目结构模块。
@@ -508,11 +504,9 @@ private sealed interface LLModificationLocality {
          * 模块按需惰性计算，保证同一写动作内重复访问时不会多次查询项目结构服务。
          */
         val module: CaModule
-            get() =
-                cachedModule
-                    ?: CangJieProjectStructureProvider
-                        .getModule(project, affectedElement, useSiteModule = null)
-                        .also { cachedModule = it }
+            get() = cachedModule ?: CangJieProjectStructureProvider.getModule(project, affectedElement, useSiteModule = null).also {
+                cachedModule = it
+            }
 
         /**
          * 按修改类型和 PSI 锚点合并重复延迟项。

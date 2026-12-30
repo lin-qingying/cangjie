@@ -157,8 +157,9 @@ private class SourceCjoConsumptionHandler(
         val part = info.partsForDependsOnModules.single { it.module === module }
         val input = part.firFilesByTestFile.keys.single { !it.isAdditional }
         assertTrue(testServices.globalMetadataInfoHandler.getExistingMetaInfosForFile(input).isEmpty())
+        // TestFile 是拆分并处理标记后的编译输入，不能绕过正式 provider 读取原始 fixture 容器。
         val source =
-            input.originalFile
+            testServices.sourceFileProvider.getOrCreateRealFileForSourceFile(input)
                 .toPath()
                 .toAbsolutePath()
                 .normalize()

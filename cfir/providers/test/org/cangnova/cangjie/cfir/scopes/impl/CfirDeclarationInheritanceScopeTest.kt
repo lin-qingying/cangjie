@@ -37,6 +37,8 @@ import org.cangnova.cangjie.cfir.scopes.CfirCompilerFieldLookupScope
 import org.cangnova.cangjie.cfir.scopes.CfirDeclarationInheritanceInput
 import org.cangnova.cangjie.cfir.scopes.CfirDeclarationInheritanceScope
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationScope
+import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationTable
+import org.cangnova.cangjie.cfir.scopes.CfirInstantiationMemberIdentity
 import org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind
 import org.cangnova.cangjie.cfir.scopes.CfirMemberScopeOwner
 import org.cangnova.cangjie.cfir.scopes.CfirStoredFunctionMember
@@ -435,6 +437,165 @@ class CfirDeclarationInheritanceScopeTest {
         originals.forEach(OriginalFunction::assertUnchanged)
     }
 
+    /** subject={owner} 只准备一条主行，但仍完整保存同桶可见和约束不满足 peer 的列及成员图。 */
+    @Test
+    fun singlePrimaryOwnerKeepsCompleteVisibleAndConstraintNegativePeerColumns() {
+        val fixture = Fixture()
+        val negative = fixture.genericPeer()
+        val negativeEcho = fixture.identityFunction("echo", negative.type, receiver = negative.type)
+        val negativeOnly = fixture.identityFunction("onlyNegative", negative.type, receiver = negative.type)
+        (negative.owner.declarations as MutableList<CfirDeclaration>).addAll(listOf(negativeEcho, negativeOnly))
+        val positiveSymbol = CfirExtendSymbol()
+        val positiveParameter = fixture.parameter(positiveSymbol, "V")
+        val positiveType = fixture.boxType(positiveParameter.symbol.constructType())
+        val positiveEcho = fixture.identityFunction("echo", positiveType, receiver = positiveType)
+        val positive = fixture.extend(positiveType, listOf(positiveEcho), positiveSymbol, listOf(positiveParameter))
+        val ownEcho = fixture.falseFunction("echo", fixture.intBox)
+        val owner = fixture.extend(fixture.intBox, listOf(ownEcho))
+        fixture.install(negative.owner, positive, owner)
+        val originals = listOf(negativeEcho, negativeOnly, positiveEcho, ownEcho).map(::OriginalFunction)
+        val scope = fixture.instantiationScope(owner, ScopeSession(), setOf(owner))
+        val captured = scope.scopeInput
+        val allOwners = setOf(owner, positive, negative.owner)
+        val expectedRow = allOwners.mapTo(linkedSetOf()) { owner to it }
+
+        assertEquals(allOwners, captured.owners.keys, "非主 owner 仍必须保留完整冻结声明输入")
+        assertEquals(setOf(owner), captured.matchedPeers.keys, "subject 必须收窄实际主 owner 行域")
+        assertEquals(allOwners, captured.matchedPeers.getValue(owner))
+        assertEquals(expectedRow, captured.peerOwners.keys)
+        assertEquals(expectedRow, captured.peerDispositions.keys)
+        assertEquals(expectedRow, captured.peerFacts.keys)
+        assertEquals(allOwners, captured.eligiblePeers.getValue(owner).toSet(), "缩主行不能过滤不可见或约束负 peer 列")
+        assertTrue(captured.peerOwners.getValue(owner to positive).visible)
+        val negativeColumn = captured.peerOwners.getValue(owner to negative.owner)
+        assertFalse(negativeColumn.visible, "Int64 不满足 U <: Mark，必须保留生产判定的负适用性")
+        assertEquals(mapOf(negative.parameter.symbol.toLookupTag() to ConePrimitiveType.INT64), negativeColumn.substitution.replacements)
+        assertEquals(setOf(negativeEcho.symbol, negativeOnly.symbol), captured.owners.getValue(negative.owner).memberHeaders.keys)
+        assertTrue(captured.peerOwners.keys.none { it.first === positive || it.first === negative.owner })
+
+        val inheritance = scope.declarationInheritanceInput(owner)
+        assertSame(owner, inheritance.owner)
+        val step = inheritance.steps.single()
+        assertSame(ownEcho.symbol, step.member.declaration)
+        assertTrue(step.visibleParents.any { it.declaration === positiveEcho.symbol })
+        val invisible = step.invisibleParents.single { it.declaration === negativeEcho.symbol }
+        assertSame(negative.owner, invisible.sourceExtend)
+        assertEquals(fixture.intBox, invisible.returnType)
+        assertEquals(listOf(fixture.intBox), invisible.parameterTypes)
+        assertTrue(inheritance.invisibleMembers.any { it.declaration === negativeOnly.symbol }, "没有同名主成员的负 peer 也必须保留")
+        assertEquals(listOf(ownEcho.symbol), scope.publishedFunctionMemberTable(ownEcho.name).members.map { it.declaration },
+            "仅选主 owner 的发布表不能把 peer 的声明当作主成员输出")
+        assertSame(inheritance, scope.declarationInheritanceInput(owner))
+        originals.forEach(OriginalFunction::assertUnchanged)
+    }
+
+    /** 完整 peer 列只提供主行输入，不授予其自身主行查询；显式选择的新 scope 才能读取该 owner。 */
+    @Test
+    fun excludedPrimaryQueryFailsEvenWhenItsPeerColumnIsComplete() {
+        val fixture = Fixture()
+        val peer = fixture.genericPeer()
+        val peerEcho = fixture.identityFunction("echo", peer.type, receiver = peer.type)
+        (peer.owner.declarations as MutableList<CfirDeclaration>).add(peerEcho)
+        val ownEcho = fixture.falseFunction("echo", fixture.intBox)
+        val owner = fixture.extend(fixture.intBox, listOf(ownEcho))
+        fixture.install(peer.owner, owner)
+        val storage = ScopeSession()
+        val scope = fixture.instantiationScope(owner, storage, setOf(owner))
+        val ownInput = scope.declarationInheritanceInput(owner)
+        assertTrue(scope.scopeInput.peerOwners.containsKey(owner to peer.owner))
+        assertFalse(scope.scopeInput.peerOwners.getValue(owner to peer.owner).visible)
+        assertTrue(peer.owner in scope.scopeInput.owners)
+        assertFalse(peer.owner in scope.scopeInput.matchedPeers)
+        val failure = assertThrows(IllegalStateException::class.java) { scope.declarationInheritanceInput(peer.owner) }
+        assertTrue(failure.message.orEmpty().contains("prepared primary owner"), "必须在主行权限不变量处拒绝，而不是缺失 peer 元数据后偶然失败")
+        assertSame(ownInput, scope.declarationInheritanceInput(owner), "被拒绝查询不能损坏已完成主行产品")
+
+        val explicitlySelected = fixture.instantiationScope(peer.owner, storage, setOf(peer.owner))
+        assertEquals(setOf(peer.owner), explicitlySelected.scopeInput.matchedPeers.keys)
+        val peerInput = explicitlySelected.declarationInheritanceInput(peer.owner)
+        assertSame(peer.owner, peerInput.owner)
+        assertSame(peerEcho.symbol, peerInput.steps.single().member.declaration)
+        assertEquals(peer.type, peerEcho.returnTypeRef.coneTypeOrNull)
+    }
+
+    /** 运行时主行只属于可适用候选，负约束 peer 仍是每个主行的完整诊断输入；显式 self 分析不被运行时排除。 */
+    @Test
+    fun runtimePrimaryRowsKeepNegativePeerFactsAndExplicitBadReceiverSelfRemainsAnalyzable() {
+        val fixture = Fixture()
+        val negative = fixture.genericPeer()
+        val negativeEcho = fixture.identityFunction("echo", negative.type, receiver = negative.type)
+        val negativeOnly = fixture.identityFunction("onlyNegative", negative.type, receiver = negative.type)
+        (negative.owner.declarations as MutableList<CfirDeclaration>).addAll(listOf(negativeEcho, negativeOnly))
+        val positiveSymbol = CfirExtendSymbol()
+        val positiveParameter = fixture.parameter(positiveSymbol, "V")
+        val positiveType = fixture.boxType(positiveParameter.symbol.constructType())
+        val positiveOnly = fixture.identityFunction("positiveOnly", positiveType, receiver = positiveType)
+        val positive = fixture.extend(positiveType, listOf(positiveOnly), positiveSymbol, listOf(positiveParameter))
+        val ownEcho = fixture.falseFunction("echo", fixture.intBox)
+        val concrete = fixture.extend(fixture.intBox, listOf(ownEcho))
+        fixture.install(negative.owner, positive, concrete)
+        val allOwners = setOf(negative.owner, positive, concrete)
+        val active = setOf(positive, concrete)
+        val originals = listOf(negativeEcho, negativeOnly, positiveOnly, ownEcho).map(::OriginalFunction)
+        val storage = ScopeSession()
+        val runtime = fixture.instantiationScope(concrete, storage, allOwners,
+            scopeOwner = CfirMemberScopeOwner.UseSite, instantiationOwner = fixture.box)
+        val input = runtime.scopeInput
+        assertEquals(allOwners, input.owners.keys)
+        assertEquals(active, input.matchedPeers.keys, "不可适用的 runtime 候选不能取得主行")
+        assertEquals(CfirExtendMemberScope.Applicability.INAPPLICABLE,
+            input.receivers.getValue(CfirExtendMemberScope.ReceiverKey(negative.owner, fixture.intBox)).applicability)
+        val expectedRows = active.flatMap { owner -> allOwners.map { owner to it } }.toSet()
+        assertEquals(expectedRows, input.peerOwners.keys)
+        assertEquals(expectedRows, input.peerDispositions.keys)
+        assertEquals(expectedRows, input.peerFacts.keys)
+        assertEquals(expectedRows, input.peerInheritedInterfaces.keys)
+        for (owner in active) {
+            assertEquals(allOwners, input.matchedPeers.getValue(owner))
+            assertEquals(allOwners, input.eligiblePeers.getValue(owner).toSet())
+            val negativeColumn = input.peerOwners.getValue(owner to negative.owner)
+            assertFalse(negativeColumn.visible)
+            assertEquals(listOf(negativeEcho, negativeOnly), negativeColumn.members)
+            val inheritance = runtime.declarationInheritanceInput(owner)
+            assertSame(owner, inheritance.owner)
+            for (member in listOf(negativeEcho, negativeOnly)) {
+                val invisible = inheritance.invisibleMembers.single { it.declaration === member.symbol }
+                assertSame(negative.owner, invisible.sourceExtend)
+                assertSame(negative.owner, invisible.physicalOwner)
+                assertSame(negative.owner, invisible.logicalOwner)
+            }
+        }
+        assertThrows(IllegalStateException::class.java) { runtime.declarationInheritanceInput(negative.owner) }
+        for ((function, returnType) in listOf(ownEcho to ConePrimitiveType.BOOLEAN, positiveOnly to fixture.intBox)) {
+            val published = runtime.publishedFunctionMemberTable(function.name).members.single()
+            val inherited = runtime.inheritedFunctionMemberTable(function.name, fixture.box).members.single()
+            assertSame(function.symbol, published.declaration.unwrapSubstitutionOverrides())
+            assertSame(function.symbol, inherited.declaration.unwrapSubstitutionOverrides())
+            assertEquals(returnType, published.returnType)
+            assertEquals(returnType, inherited.returnType)
+        }
+        assertTrue(runtime.publishedFunctionMemberTable(negativeOnly.name).members.isEmpty(), "负 peer 仅供诊断，不能成为运行时实现")
+        assertTrue(runtime.inheritedFunctionMemberTable(negativeOnly.name, fixture.box).members.isEmpty())
+
+        // 仍使用 Int64 receiver，但明确请求 negative self：其声明检查权限独立于运行时可调用性。
+        val explicit = fixture.instantiationScope(concrete, storage, setOf(negative.owner),
+            scopeOwner = CfirMemberScopeOwner.ExtendInstantiation(negative.owner, setOf(negative.owner)),
+            instantiationOwner = negative.owner)
+        assertEquals(setOf(negative.owner), explicit.scopeInput.matchedPeers.keys)
+        assertEquals(CfirExtendMemberScope.Applicability.INAPPLICABLE,
+            explicit.scopeInput.receivers.getValue(CfirExtendMemberScope.ReceiverKey(negative.owner, fixture.intBox)).applicability)
+        val self = explicit.declarationInheritanceInput(negative.owner)
+        assertSame(negative.owner, self.owner)
+        assertEquals(setOf(negativeEcho.symbol, negativeOnly.symbol), self.steps.map { it.member.declaration }.toSet())
+        self.steps.forEach { step ->
+            assertSame(negative.owner, step.member.physicalOwner)
+            assertSame(negative.owner, step.member.logicalOwner)
+            assertEquals(negative.type, step.member.returnType)
+        }
+        assertSame(self, explicit.declarationInheritanceInput(negative.owner))
+        originals.forEach(OriginalFunction::assertUnchanged)
+    }
+
     @Test
     fun compatibleInvisiblePeerCannotImplementAnOwnInterfaceRequirement() {
         val fixture = Fixture()
@@ -601,6 +762,194 @@ class CfirDeclarationInheritanceScopeTest {
         assertNull(abstractOnly.body)
         fixture.assertOrdinaryFunctions(storage, listOf(ownEcho), listOf(defaultEcho.name, abstractOnly.name))
         assertSame(input, fixture.inheritance(owner, storage))
+        originals.forEach(OriginalFunction::assertUnchanged)
+    }
+
+    /** 同一正式准备内 own/self 路径复用完整父捕获，peer provenance 与不同实参仍拥有独立产品。 */
+    @Test
+    fun sameOwnInterfaceCaptureIsSharedButPeerOriginsAndConcreteArgumentsStaySeparate() {
+        val fixture = Fixture()
+        val contract = fixture.projectionOwner("CapturedContract", "T", true) as CfirInterface
+        val template = contract.typeParameters.single().symbol.constructType()
+        val value = fixture.ownerIdentityFunction(contract, "value", template)
+        (contract.declarations as MutableList<CfirDeclaration>).add(value)
+        val intContract = fixture.type(contract, ConePrimitiveType.INT64)
+        val boolContract = fixture.type(contract, ConePrimitiveType.BOOLEAN)
+        val ownValue = fixture.identityFunction("value", ConePrimitiveType.INT64, receiver = fixture.intBox)
+        val owner = fixture.extend(fixture.intBox, listOf(ownValue), interfaces = listOf(intContract))
+        val peer = fixture.extend(fixture.intBox, emptyList(), interfaces = listOf(intContract))
+        val negative = fixture.genericPeer()
+        (negative.owner.superTypeRefs as MutableList<CfirTypeRef>).add(fixture.ref(boolContract))
+        fixture.install(owner, peer, negative.owner)
+        val original = OriginalFunction(value)
+        val scope = fixture.instantiationScope(owner, ScopeSession(), setOf(owner))
+        val input = scope.scopeInput
+        val direct = input.inheritedInterfaces.getValue(owner).single()
+        val self = input.peerInheritedInterfaces.getValue(owner to owner).single()
+        val peerInput = input.peerInheritedInterfaces.getValue(owner to peer).single()
+        val negativeInput = input.peerInheritedInterfaces.getValue(owner to negative.owner).single()
+
+        assertEquals(intContract, direct.type)
+        assertEquals(direct.type, self.type)
+        assertSame(direct.scope, self.scope, "两路径必须先证明实际 parentScope 相同")
+        assertSame(direct.inheritanceMembers, self.inheritanceMembers,
+            "相同 parent/full concrete/null source/interface flag 必须复用同一完成父捕获")
+        val ownMember = direct.inheritanceMembers.single { it.name == value.name }
+        assertNull(ownMember.sourceExtend)
+        assertTrue(ownMember.flags.isInterfaceOwner)
+        assertSame(value.symbol, (ownMember.declaration as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides())
+        assertEquals(ConePrimitiveType.INT64, ownMember.returnType)
+        assertEquals(listOf(ConePrimitiveType.INT64), ownMember.parameterTypes)
+        assertEquals(intContract, ownMember.structType)
+
+        assertEquals(direct.type, peerInput.type)
+        assertSame(direct.scope, peerInput.scope, "不同 sourceExtend 的测试保持其它实际 key 相同")
+        assertNotSame(direct.inheritanceMembers, peerInput.inheritanceMembers, "peer 来源不能被 own 的 null 来源捕获覆盖")
+        val peerMember = peerInput.inheritanceMembers.single { it.name == value.name }
+        assertSame(peer, peerMember.sourceExtend)
+        assertSame(value.symbol, (peerMember.declaration as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides())
+        assertEquals(ConePrimitiveType.INT64, peerMember.returnType)
+        assertEquals(listOf(ConePrimitiveType.INT64), peerMember.parameterTypes)
+
+        assertFalse(input.peerOwners.getValue(owner to negative.owner).visible, "Int64 不满足 U <: Mark，负 peer 的父数据仍必须完整")
+        assertEquals(boolContract, negativeInput.type)
+        assertNotSame(direct.inheritanceMembers, negativeInput.inheritanceMembers, "不同 generic 实参不能共享完成父载荷")
+        val negativeMember = negativeInput.inheritanceMembers.single { it.name == value.name }
+        assertSame(negative.owner, negativeMember.sourceExtend)
+        assertSame(value.symbol, (negativeMember.declaration as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides())
+        assertEquals(ConePrimitiveType.BOOLEAN, negativeMember.returnType)
+        assertEquals(listOf(ConePrimitiveType.BOOLEAN), negativeMember.parameterTypes)
+        assertEquals(boolContract, negativeMember.structType)
+        assertSame(direct.inheritanceMembers, scope.scopeInput.peerInheritedInterfaces.getValue(owner to owner).single().inheritanceMembers)
+        original.assertUnchanged()
+    }
+
+    /** 完成的真实父表在固定 substitution scope 中只投影一次，成员/父图更新产生新表而不改变旧冻结载荷。 */
+    @Test
+    fun classSubstitutionReusesCompletedPublishedTablesAndRetiresThemOnActualMemberAndParentChanges() {
+        val fixture = Fixture()
+        val parent = fixture.projectionOwner("ProjectionParent", "P", true) as CfirInterface
+        val parentType = parent.typeParameters.single().symbol.constructType()
+        val parentFunction = fixture.ownerIdentityFunction(parent, "choose", parentType)
+        (parent.declarations as MutableList<CfirDeclaration>).add(parentFunction)
+        val nextParent = fixture.projectionOwner("ProjectionNextParent", "Q", true) as CfirInterface
+        val nextParentFunction = fixture.ownerIdentityFunction(nextParent, "choose", nextParent.typeParameters.single().symbol.constructType())
+        (nextParent.declarations as MutableList<CfirDeclaration>).add(nextParentFunction)
+        val owner = fixture.projectionOwner("ProjectionOwner", "T", true) as CfirInterface
+        val template = owner.typeParameters.single().symbol.constructType()
+        (owner.superTypeRefs as MutableList<CfirTypeRef>).apply { clear(); add(fixture.ref(fixture.type(parent, template))) }
+        val function = fixture.ownerIdentityFunction(owner, "choose", template)
+        function.replaceStatus(fixture.status(isDefault = true, isOpen = true, isOverride = true))
+        (owner.declarations as MutableList<CfirDeclaration>).add(function)
+        fixture.install()
+        val originals = listOf(parentFunction, nextParentFunction, function).map(::OriginalFunction)
+        val storage = ScopeSession()
+        val ownerTemplate = fixture.type(owner, template)
+        fun raw(): CfirClassUseSiteMemberScope = fixture.scopes.getUseSiteMemberScope(owner.symbol, fixture.session, storage,
+            ownerType = ownerTemplate, dispatchReceiverType = ownerTemplate, scopeKind = CfirClassMemberScopeKind.USE_SITE,
+            memberRequiredPhase = CfirResolvePhase.TYPES, scopeOwner = CfirMemberScopeOwner.DeclarationOnlyInstantiation,
+            memberScopeView = CfirCjmpMemberScopeView.CJMP_INSTANTIATION)
+        fun substituted(argument: ConeCangJieType): CfirClassSubstitutionScope =
+            fixture.scopes.getClassSubstitutionScope(fixture.session, storage, ::raw, fixture.type(owner, argument)).value
+        fun assertProjection(original: CfirFunctionInstantiationTable, projected: CfirFunctionInstantiationTable,
+            scope: CfirClassSubstitutionScope, argument: ConeCangJieType) {
+            val expectedTypes = mapOf<ConeCangJieType, ConeCangJieType>(template to argument,
+                ConePrimitiveType.BOOLEAN to ConePrimitiveType.BOOLEAN,
+                fixture.type(owner, template) to fixture.type(owner, argument),
+                fixture.type(parent, template) to fixture.type(parent, argument),
+                fixture.type(nextParent, template) to fixture.type(nextParent, argument))
+            fun expected(type: ConeCangJieType): ConeCangJieType = requireNotNull(expectedTypes[type]) { "Unexpected immutable original type: $type" }
+            fun identity(before: CfirInstantiationMemberIdentity, after: CfirInstantiationMemberIdentity) {
+                assertSame(before.declaration, after.declaration)
+                assertEquals(expected(before.structType), after.structType)
+                assertSame(before.lookupProvenance, after.lookupProvenance)
+            }
+            assertEquals(original.kind, projected.kind)
+            assertEquals(original.ownDeclarations, projected.ownDeclarations)
+            assertEquals(original.members.size, projected.members.size)
+            original.members.zip(projected.members).forEach { (before, after) ->
+                assertSame(before.declaration, after.declaration)
+                assertEquals(before.parameterTypes.map(::expected), after.parameterTypes)
+                assertEquals(expected(before.returnType), after.returnType)
+                assertEquals(expected(before.structType), after.structType)
+                identity(before.identity, after.identity)
+                assertSame(scope, after.baseScope)
+                assertSame(before.lookupProvenance, after.lookupProvenance)
+                assertSame(before.sourceExtend, after.sourceExtend)
+                assertEquals(before.replaceOther, after.replaceOther)
+                assertEquals(before.isInheritedInterface, after.isInheritedInterface)
+                assertEquals(before.isDefault, after.isDefault)
+                assertEquals(before.isAbstract, after.isAbstract)
+            }
+            assertEquals(original.updates.size, projected.updates.size)
+            original.updates.zip(projected.updates).forEach { (before, after) ->
+                identity(before.previous, after.previous)
+                identity(before.incoming, after.incoming)
+                identity(before.stored, after.stored)
+                assertEquals(before.replacedDeclaration, after.replacedDeclaration)
+            }
+        }
+
+        val originalScope = raw()
+        val originalTable = originalScope.publishedFunctionMemberTable(function.name)
+        assertSame(originalTable, originalScope.publishedFunctionMemberTable(function.name), "fixture 必须消费实际稳定的 use-site 发布表")
+        assertEquals(listOf(template), originalTable.members.single().parameterTypes)
+        assertEquals(template, originalTable.members.single().returnType)
+        assertTrue(originalTable.updates.isNotEmpty(), "合法 override 必须经过真实父成员写入历史")
+        val intScope = substituted(ConePrimitiveType.INT64)
+        val intTable = intScope.publishedFunctionMemberTable(function.name)
+        val boolScope = substituted(ConePrimitiveType.BOOLEAN)
+        val boolTable = boolScope.publishedFunctionMemberTable(function.name)
+        assertNotSame(intTable, boolTable, "不同固定实例不能共享同名投影缓存")
+        assertProjection(originalTable, intTable, intScope, ConePrimitiveType.INT64)
+        assertProjection(originalTable, boolTable, boolScope, ConePrimitiveType.BOOLEAN)
+        assertSame(function.symbol, intTable.members.single().declaration)
+        val generation = originalScope.cacheOwner.generation
+        val laterName = Name.identifier("later")
+        val oldEmpty = intScope.publishedFunctionMemberTable(laterName)
+        assertTrue(oldEmpty.members.isEmpty())
+        repeat(5) {
+            assertSame(originalTable, originalScope.publishedFunctionMemberTable(function.name))
+            assertSame(intTable, intScope.publishedFunctionMemberTable(function.name))
+            assertSame(boolTable, boolScope.publishedFunctionMemberTable(function.name))
+            assertSame(oldEmpty, intScope.publishedFunctionMemberTable(laterName))
+            assertEquals(generation, originalScope.cacheOwner.generation, "scope 内投影复用不能创造新的全局代次")
+        }
+
+        val later = fixture.ownerIdentityFunction(owner, "later", ConePrimitiveType.BOOLEAN)
+        (owner.declarations as MutableList<CfirDeclaration>).add(later)
+        val freshRaw = raw()
+        val freshScope = substituted(ConePrimitiveType.INT64)
+        val freshOriginal = freshRaw.publishedFunctionMemberTable(function.name)
+        val freshTable = freshScope.publishedFunctionMemberTable(function.name)
+        assertNotSame(originalScope, freshRaw)
+        assertNotSame(originalTable, freshOriginal)
+        assertNotSame(intTable, freshTable)
+        assertProjection(freshOriginal, freshTable, freshScope, ConePrimitiveType.INT64)
+        val laterTable = freshScope.publishedFunctionMemberTable(later.name)
+        assertSame(later.symbol, laterTable.members.single().declaration)
+        assertEquals(listOf(ConePrimitiveType.BOOLEAN), laterTable.members.single().parameterTypes)
+        assertEquals(ConePrimitiveType.BOOLEAN, laterTable.members.single().returnType)
+        assertSame(freshScope, laterTable.members.single().baseScope)
+        assertSame(laterTable, freshScope.publishedFunctionMemberTable(later.name))
+        assertTrue(oldEmpty.members.isEmpty(), "成员更新不能回写旧空表")
+
+        (owner.superTypeRefs as MutableList<CfirTypeRef>).apply { clear(); add(fixture.ref(fixture.type(nextParent, template))) }
+        fixture.install()
+        val graphRaw = raw()
+        val graphScope = substituted(ConePrimitiveType.INT64)
+        val graphOriginal = graphRaw.publishedFunctionMemberTable(function.name)
+        val graphTable = graphScope.publishedFunctionMemberTable(function.name)
+        assertNotSame(freshOriginal, graphOriginal)
+        assertNotSame(freshTable, graphTable)
+        assertProjection(graphOriginal, graphTable, graphScope, ConePrimitiveType.INT64)
+        assertTrue(graphOriginal.updates.any { it.previous.declaration === nextParentFunction.symbol })
+        assertTrue(originalTable.updates.any { it.previous.declaration === parentFunction.symbol }, "旧冻结父写入历史不能被新图改变")
+        repeat(3) { assertSame(graphTable, graphScope.publishedFunctionMemberTable(function.name)) }
+        assertEquals(listOf(template), originalTable.members.single().parameterTypes)
+        assertEquals(listOf(ConePrimitiveType.INT64), intTable.members.single().parameterTypes)
+        assertEquals(ConePrimitiveType.INT64, intTable.members.single().returnType)
+        assertSame(intScope, intTable.members.single().baseScope)
         originals.forEach(OriginalFunction::assertUnchanged)
     }
 
@@ -2094,6 +2443,21 @@ class CfirDeclarationInheritanceScopeTest {
                 false, CfirTypeAlias::expandedConeTypeWithEnsuredPhase,
                 registerParameterOwner = { parameter -> check(parameter.resolvedBounds.all { it.coneTypeOrNull != null }) })
         }
+
+        /** 正式 provider 完成父接口图后返回实例化 scope；subject 域与查询使用相同的明确 owner 集合。 */
+        fun instantiationScope(
+            owner: CfirExtend,
+            storage: ScopeSession,
+            subjects: Set<CfirExtend>,
+            scopeOwner: CfirMemberScopeOwner = CfirMemberScopeOwner.ExtendInstantiation(owner, subjects),
+            instantiationOwner: CfirDeclaration = owner,
+        ): CfirExtendMemberScope =
+            scopes.getExtendMemberScope(
+                session, storage, CfirExtendTargetKey.ClassLike(boxSymbol.classId), checkNotNull(owner.extendedTypeRef.coneTypeOrNull),
+                CfirCjmpMemberScopeView.CJMP_INSTANTIATION, CfirResolvePhase.TYPES,
+                owner = scopeOwner,
+                instantiationOwner = instantiationOwner,
+            ).value
     }
 
     /** 显式给定桶、文件、member owner 的不可变索引；没有 applicability 或映射判断。 */

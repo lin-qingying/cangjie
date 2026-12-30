@@ -77,6 +77,6 @@ class CjTypePatternElementType(debugName: String) :
      * 实现 `indexStub` 的PSI Stub协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
     override fun indexStub(stub: CangJieTypePatternStub, sink: IndexSink) {
-        // 类型模式的索引由变量索引处理
+        StubIndexService.getInstance().indexTypePattern(stub, sink)
     }
 }

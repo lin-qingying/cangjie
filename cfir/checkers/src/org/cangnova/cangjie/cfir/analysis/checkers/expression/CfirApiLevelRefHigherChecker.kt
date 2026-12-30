@@ -181,7 +181,7 @@ object CfirApiLevelRefHigherChecker : CfirQualifiedAccessChecker(MppCheckerKind.
     context(context: CheckerContext)
     private fun CheckerContext.ifAvailableScope(reference: CfirQualifiedAccessExpression): IfAvailableScope {
         var scope = IfAvailableScope()
-        for (element in containingElements) {
+        for (element in this.containingElements) {
             val branch = (element as? CfirAnonymousFunction)?.ifAvailableBranchContext ?: continue
             when (branch.conditionName) {
                 "level" -> {

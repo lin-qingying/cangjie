@@ -49,6 +49,8 @@ import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProvide
 import org.cangnova.cangjie.analysis.api.platform.packages.createPackageProvider
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaResolutionScope
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaBuiltinsModule
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.LLResolutionFacade
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -120,7 +122,11 @@ internal class CaCfirSession private constructor(
      * 当前 use-site 模块对应的 CFIR session。
      */
     internal val cfirSession: CfirSession
-        get() = resolutionFacade.useSiteCfirSession
+        get() = when (useSiteModule) {
+            // CJO 的 provider 查询和指针恢复属于静态声明 session，不能触发源码库视图解析。
+            is CaLibraryModule, is CaBuiltinsModule -> resolutionFacade.getSessionFor(useSiteModule)
+            else -> resolutionFacade.useSiteCfirSession
+        }
 
 
 

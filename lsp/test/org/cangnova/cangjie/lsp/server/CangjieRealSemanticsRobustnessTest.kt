@@ -2,7 +2,6 @@ package org.cangnova.cangjie.lsp.server
 
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.state.LspTextDocument
-import org.cangnova.cangjie.lsp.testkit.KNOWN_DEFECT_TAG
 import org.cangnova.cangjie.lsp.testkit.LspEditApplicator
 import org.cangnova.cangjie.lsp.testkit.LspTestData
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixture
@@ -18,7 +17,6 @@ import org.eclipse.lsp4j.RenameParams
 import org.eclipse.lsp4j.TextDocumentIdentifier
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -39,7 +37,6 @@ class CangjieRealSemanticsRobustnessTest : AbstractLspIntegrationTest() {
      * 空文档上所有位置型请求都必须返回空结果，而不是抛错或给兜底内容。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `empty document answers every position based request`() {
         testDataWorkspace("src/empty.cj", "realSemantics/robustness/empty.cj").use { fixture ->
             createSession(fixture.initializeParams()).use { session ->
@@ -158,7 +155,6 @@ class CangjieRealSemanticsRobustnessTest : AbstractLspIntegrationTest() {
      * 唯一不允许的是「照改不误」——那会在用户文件里留下两个同名函数。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `rename to an existing symbol name never duplicates a declaration`() {
         val source = LspTestData.text("realSemantics/robustness/conflict.cj")
         testDataWorkspace("src/conflict.cj", "realSemantics/robustness/conflict.cj").use { fixture ->
@@ -232,7 +228,6 @@ class CangjieRealSemanticsRobustnessTest : AbstractLspIntegrationTest() {
      * 「编辑器全绿、构建报错」——这是最难自查的一类不一致。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `syntax errors surface as diagnostics`() {
         testDataWorkspace(PARTIAL, "realSemantics/robustness/syntax-error.cj").use { fixture ->
             createSession(fixture.initializeParams()).use { session ->

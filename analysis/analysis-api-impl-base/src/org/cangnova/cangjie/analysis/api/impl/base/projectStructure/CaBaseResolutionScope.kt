@@ -105,7 +105,7 @@ class CaBaseResolutionScope(
      * 实际承载文件包含关系判断的搜索作用域。
      */
     private val searchScope: GlobalSearchScope,
-) : CaResolutionScope() {
+) : CaResolutionScope(useSiteModule.project) {
     /**
      * 缓存最近命中的 virtual file id。
      *
@@ -168,11 +168,6 @@ class CaBaseResolutionScope(
      */
     override val underlyingSearchScope: GlobalSearchScope
         get() = searchScope
-
-    /**
-     * 返回底层搜索作用域关联的 project。
-     */
-    override fun getProject(): Project? = searchScope.project
 
     /**
      * 委托底层搜索作用域判断是否搜索指定 IntelliJ module content。

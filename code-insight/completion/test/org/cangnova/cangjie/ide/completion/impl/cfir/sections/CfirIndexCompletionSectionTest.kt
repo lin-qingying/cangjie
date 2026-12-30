@@ -37,7 +37,7 @@ class CfirIndexCompletionSectionTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun indexSectionOffersUnimportedCandidate(mainFile: CjFile) {
-        val snapshots = section.collectCandidates(mainFile.requestAtReference(TARGET))
+        val snapshots = section.collectCandidates(mainFile.requestAtReference(TARGET, prefix = TARGET))
         val candidate = snapshots.single { it.lookupString == "indexedLoad" }
 
         assertEquals(CompletionItemKind.TOP_LEVEL, candidate.kind, "索引召回的是顶层声明")
@@ -55,7 +55,7 @@ class CfirIndexCompletionSectionTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun indexSectionExcludesUnrelatedModule(mainFile: CjFile) {
-        val snapshots = section.collectCandidates(mainFile.requestAtReference(UNRELATED_TARGET))
+        val snapshots = section.collectCandidates(mainFile.requestAtReference(UNRELATED_TARGET, prefix = UNRELATED_TARGET))
 
         assertTrue(
             snapshots.none { it.lookupString == UNRELATED_TARGET },
@@ -71,7 +71,7 @@ class CfirIndexCompletionSectionTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun indexSectionKeepsOverloadsFromIndex(mainFile: CjFile) {
-        val snapshots = section.collectCandidates(mainFile.requestAtReference(OVERLOAD_TARGET))
+        val snapshots = section.collectCandidates(mainFile.requestAtReference(OVERLOAD_TARGET, prefix = OVERLOAD_TARGET))
             .filter { it.lookupString == OVERLOAD_TARGET }
 
         assertEquals(2, snapshots.size, "两个重载都必须作为候选出现，实际 ${snapshots.map { it.tailText }}")
@@ -98,7 +98,7 @@ class CfirIndexCompletionSectionTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun indexSectionSuppressesShadowedCandidate(mainFile: CjFile) {
-        val snapshots = section.collectCandidates(mainFile.requestAtReference(SHADOWED_TARGET))
+        val snapshots = section.collectCandidates(mainFile.requestAtReference(SHADOWED_TARGET, prefix = SHADOWED_TARGET))
 
         assertTrue(
             snapshots.none { it.lookupString == SHADOWED_TARGET },

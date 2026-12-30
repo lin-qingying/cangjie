@@ -267,7 +267,9 @@ internal class StubBasedCfirExtendBuilder(
         extendPsi: CjExtend,
         local: StubBasedCfirDeserializationContext,
     ): List<CfirDeclaration> = buildList {
-        extendPsi.declarations.forEach { declaration ->
+        val declarations = extendPsi.declarations
+        val binaryPropertyHeaders = local.memberDeserializer.loadBinaryPropertyHeaders(declarations.filterIsInstance<CjProperty>())
+        declarations.forEach { declaration ->
             when (declaration) {
                 is CjNamedFunction -> add(
                     local.memberDeserializer.loadFunction(
@@ -277,7 +279,8 @@ internal class StubBasedCfirExtendBuilder(
                     ),
                 )
 
-                is CjProperty -> add(local.memberDeserializer.loadProperty(declaration))
+                is CjProperty -> add(local.memberDeserializer.loadProperty(declaration,
+                    binaryHeader = binaryPropertyHeaders.getValue(declaration)))
                 is CjFieldVariable -> add(local.memberDeserializer.loadFieldVariable(declaration))
                 else -> Unit
             }

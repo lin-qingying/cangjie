@@ -52,7 +52,6 @@ import org.cangnova.cangjie.cfir.resolve.providers.macro.buildPreMacroRawFiles
 import org.cangnova.cangjie.cfir.resolve.providers.macro.finalizeImplicitConstructorDeclarations
 import org.cangnova.cangjie.cfir.resolve.providers.macro.materializePrimaryConstructorParameterFields
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
-import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageDeclaration
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageMetadata
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriter
 import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
@@ -504,7 +503,7 @@ class MacroParsingWarningPublicationTest {
                     val macroCjo = directory.resolve("macros.cjo")
                     CjoPackageWriter.write(macroCjo, CjoPackageMetadata(
                         fullPackageName = "macros", moduleName = "macros", kind = PackageKind.Macro,
-                        declarations = listOf(CjoPackageDeclaration("Generate")),
+                        declarations = macroCjoTestDeclarations(listOf("Generate")),
                     ))
                     val library = Files.write(directory.resolve("macros.dll"), byteArrayOf(1))
                     var session: CfirSession? = null
@@ -575,7 +574,7 @@ class MacroParsingWarningPublicationTest {
                         val macroCjo = directory.resolve("macros.cjo")
                         CjoPackageWriter.write(macroCjo, CjoPackageMetadata(
                             fullPackageName = "macros", moduleName = "macros", kind = PackageKind.Macro,
-                            declarations = listOf(CjoPackageDeclaration("Generate")),
+                            declarations = macroCjoTestDeclarations(listOf("Generate")),
                         ))
                         val library = Files.write(directory.resolve("macros.dll"), byteArrayOf(1))
                         val messages = RecordingMessages()

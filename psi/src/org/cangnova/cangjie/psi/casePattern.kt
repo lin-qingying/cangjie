@@ -222,6 +222,11 @@ class CjBindingPattern : CjCasePattern<CangJieBindingPatternStub>, CjSimpleNameE
     }
 
     /**
+     * 实现 `getTextOffset` 的仓颉 PSI协议回调，使导航精确落到绑定名标识符起始位置。
+     */
+    override fun getTextOffset(): Int = nameIdentifier?.textRange?.startOffset ?: super.getTextOffset()
+
+    /**
      * 保存 `nameAsSafeName`，供仓颉 PSI流程读取节点结构或语义信息。
      */
     val nameAsSafeName: Name
@@ -256,10 +261,10 @@ class CjBindingPattern : CjCasePattern<CangJieBindingPatternStub>, CjSimpleNameE
         get() = getParentVariable()
 
     /**
-     * 绑定模式只是模式变量声明的“名字视图”，真正的 use-scope 语义必须与变量声明一致。
+     * 绑定模式只是模式变量或模式宿主的“名字视图”，use-scope 由所属宿主统一决定。
      */
     override fun getUseScope(): SearchScope {
-        return variable?.useScope ?: super.getUseScope()
+        return computeCangJiePatternUseScope(this, super.getUseScope())
     }
 }
 
@@ -357,6 +362,11 @@ class CjTypePattern : CjCasePattern<CangJieTypePatternStub>, PsiNameIdentifierOw
     override fun getNameIdentifier(): PsiElement? = identifierElement
 
     /**
+     * 实现 `getTextOffset` 的仓颉 PSI协议回调，使导航精确落到类型模式绑定名起始位置。
+     */
+    override fun getTextOffset(): Int = nameIdentifier?.textRange?.startOffset ?: super.getTextOffset()
+
+    /**
      * 保存 `nameAsSafeName`，供仓颉 PSI流程读取节点结构或语义信息。
      */
     val nameAsSafeName: Name
@@ -374,10 +384,10 @@ class CjTypePattern : CjCasePattern<CangJieTypePatternStub>, PsiNameIdentifierOw
     override fun setName(name: String): PsiElement = this
 
     /**
-     * 类型模式中的名字同样属于模式变量声明的一部分，搜索边界委托给变量声明统一裁剪。
+     * 类型模式中的绑定名同样由所属模式宿主统一裁剪搜索边界。
      */
     override fun getUseScope(): SearchScope {
-        return variable?.useScope ?: super.getUseScope()
+        return computeCangJiePatternUseScope(this, super.getUseScope())
     }
 }
 

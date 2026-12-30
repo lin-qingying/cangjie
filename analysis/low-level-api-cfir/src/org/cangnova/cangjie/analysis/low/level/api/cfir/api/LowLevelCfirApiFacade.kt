@@ -113,6 +113,10 @@ fun CjFile.collectDiagnosticsForFile(
 ): Collection<CjPsiDiagnostic> =
     resolutionFacade.collectDiagnosticsForFile(this, filter)
 
+/** 读取当前文件的宏 construction 报告，保留正式 PSI 诊断而不运行常规 checker。 */
+fun CjFile.collectMacroConstructionDiagnosticsForFile(resolutionFacade: LLResolutionFacade): Collection<CjPsiDiagnostic> =
+    resolutionFacade.collectMacroConstructionDiagnosticsForFile(this)
+
 /**
  * Build [CfirElement] node in its final resolved state for a requested element.
  *

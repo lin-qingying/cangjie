@@ -23,12 +23,14 @@ import org.cangnova.cangjie.analysis.api.permissions.allowAnalysisOnEdt
 import org.cangnova.cangjie.analysis.api.resolution.CaSymbolResolutionSuccess
 import org.cangnova.cangjie.analysis.api.symbols.CaPatternBindingSymbol
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
+import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjNamedPattern
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
 import org.cangnova.cangjie.psi.psiUtil.parentOfType
 import org.cangnova.cangjie.references.CangJiePsiReferenceProviderContributor
 import org.cangnova.cangjie.references.CangJiePsiReferenceProviderContributor.ReferenceProvider
+import org.cangnova.cangjie.utils.exceptions.shouldIjPlatformExceptionBeRethrown
 import java.util.concurrent.CancellationException
 
 /**
@@ -99,6 +101,7 @@ internal class CangJieReferenceProvidersServiceImpl(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (t: Throwable) {
+                    if (shouldIjPlatformExceptionBeRethrown(t)) throw t
                     failed = true
                     // 索引/分析未就绪时的 provider 失败是可恢复的，不应升级为 IDE internal error。
                     LOG.warn(t)
@@ -117,7 +120,13 @@ internal class CangJieReferenceProvidersServiceImpl(
         val owner = if (namedOwner is org.cangnova.cangjie.psi.CjParameter && namedOwner.parent is org.cangnova.cangjie.psi.CjTryResource) {
             namedOwner.parent as PsiNameIdentifierOwner
         } else namedOwner
-        val name = owner.nameIdentifier ?: return null
+        // 构造器在 PSI 中没有常规 nameIdentifier（返回 null），其可定位标识节点为 getIdentifyingElement()
+        // （CjSecondaryConstructor 为 init 关键字，CjPrimaryConstructor 为主构造器标识符）。
+        val name = if (owner is org.cangnova.cangjie.psi.CjConstructor<*>) {
+            owner.getIdentifyingElement()
+        } else {
+            owner.nameIdentifier
+        } ?: return null
         if (psiElement !== owner && !name.textRange.contains(psiElement.textRange)) return null
         val semanticOwner = when (owner) {
             is CjNamedPattern -> owner
@@ -157,8 +166,16 @@ internal class CangJieReferenceProvidersServiceImpl(
     }
 
     private fun isDeclarationNameExpression(expression: CjSimpleNameExpression): Boolean {
+        // CjBindingPattern 自身实现 CjSimpleNameExpression，但其 referencedNameElement 是子 CjNameReferenceExpression，
+        // 而 nameIdentifier 是叶子 IDENTIFIER；它是声明绑定容器而非引用使用点，绝不应挂接简单名引用。
+        if (expression is CjBindingPattern) return true
         val owner = getNamedDeclarationTarget(expression) ?: return false
-        return expression.referencedNameElement == owner.nameIdentifier
+        val identifier = if (owner is org.cangnova.cangjie.psi.CjConstructor<*>) {
+            owner.getIdentifyingElement()
+        } else {
+            owner.nameIdentifier
+        }
+        return expression === owner || expression.referencedNameElement == identifier
     }
 
     /**
@@ -212,6 +229,7 @@ internal class CangJieReferenceProvidersServiceImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
+            if (shouldIjPlatformExceptionBeRethrown(t)) throw t
             LOG.error(t)
         }
     }

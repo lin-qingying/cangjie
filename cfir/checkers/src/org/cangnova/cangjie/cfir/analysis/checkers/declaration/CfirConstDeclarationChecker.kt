@@ -228,9 +228,9 @@ private fun CheckerContext.isConstSafeDeclaration(declaration: CfirDeclaration):
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
 private fun CheckerContext.constEvaluator(
-    owner: CfirClassDeclaration? = findClosestDeclaration(),
-    thisIsConst: Boolean = findClosestDeclaration<CfirFunction>()?.status?.isConst == true,
-    inConstInit: Boolean = findClosestDeclaration<CfirConstructor>()?.status?.isConst == true,
+    owner: CfirClassDeclaration? = this.findClosestDeclaration(),
+    thisIsConst: Boolean = this.findClosestDeclaration<CfirFunction>()?.status?.isConst == true,
+    inConstInit: Boolean = this.findClosestDeclaration<CfirConstructor>()?.status?.isConst == true,
 ): CfirConstExpressionEvaluator =
     CfirConstExpressionEvaluator(
         context = context,

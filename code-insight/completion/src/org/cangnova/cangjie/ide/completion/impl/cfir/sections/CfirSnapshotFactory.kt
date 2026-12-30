@@ -15,6 +15,7 @@ import org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaLocalVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertyAccessorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
@@ -41,6 +42,30 @@ import org.cangnova.cangjie.ide.completion.api.lookup.CompletionSymbolKind
 import org.cangnova.cangjie.ide.completion.api.lookup.ImportCost
 import org.cangnova.cangjie.ide.completion.api.lookup.ImportResolution
 import org.cangnova.cangjie.ide.completion.impl.shared.completionSnapshot
+import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.name.OperatorNameConventions
+import org.cangnova.cangjie.name.SpecialNames
+
+/**
+ * 判断 callable 符号名称是否为源码中可通过标识符语法直接引用的合法可补全名称。
+ *
+ * 过滤：
+ * - `operator func`（仓颉运算符函数不可通过 `.name` 标识符调用）；
+ * - 编译器内部运算符名（`*operator_*`）、`SpecialNames.SAFE_IDENTIFIER_FOR_NO_NAME` 与特殊名称（`<...>`）；
+ * - 任何不符合仓颉标识符字符规则的名称（如原始运算符符号 `+`、`[]`、`???` 等）。
+ */
+@OptIn(CaExperimentalApi::class)
+internal fun CaCallableSymbol.isCompletableIdentifier(): Boolean {
+    if (this is CaFunctionSymbol && isOperator) return false
+    val name = (this as? CaNamedSymbol)?.name ?: return false
+    if (name.isSpecial || name == SpecialNames.SAFE_IDENTIFIER_FOR_NO_NAME) return false
+    if (name in OperatorNameConventions.TOKENS_BY_OPERATOR_NAME) return false
+    val raw = name.asString()
+    if (raw.isEmpty() || raw.startsWith("*operator_")) return false
+    val first = raw[0]
+    if (first != '_' && !Character.isLetter(first)) return false
+    return raw.all { ch -> ch == '_' || Character.isLetterOrDigit(ch) }
+}
 
 /**
  * callable 符号的展示名。
@@ -78,6 +103,7 @@ internal fun CaSession.callableSnapshot(
     importCost: Int = ImportCost.DIRECT,
     documentStamp: Long = 0L,
     importResolution: ImportResolution = ImportResolution.NoImport,
+    insertParenthesis: Boolean = symbol.shouldInsertParenthesis(),
 ): CompletionSnapshot {
     val name = symbol.displayName()
     val signature = with(this) { symbol.asSignature() }
@@ -90,7 +116,7 @@ internal fun CaSession.callableSnapshot(
         tailText = tailText,
         typeText = signature.returnType.toString(),
         documentStamp = documentStamp,
-        insertParenthesis = true,
+        insertParenthesis = insertParenthesis,
     ).apply {
         this.symbolKind = symbol.completionSymbolKind()
         // 身份句柄 = 稳定调用标识 + 渲染签名。
@@ -148,6 +174,7 @@ internal fun CaSession.classifierSnapshot(
     documentStamp: Long = 0L,
     importResolution: ImportResolution = ImportResolution.NoImport,
     constructor: ConstructorCompletionCandidate? = null,
+    includeTypeParameters: Boolean = true,
 ): CompletionSnapshot {
     val name = (classifier as? CaNamedSymbol)?.name?.asString().orEmpty()
     val handle = classifierIdentityKey(classifier)
@@ -157,12 +184,16 @@ internal fun CaSession.classifierSnapshot(
     // 只给一个 `Foo` 会让用户无从选择调用哪一种。
     // 类型参数进尾文本：`Box` 与 `Box<Int64>` 对用户是两种写法，
     // 不显示可用的类型参数，他就只能凭记忆写。
-    val typeParameterPrefix = (classifier as? CaTypeParameterOwnerSymbol)
-        ?.typeParameters
-        ?.mapNotNull { it.name?.asString() }
-        ?.takeIf { it.isNotEmpty() }
-        ?.joinToString(", ", prefix = "<", postfix = ">")
-        .orEmpty()
+    val typeParameterPrefix = if (includeTypeParameters) {
+        (classifier as? CaTypeParameterOwnerSymbol)
+            ?.typeParameters
+            ?.mapNotNull { it.name?.asString() }
+            ?.takeIf { it.isNotEmpty() }
+            ?.joinToString(", ", prefix = "<", postfix = ">")
+            .orEmpty()
+    } else {
+        ""
+    }
     val tailText = typeParameterPrefix + constructor?.let { renderConstructorTail(this, it.symbol) }.orEmpty()
     return completionSnapshot(
         lookupString = name.ifEmpty { handle },
@@ -201,6 +232,42 @@ internal fun CaSession.classifierSnapshot(
             importCost = importCost,
             isDeprecated = classifier.isDeprecatedSymbol(),
             kind = kind,
+        )
+    }.build()
+}
+
+/**
+ * 把包符号转换为稳定的补全快照（供 `import` / `package` 路径补全使用）。
+ */
+internal fun packageSnapshot(
+    symbol: CaPackageSymbol,
+    origin: CompletionOrigin,
+    documentStamp: Long = 0L,
+): CompletionSnapshot {
+    val fqName = symbol.fqName.asString()
+    val shortName = symbol.fqName.shortName().asString()
+    return completionSnapshot(
+        lookupString = shortName,
+        kind = CompletionItemKind.PACKAGE,
+        origin = origin,
+        identityKind = CompletionIdentityKind.PACKAGE,
+        qualifiedName = fqName,
+        documentStamp = documentStamp,
+        insertParenthesis = false,
+    ).apply {
+        this.symbolKind = CompletionSymbolKind.PACKAGE
+        this.identity = CompletionIdentityData(
+            kind = CompletionIdentityKind.PACKAGE,
+            handle = fqName,
+            name = shortName,
+            qualifiedName = fqName,
+            deduplicationKey = "package:$fqName",
+        )
+        this.sort = CompletionSortDataImpl(
+            origin = origin,
+            importCost = ImportCost.DIRECT,
+            isDeprecated = false,
+            kind = CompletionItemKind.PACKAGE,
         )
     }.build()
 }
@@ -279,11 +346,20 @@ internal fun CaSymbol.completionSymbolKind(): CompletionSymbolKind = when (this)
  */
 @OptIn(CaExperimentalApi::class)
 private fun renderConstructorTail(session: CaSession, constructor: CaConstructorSymbol): String {
-    val parameters = when (constructor) {
-        is CaValueParameterOwnerSymbol -> constructor.valueParameters.map { renderParameter(session, it) }
-        else -> emptyList()
-    }
+    val parameters = constructor.valueParameters.map { renderParameter(session, it) }
     return "(${parameters.joinToString(", ")})"
+}
+
+/**
+ * 判断 callable 候选插入时是否需要补齐调用括号。
+ *
+ * 函数、方法、构造器以及带 payload 的枚举构造器按调用形态补全括号；
+ * 字段、属性、局部变量、形参以及无 payload 枚举构造器是值访问而非调用，禁止自动插入 `()`。
+ */
+private fun CaCallableSymbol.shouldInsertParenthesis(): Boolean = when (this) {
+    is CaValueParameterOwnerSymbol -> true
+    is CaEnumConstructorSymbol -> payloadTypes.isNotEmpty()
+    else -> false
 }
 
 /**
@@ -291,19 +367,27 @@ private fun renderConstructorTail(session: CaSession, constructor: CaConstructor
  *
  * 显式展开参数列表而不是直接用各符号的 `toString()`：三个 callable 家族的
  * `toString()` 形态并不一致，混用会让同类候选的展示格式参差。
+ * 非函数值声明（字段、属性、局部变量、无 payload 枚举构造器）只渲染 `: 类型`，
+ * 避免把字段展示成 `value(): Int64`。
  *
  * 参数标注遵循仓颉源码形态：
  * - `!` 表示该形参在调用侧是命名实参；
  * - `vararg` 前缀表示可变长；
  * - `= ...` 表示声明了默认值。
  */
-private fun renderSignatureTail(session: CaSession, symbol: CaCallableSymbol, returnType: CaType): String {
-    val parameters = when (symbol) {
-        is CaEnumConstructorSymbol -> symbol.payloadTypes.map { it.toString() }
-        is CaValueParameterOwnerSymbol -> symbol.valueParameters.map { renderParameter(session, it) }
-        else -> emptyList()
+private fun renderSignatureTail(session: CaSession, symbol: CaCallableSymbol, returnType: CaType): String = when (symbol) {
+    is CaEnumConstructorSymbol -> {
+        if (symbol.payloadTypes.isEmpty()) {
+            ": $returnType"
+        } else {
+            "(${symbol.payloadTypes.joinToString(", ")}): $returnType"
+        }
     }
-    return "(${parameters.joinToString(", ")}): $returnType"
+    is CaValueParameterOwnerSymbol -> {
+        val parameters = symbol.valueParameters.map { renderParameter(session, it) }
+        "(${parameters.joinToString(", ")}): $returnType"
+    }
+    else -> ": $returnType"
 }
 
 /**

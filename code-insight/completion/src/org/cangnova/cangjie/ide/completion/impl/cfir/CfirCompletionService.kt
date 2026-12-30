@@ -11,14 +11,15 @@ import org.cangnova.cangjie.ide.completion.impl.cfir.filter.CfirExpectedTypeComp
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirCDocCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirDeclarationSuggestionCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirEnumEntryCompletionSection
+import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirImplicitMemberCompletionSection
+import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirImportAndPackageCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirIndexCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirKeywordCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirLocalScopeCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirMemberCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirNamedArgumentCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirTopLevelCompletionSection
-import org.cangnova.cangjie.ide.completion.impl.cfir.sections.distinctByIdentity
-import org.cangnova.cangjie.ide.completion.impl.shared.CompletionResultSink
+import org.cangnova.cangjie.ide.completion.api.CompletionResultSink
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionRunner
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionSection
 import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
@@ -33,20 +34,21 @@ import org.cangnova.cangjie.ide.completion.impl.shared.lookup.sortedByAnalysisWe
  *
  * 并行执行尚未启用：必须先通过会话隔离、确定顺序、取消传播与串并行结果等价四项准入。
  */
-class CfirCompletionService(
+class CfirCompletionService private constructor(
     /**
      * 期望类型过滤器。SMART 请求会在此按期望类型过滤并重写匹配结论；
      * BASIC 请求由过滤实现保证原样返回。
      */
-    private val filter: CompletionFilter = CfirExpectedTypeCompletionFilter(),
+    private val filter: CompletionFilter,
+    private val sections: List<CompletionSection>,
+    private val runner: CompletionRunner,
 ) : CangJieCompletionService {
-    /**
-     * 当前生效的候选区段；按执行优先级排列。
-     *
-     * 内部贡献者采用显式列表，不注册公共扩展点：
-     * 补全区段的拆分是实现细节，不应成为宿主可替换的契约面。
-     */
-    private val sections: List<CompletionSection> = createSections()
+    constructor(filter: CompletionFilter = CfirExpectedTypeCompletionFilter()) :
+        this(filter, createSections(), createCompletionRunner())
+
+    /** 模块测试复用生产交付路径，仅替换区段及调度依赖。 */
+    internal constructor(sections: List<CompletionSection>, runner: CompletionRunner, filter: CompletionFilter) :
+        this(filter, sections, runner)
 
     companion object {
         /** 生产服务与区段集成测试共用的完整装配入口，防止测试遗漏新增区段。 */
@@ -54,7 +56,9 @@ class CfirCompletionService(
             listOf(
                 CfirKeywordCompletionSection(),
                 CfirCDocCompletionSection(),
+                CfirImportAndPackageCompletionSection(),
                 CfirLocalScopeCompletionSection(),
+                CfirImplicitMemberCompletionSection(),
                 CfirMemberCompletionSection(),
                 CfirEnumEntryCompletionSection(),
                 CfirTopLevelCompletionSection(),
@@ -63,13 +67,6 @@ class CfirCompletionService(
                 CfirIndexCompletionSection(),
             )
     }
-
-    /**
-     * 执行器：默认串行；并行执行器只有通过 13.4 的准入后由宿主显式开启
-     * （[org.cangnova.cangjie.ide.completion.impl.shared.CangJieCompletionRunnerOptions]），
-     * 装配点只认 [createCompletionRunner] 这一个入口。
-     */
-    private val runner: CompletionRunner = createCompletionRunner()
 
     /**
      * 执行补全并返回稳定快照。
@@ -83,16 +80,30 @@ class CfirCompletionService(
      * 取消与失败都向上传播：把异常吞成空列表会让真实缺陷看起来像「没有候选」。
      */
     override fun complete(request: CompletionRequest): List<CompletionSnapshot> {
+        val collected = mutableListOf<CompletionSnapshot>()
+        complete(request, object : CompletionResultSink {
+            override fun consume(batch: List<CompletionSnapshot>, isLast: Boolean) {
+                collected += batch
+            }
+        })
+        return collected.sortedByAnalysisWeight()
+    }
+
+    /** 全局去重后立即交付每批快照，快速候选不能被延迟索引阶段阻挡。 */
+    override fun complete(request: CompletionRequest, sink: CompletionResultSink) {
         // 统计只记数值、不做 IO：弹窗路径上宁可少记，也不能因为埋点变慢（设计 §7.10）。
         val statistics = completionStatistics(request.completionPosition.project)
         val startedNanos = System.nanoTime()
-        val collected = mutableListOf<CompletionSnapshot>()
-        val sink = object : CompletionResultSink {
-            /**
-             * 按到达顺序收集快照；去重、过滤与排序在全部区段完成后统一进行。
-             */
+        val seen = hashSetOf<String>()
+        var producedCount = 0
+        var deliveredCount = 0
+        val delivery = object : CompletionResultSink {
             override fun consume(batch: List<CompletionSnapshot>, isLast: Boolean) {
-                collected += batch
+                producedCount += batch.size
+                val distinct = batch.filter { seen.add(it.identity.deduplicationKey) }
+                val delivered = filter.apply(request, distinct).sortedByAnalysisWeight()
+                deliveredCount += delivered.size
+                sink.consume(delivered, isLast)
             }
         }
         // 无进度上下文（无头宿主、测试）时退化为不可取消的空指示器：
@@ -100,15 +111,10 @@ class CfirCompletionService(
         val indicator = ProgressManager.getInstance().progressIndicator ?: HeadlessIndicator
         indicator.checkCanceled()
         val context = request.positionContext
-        runner.runSerial(request, sections.filter { it.isAppropriatePosition(context) }, sink, indicator)
-        val delivered = collected
-            .distinctByIdentity()
-            .let { filter.apply(request, it) }
-            .sortedByAnalysisWeight()
+        runner.runSerial(request, sections.filter { it.isAppropriatePosition(context) }, delivery, indicator)
         statistics.recordStage(CompletionStage.CANDIDATES, System.nanoTime() - startedNanos)
         // 产出与交付分开记：只记其一都看不出「过滤吃掉了多少」。
-        statistics.recordCandidates(produced = collected.size, delivered = delivered.size)
-        return delivered
+        statistics.recordCandidates(produced = producedCount, delivered = deliveredCount)
     }
 
 /**

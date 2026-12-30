@@ -12,7 +12,7 @@ import org.cangnova.cangjie.ide.completion.impl.cfir.filter.CfirExpectedTypeComp
 import org.cangnova.cangjie.ide.completion.impl.cfir.filter.CfirExpectedTypeProvider
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.TestCompletionRequest
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.collectCandidates
-import org.cangnova.cangjie.ide.completion.impl.shared.CompletionResultSink
+import org.cangnova.cangjie.ide.completion.api.CompletionResultSink
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionRunner
 import org.cangnova.cangjie.ide.completion.impl.shared.ParallelCompletionRunner
 import org.cangnova.cangjie.ide.completion.impl.shared.SerialCompletionRunner
@@ -51,7 +51,7 @@ class CfirCompletionPositionAdmissionTest :
             val request = tokenRequest(file, token)
             assertEquals(CompletionPositionKind.MACRO_TOKENS, request.positionContext.kind)
             val sections = CfirCompletionService.createSections()
-            assertEquals(9, sections.size)
+            assertEquals(11, sections.size)
             for (section in sections) {
                 assertFalse(section.isAppropriatePosition(request.positionContext), section.id)
                 assertTrue(section.collectCandidates(request).isEmpty(), section.id)

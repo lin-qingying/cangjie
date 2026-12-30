@@ -1,6 +1,11 @@
 package org.cangnova.cangjie.lsp.analysis
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiManager
 import org.cangnova.cangjie.CangJieCoreEnvironmentMode
@@ -19,6 +24,7 @@ import org.cangnova.cangjie.frontend.pipeline.macroFragmentParserFactory
 import org.cangnova.cangjie.frontend.pipeline.macroPackageCompilationOrchestrator
 import org.cangnova.cangjie.frontend.pipeline.macroSdkHome
 import org.cangnova.cangjie.lsp.state.LspWorkspaceState
+import org.cangnova.cangjie.lsp.server.CangjieRequestExecutor
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
 import org.cangnova.cangjie.lsp.testkit.ServiceLoadedLspTestEnvironment
 import org.cangnova.cangjie.macro.expansion.SdkHandle
@@ -27,8 +33,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * LSP 宏展开环境接线：未提供 [LspMacroExpansionOptions] 时保持无宏展开；
@@ -61,6 +75,7 @@ class LspMacroSemanticExpansionEnvironmentTest {
                 registered is LspMacroSemanticExpansionEnvironment,
                 "LSP 必须注册自己的 environment 实现",
             )
+            attachPublicationExecutor(registered, environment.project)
             assertEquals(engine, registered.engine())
             registered.readAccess().compute {
                 assertTrue(ApplicationManager.getApplication().holdsReadLock(), "宏 PSI 短读必须进入实际平台读动作")
@@ -71,11 +86,80 @@ class LspMacroSemanticExpansionEnvironmentTest {
         }
     }
 
+    /** 真实平台等待写屏障时的中断必须保持取消身份，不能转成宏构造失败。 */
+    @Test
+    fun `interrupted platform publication wait preserves cancellation and interrupt flag`() {
+        ServiceLoadedLspTestEnvironment.create(
+            mode = CangJieCoreEnvironmentMode.UnitTest,
+            macroExpansion = macroExpansionOptions(FakeMacroSemanticExpansionEngine()),
+        ).use { environment ->
+            val registered = checkNotNull(MacroSemanticExpansionEnvironment.getInstance(environment.project))
+            attachPublicationExecutor(registered, environment.project)
+            val started = CountDownLatch(1)
+            val finished = CountDownLatch(1)
+            val failure = AtomicReference<Throwable>()
+            val interrupted = AtomicBoolean(false)
+            val publisher = Thread({
+                try {
+                    started.countDown()
+                    registered.barrier().publish { 7 }
+                } catch (caught: Throwable) {
+                    failure.set(caught)
+                    interrupted.set(Thread.currentThread().isInterrupted)
+                } finally {
+                    finished.countDown()
+                }
+            }, "lsp-macro-cancellation-test").apply { isDaemon = true }
+            ReadAction.run<RuntimeException> {
+                publisher.start()
+                try {
+                    assertTrue(started.await(5, TimeUnit.SECONDS))
+                    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                    while (System.nanoTime() < deadline && publisher.stackTrace.none { it.methodName == "invokeAndWait" }) {
+                        Thread.sleep(5)
+                    }
+                    assertTrue(publisher.stackTrace.any { it.methodName == "invokeAndWait" }, "必须进入真实平台的发布等待")
+                    publisher.interrupt()
+                    assertTrue(finished.await(5, TimeUnit.SECONDS))
+                    assertTrue(failure.get() is ProcessCanceledException, "等待中断必须保留 PCE 身份：${failure.get()}")
+                    assertTrue(failure.get().cause is InterruptedException)
+                    assertTrue(interrupted.get())
+                } finally {
+                    publisher.interrupt()
+                }
+            }
+            publisher.join(5000)
+            assertEquals(8, registered.barrier().publish { 8 }, "取消等待不能破坏后续平台发布")
+        }
+    }
+
+    @Test
+    fun `ordinary publication failures keep their actual cause`() {
+        ServiceLoadedLspTestEnvironment.create(
+            mode = CangJieCoreEnvironmentMode.UnitTest,
+            macroExpansion = macroExpansionOptions(FakeMacroSemanticExpansionEngine()),
+        ).use { environment ->
+            val registered = checkNotNull(MacroSemanticExpansionEnvironment.getInstance(environment.project))
+            attachPublicationExecutor(registered, environment.project)
+            val expected = IllegalStateException("ordinary publication failure")
+            val failure = assertThrows(RuntimeException::class.java) { registered.barrier().publish<Nothing> { throw expected } }
+            assertFalse(failure is ProcessCanceledException)
+            assertTrue(generateSequence<Throwable>(failure) { it.cause }.any { it === expected })
+        }
+    }
+
+    /** 独立环境测试也装配实际请求队列，与语言服务器完成 context 创建后的发布合同相同。 */
+    private fun attachPublicationExecutor(environment: MacroSemanticExpansionEnvironment, project: Project) {
+        val executor = CangjieRequestExecutor("macro-environment-test")
+        (environment as LspMacroSemanticExpansionEnvironment).attachPublicationExecutor(executor)
+        Disposer.register(project, Disposable { executor.close() })
+    }
+
     /**
      * roots / revision 必须来自真实 LSP 工作区模块与 `AnalysisApiLspProjectStructureState`。
      *
      * 覆盖此前没有用例验证的两段映射：`psiRoots` → `ModuleRoots.sourceRoots`，
-     * 以及模块/全局修改计数 → `MacroExpansionRevision`（重新 configure 会递增计数）。
+     * 以及模块输入/真实 roots 代次 → `MacroExpansionRevision`，无变化的 configure 不改变输入。
      */
     @Test
     fun `roots and revision follow lsp workspace module`() {
@@ -117,16 +201,20 @@ class LspMacroSemanticExpansionEnvironmentTest {
                     val revision = registered.revision(module)
                     assertEquals(revision, registered.revision(module), "同一输入下 revision 必须相等")
 
-                    // 重新 configure 会重建模块并递增 LSP 修改计数，revision 必须随之变化。
                     structureState.configure(workspaceState)
                     val refreshedModule = checkNotNull(
                         structureState.getModuleForFile(psiFile),
                     ) as CaSourceModule
-                    assertNotEquals(
-                        revision,
-                        registered.revision(refreshedModule),
-                        "工作区变更后 revision 必须变化，否则旧快照不会失效",
-                    )
+                    assertSame(module, refreshedModule, "无变化的结构刷新必须保留实际模块身份")
+                    assertEquals(revision, registered.revision(refreshedModule), "无变化刷新不能退休宏输入")
+
+                    Files.writeString(sourcePath, "package sample\n\npublic func b(): Int64 { return 2 }\n")
+                    structureState.configure(workspaceState, listOf(sourcePath.toUri().toString()))
+                    val changedModule = checkNotNull(structureState.getModuleForFile(psiFile)) as CaSourceModule
+                    assertSame(module, changedModule)
+                    assertNotEquals(revision, registered.revision(changedModule), "真实源码输入变化必须使旧宏输入失效")
+                    assertEquals(revision.projectRootModificationCount, registered.revision(changedModule).projectRootModificationCount)
+                    assertTrue(changedModule.psiRoots.filterIsInstance<CjFile>().single().text.contains("func b()"))
                 }
         }
     }
@@ -185,7 +273,7 @@ class LspMacroSemanticExpansionEnvironmentTest {
                     val configuration = registered.compilerConfiguration(module, roots, sdk)
                     assertEquals(sdk.homePath, configuration.macroSdkHome)
                     assertEquals(MacroConstructionService.Mode.DEGRADED, configuration.macroConstructionMode)
-                    assertTrue(configuration.macroExpansionDemandAutoCompilationEnabled)
+                    assertFalse(configuration.macroExpansionDemandAutoCompilationEnabled)
                     assertNotNull(configuration.macroPackageCompilationOrchestrator)
                     assertNotNull(configuration.macroExecutorFactory)
                     assertTrue(

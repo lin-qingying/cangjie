@@ -27,7 +27,7 @@ class CaBaseModuleProvider(
      */
     override fun getModule(element: PsiElement, useSiteModule: CaModule?): CaModule {
         val product = (element.containingFile as? CjFile)?.compilationParsingResultOrNull()
-        product?.requireConsistentInput()
+        // 模块身份按真实来源查询；产品代次只在读取语义缓存的边界验证。
         return CangJieProjectStructureProvider.getModule(project, product?.originFile ?: element, useSiteModule)
     }
 }

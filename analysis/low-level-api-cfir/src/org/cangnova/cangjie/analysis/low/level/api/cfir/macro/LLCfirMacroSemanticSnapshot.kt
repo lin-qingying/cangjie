@@ -11,6 +11,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
+import org.cangnova.cangjie.cfir.expressions.CfirLazyExpression
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroAppliedDeclarationReplacement
@@ -24,6 +26,7 @@ import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
+import org.cangnova.cangjie.parsing.CjPsiGrammarCorrespondence
 import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.source.CjRealSourceElementKind
 import org.cangnova.cangjie.source.CjSourceElement
@@ -38,7 +41,6 @@ import org.cangnova.cangjie.psi.CjElement
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.source.CjFakeSourceElementKind
 import org.cangnova.cangjie.psi.CjMacroExpression
-import java.lang.ref.SoftReference
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicReference
@@ -49,7 +51,7 @@ internal data class LLCfirMacroSemanticSnapshotConstructionInputs(
     val fileByElement: IdentityHashMap<CfirElement, CfirFile>,
     val declarationPsiByCfir: IdentityHashMap<CfirDeclaration, CjElement>,
     val compilationFiles: IdentityHashMap<CjFile, CfirFile>,
-    val originalElements: IdentityHashMap<PsiElement, PsiElement>,
+    val grammarCorrespondences: IdentityHashMap<CjFile, CjPsiGrammarCorrespondence>,
     val reparsedPsiFiles: IdentityHashMap<CjFile, CfirFile>,
     val reparsedPsiOwners: IdentityHashMap<CjElement, CfirDeclaration>,
     val canonicalPsiByReparsedPsi: IdentityHashMap<CjElement, CjElement>,
@@ -215,12 +217,8 @@ class LLCfirMacroSemanticSnapshot internal constructor(
         addAll(sourceFiles)
     }
     private val compilationFiles = Collections.unmodifiableMap(IdentityHashMap(constructionInputs.compilationFiles))
-    private val originalElements = Collections.unmodifiableMap(IdentityHashMap(constructionInputs.originalElements))
-    private val compilationElements = Collections.unmodifiableMap(IdentityHashMap<PsiElement, PsiElement>().apply {
-        originalElements.forEach { (target, origin) ->
-            check(put(origin, target) == null) { "An original PSI element must have one target in a macro snapshot." }
-        }
-    })
+    /** 每个来源/目标文件持有同一真实 parser 对应；不遍历复制整模块的节点表。 */
+    private val grammarCorrespondences = Collections.unmodifiableMap(IdentityHashMap(constructionInputs.grammarCorrespondences))
 
     /** 发布时冻结的 surface 索引，避免后续 construction 写入改变已发布导航目标。 */
     private val originSurfacesById: Map<Long, MacroSurface> = Collections.unmodifiableMap(registry.originSurfaceById)
@@ -284,18 +282,24 @@ class LLCfirMacroSemanticSnapshot internal constructor(
 
     fun fileForReparsedPsi(file: CjFile): CfirFile? = reparsedPsiFiles[file]
 
+    /** 发布时为 exact producer 的所有语法别名文件绑定同一源模块。 */
+    fun generatedPsiFiles(): Set<CjFile> = buildSet {
+        addAll(reparsedPsiFiles.keys)
+        generatedDeclarationsByPsiIdentity.keys.mapNotNullTo(this) { it.containingFile as? CjFile }
+    }
+
     /** 查找快照实际使用的 AST；语法对应缺失时不使用另一棵原始树。 */
     internal fun compilationElement(element: PsiElement): PsiElement? {
         val file = element.containingFile as? CjFile ?: return null
         if (file in compilationFiles || file in reparsedPsiFiles) return element
-        return compilationElements[element]
+        return grammarCorrespondences[file]?.targetFor(element)
     }
 
     /** 在同一语法对应上定位供诊断或导航使用的原始 PSI。 */
     internal fun originalElement(element: PsiElement): PsiElement? {
         val file = element.containingFile as? CjFile ?: return null
         if (file in originFiles) return element
-        return originalElements[element]
+        return grammarCorrespondences[file]?.originFor(element)
     }
 
     /** 沿语法 ownership 找实际登记的解析 owner，不按名字或 offset 选声明。 */
@@ -357,27 +361,27 @@ class LLCfirMacroSemanticSnapshot internal constructor(
                         macroGeneratedClassifierNames.getOrPut(packageFqName, ::linkedSetOf).add(declaration.symbol.name)
                     }
                 }
-                if (declaration is CfirCallableDeclaration) {
+                if (declaration is org.cangnova.cangjie.cfir.declarations.CfirPatternVariable) {
+                    /*
+                     * 顶层 `const` / `let` 是 CfirPatternVariable，其自身 symbol 名是内部占位名 `<pattern-variable>`，
+                     * 不能作为包级可见 callable 暴露（否则遍历包作用域时会泄漏 CfirPatternVariableSymbol 并在
+                     * 公开符号映射层抛出 `Unsupported variable public symbol mapping`）；
+                     * 与 CfirSourceSymbolProvider / LLCangJieSourceSymbolProvider 保持同一契约，
+                     * 仅按 pattern 内的具名 binding 登记包级 callable 与名称索引。
+                     */
+                    for (binding in declaration.pattern.bindingVariables()) {
+                        callables.getOrPut(CallableId(packageFqName, binding.name), ::mutableListOf).add(binding)
+                        callableNames.getOrPut(packageFqName, ::linkedSetOf).add(binding.name)
+                        if (macroGenerated) {
+                            macroGeneratedCallableNames.getOrPut(packageFqName, ::linkedSetOf).add(binding.name)
+                        }
+                    }
+                } else if (declaration is CfirCallableDeclaration) {
                     val callableName = declaration.symbol.name
                     callables.getOrPut(CallableId(packageFqName, callableName), ::mutableListOf).add(declaration)
                     callableNames.getOrPut(packageFqName, ::linkedSetOf).add(callableName)
                     if (macroGenerated) {
                         macroGeneratedCallableNames.getOrPut(packageFqName, ::linkedSetOf).add(callableName)
-                    }
-
-                    /*
-                     * 顶层 `const` / `let` 是 CfirPatternVariable，其自身 symbol 名是内部占位名；
-                     * 包级可见的是 pattern 内的 binding 名。快照名称索引必须与
-                     * CfirSourceSymbolProvider 一样按 binding 名登记，否则跨文件引用会 unresolved。
-                     */
-                    if (declaration is org.cangnova.cangjie.cfir.declarations.CfirPatternVariable) {
-                        for (binding in declaration.pattern.bindingVariables()) {
-                            callables.getOrPut(CallableId(packageFqName, binding.name), ::mutableListOf).add(binding)
-                            callableNames.getOrPut(packageFqName, ::linkedSetOf).add(binding.name)
-                            if (macroGenerated) {
-                                macroGeneratedCallableNames.getOrPut(packageFqName, ::linkedSetOf).add(binding.name)
-                            }
-                        }
                     }
                 }
             }
@@ -387,7 +391,8 @@ class LLCfirMacroSemanticSnapshot internal constructor(
                 // 可以共享 class PSI，但不能把 class 的唯一 source owner 基数扩成二。
                 if (declaration.source?.kind != CjRealSourceElementKind) continue
                 val sourcePsi = constructionInputs.declarationPsiByCfir[declaration] as? CjDeclaration ?: continue
-                for (psi in listOfNotNull(sourcePsi, originalElements[sourcePsi] as? CjDeclaration)) {
+                val sourceCorrespondence = grammarCorrespondences[sourcePsi.containingFile as? CjFile]
+                for (psi in listOfNotNull(sourcePsi, sourceCorrespondence?.originFor(sourcePsi) as? CjDeclaration)) {
                     declarationsBySource.getOrPut(psi, ::mutableListOf).addIdentity(declaration)
                     if (declaration is CfirClassLikeDeclaration && psi is CjClassLikeDeclaration) {
                         classifiersBySource.getOrPut(psi, ::mutableListOf).addIdentity(declaration)
@@ -474,6 +479,9 @@ class LLCfirMacroSemanticSnapshot internal constructor(
         val generatedSourceOrigins = registry.generatedSourceOriginsBySource
         for (file in files) {
             file.accept(object : CfirDefaultVisitor<Unit, Set<Long>>() {
+                // 未构建正文没有 source 或子元素产品；声明本身的来源已完整登记。
+                override fun visitLazyBlock(lazyBlock: CfirLazyBlock, data: Set<Long>) {}
+                override fun visitLazyExpression(lazyExpression: CfirLazyExpression, data: Set<Long>) {}
                 override fun visitElement(element: CfirElement, data: Set<Long>) {
                     ProgressManager.checkCanceled()
                     val directSurfaceIds = when (element) {
@@ -553,7 +561,7 @@ class LLCfirMacroSemanticSnapshot internal constructor(
 
     /** 按规范生成 PSI 查询唯一声明，多个生成叶子即使共享宏调用也各自拥有索引项。 */
     fun generatedDeclarationForPsi(psi: CjElement): CfirDeclaration? =
-        generatedDeclarationsByPsiIdentity[psi]?.singleOrNull()
+        generatedDeclarationsByPsiIdentity[canonicalPsiByReparsedPsi[psi] ?: psi]?.singleOrNull()
 
     /** 判断声明是否是 splice 注册的物理 carrier；空结果 carrier 也会返回 true。 */
     fun isDeclarationReplacementCarrier(source: CjDeclaration): Boolean = source in declarationReplacementCarriers
@@ -683,22 +691,25 @@ class LLCfirMacroSemanticSnapshot internal constructor(
  * 源码模块宏语义快照的原子发布点，同时作为 scope-session 缓存的修改跟踪器。
  */
 class LLCfirMacroSemanticSnapshotStore(private val project: Project) : ModificationTracker {
-    private data class State(
+    internal data class State(
         val modificationCount: Long,
         /**
-         * 当前 session 的快照可长时间驻留；软引用允许在内存不足时回收，
-         * 但不会把持有 session 状态的 CFIR 树传给另一个 session。
+         * 已发布的语义产品由有效 session 持有，直到显式失效或 session 退役。
+         * 不能因 GC 回收快照后切回 raw 视图：符号、scope 与 PSI 映射仍属于已发布产品。
          */
-        val snapshot: SoftReference<LLCfirMacroSemanticSnapshot>?,
+        val snapshot: LLCfirMacroSemanticSnapshot?,
     )
 
     private val state = AtomicReference(State(0L, null))
 
-    /** 当前完整语义快照；发布成功前或已被 GC 回收时为 null。 */
+    /** 当前完整语义快照；发布前或显式失效后为 null。 */
     val snapshot: LLCfirMacroSemanticSnapshot?
-        get() = state.get().snapshot?.get()
+        get() = state.get().snapshot
 
     override fun getModificationCount(): Long = state.get().modificationCount
+
+    /** 同一次读取取得实际快照与发布版本，派生索引不能组合两次读取的不同时代。 */
+    internal fun publicationState(): State = state.get()
 
     /** 在写访问之外构建索引；PSI 身份和物理源文件只在短读访问中捕获。 */
     internal fun prepareSnapshot(
@@ -711,6 +722,9 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
         for (file in files) {
             val declarations = mutableListOf<CfirDeclaration>()
             file.accept(object : CfirVisitorVoid() {
+                // lazy 节点不是可发布的来源产品，不把其占位身份加入 PSI 映射索引。
+                override fun visitLazyBlock(lazyBlock: CfirLazyBlock) {}
+                override fun visitLazyExpression(lazyExpression: CfirLazyExpression) {}
                 override fun visitElement(element: CfirElement) {
                     fileByElement[element] = file
                     if (element is CfirDeclaration) declarations += element
@@ -725,7 +739,12 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
         val resolvedOriginIds = sourceOriginsSnapshot.resolvedOriginIds
         val psiSources = ReadAction.compute<LLCfirMacroPsiSources, RuntimeException> {
             val compilationFiles = IdentityHashMap<CjFile, CfirFile>()
-            val originalElements = IdentityHashMap<PsiElement, PsiElement>()
+            val originalFiles = Collections.newSetFromMap(IdentityHashMap<CjFile, Boolean>()).apply {
+                addAll(sourceFiles)
+            }
+            val grammarCorrespondences = IdentityHashMap<CjFile, CjPsiGrammarCorrespondence>()
+            fun originalElement(element: PsiElement): PsiElement? =
+                grammarCorrespondences[element.containingFile as? CjFile]?.originFor(element)
             sourceFiles.zip(files).forEach { (originFile, semanticFile) ->
                 val compilationFile = semanticFile.psi as? CjFile ?: return@forEach
                 val product = compilationFile.compilationParsingResultOrNull()
@@ -733,8 +752,14 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
                     "A macro semantic file must use its actual source compilation product."
                 }
                 check(compilationFiles.put(compilationFile, semanticFile) == null)
-                product?.captureOriginalElements()?.forEach { (target, origin) ->
-                    check(originalElements.put(target, origin) == null)
+                product?.captureGrammarCorrespondence()?.let { correspondence ->
+                    check(correspondence.sourceFile === originFile && correspondence.targetFile === compilationFile)
+                    for (psiFile in listOf(correspondence.sourceFile, correspondence.targetFile)) {
+                        val previous = grammarCorrespondences.put(psiFile, correspondence)
+                        check(previous == null || previous === correspondence) {
+                            "A PSI file must retain one actual grammar correspondence in a macro snapshot."
+                        }
+                    }
                 }
             }
             val declarationPsiByCfir = IdentityHashMap<CfirDeclaration, CjElement>()
@@ -743,11 +768,14 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
             val canonicalPsiByReparsedPsi = IdentityHashMap<CjElement, CjElement>()
             fileByElement.forEach { (element, file) ->
                 val source = element.source ?: return@forEach
+                // 只有 registry 登记过的重解析来源才需要读取 PSI；普通节点不参与语法别名恢复。
+                val reparsedSources = registry.reparsedSourcesFor(source)
+                if (reparsedSources.isEmpty()) return@forEach
                 val canonical = source.psi as? CjElement ?: return@forEach
-                registry.reparsedSourcesFor(source).forEach rawSource@ { rawSource ->
+                reparsedSources.forEach rawSource@ { rawSource ->
                     val reparsed = rawSource.psi as? CjElement ?: return@rawSource
                     val psiFile = reparsed.containingFile as? CjFile ?: return@rawSource
-                    if (psiFile in compilationFiles || sourceFiles.any { it === psiFile }) return@rawSource
+                    if (psiFile in compilationFiles || psiFile in originalFiles) return@rawSource
                     val previousFile = reparsedPsiFiles.put(psiFile, file)
                     check(previousFile == null || previousFile === file) { "A reparsed PSI file must belong to one semantic file." }
                     fun registerAlias(raw: CjElement?, actual: CjElement?) {
@@ -817,7 +845,7 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
                 ProgressManager.checkCanceled()
                 val sourcePsi = replacement.carrier.psi as? CjDeclaration
                     ?: error("A declaration macro replacement carrier must retain its source declaration PSI.")
-                val originalPsi = (originalElements[sourcePsi] ?: sourcePsi) as CjDeclaration
+                val originalPsi = (originalElement(sourcePsi) ?: sourcePsi) as CjDeclaration
                 val physicalSourceFile = if (originalPsi.isPhysical) originalPsi.containingFile as? CjFile else null
                 LLCfirMacroDeclarationReplacementSource(replacement, sourcePsi, originalPsi, physicalSourceFile)
             }
@@ -839,7 +867,7 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
                 check(surfaceSourcePsi == null || surfaceSourcePsi === sourcePsi) {
                     "A macro expression surface source must be the same PSI as its stable-splice carrier."
                 }
-                val originalPsi = (originalElements[sourcePsi] ?: sourcePsi) as CjMacroExpression
+                val originalPsi = (originalElement(sourcePsi) ?: sourcePsi) as CjMacroExpression
                 check(originalPsi.isPhysical) {
                     "A published expression macro replacement must map to physical source PSI."
                 }
@@ -851,7 +879,7 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
             LLCfirMacroPsiSources(
                 declarationPsiByCfir = declarationPsiByCfir,
                 compilationFiles = compilationFiles,
-                originalElements = originalElements,
+                grammarCorrespondences = grammarCorrespondences,
                 reparsedPsiFiles = reparsedPsiFiles,
                 reparsedPsiOwners = reparsedPsiOwners,
                 canonicalPsiByReparsedPsi = canonicalPsiByReparsedPsi,
@@ -877,7 +905,7 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
             fileByElement = fileByElement,
             declarationPsiByCfir = psiSources.declarationPsiByCfir,
             compilationFiles = psiSources.compilationFiles,
-            originalElements = psiSources.originalElements,
+            grammarCorrespondences = psiSources.grammarCorrespondences,
             reparsedPsiFiles = psiSources.reparsedPsiFiles,
             reparsedPsiOwners = psiSources.reparsedPsiOwners,
             canonicalPsiByReparsedPsi = psiSources.canonicalPsiByReparsedPsi,
@@ -892,7 +920,7 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
     @Synchronized
     internal fun publish(snapshot: LLCfirMacroSemanticSnapshot): Boolean {
         val current = state.get()
-        if (current.snapshot?.get() != null) return false
+        if (current.snapshot != null) return false
         replaceState(current, snapshot)
         return true
     }
@@ -906,7 +934,7 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
     @Synchronized
     internal fun invalidate(): Boolean {
         val current = state.get()
-        val hadSnapshot = current.snapshot?.get() != null
+        val hadSnapshot = current.snapshot != null
         replaceState(current, null)
         return hadSnapshot
     }
@@ -915,14 +943,14 @@ class LLCfirMacroSemanticSnapshotStore(private val project: Project) : Modificat
     private fun replaceState(current: State, snapshot: LLCfirMacroSemanticSnapshot?) {
         // ResolveCache.getInstance 可检查取消；取得 cache 后再提交版本，避免取消留下旧引用缓存。
         val resolveCache = ResolveCache.getInstance(project)
-        state.set(State(current.modificationCount + 1, snapshot?.let { SoftReference(it) }))
+        state.set(State(current.modificationCount + 1, snapshot))
         resolveCache.clearCache(true)
     }
 
     private data class LLCfirMacroPsiSources(
         val declarationPsiByCfir: IdentityHashMap<CfirDeclaration, CjElement>,
         val compilationFiles: IdentityHashMap<CjFile, CfirFile>,
-        val originalElements: IdentityHashMap<PsiElement, PsiElement>,
+        val grammarCorrespondences: IdentityHashMap<CjFile, CjPsiGrammarCorrespondence>,
         val reparsedPsiFiles: IdentityHashMap<CjFile, CfirFile>,
         val reparsedPsiOwners: IdentityHashMap<CjElement, CfirDeclaration>,
         val canonicalPsiByReparsedPsi: IdentityHashMap<CjElement, CjElement>,

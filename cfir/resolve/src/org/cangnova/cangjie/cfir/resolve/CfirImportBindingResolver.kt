@@ -4,6 +4,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirImport
 import org.cangnova.cangjie.cfir.declarations.builder.buildImport
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLookupOrigin
 import org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext
+import org.cangnova.cangjie.cfir.resolve.providers.importPackageFqNameCandidates
 import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportBinding
 import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportTarget
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -147,9 +148,7 @@ internal class CfirImportBindingResolver(
      * 不能因为规范化库身份不存在便接受无组织或其他组织的同名声明。
      */
     private fun packageFqNameCandidates(importDirective: CfirImport, packageFqName: FqName): List<FqName> {
-        val organizationName = importDirective.organizationName ?: return listOf(packageFqName)
-        val canonicalName = "${packageFqName.asString()}@${organizationName.asString()}"
-        return listOf(FqName(canonicalName), packageFqName).distinct()
+        return importPackageFqNameCandidates(packageFqName, importDirective.organizationName)
     }
 
 }

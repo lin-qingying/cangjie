@@ -8,6 +8,8 @@ import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieCompositeD
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProvider
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJieCompositePackageProvider
 import org.cangnova.cangjie.analysis.api.platform.packages.createPackageProvider
+import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTracker
+import com.intellij.openapi.progress.ProgressManager
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.util.withPsiEntry
 import org.cangnova.cangjie.analysis.api.util.withVirtualFileEntry
@@ -26,6 +28,13 @@ import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeCachedSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals
+import org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespace
+import org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext
+import org.cangnova.cangjie.cfir.resolve.providers.isReexportingSourceImport
+import org.cangnova.cangjie.cfir.resolve.providers.macro.macroNamespaceIncompleteDiagnostics
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.compositeImportNamespaces
+import org.cangnova.cangjie.cfir.resolve.providers.importPackageFqNameCandidates
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.services.collectDirectImportedPackageFqNames
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
@@ -54,6 +63,138 @@ internal class LLCangJieSourceSymbolProvider(
     private val moduleComponents: LLCfirModuleResolveComponents,
     declarationProviderFactory: (GlobalSearchScope) -> CangJieDeclarationProvider?,
 ) : LLCangJieSymbolProvider(session), LLMultiClassLikeSymbolProvider {
+    private data class ExportQuery(val context: CfirImportNamespaceContext, val classifier: Boolean, val name: Name?)
+    private val exportQueryPath = ThreadLocal.withInitial { linkedSetOf<ExportQuery>() }
+    /** 完成资格沿同一导出图查询，但不能与 classifier/callable 的候选查询共用递归占位。 */
+    private val exportCompletenessPath = ThreadLocal.withInitial { linkedSetOf<Pair<CfirImportNamespaceContext, Name?>>() }
+
+    /** 指令清单与图查询分别拥有：只缓存当前模块/宏代次的完整导出指令，不缓存符号或循环路径结果。 */
+    private data class ExportInventoryStamp(val moduleInput: Long, val macroPublication: Long, val hasMacroSnapshot: Boolean)
+    private data class ExportInventory(val stamp: ExportInventoryStamp, val imports: List<CfirImport>)
+    private val exportInventories = java.util.concurrent.ConcurrentHashMap<CfirImportNamespaceContext, ExportInventory>()
+
+    private fun exportInventoryStamp(): ExportInventoryStamp {
+        val tracker = checkNotNull(CaModificationTracker.getInstance(moduleComponents.module.project)) { "Source export inventory requires the platform module input tracker" }
+        val publication = moduleComponents.macroSemanticSnapshotStore.publicationState()
+        return ExportInventoryStamp(tracker.getModuleModificationCount(moduleComponents.module), publication.modificationCount, publication.snapshot != null)
+    }
+
+    private fun exportImports(context: CfirImportNamespaceContext): List<CfirImport> {
+        while (true) {
+            ProgressManager.checkCanceled()
+            val stamp = exportInventoryStamp()
+            exportInventories[context]?.takeIf { it.stamp == stamp }?.let { return it.imports }
+            val imports = declarationProvider.getPackageFiles(context.packageFqName, context.organizationName)
+                .filterNot { it.isCompiled }
+                .flatMap { file -> moduleComponents.cfirFileBuilder.getOrBuildFileForResolution(file).imports }
+                .filter { it.isReexportingSourceImport() }
+            // 注册表和宏发布可能在清单准备期间换代；成功且属于同代才登记，取消与失败没有完成资格。
+            if (exportInventoryStamp() != stamp) continue
+            val completed = ExportInventory(stamp, java.util.Collections.unmodifiableList(imports))
+            exportInventories[context] = completed
+            return completed.imports
+        }
+    }
+
+    /**
+     * LL 源码 provider 与 CLI source provider 一样公开真实导出图，保留 public/protected import 的改名。
+     * 文件通过本模块原有 raw 缓存读取，目标由实际 session namespace 解析，不复制声明或提前解析正文。
+     */
+    override fun getImportNamespace(context: CfirImportNamespaceContext): CfirImportNamespace {
+        val direct = super.getImportNamespace(context)
+        fun exports(): List<CfirImport> = exportImports(context)
+        fun namespace(import: CfirImport): CfirImportNamespace {
+            val target = checkNotNull(import.importedFqName)
+            val packageName = if (import.isAllUnder) target else target.parent()
+            return compositeImportNamespaces(importPackageFqNameCandidates(packageName, import.organizationName).map { candidate ->
+                session.symbolProvider.getImportNamespace(CfirImportNamespaceContext(candidate, import.organizationName))
+            })
+        }
+        return object : CfirImportNamespace by direct {
+            override fun incompleteDiagnostics(name: Name?): List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> {
+                val query = context to name
+                val path = exportCompletenessPath.get()
+                if (!path.add(query)) return emptyList()
+                try {
+                    return buildList {
+                        addAll(direct.incompleteDiagnostics(name))
+                        addAll(session.macroNamespaceIncompleteDiagnostics(context.packageFqName, organizationName = context.organizationName))
+                        for (import in exports()) {
+                            val target = import.importedFqName ?: continue
+                            if (import.isAllUnder) addAll(namespace(import).incompleteDiagnostics(name))
+                            else if (name == null || (import.aliasName ?: target.shortName()) == name) {
+                                addAll(namespace(import).incompleteDiagnostics(target.shortName()))
+                            }
+                        }
+                    }.distinct()
+                } finally { path.remove(query) }
+            }
+            override fun classifiers(name: Name): List<CfirClassLikeSymbol<*>> {
+                val query = ExportQuery(context, true, name)
+                val path = exportQueryPath.get()
+                if (!path.add(query)) return emptyList() // 导出图已访问的结点不再贡献成员。
+                try {
+                    val own = direct.classifiers(name)
+                    if (own.isNotEmpty()) return own // 与 CLI 导出表一致，本包声明遮蔽同名重导出。
+                    return buildList {
+                        for (import in exports()) {
+                            val target = import.importedFqName ?: continue
+                            if (import.isAllUnder) addAll(namespace(import).classifiers(name))
+                            else if ((import.aliasName ?: target.shortName()) == name) {
+                                addAll(namespace(import).classifiers(target.shortName()))
+                            }
+                        }
+                    }.distinct()
+                } finally { path.remove(query) }
+            }
+
+            override fun callables(name: Name): List<CfirCallableSymbol<*>> {
+                val query = ExportQuery(context, false, name)
+                val path = exportQueryPath.get()
+                if (!path.add(query)) return emptyList()
+                try {
+                    val own = direct.callables(name)
+                    if (own.isNotEmpty()) return own
+                    return buildList {
+                        for (import in exports()) {
+                            val target = import.importedFqName ?: continue
+                            if (import.isAllUnder) addAll(namespace(import).callables(name))
+                            else if ((import.aliasName ?: target.shortName()) == name) {
+                                addAll(namespace(import).callables(target.shortName()))
+                            }
+                        }
+                    }.distinct()
+                } finally { path.remove(query) }
+            }
+
+            override fun functions(name: Name): List<CfirNamedFunctionSymbol> = callables(name).filterIsInstance<CfirNamedFunctionSymbol>()
+            override fun properties(name: Name): List<CfirPropertySymbol> = callables(name).filterIsInstance<CfirPropertySymbol>()
+            override fun variables(name: Name): List<CfirVariableSymbol<*>> = callables(name).filterIsInstance<CfirVariableSymbol<*>>()
+
+            private fun exportedNames(classifier: Boolean): Set<Name>? {
+                val query = ExportQuery(context, classifier, null)
+                val path = exportQueryPath.get()
+                if (!path.add(query)) return emptySet()
+                try {
+                    val names = (if (classifier) direct.classifierNames() else direct.callableNames())?.toMutableSet() ?: return null
+                    for (import in exports()) {
+                        val target = import.importedFqName ?: continue
+                        val targetNamespace = namespace(import)
+                        if (import.isAllUnder) {
+                            names += (if (classifier) targetNamespace.classifierNames() else targetNamespace.callableNames()) ?: return null
+                        } else if (if (classifier) targetNamespace.classifiers(target.shortName()).isNotEmpty()
+                            else targetNamespace.callables(target.shortName()).isNotEmpty()) {
+                            names += import.aliasName ?: target.shortName()
+                        }
+                    }
+                    return names
+                } finally { path.remove(query) }
+            }
+
+            override fun classifierNames(): Set<Name>? = exportedNames(true)
+            override fun callableNames(): Set<Name>? = exportedNames(false)
+        }
+    }
     /**
      * 当前源码模块的**声明来源**搜索范围。
      *
@@ -164,8 +305,8 @@ internal class LLCangJieSourceSymbolProvider(
         return tolerateMissingCachedSymbol(classId) {
             // 名称索引只负责取当前 PSI 候选；canonical symbol 缓存以实际 provider generation 的 PSI 为键。
             // PSI caches 被清空但文本未改时，ClassId 本身无法区分旧/新源码树。
-            val currentDeclaration = classLikeDeclaration
-                ?: declarationProvider.getClassLikeDeclarationByClassId(classId)
+            val currentDeclaration = classLikeDeclaration?.takeUnless { it.containingCjFile.isCompiled }
+                ?: findSourceClassLikeDeclaration(classId)
                 ?: return@tolerateMissingCachedSymbol null
             if (currentDeclaration.containingCjFile.isCompiled) {
                 return@tolerateMissingCachedSymbol null
@@ -184,6 +325,9 @@ internal class LLCangJieSourceSymbolProvider(
      */
     @LLModuleSpecificSymbolProviderAccess
     override fun getClassLikeSymbolByPsi(classId: ClassId, declaration: PsiElement): CfirClassLikeSymbol<*>? {
+        // 源码符号提供器只服务源码 PSI；已编译 CJO 声明必须经二进制/stub 提供器恢复，
+        // 不得把反编译 PSI 送进源码解析管线触发 Binary PSI 契约异常。
+        if ((declaration.containingFile as? CjFile)?.isCompiled == true) return null
         moduleComponents.macroSemanticSnapshotStore.snapshot?.let { snapshot ->
             val sourceDeclaration = declaration as? CjClassLikeDeclaration ?: return null
             val sourceClassifiers = snapshot.classifiersForSource(sourceDeclaration)
@@ -204,6 +348,7 @@ internal class LLCangJieSourceSymbolProvider(
         moduleComponents.macroSemanticSnapshotStore.snapshot?.let { snapshot ->
             return snapshot.classifiers(classId).map { it.symbol }
         }
+        if (!symbolNamesProvider.mayHaveTopLevelClassifier(classId)) return emptyList()
         val declarations =
             (
                 declarationProvider.getAllClassesByClassId(classId) +
@@ -223,10 +368,18 @@ internal class LLCangJieSourceSymbolProvider(
     /**
      * 根据 [classId] 与可选 PSI 上下文计算 class-like 符号。
      */
+    private fun findSourceClassLikeDeclaration(classId: ClassId): CjClassLikeDeclaration? {
+        val primary = declarationProvider.getClassLikeDeclarationByClassId(classId)
+        if (primary != null && !primary.containingCjFile.isCompiled) return primary
+        return (declarationProvider.getAllClassesByClassId(classId) + declarationProvider.getAllTypeAliasesByClassId(classId))
+            .firstOrNull { !it.containingCjFile.isCompiled }
+    }
+
     private fun computeClassLikeSymbolByClassId(classId: ClassId, context: CjClassLikeDeclaration?): CfirClassLikeSymbol<*>? {
         require(context == null || context.isPhysical)
-        val classLikeDeclaration = context ?: declarationProvider.getClassLikeDeclarationByClassId(classId) ?: return null
-        if (classLikeDeclaration.containingCjFile.isCompiled) return null
+        val classLikeDeclaration = context?.takeUnless { it.containingCjFile.isCompiled }
+            ?: findSourceClassLikeDeclaration(classId)
+            ?: return null
 
         if (classLikeDeclaration.getClassId() == null) return null
         return findClassLikeSymbol(classId, classLikeDeclaration) { file ->
@@ -437,6 +590,7 @@ internal class LLCangJieSourceSymbolProvider(
 
         val result = buildList {
             files.forEach { cjFile ->
+                if (cjFile.isCompiled) return@forEach
                 val cfirFile = moduleComponents.cfirFileBuilder.buildRawCfirFileWithCaching(cjFile)
                 cfirFile.collectCallableSymbolsOfTypeTo<TYPE>(this, callableId.callableName)
             }
@@ -472,10 +626,24 @@ internal class LLCangJieSourceSymbolProvider(
      * 因此与顶层函数/属性一样必须能从包级 callable 入口取到；
      * 已编译库侧由 [LLCangJieStubBasedLibrarySymbolProvider] 以同样的投影暴露。
      */
-    private val enumConstructorCache: CfirCache<CallableId, List<CfirEnumConstructorSymbol>, Collection<CjEnumConstructor>?> =
-        session.cfirCachesFactory.createCache { callableId, context ->
-            loadEnumConstructorsByCallableId(callableId, context)
+    private class EnumConstructorCache(
+        val macroPublication: Long,
+        val cache: CfirCache<CallableId, List<CfirEnumConstructorSymbol>, Collection<CjEnumConstructor>?>,
+    )
+    private val enumConstructorCacheLock = Any()
+    @Volatile private var currentEnumConstructorCache: EnumConstructorCache? = null
+
+    /** raw 与每次真实宏发布/失效属于不同符号域，不能复用之前的构造器或空查询结果。 */
+    private fun enumConstructorCache(): CfirCache<CallableId, List<CfirEnumConstructorSymbol>, Collection<CjEnumConstructor>?> {
+        val publication = moduleComponents.macroSemanticSnapshotStore.publicationState().modificationCount
+        currentEnumConstructorCache?.takeIf { it.macroPublication == publication }?.let { return it.cache }
+        return synchronized(enumConstructorCacheLock) {
+            currentEnumConstructorCache?.takeIf { it.macroPublication == publication }?.cache
+                ?: session.cfirCachesFactory.createCache<CallableId, List<CfirEnumConstructorSymbol>, Collection<CjEnumConstructor>?> { callableId, context ->
+                    loadEnumConstructorsByCallableId(callableId, context)
+                }.also { currentEnumConstructorCache = EnumConstructorCache(publication, it) }
         }
+    }
 
     /**
      * 按 [callableId] 在当前源码模块中加载同名枚举项符号。
@@ -492,7 +660,7 @@ internal class LLCangJieSourceSymbolProvider(
         return constructors.mapNotNull { constructor ->
             val enumDeclaration = constructor.parentEnum ?: return@mapNotNull null
             if (enumDeclaration.containingCjFile.isCompiled) return@mapNotNull null
-            val cfirFile = moduleComponents.cfirFileBuilder.buildRawCfirFileWithCaching(enumDeclaration.containingCjFile)
+            val cfirFile = moduleComponents.cfirFileBuilder.getOrBuildFileForResolution(enumDeclaration.containingCjFile)
             val cfirEnum = CfirElementFinder.findDeclaration(cfirFile, enumDeclaration) as? CfirEnum
                 ?: return@mapNotNull null
             val targetConstructor =
@@ -513,7 +681,7 @@ internal class LLCangJieSourceSymbolProvider(
         callableId: CallableId,
         constructors: Collection<CjEnumConstructor>?,
     ): List<CfirEnumConstructorSymbol> =
-        enumConstructorCache.getValue(callableId, constructors)
+        enumConstructorCache().getValue(callableId, constructors)
 
     /**
      * 判断当前源码模块包索引中是否存在 [fqName] 包。
@@ -534,14 +702,17 @@ internal class LLCangJieSourceSymbolProvider(
     /**
      * 物化当前源码模块中的顶层扩展文件为 raw CFIR 文件。
      */
-    internal override fun materializeTopLevelExtendFiles(): List<CfirFile> {
+    internal override fun materializeTopLevelExtendFiles(packageFqName: FqName?): List<CfirFile> {
         moduleComponents.macroSemanticSnapshotStore.snapshot?.let { snapshot ->
-            return snapshot.files.flatMap { file -> file.declarations.filterIsInstance<CfirExtend>() }
+            return snapshot.files.filter { packageFqName == null || it.packageDirective.packageFqName == packageFqName }
+                .flatMap { file -> file.declarations.filterIsInstance<CfirExtend>() }
                 .mapNotNull { declaration -> moduleComponents.cache.getContainerCfirFile(declaration) }
                 .distinct()
         }
         return topLevelExtendFiles
             .getValue()
+            .filterNot { it.isCompiled }
+            .filter { packageFqName == null || it.packageFqName == packageFqName }
             .map(moduleComponents.cfirFileBuilder::buildRawCfirFileWithCaching)
     }
 }
@@ -592,9 +763,24 @@ private class LLCfirMacroAwareSymbolNamesProvider(
     override fun getTopLevelCallableNamesInPackage(packageFqName: FqName): Set<Name>? =
         merge(delegate.getTopLevelCallableNamesInPackage(packageFqName), snapshotProvider()?.callableNames(packageFqName).orEmpty())
 
+    /** 名称点查询直接检查两个真实来源，不为每个符号请求复制整包并集；未知枚举仍由 delegate 保守处理。 */
+    override fun mayHaveTopLevelClassifier(classId: ClassId): Boolean =
+        classId.shortClassName.isSpecial || delegate.mayHaveTopLevelClassifier(classId) ||
+            snapshotProvider()?.classifierNames(classId.packageFqName)?.contains(classId.shortClassName) == true
+
+    override fun mayHaveTopLevelCallable(packageFqName: FqName, name: Name): Boolean =
+        name.isSpecial || delegate.mayHaveTopLevelCallable(packageFqName, name) ||
+            snapshotProvider()?.callableNames(packageFqName)?.contains(name) == true
+
     override fun mayHaveSyntheticFunctionType(classId: ClassId): Boolean = delegate.mayHaveSyntheticFunctionType(classId)
 
-    private fun <T> merge(base: Set<T>?, additional: Set<T>): Set<T>? = base?.plus(additional)
+    /** 未发布宏或没有额外名称时复用已完成集合；null 始终表示不能枚举，不以已知子集替代。 */
+    private fun <T> merge(base: Set<T>?, additional: Set<T>): Set<T>? = when {
+        base == null -> null
+        additional.isEmpty() -> base
+        base.isEmpty() -> additional
+        else -> base + additional
+    }
 }
 
 /** 为 Analysis API 名称发现单独枚举宏生成源码声明，不扫描物理源码名称。 */

@@ -186,7 +186,9 @@ internal fun deserializeClassToSymbol(
         declarations += context.memberDeserializer.loadConstructor(constructor, classOrObject, symbol, typeParameters)
     }
 
-    classOrObject.body?.declarations?.forEach { declaration ->
+    val bodyDeclarations = classOrObject.body?.declarations.orEmpty()
+    val binaryPropertyHeaders = context.memberDeserializer.loadBinaryPropertyHeaders(bodyDeclarations.filterIsInstance<CjProperty>())
+    bodyDeclarations.forEach { declaration ->
         when (declaration) {
             is CjEnumConstructor -> {
                 val enumSymbol = symbol as? CfirEnumSymbol
@@ -199,7 +201,8 @@ internal fun deserializeClassToSymbol(
             is CjConstructor<*> -> declarations += context.memberDeserializer.loadConstructor(declaration, classOrObject, symbol, typeParameters)
             is CjFieldVariable -> declarations += context.memberDeserializer.loadFieldVariable(declaration)
             is CjNamedFunction -> declarations += context.memberDeserializer.loadFunction(declaration, symbol, session)
-            is CjProperty -> declarations += context.memberDeserializer.loadProperty(declaration, symbol)
+            is CjProperty -> declarations += context.memberDeserializer.loadProperty(declaration, symbol,
+                binaryHeader = binaryPropertyHeaders.getValue(declaration))
         }
     }
 

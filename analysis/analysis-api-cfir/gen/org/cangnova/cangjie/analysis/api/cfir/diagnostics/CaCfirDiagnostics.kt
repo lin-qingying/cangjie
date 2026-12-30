@@ -2680,6 +2680,18 @@ sealed interface CaCfirDiagnostic<PSI : PsiElement> : CaDiagnosticWithPsi<PSI> {
         val reason: String
     }
 
+    interface MacroArtifactUnavailable : CaCfirDiagnostic<PsiElement> {
+        override val diagnosticClass get() = MacroArtifactUnavailable::class
+        val packageName: String
+        val reason: String
+    }
+
+    interface MacroSemanticsIncomplete : CaCfirDiagnostic<PsiElement> {
+        override val diagnosticClass get() = MacroSemanticsIncomplete::class
+        val macroName: String
+        val reason: String
+    }
+
     interface MacroDependencyCompileFailed : CaCfirDiagnostic<PsiElement> {
         override val diagnosticClass get() = MacroDependencyCompileFailed::class
         val packageName: String

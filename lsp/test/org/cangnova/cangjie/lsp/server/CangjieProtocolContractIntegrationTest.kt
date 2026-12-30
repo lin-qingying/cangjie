@@ -96,8 +96,7 @@ class CangjieProtocolContractIntegrationTest : AbstractLspIntegrationTest() {
             assertEquals("contractDocumentSymbol", documentSymbols.single().right.name)
             assertEquals("contractCodeAction", codeActions.single().right.title)
             assertEquals("contractFormat", formatting.single().newText)
-            // 范围格式化的契约断言在 CangjieCapabilityMatrixContractTest（已知缺陷：已宣告却返回空编辑）。
-            // 本用例只要求请求不抛错——不能在这里把缺陷固化成「期望空」。
+            // 范围格式化的启用/范围校验在 CangjieCapabilityMatrixContractTest（矩阵 CONTRACT_ONLY 行）。
             assertNotNull(rangeFormatting)
             assertEquals("renamedValue", rename.changes[uri]!!.single().newText)
             assertTrue(prepareRename.toString().contains("Position"))

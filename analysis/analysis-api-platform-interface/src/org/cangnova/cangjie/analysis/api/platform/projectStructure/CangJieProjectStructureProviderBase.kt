@@ -16,6 +16,7 @@ import org.cangnova.cangjie.analysis.api.projectStructure.danglingFileResolution
 import org.cangnova.cangjie.analysis.api.projectStructure.explicitModule
 import org.cangnova.cangjie.analysis.api.projectStructure.isDangling
 import org.cangnova.cangjie.lang.CangJieLanguage
+import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 import org.cangnova.cangjie.psi.CjCodeFragment
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.elementContext
@@ -36,6 +37,11 @@ abstract class CangJieProjectStructureProviderBase : CangJieProjectStructureProv
     @OptIn(CaExperimentalApi::class)
     protected fun computeSpecialModule(file: PsiFile): CaModule? {
         if (file is CjFile) {
+            // 编译 target 是原文件的语义产品，不能再次创建独立 dangling 模块。
+            // 此入口也覆盖 fragment context 的递归查询，保留真实用户片段的嵌套关系。
+            file.compilationParsingResultOrNull()?.let { product ->
+                return getModule(product.originFile, useSiteModule = null)
+            }
             val explicitModule = file.explicitModule
             if (explicitModule != null) {
                 require(file.danglingFileResolutionMode == null) {

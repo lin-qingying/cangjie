@@ -3,6 +3,7 @@ package org.cangnova.cangjie.psi
 import com.intellij.lang.ASTNode
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiNameIdentifierOwner
+import com.intellij.psi.search.SearchScope
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.stubs.CangJieVarOrEnumPatternStub
 import org.cangnova.cangjie.psi.stubs.elements.CjStubElementTypes
@@ -61,7 +62,19 @@ class CjVarOrEnumPattern : CjCasePattern<CangJieVarOrEnumPatternStub>, PsiNameId
     override fun getNameIdentifier(): PsiElement? = reference?.referencedNameElement ?: identifier
 
     /**
+     * 实现 `getTextOffset` 的仓颉 PSI协议回调，使导航精确落到模式名标识符起始位置。
+     */
+    override fun getTextOffset(): Int = nameIdentifier?.textRange?.startOffset ?: super.getTextOffset()
+
+    /**
      * 实现 `setName` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
     override fun setName(name: String): PsiElement = this
+
+    /**
+     * 歧义模式在决议为绑定变量时，use-scope 由所属模式宿主统一裁剪，避免退化为全项目搜索。
+     */
+    override fun getUseScope(): SearchScope {
+        return computeCangJiePatternUseScope(this, super.getUseScope())
+    }
 }

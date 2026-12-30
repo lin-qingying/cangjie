@@ -1850,7 +1850,7 @@ class CjmpTwoPhaseCompilationTest {
             fullPackageName = "macros",
             moduleName = "macros",
             kind = PackageFormat.PackageKind.Macro,
-            declarations = listOf(CjoPackageDeclaration("GenerateDeclaration")),
+            declarations = macroCjoTestDeclarations(listOf("GenerateDeclaration")),
         ))
         val macroLibrary = tempDir.resolve("macros.dll")
         Files.write(macroLibrary, byteArrayOf(1))

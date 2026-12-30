@@ -14,6 +14,9 @@ interface CjPsiSourceView {
     val sourceContext: CjParserSourceContext
     val lexicalInput: CjLexicalSourceInput
 
+    /** 只判断已捕获的来源是否仍属于当前代次，不安装新视图。 */
+    fun isCurrent(): Boolean
+
     /** 当前 AST、文件代次或文本改变后，本视图整体失效。 */
     fun requireCurrent()
 }
@@ -36,8 +39,14 @@ private class CjPsiSourceViewImpl(
     fun belongsTo(node: ASTNode, modificationStamp: Long): Boolean =
         root === node && stamp == modificationStamp && fileName == file.name && filePath == file.virtualFile?.path
 
+    fun hasInput(context: CjParserSourceContext, input: CjLexicalSourceInput): Boolean =
+        sourceContext === context && lexicalInput === input
+
+    override fun isCurrent(): Boolean =
+        file.isValid && file.sourceViewState().get() === this && belongsTo(file.node, file.modificationStamp)
+
     override fun requireCurrent() {
-        check(file.isValid && file.sourceViewState().get() === this && belongsTo(file.node, file.modificationStamp)) {
+        check(isCurrent()) {
             "A PSI source view belongs to one actual AST and file generation."
         }
         // 读路径只核验实际代次，不能为每次 PSI 名称查询重新拼接和扫描整个文件。
@@ -60,6 +69,15 @@ internal val PUBLISHED_FILE_RESULT_KEY: Key<CjParsedFileResult> = Key.create("CA
 /** 并发读事务共用一次实际 generation 的安装；原子状态不随 PSI copy 复制。 */
 private fun CjFile.sourceViewState(): AtomicReference<CjPsiSourceViewImpl?> =
     putUserDataIfAbsent(PSI_SOURCE_VIEW_STATE_KEY, AtomicReference<CjPsiSourceViewImpl?>(null))
+
+/** 只核验已安装的真实视图；首次解析没有缓存时不展开 AST，也不构造替代视图。 */
+internal fun CjFile.hasCurrentPsiSourceView(
+    context: CjParserSourceContext,
+    input: CjLexicalSourceInput,
+): Boolean {
+    val current = sourceViewState().get() ?: return false
+    return isValid && current.hasInput(context, input) && current.belongsTo(node, modificationStamp)
+}
 
 /** 首次建树或完整结果实际安装后初始化，不在候选 diff 中修改原文件。 */
 internal fun CjFile.publishPsiSourceBasis(input: CjParserSeed) {

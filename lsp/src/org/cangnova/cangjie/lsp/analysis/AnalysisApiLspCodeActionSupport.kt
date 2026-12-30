@@ -5,9 +5,11 @@ import com.intellij.modcommand.ModCommandAction
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.command.CommandProcessor
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.util.Computable
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiFile
 import com.intellij.psi.codeStyle.CodeStyleSettingsManager
+import com.intellij.psi.impl.source.PostprocessReformattingAspect
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
 import org.cangnova.cangjie.codeinsight.api.applicators.fixes.CangJieQuickFixService
 import org.cangnova.cangjie.formatter.CangJieCodeStyleSettingsFactory
@@ -135,7 +137,14 @@ internal class AnalysisApiLspCodeActionSupport(
                 val workspaceEditCapabilities = workspaceCapabilities?.workspaceEdit
                 val actions = mutableListOf<Pair<String, CodeAction>>()
                 for (candidate in prepared) {
-                    for (chain in candidate.action.flattenChoiceActions(candidate.context)) {
+                    // 无头 PSI 副本上移除 import 后平台会尝试 reparse 并校验节点长度；
+                    // 该副本与真实编辑器文档不同步，reparse 会误报树长度不一致（import 移除修复崩溃）。
+                    // 关闭本次动作的延迟格式化/reparse，直接以 PSI 当前文本生成 ModCommand。
+                    val chains = PostprocessReformattingAspect.getInstance(candidate.file.project)
+                        .disablePostprocessFormattingInside(
+                            Computable { candidate.action.flattenChoiceActions(candidate.context) },
+                        )
+                    for (chain in chains) {
                         val command = chain.leaf.command.resolveLspDefaultOptions() ?: continue
                         val commandData = ModCommandData.from(command, document, candidate.file, context.documentStore) ?: continue
                         if (!commandData.hasEffect() || !commandData.isApplicableTo(context.documentStore)) continue

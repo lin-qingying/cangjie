@@ -44,6 +44,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirOptionalChainExpression
 import org.cangnova.cangjie.cfir.expressions.CfirOptionalExpression
 import org.cangnova.cangjie.cfir.expressions.optionalChainSubjects
 import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSuperReceiverExpression
 import org.cangnova.cangjie.cfir.expressions.CfirWrappedExpression
@@ -166,6 +167,15 @@ class ErrorNodeDiagnosticCollectorComponent(
     /** 访问已解析但仍表示错误的引用，并处理其保留的解析诊断。 */
     override fun visitResolvedErrorReference(resolvedErrorReference: CfirResolvedErrorReference, data: CheckerContext) {
         processErrorReference(resolvedErrorReference, resolvedErrorReference.diagnostic, data)
+    }
+
+    /** 访问已解析限定符并报告其非致命诊断（例如未导入直接书写的裸包前缀 `std.core.println` 中的 `std`）。 */
+    override fun visitResolvedQualifier(resolvedQualifier: CfirResolvedQualifier, data: CheckerContext) {
+        if (resolvedQualifier.nonFatalDiagnostics.isEmpty()) return
+        val source = resolvedQualifier.source ?: return
+        for (diagnostic in resolvedQualifier.nonFatalDiagnostics) {
+            reportConeDiagnostic(diagnostic, source, data)
+        }
     }
 
     /**

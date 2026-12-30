@@ -42,7 +42,9 @@ class CangJieStandalonePackageProviderFactory(
      */
     override fun createPackageProvider(searchScope: GlobalSearchScope): CangJiePackageProvider {
         val packageNames = buildSet {
-            fileCollector.collect(searchScope).mapTo(this) { it.packageFqName }
+            // 源码包索引只读取真实文件头。green stub 在未加载源码上会构建整树，
+            // 仓颉的正文局部模式也有 stub，不能为查询包名遍历所有方法体。
+            fileCollector.collect(searchScope).mapTo(this) { it.packageFqNameByTree }
             addAll(collectBuiltinsPackageNames(searchScope))
             addAll(collectLibraryPackageNames(searchScope))
         }
@@ -75,7 +77,7 @@ class CangJieStandalonePackageProviderFactory(
                     // 只有已索引的 `.cjo` 才有 header 包名；库内 stub-origin 源文件的包名来自自身 PSI。
                     fileCollector.collectFromRoots(libraryModule.binaryRoots, searchScope)
                         .filterNot { file -> file.virtualFile?.let { binaryIndex.isIndexedLibraryBinary(libraryModule, it) } == true }
-                        .mapTo(this) { it.packageFqName }
+                        .mapTo(this) { it.packageFqNameByTree }
 
                     addAll(binaryIndex.getLibraryPackages(libraryModule, searchScope).keys)
                 }

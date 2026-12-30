@@ -146,8 +146,8 @@ internal fun MacroSdkSelection.Selected.processEnvironment(
     return mapOf("CANGJIE_HOME" to home.toString(), pathKey to path)
 }
 
-/** Register the selected SDK in the same dependency scope that owns and reads its CJO files. */
-internal fun CompilerConfiguration.addHostSdkStdlibRoot() {
+/** 将已选择 SDK 的标准库注册到读取 CJO 的依赖作用域；CLI 与共享前端采用同一 SDK 布局契约。 */
+fun CompilerConfiguration.addHostSdkStdlibRoot() {
     val sdk = MacroSdkSelector.select(macroSdkHome) as? MacroSdkSelection.Selected ?: return
     val root = sdk.home.resolve("modules/${sdk.sdkLibHost()}")
     if (Files.isRegularFile(root.resolve("std/std.core.cjo")) &&

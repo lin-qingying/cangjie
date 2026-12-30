@@ -692,7 +692,7 @@ class MacroConstructionArchitectureGuardTest {
      */
     @Test
     fun frontendPipelineRunsExpansionDemandedMacroPackageCompilationBeforeArtifactResolution() {
-        val pipelineSource = readRepoFile("compiler/frontend/src/org/cangnova/cangjie/frontend/pipeline/CfirFrontendPipelinePhase.kt")
+        val pipelineSource = readRepoFile("compiler/cli/src/org/cangnova/cangjie/frontend/pipeline/CfirFrontendPipelinePhase.kt")
         val source = readRepoFile("compiler/frontend/src/org/cangnova/cangjie/frontend/pipeline/MacroExpansionArtifactPreparation.kt")
         val preIndex = pipelineSource.indexOf("val sessionPreResults = sessionsWithSources.map")
         val classificationIndex = pipelineSource.indexOf("val classifications = sessionPreResults.map")

@@ -2,7 +2,7 @@ plugins {
     kotlin("jvm")
 }
 
-description = "IDE 插件依赖：打包 :analysis:analysis-api-cfir、:analysis:low-level-api-cfir、:analysis:decompiled、:analysis:symbol-light-declarations。"
+description = "IDE 插件依赖：暴露 CFIR Analysis API、反编译与完整的 light declarations 模型及实现。"
 configurations.configureEach {
     exclude(group = "com.jetbrains.intellij.platform")
     exclude(group = "com.jetbrains.intellij")
@@ -20,5 +20,6 @@ dependencies {
     api(project(":analysis:decompiled:decompiler-to-psi"))
     api(project(":analysis:decompiled:light-declarations-for-decompiled"))
     api(project(":analysis:stubs"))
+    api(project(":analysis:light-declarations"))
     api(project(":analysis:symbol-light-declarations"))
 }

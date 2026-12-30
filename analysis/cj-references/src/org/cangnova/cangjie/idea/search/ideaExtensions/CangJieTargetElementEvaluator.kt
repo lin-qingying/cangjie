@@ -7,6 +7,7 @@ import com.intellij.codeInsight.TargetElementUtilExtender
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiReference
+import com.intellij.psi.impl.source.resolve.reference.impl.PsiMultiReference
 import org.cangnova.cangjie.idea.references.CjReference
 import org.cangnova.cangjie.idea.references.unwrappedTargets
 import org.cangnova.cangjie.lexer.CjTokens
@@ -38,14 +39,22 @@ class CangJieTargetElementEvaluator : TargetElementEvaluatorEx2(), TargetElement
     }
 
     override fun getElementByReference(ref: PsiReference, flags: Int): PsiElement? {
-        if (ref !is CjReference || flags and TargetElementUtil.REFERENCED_ELEMENT_ACCEPTED == 0) return null
+        if (!ref.isCangJieReference() || flags and TargetElementUtil.REFERENCED_ELEMENT_ACCEPTED == 0) return null
         val target = ref.unwrappedTargets.singleOrNull() ?: return null
-        return CangJieReferenceProvidersService.getInstance(target.project).getNamedDeclarationTarget(target)
+        // 宏展开片段中的规范声明目标已由引用语义解析确立；无法通过声明服务重解析时保留该规范目标，避免回退到宏调用锚点。
+        return CangJieReferenceProvidersService.getInstance(target.project).getNamedDeclarationTarget(target) ?: target
     }
 
     override fun getTargetCandidates(ref: PsiReference): Collection<PsiElement>? =
-        if (ref is CjReference) ref.unwrappedTargets else super.getTargetCandidates(ref)
+        if (ref.isCangJieReference()) ref.unwrappedTargets else super.getTargetCandidates(ref)
+
+    private fun PsiReference.isCangJieReference(): Boolean =
+        this is CjReference || (this is PsiMultiReference && references.any { it is CjReference })
 
     override fun isIdentifierPart(file: PsiFile, text: CharSequence, offset: Int): Boolean =
-        file.findElementAt(offset)?.node?.elementType in setOf(CjTokens.IDENTIFIER, CjTokens.FIELD_IDENTIFIER)
+        file.findElementAt(offset)?.node?.elementType in setOf(
+            CjTokens.IDENTIFIER,
+            CjTokens.FIELD_IDENTIFIER,
+            CjTokens.INIT_KEYWORD,
+        )
 }

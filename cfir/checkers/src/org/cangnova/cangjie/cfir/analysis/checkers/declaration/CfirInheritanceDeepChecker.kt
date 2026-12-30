@@ -24,6 +24,8 @@
 
 package org.cangnova.cangjie.cfir.analysis.checkers.declaration
 
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
+
 import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
 
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
@@ -1679,6 +1681,8 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         context: CheckerContext,
         inheritOnly: Boolean,
     ): InheritedMemberInfo? {
+        // 单次文件检查会聚合多组实例化的继承成员，不能只在整个 checker 前后检查取消。
+        ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
         if (!isBound) return null
         val declaration = cfir
         if (inheritOnly && !canBeInheritedMember()) return null

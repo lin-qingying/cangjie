@@ -98,10 +98,10 @@ class CfirReceiverSourceLifecycleTest {
     /** BODY 先完成且零错误，再要求正式 frontend 写出的真实非零 SOURCE；失败不继续导出。 */
     private fun valid(id: String, lightTree: Boolean) {
         // 原普通输入保留为 BODY 回归；只有独立实编译的 @Frozen SOURCE 输入申请正文写出。
-        body(id, lightTree, null) { files, _ -> assertBodyReceiverIdentity(id, nodes(files)) }
+        body(id, lightTree, null) { files, _, _ -> assertBodyReceiverIdentity(id, nodes(files)) }
         val sourcePath = ROOT.resolve(SOURCE_INPUTS.getValue(id))
         val output = Files.createDirectories(tempDir.resolve("$id-$lightTree-cjo"))
-        body(id, lightTree, output, sourcePath) { files, session ->
+        body(id, lightTree, output, sourcePath) { files, session, libraryRoots ->
             assertEquals(CfirSession.Kind.Source, session.kind)
             files.forEach { file ->
                 assertSame(session, file.moduleData.session)
@@ -145,17 +145,17 @@ class CfirReceiverSourceLifecycleTest {
             Files.createDirectories(nativeCjo.parent)
             Files.write(nativeCjo, nativeBytes)
             for (reverse in listOf(false, true)) {
-                decode(id, cjo, reverse)
-                decode(id, nativeCjo, reverse)
+                decode(id, cjo, reverse, libraryRoots)
+                decode(id, nativeCjo, reverse, libraryRoots)
             }
         }
     }
 
     /** 非法语义样例只有 BODY 正式诊断，没有输出配置，也不调用 SOURCE producer/encoder。 */
     private fun invalid(id: String, lightTree: Boolean) = body(id, lightTree, null,
-        if (id == "write_rhs_read_invalid") ROOT.resolve("negative-2/$id/source.cj") else ROOT.resolve("$id/source.cj")) { _, _ -> }
+        if (id == "write_rhs_read_invalid") ROOT.resolve("negative-2/$id/source.cj") else ROOT.resolve("$id/source.cj")) { _, _, _ -> }
 
-    private fun body(id: String, lightTree: Boolean, output: Path?, sourcePath: Path = ROOT.resolve("$id/source.cj"), inspect: (List<CfirFile>, CfirSession) -> Unit) {
+    private fun body(id: String, lightTree: Boolean, output: Path?, sourcePath: Path = ROOT.resolve("$id/source.cj"), inspect: (List<CfirFile>, CfirSession, List<Path>) -> Unit) {
         val disposable = Disposer.newDisposable("r23b-$id-$lightTree")
         try {
             val diagnostics = DiagnosticsCollectorImpl()
@@ -216,7 +216,9 @@ class CfirReceiverSourceLifecycleTest {
                 assertEquals(0, parserContext.inputStart)
                 assertEquals(parserContext.snapshot.text.length, parserContext.inputEnd)
                 assertSame(result.session, file.moduleData.session)
-                inspect(result.fir, result.session)
+                inspect(result.fir, result.session, configuration.classpathRoots.map {
+                    Path.of(it.path).toAbsolutePath().normalize()
+                })
             } else {
                 assertNull(output)
             }
@@ -333,19 +335,29 @@ class CfirReceiverSourceLifecycleTest {
     }
 
     /** 使用现有 CJO Library harness 的普通 provider；输入唯一来自上面的正式 SOURCE 写出。 */
-    private fun decode(id: String, cjo: Path, reverse: Boolean) {
+    private fun decode(id: String, cjo: Path, reverse: Boolean, libraryRoots: List<Path>) {
         val module = LibraryModule()
-        val manager = CjoManager(CjoSearchPath(additionalLibrarySearchPaths = listOf(cjo.parent.toFile()), envProvider = {
-            if (it == "CANGJIE_STDLIB_MODULE") checkNotNull(System.getenv(it)) else null
-        }),
+        // 消费产生 SOURCE 的同一次编译配置中的真实 SDK 根，不重新读取或猜测旧版环境键。
+        assertTrue(libraryRoots.any { Files.isRegularFile(it.resolve("std/std.core.cjo")) },
+            "SOURCE 编译配置必须包含实际 SDK 标准库根")
+        val manager = CjoManager(CjoSearchPath(
+            additionalLibrarySearchPaths = listOf(cjo.parent.toFile()) + libraryRoots.map(Path::toFile),
+            envProvider = { null },
+        ),
             CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT))
-        val roots = setOf(
-            cjo.toAbsolutePath().normalize(),
-            Path.of(checkNotNull(System.getenv("CANGJIE_STDLIB_MODULE"))).toAbsolutePath().normalize(),
+        val publishedCjo = cjo.toAbsolutePath().normalize()
+        // Path 本身实现 Iterable；必须作为一个完整发布文件登记，不能用集合加号拆成路径段。
+        val roots = buildSet {
+            addAll(libraryRoots)
+            add(publishedCjo)
+        }
+        val moduleDataProvider = MultipleModuleDataProvider(
+            mapOf(module to LibraryPathFilter.LibraryList(roots)), module,
         )
+        assertSame(module, moduleDataProvider.getModuleData(publishedCjo), "发布 CJO 必须属于真实 Library 模块")
         val provider = CfirDeserializedSymbolProvider(
             module.session, manager, CfirCangJieScopeProvider(), module,
-            moduleDataProvider = MultipleModuleDataProvider(mapOf(module to LibraryPathFilter.LibraryList(roots)), module),
+            moduleDataProvider = moduleDataProvider,
         )
         module.session.register(CfirSymbolProvider::class, provider)
         assertEquals(CfirSession.Kind.Library, module.session.kind)

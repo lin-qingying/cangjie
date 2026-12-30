@@ -23,8 +23,15 @@ import org.cangnova.cangjie.cfir.session.languageVersionSettings
 import org.cangnova.cangjie.cfir.builder.toParsingContext
 import org.cangnova.cangjie.parsing.CangJieParser
 import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
+import org.cangnova.cangjie.parsing.ParsedCangJiePsiFile
+import org.cangnova.cangjie.parsing.parsingSettingsOrNull
+import java.util.concurrent.ConcurrentHashMap
 import org.cangnova.cangjie.psi.CjCodeFragment
 import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjAnnotation
+import org.cangnova.cangjie.psi.CjMacroExpression
+import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.openapi.application.ReadAction
 import org.cangnova.cangjie.utils.ThreadSafe
 import org.cangnova.cangjie.utils.exceptions.checkWithAttachment
 
@@ -33,6 +40,12 @@ import org.cangnova.cangjie.utils.exceptions.checkWithAttachment
  */
 @ThreadSafe
 internal class LLCfirFileBuilder(val moduleComponents: LLCfirModuleResolveComponents) {
+    /**
+     * 实时 raw 与宏 construction 独占各自 CFIR 树，但消费同一不可变 parser 产品。
+     * 宏发布撤销 IR 不改变源码/编译语境，不必重新解析、重建两棵 PSI 的语法对应。
+     * 缓存只属于本 session；来源、Document、fragment 输入或编译语境换代时整项替换。
+     */
+    private val parsingProducts = ConcurrentHashMap<CjFile, ParsedCangJiePsiFile>()
     /**
      * 用于校验待构建文件实际所属模块的项目结构 provider。
      */
@@ -51,9 +64,10 @@ internal class LLCfirFileBuilder(val moduleComponents: LLCfirModuleResolveCompon
                 MacroSurfaceCollectionMode.ANALYSIS
             }
             val input = buildRawFileInput(cjFile, BodyBuildingMode.LAZY_BODIES, collectionMode)
-            val generation = input.generation
-            val file = generation.cfirFile
-            val product = generation.product
+            val file = input.cfirFile
+            val product = input.product
+            // 只有实时 LL 缓存需要冻结修改保留判据；宏构造独占的输入不进入该缓存。
+            val generation = LLCfirFileSourceGeneration(product, file, session.languageVersionSettings)
             materializePrimaryConstructorParameterFields(file, input.annotationMetadata)
             prepareDefaultParameterFunctions(file, input.annotationMetadata, product.actualInputSeed.settings.backend)
             generation.requireConsistentInput(session)
@@ -81,12 +95,19 @@ internal class LLCfirFileBuilder(val moduleComponents: LLCfirModuleResolveCompon
             ?: buildRawCfirFileWithCaching(cjFile)
     }
 
-    /** 宏构造独占完整正文、同代 parser 报告和仍打开的 annotation writer。 */
+    /**
+     * 宏文件独占完整正文；完全没有调用面的普通文件仍参加完整模块产品，但正文保持惰性。
+     * PSI 判据覆盖嵌套调用，不能因首屏没有宏就跳过文件下方的表达式/局部声明宏。
+     */
     fun buildPreMacroRawFileUncached(cjFile: CjFile): PreMacroCfirFile {
-        val input = buildRawFileInput(cjFile, BodyBuildingMode.NORMAL, MacroSurfaceCollectionMode.CONSTRUCTION)
-        val product = input.generation.product
+        val hasMacroSyntax = cjFile.packageDirective?.isMacroPackage == true ||
+            PsiTreeUtil.findChildOfType(cjFile, CjAnnotation::class.java) != null ||
+            PsiTreeUtil.findChildOfType(cjFile, CjMacroExpression::class.java) != null
+        val mode = if (hasMacroSyntax) BodyBuildingMode.NORMAL else BodyBuildingMode.LAZY_BODIES
+        val input = buildRawFileInput(cjFile, mode, MacroSurfaceCollectionMode.CONSTRUCTION)
+        val product = input.product
         return PreMacroCfirFile(
-            cfirFile = input.generation.cfirFile,
+            cfirFile = input.cfirFile,
             surfaces = input.surfaces,
             annotationMetadata = input.annotationMetadata,
             parsingDiagnosticPublication = product.diagnosticPublication,
@@ -99,7 +120,8 @@ internal class LLCfirFileBuilder(val moduleComponents: LLCfirModuleResolveCompon
     fun buildRawCfirFileUncached(cjFile: CjFile): CfirFile = buildPreMacroRawFileUncached(cjFile).cfirFile
 
     private class RawFileInput(
-        val generation: LLCfirFileSourceGeneration,
+        val product: ParsedCangJiePsiFile,
+        val cfirFile: CfirFile,
         val annotationMetadata: CfirAnnotationMetadataBuilder,
         val surfaces: List<MacroSurface>,
     )
@@ -139,18 +161,27 @@ internal class LLCfirFileBuilder(val moduleComponents: LLCfirModuleResolveCompon
         cfirFile.replaceSourceFile(product.sourceFile)
         cfirFile.replaceSourceFileLinesMapping(product.sourceFileLinesMapping)
         cfirFile.publishParsingDiagnostics(product.diagnosticPublication, product.actualInputSeed.settings)
-        val generation = LLCfirFileSourceGeneration(product, cfirFile, moduleComponents.session.languageVersionSettings)
-        generation.requireConsistentInput(moduleComponents.session)
-        return RawFileInput(generation, builder.annotationMetadata, builder.consumeCollectedMacroSurfaces())
+        check(cfirFile.moduleData.session === moduleComponents.session) {
+            "A raw source product must belong to the session that constructed it."
+        }
+        if (!product.isCurrent()) throw LLCfirSourcePsiInvalidatedException()
+        product.requireConsistentInput()
+        return RawFileInput(product, cfirFile, builder.annotationMetadata, builder.consumeCollectedMacroSurfaces())
     }
 
     /** 文件产品由当前 session 语境完整解析；原入口、目标树与缓存身份始终共同保存。 */
-    fun parseFile(cjFile: CjFile): org.cangnova.cangjie.parsing.ParsedCangJiePsiFile {
+    fun parseFile(cjFile: CjFile): ParsedCangJiePsiFile = ReadAction.compute<ParsedCangJiePsiFile, RuntimeException> {
         val context = moduleComponents.session.cjmpSettings.toParsingContext(moduleComponents.session.languageVersionSettings)
-        return if (cjFile is CjCodeFragment) {
-            CangJieParser.parseCompilationFragment(cjFile, cjFile.fragmentParserSeed.copy(cjmpContext = context), cjFile.parserCreationContext)
-        } else {
-            CangJieParser.parseCompilationFile(cjFile, context)
-        }
+        // 先进入平台读事务，再取得条目锁；修改服务在写事务中也走此入口，锁顺序不能反转。
+        checkNotNull(parsingProducts.compute(cjFile) { _, previous ->
+            previous?.takeIf { product ->
+                product.isCurrent() && product.actualInputSeed.cjmpContext == context &&
+                    product.actualInputSeed.settings == cjFile.parsingSettingsOrNull()
+            } ?: (if (cjFile is CjCodeFragment) {
+                CangJieParser.parseCompilationFragment(cjFile, cjFile.fragmentParserSeed.copy(cjmpContext = context), cjFile.parserCreationContext)
+            } else {
+                CangJieParser.parseCompilationFile(cjFile, context)
+            }).also { it.requireConsistentInput() }
+        })
     }
 }

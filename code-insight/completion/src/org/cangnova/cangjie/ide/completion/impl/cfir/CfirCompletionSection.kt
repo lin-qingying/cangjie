@@ -3,7 +3,7 @@ package org.cangnova.cangjie.ide.completion.impl.cfir
 import com.intellij.openapi.progress.ProgressIndicator
 import org.cangnova.cangjie.ide.completion.api.CompletionRequest
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
-import org.cangnova.cangjie.ide.completion.impl.shared.CompletionResultSink
+import org.cangnova.cangjie.ide.completion.api.CompletionResultSink
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionSection
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
 import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext

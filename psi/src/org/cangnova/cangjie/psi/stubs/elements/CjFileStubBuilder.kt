@@ -68,12 +68,16 @@ class CjFileStubBuilder : DefaultStubBuilder() {
         if (sourceRoot.cjmpRoleSnapshot == null) return buildStubTreeFor(node, root)
         val declarationOwners = mutableListOf<Pair<StubElement<*>, ASTNode>>()
         val visitor = object : StubBuildingWalkingVisitor(node, root) {
-            override fun createStub(parentStub: StubElement<*>, node: ASTNode): StubElement<*>? {
-                val stub = super.createStub(parentStub, node) ?: return null
-                if (node.psi is CjDeclaration) {
-                    declarationOwners += stub to node
+            override fun visitNode(parentStub: StubElement<*>, node: ASTNode, immediateParentStubbed: Boolean) {
+                val previousCount = parentStub.childrenStubs.size
+                super.visitNode(parentStub, node, immediateParentStubbed)
+                val children = parentStub.childrenStubs
+                check(children.size in previousCount..previousCount + 1) {
+                    "一次 AST 访问只能向实际父 stub 追加当前节点的唯一 stub。"
                 }
-                return stub
+                if (children.size == previousCount + 1 && node.psi is CjDeclaration) {
+                    declarationOwners += children[previousCount] to node
+                }
             }
         }
         visitor.buildStubTree()

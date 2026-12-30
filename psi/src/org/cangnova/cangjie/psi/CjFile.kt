@@ -78,6 +78,8 @@ data class CjCompiledTopLevelSummary(
     val enumConstructorNames: Set<Name>,
     /** 文件是否包含至少一个顶层 extend 声明。 */
     val hasTopLevelExtends: Boolean,
+    /** 文件头声明该包是否为 `macro package`。 */
+    val isMacroPackage: Boolean = false,
 ) {
     companion object {
         /** 空摘要，对应版本不兼容或不含顶层声明的编译文件。 */
@@ -87,6 +89,7 @@ data class CjCompiledTopLevelSummary(
                 callableNames = emptySet(),
                 enumConstructorNames = emptySet(),
                 hasTopLevelExtends = false,
+                isMacroPackage = false,
             )
     }
 }
@@ -137,14 +140,11 @@ abstract class CjCommonFile(viewProvider: FileViewProvider, val isCompiled: Bool
     private var hasTopLevelCallables: Boolean? = null
 
     /**
-     * 对齐 Kotlin `KtCommonFile.greenStub`：
-     * 文件级 stub 读取优先走 green stub，避免 compiled/decompiled 文件在 PSI stub 尚未附着时
-     * 直接回退到 AST 路径，触发整份反编译文本解析。
+     * 对齐 Kotlin `KtCommonFile.greenStub`：从平台的 stub/AST 产品二选一入口读取。
+     * 已有 AST 时不为读取包名或声明头另建整树 stub；compiled 文件仍沿平台加载其实际 stub。
      */
     protected open val greenStub: CangJieFileStub?
-        get() =
-            @Suppress("DEPRECATION")
-            super.getGreenStub()?.let { it as CangJieFileStub }
+        get() = stubTreeOrFileElement.first?.root?.let { it as CangJieFileStub }
 
     /**
      * 确定此文件是否包含任何顶级可调用声明。

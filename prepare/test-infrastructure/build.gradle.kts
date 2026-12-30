@@ -14,7 +14,15 @@ val fixtureProjectPaths =
     listOf(
         ":tests:test-infrastructure",
     )
-val mainProjectPaths = fixtureProjectPaths
+val mainProjectPaths = fixtureProjectPaths + listOf(
+    ":compiler:cli",
+    ":compiler:cli:cli-base",
+    ":compiler:arguments",
+    ":compiler:codegen",
+    ":chir:cjmp-linker",
+    ":llvm-interop:llvm-interop-api",
+    ":llvm-interop:llvm-interop-jni",
+)
 
 tasks.named<Jar>("jar") {
     fixtureProjectPaths.forEach { dependsOn("$it:testFixturesJar") }

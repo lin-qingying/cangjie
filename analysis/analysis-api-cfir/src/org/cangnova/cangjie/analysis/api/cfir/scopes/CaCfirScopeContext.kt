@@ -1,6 +1,5 @@
 package org.cangnova.cangjie.analysis.api.cfir.scopes
 
-import com.intellij.openapi.progress.ProcessCanceledException
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.CaImplementationDetail
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
@@ -18,11 +17,11 @@ import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.ContextCollector
+import org.cangnova.cangjie.builtins.StandardNames
 import org.cangnova.cangjie.cfir.calls.producesInapplicableCandidate
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataContext
 import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataElement
-import org.cangnova.cangjie.cfir.resolve.createFileLookupScopes
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLookupOrigin
 import org.cangnova.cangjie.cfir.resolve.providers.lookupOriginForAccessibility
 import org.cangnova.cangjie.cfir.scopes.CfirContainingNamesAwareScope
@@ -36,10 +35,8 @@ import org.cangnova.cangjie.cfir.scopes.impl.CfirFileDeclaredTopLevelScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirLocalScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirPackageMemberScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirTypeParameterScopeImpl
-import org.cangnova.cangjie.cfir.session.importBindingStore
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjFile
-import java.util.concurrent.CancellationException
 
 /**
  * CFIR 解析塔到公开 [CaScopeContext] 的投影。
@@ -76,58 +73,19 @@ internal class CaCfirScopeContext(
      * 解析塔按低到高优先级保存，公开契约要求从高到低，因此这里倒序投影。
      * 同一层的同名重载与导入别名全部保留，不做显示名去重。
      *
-     * 解析塔快照只携带词法层与隐式接收者，文件级查找层不在其中；
-     * 因此文件顶层声明、包与导入层由 [importingScopeContext] 提供并追加到低优先级端，
-     * 否则函数体内的候选会漏掉全部顶层声明。
+     * 文件顶层声明、包与导入层由 ContextCollector 在正式 IMPORTS 绑定上建立，
+     * 本投影不再额外重建文件/宿主 scope，避免重复层和第二条名字解析路径。
      */
     override val scopes: List<CaScopeWithKind> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         withValidityAssertion {
-            val lexical = resolveTowerData()?.towerDataElements?.asReversed()
-                ?.flatMap(::toScopeEntries)
-                .orEmpty()
-            // 片段的宿主文件排在片段自身文件级之前：片段内引用的宿主符号必须解析得到，
-            // 而片段自己合成的文件级只带包成员与内建类型。
-            val hostFileLevel = hostFileLevelEntries()
-            val fileLevel = fileLevelEntries()
-            (lexical + hostFileLevel + fileLevel).distinctBy { it.kind.indexInTower to it.scope }
+            if (file.isCompiled) {
+                buildCompiledFileScopes()
+            } else {
+                resolveTowerData()?.towerDataElements?.asReversed()
+                    ?.flatMap(::toScopeEntries)
+                    .orEmpty()
+            }
         }
-    }
-
-    /**
-     * 代码片段锚定所在文件的顶层声明作用域。
-     *
-     * 片段自身的 CFIR 文件没有顶层声明，[fileLevelEntries] 因此给不出宿主符号；
-     * 不在这里补一层，片段内就看不到任何宿主顶层声明（设计 §6.2 的验收项之一）。
-     * 非片段位置、或片段锚定在自身文件内时返回空列表。
-     */
-    private fun hostFileLevelEntries(): List<CaScopeWithKind> = withValidityAssertion {
-        val fragment = file as? org.cangnova.cangjie.psi.CjCodeFragment ?: return@withValidityAssertion emptyList()
-        val contextFile = fragment.context?.containingFile as? CjFile ?: return@withValidityAssertion emptyList()
-        if (contextFile == file) return@withValidityAssertion emptyList()
-
-        val contextCfirFile =
-            try {
-                contextFile.getOrBuildCfirFile(session.resolutionFacade)
-            } catch (e: ProcessCanceledException) {
-                throw e
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Throwable) {
-                null
-            } ?: return@withValidityAssertion emptyList()
-
-        listOfNotNull(
-            org.cangnova.cangjie.cfir.scopes.impl.CfirFileDeclaredTopLevelScope(contextCfirFile)
-                .toPublicScopeOrNull(session.cfirSymbolBuilder, session)
-                ?.let { publicScope ->
-                    CaCfirScopeWithKind(
-                        token = session.token,
-                        scope = publicScope,
-                        kind = CaScopeKind.FILE_SCOPE,
-                        ownerSymbol = null,
-                    )
-                },
-        )
     }
 
     /**
@@ -153,10 +111,41 @@ internal class CaCfirScopeContext(
     }
 
     /**
-     * 解析给定位置的 tower data；无法解析时返回 `null`，由调用方退化为导入上下文。
+     * 解析给定位置的 tower data；无法解析或处于已编译 `.cjo` 文件时返回 `null`。
      */
-    private fun resolveTowerData(): CfirTowerDataContext? =
-        ContextCollector.process(session.resolutionFacade, cfirFile, position)?.towerDataContext
+    private fun resolveTowerData(): CfirTowerDataContext? {
+        if (file.isCompiled) return null
+        return ContextCollector.process(session.resolutionFacade, cfirFile, position)?.towerDataContext
+    }
+
+    /**
+     * 为已编译 `.cjo` 文件构造包级退化作用域：不构造源码 CFIR 文件，
+     * 仅暴露当前包与 `std.core` 默认包作用域，供 CDoc 链接解析等上下文查询安全使用。
+     */
+    private fun buildCompiledFileScopes(): List<CaScopeWithKind> = buildList {
+        val packageFqName = file.packageFqName
+        if (!packageFqName.isRoot) {
+            add(
+                CaCfirScopeWithKind(
+                    token = session.token,
+                    scope = CaCfirPackageScope(packageFqName, session),
+                    kind = CaScopeKind.PACKAGE_MEMBER_SCOPE,
+                    ownerSymbol = null,
+                ),
+            )
+        }
+        val coreFqName = StandardNames.FqNames.core
+        if (packageFqName != coreFqName) {
+            add(
+                CaCfirScopeWithKind(
+                    token = session.token,
+                    scope = CaCfirPackageScope(coreFqName, session),
+                    kind = CaScopeKind.DEFAULT_STAR_IMPORTING_SCOPE,
+                    ownerSymbol = null,
+                ),
+            )
+        }
+    }
 
     /**
      * 把单个解析塔元素投影为作用域条目。
@@ -176,49 +165,10 @@ internal class CaCfirScopeContext(
         }
 
     /**
- * 取得文件级作用域条目：本文件顶层声明、同包成员，以及 IMPORTS 阶段已记录的显式/默认导入。
-     *
-     * 导入层直接复用 CFIR 的文件查找布局；没有导入绑定的文件（无 import 声明）
-     * 只暴露本文件顶层声明与包成员，不回退到 provider 现场重放导入，
-     * 以免与编译器的 IMPORTS 阶段形成第二套导入语义。
-     */
-    private fun fileLevelEntries(): List<CaScopeWithKind> =
-        session.fileLevelScopeEntries(cfirFile)
-
-    /**
      * 构造隐式接收者的公开类型，保留接收者的实际类型实参。
      */
     private fun org.cangnova.cangjie.cfir.types.ConeCangJieType.toPublicType(): CaType =
         session.cfirSymbolBuilder.typeBuilder.buildType(this)
-}
-
-/**
- * 取得文件级作用域条目：本文件顶层声明、同包成员，以及 IMPORTS 阶段已记录的显式/默认导入。
- *
- * 导入层直接复用 CFIR 的文件查找布局；没有导入绑定的文件（无 import 声明）
- * 只暴露本文件顶层声明、包成员与内建类型，不回退到 provider 现场重放导入，
- * 以免与编译器的 IMPORTS 阶段形成第二套导入语义。
- */
-@OptIn(CaExperimentalApi::class, CaImplementationDetail::class, CaPlatformInterface::class)
-internal fun CaCfirSession.fileLevelScopeEntries(cfirFile: CfirFile): List<CaScopeWithKind> {
-    val cfirScopes = if (cfirSession.importBindingStore.getBindings(cfirFile) != null) {
-        cfirSession.createFileLookupScopes(cfirFile, getScopeSessionFor(cfirSession)).typeResolutionScopes
-    } else {
-        listOf(
-            CfirFileDeclaredTopLevelScope(cfirFile),
-            CfirPackageMemberScope(cfirFile.packageDirective.packageFqName, cfirSession),
-            CfirBuiltinPrimitiveScope(cfirSession),
-        )
-    }
-    return cfirScopes.mapNotNull { cfirScope ->
-        val publicScope = cfirScope.toPublicScopeOrNull(cfirSymbolBuilder, this) ?: return@mapNotNull null
-        CaCfirScopeWithKind(
-            token = token,
-            scope = publicScope,
-            kind = cfirScope.toScopeKind(isLocal = false),
-            ownerSymbol = null,
-        )
-    }
 }
 
 /**

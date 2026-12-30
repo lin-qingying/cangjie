@@ -324,61 +324,7 @@ internal class CfirElementBuilder(private val moduleComponents: LLCfirModuleReso
         requireTypeIntersectionWith<CfirAnnotationContainer>()
 
         lazyResolveToPhase(CfirResolvePhase.TYPES)
-
-        when (this) {
-            is CfirCallableDeclaration -> {
-                returnTypeRef.takeIf { it.psi == typeReference }?.let { return it }
-            }
-
-            is CfirTypeParameter -> {
-                findTypeRefAnchor(typeReference)?.let { return it }
-            }
-
-            is CfirClass -> {
-                for (typeRef in superTypeRefs) {
-                    if (typeRef.psi == typeReference) {
-                        return typeRef
-                    }
-                }
-            }
-
-            is CfirExtend -> {
-                // extend 的接收者类型引用与父类型列表都不是 class-like 成员的返回类型，需要单独匹配
-                extendedTypeRef.takeIf { it.psi == typeReference }?.let { return it }
-                for (typeRef in superTypeRefs) {
-                    if (typeRef.psi == typeReference) {
-                        return typeRef
-                    }
-                }
-            }
-
-            is CfirTypeAlias -> {
-                expandedTypeRef.takeIf { it.psi == typeReference }?.let { return it }
-            }
-        }
-
-        if (this is CfirTypeParameterRefsOwner) {
-            for (typeParameterRef in typeParameters) {
-                typeParameterRef.findTypeRefAnchor(typeReference)?.let { return it }
-            }
-        }
-
-        return null
-    }
-
-    /**
-     * 在 type parameter ref 中查找指定 PSI type reference 对应的 bound type ref。
-     */
-    private fun CfirTypeParameterRef.findTypeRefAnchor(typeReference: CjTypeReference): CfirElement? {
-        if (this !is CfirTypeParameter) return null
-
-        for (typeRef in bounds) {
-            if (typeRef.psi == typeReference) {
-                return typeRef
-            }
-        }
-
-        return null
+        return findTypeRefAnchor(typeReference)
     }
 
     /**
@@ -413,6 +359,66 @@ internal class CfirElementBuilder(private val moduleComponents: LLCfirModuleReso
     private fun CfirAnnotationContainer.findAnnotation(
         annotationEntry: CjAnnotation ,
     ): CfirAnnotation? = annotations.find { it.psi == annotationEntry }
+}
+
+/**
+ * 查找已解析声明签名中的真实类型锚点；源码与 CJO 共用映射，不在二进制查询中触发源码解析。
+ */
+internal fun CfirElementWithResolveState.findTypeRefAnchor(typeReference: CjTypeReference): CfirElement? {
+    when (this) {
+        is CfirCallableDeclaration -> {
+            returnTypeRef.takeIf { it.psi == typeReference }?.let { return it }
+        }
+
+        is CfirTypeParameter -> {
+            findBoundTypeRef(typeReference)?.let { return it }
+        }
+
+        is CfirClass -> {
+            for (typeRef in superTypeRefs) {
+                if (typeRef.psi == typeReference) {
+                    return typeRef
+                }
+            }
+        }
+
+        is CfirExtend -> {
+            // extend 的接收者类型引用与父类型列表都不是 class-like 成员的返回类型，需要单独匹配
+            extendedTypeRef.takeIf { it.psi == typeReference }?.let { return it }
+            for (typeRef in superTypeRefs) {
+                if (typeRef.psi == typeReference) {
+                    return typeRef
+                }
+            }
+        }
+
+        is CfirTypeAlias -> {
+            expandedTypeRef.takeIf { it.psi == typeReference }?.let { return it }
+        }
+    }
+
+    if (this is CfirTypeParameterRefsOwner) {
+        for (typeParameterRef in typeParameters) {
+            typeParameterRef.findBoundTypeRef(typeReference)?.let { return it }
+        }
+    }
+
+    return null
+}
+
+/**
+ * 在 type parameter ref 中查找指定 PSI type reference 对应的 bound type ref。
+ */
+private fun CfirTypeParameterRef.findBoundTypeRef(typeReference: CjTypeReference): CfirElement? {
+    if (this !is CfirTypeParameter) return null
+
+    for (typeRef in bounds) {
+        if (typeRef.psi == typeReference) {
+            return typeRef
+        }
+    }
+
+    return null
 }
 
 /**

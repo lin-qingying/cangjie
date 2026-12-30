@@ -3,23 +3,9 @@ package org.cangnova.cangjie.ide.completion.impl.shared
 import com.intellij.openapi.progress.ProgressIndicator
 import org.cangnova.cangjie.ide.completion.api.CompletionRequest
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
+import org.cangnova.cangjie.ide.completion.api.CompletionResultSink
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionContext
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
-
-/**
- * 补全结果的下游接收端。
- *
- * sink 只接收**已渲染完成的快照**，不接受符号、类型或分析序列：
- * 这样即使 runner 被取消，已经发出的批次也可以继续安全地展示。
- */
-interface CompletionResultSink {
-    /**
-     * 接收一批候选。
-     *
-     * [isLast] 表示本次补全结果已完整；实现方据此决定是否收尾 UI。
-     */
-    fun consume(batch: List<CompletionSnapshot>, isLast: Boolean)
-}
 
 /**
  * 候选区段。

@@ -158,11 +158,11 @@ internal fun insertRenderedMembers(
     val psiFactory = CjPsiFactory(typeStatement.project)
     var lastInserted: PsiElement? = null
     members.forEach { (kind, text) ->
-        val declaration = when (kind) {
-            CangJieGeneratableMember.Kind.FUNCTION -> psiFactory.createFunction(text)
-            CangJieGeneratableMember.Kind.PROPERTY -> psiFactory.createProperty(text)
+        // addDeclaration 的 reified 类型必须保留函数/属性的具体 PSI 类型，不能推断为交集类型。
+        lastInserted = when (kind) {
+            CangJieGeneratableMember.Kind.FUNCTION -> typeStatement.addDeclaration(psiFactory.createFunction(text))
+            CangJieGeneratableMember.Kind.PROPERTY -> typeStatement.addDeclaration(psiFactory.createProperty(text))
         }
-        lastInserted = typeStatement.addDeclaration(declaration)
     }
     return lastInserted
 }

@@ -2380,7 +2380,17 @@ private fun ConeUnresolvedNameError.mapNotMemberOfDiagnostic(
 
     val diagnosticSource = source ?: callOrAssignmentSource ?: return null
     val typeName = nominalReceiver.classIdOrPrimitiveClassId?.shortClassName ?: return null
-    val kind = if (argumentTypes.isNotEmpty()) "method" else "member"
+    val kind = when (nominalReceiver) {
+        is ConeStructType -> "struct"
+        is ConeEnumType -> "enum"
+        is ConeClassLikeType -> when (nominalReceiver.lookupTag.toSymbol(session)?.cfir) {
+            is CfirInterface -> "interface"
+            is CfirStruct -> "struct"
+            is CfirEnum -> "enum"
+            else -> "class"
+        }
+        else -> "class"
+    }
 
     return CfirErrors.NOT_MEMBER_OF.on(
         diagnosticSource,
@@ -2555,6 +2565,8 @@ private fun ConeDiagnostic.mapOtherDiagnostic(
         ?.genericInferenceCallCalleeSource()
         ?.takeIf { genericCallSource.isImplicitGenericCallWithoutTypeArguments() }
     return when (this) {
+        is org.cangnova.cangjie.cfir.resolve.providers.macro.ConeMacroSemanticIncompleteDiagnostic ->
+            CfirErrors.MACRO_SEMANTICS_INCOMPLETE.on(diagnosticSource, dependency.macroName, reason, session)
         is ConeFunctionExpectedError,
         is ConeFunctionCallExpectedError,
         -> {

@@ -24,6 +24,7 @@
 
 package org.cangnova.cangjie.cfir.builder
 
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
@@ -506,7 +507,12 @@ open class PsiRawCfirBuilder(
 
         /** 构建文件节点。 */
         override fun visitCjFile(file: CjFile, data: CfirElement?): CfirElement {
-            return withPackageContext(file.packageFqName) {
+            // 片段在其真实宿主包中求值；仓颉 internal 可见性依赖包，不能用无 package 的片段 root。
+            val contextFile = (file as? CjCodeFragment)?.context?.let { context ->
+                (context as? CjFile) ?: context.containingFile as? CjFile
+            }
+            val effectivePackage = contextFile?.packageFqName ?: file.packageFqName
+            return withPackageContext(effectivePackage) {
                 val symbol = CfirFileSymbol()
                 buildSourceDeclaration(symbol) { fileSymbol ->
                     buildFile {
@@ -521,7 +527,10 @@ open class PsiRawCfirBuilder(
                         sourceFile = CjPsiSourceFile(file)
                         sourceFileLinesMapping = CjPsiSourceFileLinesMapping(file)
                         featuresDirective = file.featuresDirective?.let { convertFeaturesDirective(it, fileSymbol) }
-                        packageDirective = buildPackageDirective(file.packageDirective)
+                        val parsedPackage = buildPackageDirective(file.packageDirective)
+                        packageDirective = if (contextFile == null) parsedPackage else buildPackageDirectiveCopy(parsedPackage) {
+                            packageFqName = effectivePackage
+                        }
                         imports.addAll(this@PsiRawCfirBuilder.buildImports(file))
                         if (file is CjCodeFragment) {
                             declarations.add(convertCodeFragment(file))
@@ -617,7 +626,8 @@ open class PsiRawCfirBuilder(
                                     val expression = file.getContentElement()
                                     if (expression != null) {
                                         buildBlock {
-                                            source = expression.toRawSourceElement()
+                                            // 与 Kotlin SingleExpressionBlock 一致，合成容器不能抢占真实调用的 PSI 映射。
+                                            source = expression.toRawSourceElement().fakeElement(CjFakeSourceElementKind.SingleExpressionBlock)
                                             statements.add(convertExpression(expression))
                                         }
                                     } else {
@@ -651,6 +661,7 @@ open class PsiRawCfirBuilder(
             psi: CjDeclaration,
             annotationWrappers: List<CjMacroExpression>,
         ): CfirDeclaration {
+            ProgressManager.checkCanceled()
             declarationConversionDepth++
             return try {
                 convertDeclarationImpl(psi, annotationWrappers)
@@ -2483,6 +2494,7 @@ open class PsiRawCfirBuilder(
             val statements = withLocalContext {
                 buildList {
                     for (stmt in psi.statements) {
+                        ProgressManager.checkCanceled()
                         val cfirStatement = stmt.toCfirStatement { "Statement expected: ${stmt.text}" }
                         val isForLoopBlock =
                             cfirStatement is CfirBlock && cfirStatement.source?.kind == CjFakeSourceElementKind.DesugaredForLoop

@@ -6,6 +6,7 @@ import org.cangnova.cangjie.documentation.api.DocumentationBody
 import org.cangnova.cangjie.documentation.api.DocumentationContainer
 import org.cangnova.cangjie.documentation.api.DocumentationContent
 import org.cangnova.cangjie.documentation.api.DocumentationLink
+import org.cangnova.cangjie.documentation.api.DocumentationLinkKind
 import org.cangnova.cangjie.documentation.api.LinkEntry
 import org.cangnova.cangjie.documentation.api.NamedEntry
 import org.cangnova.cangjie.documentation.api.ParametersSection
@@ -77,9 +78,12 @@ class HtmlDocumentationRendererTest : CjParsingTestCase(
     @Test
     fun `complete HTML uses the injected definition and container links`() {
         val definitionRenderer = DefinitionRenderer { content -> "<b>${content.definition}</b>" }
+        val seenKinds = mutableListOf<DocumentationLinkKind>()
         val linkSupport = object : DocumentationLinkSupport {
-            override fun hyperlink(link: DocumentationLink, label: String): String =
-                "<a href=\"doc:${link.fqName}\">$label</a>"
+            override fun hyperlink(link: DocumentationLink, label: String): String {
+                seenKinds += link.kind
+                return "<a href=\"doc:${link.fqName}\">$label</a>"
+            }
 
             override fun sampleCode(link: DocumentationLink): String? = null
 
@@ -98,6 +102,7 @@ class HtmlDocumentationRendererTest : CjParsingTestCase(
         assertContains(html, "<b>func escape()</b>")
         assertContains(html, "Custom.Container")
         assertContains(html, "<a href=\"doc:sample.docs\">sample.docs</a>")
+        assertEquals(listOf(DocumentationLinkKind.PACKAGE), seenKinds)
         assertContains(html, "Custom.File")
         assertContains(html, "Docs.cj")
     }

@@ -9,6 +9,7 @@ import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
 import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.CfirCallableSignature
 import org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
@@ -153,5 +154,29 @@ internal class CaCfirMemberFieldSymbolPointer(
             is org.cangnova.cangjie.analysis.api.symbols.CaExtendSymbol -> ownerSymbol.declaredMemberScope.callables(name).toList()
             else -> emptyList()
         }.filterIsInstance<CaFieldSymbol>().singleOrNull()
+    }
+}
+
+/**
+ * 成员属性符号 pointer。
+ *
+ * 与 [CaCfirMemberFunctionSymbolPointer] 对称，用于无源码 PSI 的反编译/二进制属性
+ * （如 `.cjo` 中的 `prop size`），使跨会话恢复、继承 Gutter 图标与快速文档都能稳定工作。
+ */
+@OptIn(CaImplementationDetail::class)
+internal class CaCfirMemberPropertySymbolPointer(
+    private val ownerPointer: CaSymbolPointer<CaDeclarationContainerSymbol>,
+    private val name: Name,
+    private val isStatic: Boolean,
+) : CaCfirMemberSymbolPointer<CaPropertySymbol>(ownerPointer) {
+    override fun CaCfirSession.chooseCandidateAndCreateSymbol(
+        ownerSymbol: CaDeclarationContainerSymbol,
+    ): CaPropertySymbol? = with(this) {
+        val candidates = when (ownerSymbol) {
+            is org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol -> ownerSymbol.declaredMemberScope.callables(name).toList()
+            is org.cangnova.cangjie.analysis.api.symbols.CaExtendSymbol -> ownerSymbol.declaredMemberScope.callables(name).toList()
+            else -> emptyList()
+        }.filterIsInstance<CaPropertySymbol>()
+        candidates.singleOrNull { it.isStatic == isStatic } ?: candidates.singleOrNull()
     }
 }

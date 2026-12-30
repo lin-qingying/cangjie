@@ -89,12 +89,15 @@ internal data class CjMacroArgument(
 internal fun collectAnnotationCandidates(
     file: CjFile,
     range: TextRange?,
-): List<CjAnnotationArgumentHintCandidate> =
-    file.collectDescendantsOfType<CjMacroExpression>()
-        .mapNotNull { macro ->
-            if (CjInlayHintFilters.hasErrorAncestor(macro as CjExpression)) return@mapNotNull null
-            val arguments = CjAnnotationArgumentHints.argumentsOf(macro).filterNot { it.isNamed }
-            if (arguments.isEmpty()) return@mapNotNull null
-            if (!CjInlayHintFilters.isInRange(arguments.first().offset, range)) return@mapNotNull null
-            CjAnnotationArgumentHintCandidate(macro, arguments)
-        }
+): List<CjAnnotationArgumentHintCandidate> {
+    val result = ArrayList<CjAnnotationArgumentHintCandidate>()
+    CjInlayHintFilters.walkInRange(file, range) { element ->
+        if (element !is CjMacroExpression) return@walkInRange
+        if (CjInlayHintFilters.hasErrorAncestor(element as CjExpression)) return@walkInRange
+        val arguments = CjAnnotationArgumentHints.argumentsOf(element).filterNot { it.isNamed }
+        if (arguments.isEmpty()) return@walkInRange
+        if (!CjInlayHintFilters.isInRange(arguments.first().offset, range)) return@walkInRange
+        result += CjAnnotationArgumentHintCandidate(element, arguments)
+    }
+    return result
+}

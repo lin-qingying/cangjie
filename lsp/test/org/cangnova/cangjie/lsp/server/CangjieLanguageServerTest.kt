@@ -7,6 +7,7 @@ import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.framework.LspIntegrationTestSession
 import org.cangnova.cangjie.lsp.state.LspTextDocument
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
+import org.cangnova.cangjie.lsp.testkit.LspClientCapabilitiesBuilder
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.DiagnosticSeverity
 import org.eclipse.lsp4j.Position
@@ -41,7 +42,8 @@ class CangjieLanguageServerTest : AbstractLspIntegrationTest() {
     @Test
     fun `publishes diagnostics through real lsp connection`() {
         val diagnosticsSession = createSession(
-            defaultServerOptions().copy(
+            params = LspClientCapabilitiesBuilder.initializeParams(),
+            options = defaultServerOptions().copy(
                 analysisFacadeFactory = { RecordingDiagnosticsFacade() },
             ),
         )
@@ -51,9 +53,11 @@ class CangjieLanguageServerTest : AbstractLspIntegrationTest() {
                 uri = "file:///workspace/main.cj",
                 text = "let answer = 42",
             )
-            it.awaitDiagnosticsCount(1)
-
-            val published = it.publishedDiagnostics().single()
+            // didOpen 只完成状态通知；诊断由后台任务独立发布，必须等待目标文档的完整结果。
+            val published = it.awaitPublishedDiagnostics("file:///workspace/main.cj") { report ->
+                report.version == 1 && report.diagnostics.size == 1 &&
+                    report.diagnostics.single().message.left == "framework diagnostic"
+            }
             val diagnostic = published.diagnostics.single()
             assertEquals("file:///workspace/main.cj", published.uri)
             assertEquals("framework diagnostic", diagnostic.message.left)
@@ -76,9 +80,9 @@ class CangjieLanguageServerTest : AbstractLspIntegrationTest() {
                 }
             """.trimIndent()
         withSourceSession(source) { session, uri ->
-            session.awaitDiagnosticsCount(1)
-
-            val firstPublish = session.publishedDiagnostics().last()
+            val firstPublish = session.awaitPublishedDiagnostics(uri) { report ->
+                report.version == 1 && report.diagnostics.any { it.code?.left == "UNRESOLVED_IMPORT" }
+            }
             assertEquals(uri, firstPublish.uri)
             assertFalse(firstPublish.diagnostics.isEmpty(), "未收到真实 Analysis API 诊断")
 
@@ -91,9 +95,9 @@ class CangjieLanguageServerTest : AbstractLspIntegrationTest() {
                     }
                 """.trimIndent(),
             )
-            session.awaitDiagnosticsCount(2)
-
-            val secondPublish = session.publishedDiagnostics().last()
+            val secondPublish = session.awaitPublishedDiagnostics(uri) { report ->
+                report.version == 2 && report.diagnostics.isEmpty()
+            }
             assertEquals(uri, secondPublish.uri)
             assertTrue(secondPublish.diagnostics.isEmpty(), "文档修复后诊断没有刷新为空")
         }
@@ -105,12 +109,14 @@ class CangjieLanguageServerTest : AbstractLspIntegrationTest() {
     @Test
     fun `default analysis facade clears diagnostics after document closed`() {
         withSourceSession("import missing.symbol") { session, uri ->
-            session.awaitDiagnosticsCount(1)
+            session.awaitPublishedDiagnostics(uri) { report ->
+                report.version == 1 && report.diagnostics.any { it.code?.left == "UNRESOLVED_IMPORT" }
+            }
 
             session.closeDocument(uri)
-            session.awaitDiagnosticsCount(2)
-
-            val secondPublish = session.publishedDiagnostics().last()
+            val secondPublish = session.awaitPublishedDiagnostics(uri) { report ->
+                report.version == 1 && report.diagnostics.isEmpty()
+            }
             assertEquals(uri, secondPublish.uri)
             assertTrue(secondPublish.diagnostics.isEmpty(), "文档关闭后诊断没有刷新为空")
         }

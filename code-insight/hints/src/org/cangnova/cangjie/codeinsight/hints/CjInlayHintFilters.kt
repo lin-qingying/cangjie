@@ -1,7 +1,9 @@
 package org.cangnova.cangjie.codeinsight.hints
 
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiRecursiveElementWalkingVisitor
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.components.CaMacroExpansionMapping
@@ -15,6 +17,32 @@ import org.cangnova.cangjie.psi.CjFile
  * 是否落在宏展开区间内。集中一处，避免各收集器各写一遍后规则漂移。
  */
 internal object CjInlayHintFilters {
+    /**
+     * 按请求范围剪枝并带取消检查地遍历 PSI 子树。
+     *
+     * 指定 `range` 时，完全落在范围之外的子树不展开，避免大文件在局部/LSP 范围请求时做整树扫描；
+     * 每个节点检查 `ProgressManager.checkCanceled()`，保证击键写锁可以立刻打断后台收集。
+     */
+    fun walkInRange(
+        file: CjFile,
+        range: TextRange?,
+        onElement: (PsiElement) -> Unit,
+    ) {
+        file.accept(object : PsiRecursiveElementWalkingVisitor() {
+            override fun visitElement(element: PsiElement) {
+                ProgressManager.checkCanceled()
+                if (range != null && element !== file) {
+                    val elementRange = element.textRange
+                    if (elementRange != null && !elementRange.intersects(range)) {
+                        return
+                    }
+                }
+                onElement(element)
+                super.visitElement(element)
+            }
+        })
+    }
+
     /**
      * 位置是否落在请求范围内。
      *

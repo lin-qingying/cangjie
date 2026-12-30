@@ -49,6 +49,9 @@ open class CfirClassDeclaredMemberScope(
      */
     override fun getClassifierNames(): Set<Name> = memberIndex.classifierNames
 
+    override fun mayContainName(name: Name): Boolean =
+        name in memberIndex.callableNames || name in memberIndex.classifierNames
+
     /**
      * 按名称处理声明 classifier。
      */

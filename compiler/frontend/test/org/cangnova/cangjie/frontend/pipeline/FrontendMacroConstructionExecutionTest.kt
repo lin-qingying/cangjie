@@ -1035,7 +1035,7 @@ class FrontendMacroConstructionExecutionTest {
 
         val result = FrontendMacroConstructionService(configuration).expandWithClassification(
             pre = pre,
-            context = contextWithArtifact(pre, "Generated"),
+            context = contextWithArtifact(pre, "Generated", parameterCount = 2),
             mode = MacroConstructionService.Mode.STRICT,
         )
 
@@ -2196,6 +2196,39 @@ class FrontendMacroConstructionExecutionTest {
         assertEquals(7, diagnostic.tokenRangeEndColumn)
     }
 
+    /** 编辑模式保留真实成功输出和宏库的用户错误，不能将完整语义误判为构造失败。 */
+    @Test
+    fun diagReportErrorKeepsCompleteOutputInEditorMode() {
+        val fixture = macroExpressionCarrierFixture(macroName = "Error")
+        val executor = RecordingExecutor(
+            MacroExpansionResult.Success(
+                tokens = listOf(tokenInfo("42")),
+                "42",
+                diagnostics = listOf(MacroDiagnosticInfo(
+                    severity = MacroDiagnosticSeverity.ERROR,
+                    message = "macro error",
+                    begin = SourcePosition(line = 4, column = 1),
+                    end = SourcePosition(line = 4, column = 7),
+                )),
+            ),
+        )
+        val configuration = CompilerConfiguration().apply {
+            macroExecutorFactory = MacroExecutorFactory { executor }
+            macroFragmentParserFactory = MacroFragmentParserFactory { RecordingParser() }
+        }
+        val result = FrontendMacroConstructionService(configuration, RecordingSplicer()).expandWithClassification(
+            pre = fixture.pre,
+            context = contextWithArtifact(fixture.pre, "Error"),
+            mode = MacroConstructionService.Mode.DEGRADED,
+        )
+        val success = result as? MacroConstructionResult.Success
+            ?: error("完整输出必须可记录，实际 ${result::class.simpleName}")
+        assertEquals(fixture.pre.files.size, success.recordableFiles.files.size)
+        val diagnostic = success.registry.diagnostics.single()
+        assertEquals(org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagnostic.Origin.DIAG_REPORT, diagnostic.diagnosticOrigin)
+        assertEquals(org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagnostic.Severity.ERROR, diagnostic.severity)
+    }
+
     /**
      * 验证 executor failure 结果中的 diag report 会先于失败诊断记录。
      */
@@ -2584,7 +2617,8 @@ class FrontendMacroConstructionExecutionTest {
     private fun contextWithArtifact(
         pre: org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroRawBuildResult,
         name: String,
-    ) = contextWithArtifacts(pre, name)
+        parameterCount: Int = 1,
+    ) = contextWithArtifacts(pre, name, parameterCount = parameterCount)
 
     /**
      * 构造包含多个宏工件定义的宏解析上下文。
@@ -2594,6 +2628,7 @@ class FrontendMacroConstructionExecutionTest {
     private fun contextWithArtifacts(
         pre: org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroRawBuildResult,
         vararg names: String,
+        parameterCount: Int = 1,
     ) = bindMacroImports(
         pre = pre,
         symbolIndex = buildMacroSymbolIndex(
@@ -2603,6 +2638,7 @@ class FrontendMacroConstructionExecutionTest {
                     packageFqName = FqName("macros"),
                     name = Name.identifier(name),
                     source = MacroDefinitionEntry.Source.MACRO_ARTIFACT,
+                    parameterCount = parameterCount,
                 )
             },
         ),

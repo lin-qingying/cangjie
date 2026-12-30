@@ -83,6 +83,10 @@ data class MacroDefinitionEntry(
     val supportsForcedKind: Boolean = false,
     /** 若该宏支持 `plain-attr overload`（无括号 attr 形式），则为 true。 */
     val supportsPlainAttrOverload: Boolean = false,
+    /** 普通抽象宏默认一个 Tokens 参数；源声明和 CJO 入口必须提供实际参数个数。 */
+    val parameterCount: Int = 1,
+    /** 实际 CJO 宏声明的物理身份；同名同形态的不同声明不得折叠成一个目标。 */
+    val declarationIdentity: String? = null,
 ) {
     /** Macro definition entry 的来源分类。 */
     enum class Source {
@@ -137,6 +141,9 @@ class MacroSymbolIndex internal constructor(
     /** 可合法 lookup 的宏定义 FQN 索引。 */
     private val foreignEntriesByFqName: Map<FqName, MacroDefinitionEntry>,
 ) {
+    /** 不变的声明索引一次建表；文件级导入绑定按包/名称查询，避免重复扫描全部外部宏。 */
+    private val foreignCandidatesByFqName = foreignEntriesByName.values.flatten().groupBy(MacroDefinitionEntry::fqName)
+    private val foreignEntriesByPackage = foreignEntriesByName.values.flatten().groupBy(MacroDefinitionEntry::packageFqName)
     /** 源包内宏定义条目（不能作为合法 lookup 目标）。 */
     val sources: List<MacroDefinitionEntry> get() = sourceEntries
 
@@ -154,6 +161,13 @@ class MacroSymbolIndex internal constructor(
 
     /** 查找全限定名匹配的合法宏定义。 */
     fun lookupByFqName(fqName: FqName): MacroDefinitionEntry? = foreignEntriesByFqName[fqName]
+
+    /** 保留同一可见名的全部真实声明和调用形态，供唯一候选选择使用。 */
+    fun lookupCandidatesByFqName(fqName: FqName): List<MacroDefinitionEntry> =
+        foreignCandidatesByFqName[fqName].orEmpty()
+
+    /** 查询单个导入包的宏声明，不访问模块中其它包。 */
+    fun lookupByPackage(packageFqName: FqName): List<MacroDefinitionEntry> = foreignEntriesByPackage[packageFqName].orEmpty()
 
     /** 仅按短名查找；alias / wildcard import 由 [MacroResolutionContext] 解析后调用此入口。 */
     fun lookupByShortName(name: Name): List<MacroDefinitionEntry> =
@@ -243,15 +257,20 @@ private fun buildMacroSymbolIndexContent(
         )
     }
 
+    val artifactExecutables = macroArtifactDefinitions.mapTo(hashSetOf()) { it.executableFqName to it.parameterCount }
     val baseForeignEntries: List<MacroDefinitionEntry> = buildList {
         addAll(libraryDefinitions)
         addAll(sharedBuiltinDefinitions)
         addAll(macroArtifactDefinitions)
-        addAll(sourceEntries)
+        addAll(sourceEntries.filterNot { (it.executableFqName to it.parameterCount) in artifactExecutables })
         addAll(builtinEntries)
     }
     val sourceReexportEntries = collectSourceMacroReexportDefinitions(pre, baseForeignEntries)
-    val foreignEntries = (baseForeignEntries + sourceReexportEntries).distinctBy(MacroDefinitionEntry::fqName)
+    val foreignEntries = (baseForeignEntries + sourceReexportEntries)
+        .distinctBy {
+            listOf(it.fqName, it.executableFqName, it.parameterCount, it.declarationIdentity ?: it.declaration,
+                it.supportsForcedKind, it.supportsPlainAttrOverload)
+        }
 
     val foreignByName = foreignEntries.groupBy(MacroDefinitionEntry::name)
     val foreignByFqName = foreignEntries.associateBy(MacroDefinitionEntry::fqName)
@@ -286,10 +305,11 @@ private fun collectSourceMacroReexportDefinitions(
     pre: PreMacroRawBuildResult,
     baseEntries: List<MacroDefinitionEntry>,
 ): List<MacroDefinitionEntry> {
-    val knownEntries = linkedMapOf<FqName, MacroDefinitionEntry>()
+    val knownEntries = linkedMapOf<FqName, MutableList<MacroDefinitionEntry>>()
     for (entry in baseEntries) {
-        knownEntries.putIfAbsent(entry.fqName, entry)
+        knownEntries.getOrPut(entry.fqName) { mutableListOf() }.add(entry)
     }
+    val baseFqNames = baseEntries.mapTo(linkedSetOf(), MacroDefinitionEntry::fqName)
 
     val reexportImports = pre.files
         .filter(PreMacroCfirFile::isMacroPackage)
@@ -307,10 +327,10 @@ private fun collectSourceMacroReexportDefinitions(
         changed = false
         for ((exportingPackage, reexport) in reexportImports) {
             val targets = if (reexport.isAllUnder) {
-                knownEntries.values.filter { it.packageFqName == reexport.importedPackageFqName }
+                knownEntries.values.flatten().filter { it.packageFqName == reexport.importedPackageFqName }
             } else {
                 val importedName = reexport.importedName ?: continue
-                listOfNotNull(knownEntries[reexport.importedPackageFqName.child(importedName)])
+                knownEntries[reexport.importedPackageFqName.child(importedName)].orEmpty().toList()
             }
 
             for (target in targets) {
@@ -323,15 +343,20 @@ private fun collectSourceMacroReexportDefinitions(
                     packageFqName = exportingPackage,
                     name = visibleName,
                 )
-                if (knownEntries.putIfAbsent(projected.fqName, projected) == null) {
+                // 包本地声明遮蔽重导出；其余路径保留所有真实声明和参数形态。
+                if (projected.fqName in baseFqNames) continue
+                val existing = knownEntries.getOrPut(projected.fqName) { mutableListOf() }
+                if (existing.none { it.executableFqName == projected.executableFqName &&
+                    it.parameterCount == projected.parameterCount &&
+                    it.declarationIdentity == projected.declarationIdentity && it.declaration === projected.declaration }) {
+                    existing += projected
                     changed = true
                 }
             }
         }
     }
 
-    val baseFqNames = baseEntries.mapTo(linkedSetOf(), MacroDefinitionEntry::fqName)
-    return knownEntries.values.filter { it.fqName !in baseFqNames }
+    return knownEntries.filterKeys { it !in baseFqNames }.values.flatten()
 }
 
 /** 递归遍历声明树，把 public source macro 声明加入 [out]。 */
@@ -349,6 +374,7 @@ private fun collectMacroDeclarationsInto(
                         name = declaration.name,
                         source = MacroDefinitionEntry.Source.SOURCE_PACKAGE,
                         declaration = declaration,
+                        parameterCount = declaration.valueParameters.size,
                     )
                 }
             }

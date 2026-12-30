@@ -19,6 +19,8 @@ dependencies {
     testImplementation(project(":cfir:cfir-serialization"))
     testImplementation(project(":macro:macro-stub"))
     testImplementation(project(":tests:test-infrastructure"))
+    // 测试驱动完整 CLI 管线；生产共享前端不能反向依赖 CLI/Core 环境。
+    testImplementation(project(":compiler:cli"))
     testImplementation(libs.flatbuffers.java)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)

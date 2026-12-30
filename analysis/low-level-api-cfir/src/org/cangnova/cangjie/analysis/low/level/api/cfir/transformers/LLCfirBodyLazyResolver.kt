@@ -5,6 +5,7 @@
 
 package org.cangnova.cangjie.analysis.low.level.api.cfir.transformers
 
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.descendantsOfType
@@ -323,9 +324,12 @@ private class CfirPartialBodyExpressionResolveTransformer(
 
         // Run analysis with the previous tower data context
         context.withTowerDataContext(resolveSnapshot.towerDataContext) {
+            // 已解析前缀保留原节点身份，只为重建的未解析尾部建立 PSI→CFIR 映射。
+            // 遍历整个声明会同时访问旧正文与当前块，令同一 PSI 被不同代次的局部声明占用。
+            val rebuiltStatements = block.statements.subList(state.analyzedCfirStatementCount, block.statements.size)
             val dataFlowSnapshot =
                 resolveSnapshot.dataFlowAnalyzerContext.createSnapshot(
-                    LLSnapshotCfirMapper(listOf(block, declaration)),
+                    LLSnapshotCfirMapper(rebuiltStatements),
                     resolveSnapshot.smartCastPosition,
                 )
             patchControlFlowGraphReferences(listOf(block, declaration), dataFlowSnapshot.graphMapping)
@@ -967,6 +971,7 @@ private class LLCfirBodyTargetResolver(
      * 在目标锁内解析拥有 body 的声明。
      */
     override fun doLazyResolveUnderLock(target: CfirElementWithResolveState) {
+        ProgressManager.checkCanceled()
         // There is no sense to resolve such declarations as they do not have bodies
         // Also, they have STUB expression instead of default values, so we shouldn't change them
         if (target is CfirCallableDeclaration && target.canHaveDeferredReturnTypeCalculation) return
@@ -1267,9 +1272,28 @@ private fun <T : CfirDeclaration> StateKeeperScope<T, CfirDesignation>.preserveP
     }
 
     val state = declaration.partialBodyAnalysisState ?: return null
+    // 仓颉默认父委托属于编译器拥有的正文首槽；源码重解析不会生成它。
+    // 恢复局部结果前保留该槽位，确保已分析 CFIR 语句的索引和身份仍属于同一正文结构。
+    val implicitDelegation = if (declaration is CfirConstructor) {
+        oldBody.statements.firstOrNull()?.takeIf {
+            it.delegatedConstructorCallOrNull()?.origin == CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper
+        }
+    } else {
+        null
+    }
 
     builder.postProcess {
         val newBody = bodySupplier(declaration)
+        if (newBody != null && implicitDelegation != null) {
+            val rebuiltDelegation = newBody.statements.firstOrNull()?.delegatedConstructorCallOrNull()
+            check(rebuiltDelegation == null ||
+                    rebuiltDelegation.origin == CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper) {
+                "A rebuilt body cannot replace the retained implicit constructor delegation with a source delegation"
+            }
+            if (rebuiltDelegation == null) {
+                newBody.replaceStatements(listOf(implicitDelegation) + newBody.statements)
+            }
+        }
         if (newBody != null && newBody.statements.isNotEmpty()) {
             requireWithAttachment(oldBody.statements.size == newBody.statements.size, { "Bodies do not match" }) {
                 withCfirEntry("oldBody", oldBody)
@@ -1340,12 +1364,26 @@ private class LLCfirCodeFragmentContext(
 
 /**
  * 判断声明是否会参与文件级 CFG 构建。
+ *
+ * 文件级初始化控制流只包含顶层带初始化表达式的变量声明（`CfirPatternVariable`）；
+ * 顶层函数、属性、类型声明与 extend 不参与文件级初始化数据流，避免文件容器 BODY_RESOLVE 触发整文件正文级联解析。
  */
 private val CfirDeclaration.isUsedInFileControlFlowGraphBuilder: Boolean
-    get() = this is CfirControlFlowGraphOwner
+    get() = this is CfirControlFlowGraphOwner && when (this) {
+        is CfirPatternVariable -> initializer != null
+        else -> false
+    }
 
 /**
  * 判断声明是否会参与 class 级 CFG 构建。
+ *
+ * 保留构造器（含 `static init`）与字段变量，确保 `CfirInitializationCheckers` 等
+ * 类级初始化检查语义完整；排除普通成员函数、属性访问器、析构器与嵌套类型，避免类级 CFG 触发全类方法体解析。
  */
 private val CfirDeclaration.isUsedInClassControlFlowGraphBuilder: Boolean
-    get() = this is CfirControlFlowGraphOwner
+    get() = this is CfirControlFlowGraphOwner && when (this) {
+        is CfirConstructor -> true
+        is CfirFieldVariable -> true
+        is CfirPatternVariable -> initializer != null
+        else -> false
+    }

@@ -2,7 +2,6 @@ package org.cangnova.cangjie.lsp.server
 
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.state.LspTextDocument
-import org.cangnova.cangjie.lsp.testkit.KNOWN_DEFECT_TAG
 import org.cangnova.cangjie.lsp.testkit.LspClientCapabilitiesBuilder
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixture
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
@@ -26,7 +25,6 @@ import org.eclipse.lsp4j.jsonrpc.messages.Either
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -50,7 +48,6 @@ class CangjieRealSemanticsProtocolDetailTest : AbstractLspIntegrationTest() {
      * 会让客户端把整棵层级当成一个没有名字的符号——用户看到空的「大纲」。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `document symbols degrade to flat symbols when the client has no hierarchy support`() {
         structureWorkspace().use { fixture ->
             // `core()` 的 documentSymbol 能力没有打开 hierarchicalDocumentSymbolSupport。

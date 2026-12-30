@@ -104,19 +104,28 @@ internal fun CaCfirSession.resolveExtendIdentity(symbol: CfirExtendSymbol): CaCf
         )
     }
 
-    // 库 extend：无源码语义模型，按结构信息构造降级身份。
+    // 库 extend：无源码语义模型，按声明所属 session 的确定包内顺序与解析后的超类型构造稳定身份。
+    declaration.lazyResolveToPhase(CfirResolvePhase.TYPES)
     val packageFqName = declarationSession.extendProviderOrNull
         ?.getPackageFqName(declaration)
         ?: declaration.moduleData.name.let { FqName(it.asString()) }
     val targetClassId = declaration.extendedTypeRef.coneTypeOrNull
         ?.fullyExpandedType(declarationSession)
         ?.classIdOrPrimitiveClassId
+    val readableRenderer = CfirRenderer.withReadability()
+    val inheritedKeys = declaration.superTypeRefs
+        .map { superTypeRef -> normalizeExtendTypeText(readableRenderer.renderElementAsString(superTypeRef)) }
+        .filter(String::isNotBlank)
+    val indexInPackage = declarationSession.extendProviderOrNull
+        ?.getExtendsInPackage(packageFqName)
+        ?.indexOfFirst { it === declaration || it.symbol == declaration.symbol }
+        ?: -1
     val stableIdentity = CaCfirExtendSymbolIdentity(
         packageFqName = packageFqName,
         fileName = LIBRARY_EXTEND_FILE_NAME,
-        declarationIndexInFile = -1,
+        declarationIndexInFile = indexInPackage,
         targetClassId = targetClassId,
-        inheritedInterfaceSemanticKeys = emptyList(),
+        inheritedInterfaceSemanticKeys = inheritedKeys,
     )
     return CaCfirResolvedExtendIdentity(
         stableIdentity = stableIdentity,

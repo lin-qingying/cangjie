@@ -1,0 +1,20 @@
+name: IntelliJ frontend platform matrix
+on:
+  pull_request:
+    paths:
+      - '**/*.kt'
+      - '**/*.java'
+      - '**/*.gradle.kts'
+      - 'gradle/**'
+      - 'ci/**'
+      - '.github/workflows/*ide*'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  platforms:
+    uses: ./.github/workflows/publish-ide-platforms.yml
+    with:
+      publish: false
+      version: validation

@@ -1,10 +1,10 @@
 package org.cangnova.cangjie.lsp.server
 
-import com.intellij.openapi.application.ApplicationManager
 import org.cangnova.cangjie.CangJieCoreEnvironmentMode
 import org.cangnova.cangjie.analysis.macro.expansion.MacroSemanticExpansionEnvironment
 import org.cangnova.cangjie.lsp.CangjieLspServerOptions
 import org.cangnova.cangjie.lsp.analysis.LspMacroSemanticExpansionEnvironment
+import org.cangnova.cangjie.macro.expansion.MacroExpansionOutcome
 import org.cangnova.cangjie.lsp.capabilities.CangjieClientCapabilityNegotiator
 import org.cangnova.cangjie.lsp.capabilities.CangjieServerCapabilitiesFactory
 import org.cangnova.cangjie.lsp.state.LspProjectConfiguration
@@ -45,15 +45,18 @@ class CangjieLanguageServer(
      */
     private val options: CangjieLspServerOptions = initialOptions
 
+    /** 宏回调的任务登记与关闭意图共用生命周期门，避免关闭后向 worker 提交刷新。 */
+    private val lifecycleLock = Any()
+
     /** 宏发布/失效回调运行在构造线程，诊断刷新必须等写屏障释放后执行。 */
     private fun scheduleMacroDiagnosticsRefresh() {
-        // 终态 listener 仍记录取消/失败；实际关闭的宿主不再提交新的 PSI 分析任务。
-        if (closed.get() || (environmentLazy.isInitialized() && environment.project.isDisposed)) return
-        ApplicationManager.getApplication().executeOnPooledThread refresh@ {
-            if (closed.get() || (environmentLazy.isInitialized() && environment.project.isDisposed)) return@refresh
-            try {
-                serverContext.republishMacroDiagnostics()
-            } catch (failure: Throwable) {
+        val refresh = synchronized(lifecycleLock) {
+            if (closed.get() || shutdownRequested.get() || !serverContextLazy.isInitialized()) return
+            serverContext.republishMacroDiagnostics()
+        }
+        refresh.whenComplete { _, failure ->
+            // worker 关闭时取消其拥有的 future；这是完成的生命周期终态，不是诊断失败。
+            if (failure != null && !refresh.isCancelled) {
                 logger.log(Level.SEVERE, "Failed to refresh LSP diagnostics after macro snapshot change", failure)
             }
         }
@@ -102,7 +105,10 @@ class CangjieLanguageServer(
                 (macroEnvironment as? LspMacroSemanticExpansionEnvironment)?.addLifecycleListeners(
                     publishListener = { _, _ -> scheduleMacroDiagnosticsRefresh() },
                     invalidationListener = { scheduleMacroDiagnosticsRefresh() },
-                    abandonedListener = { _, _ -> scheduleMacroDiagnosticsRefresh() },
+                    abandonedListener = { _, outcome ->
+                        // 无宏终态结束 Pending 完成资格；同 session/revision 已完成请求由构造服务去重。
+                        if (outcome == MacroExpansionOutcome.FAILED || outcome == MacroExpansionOutcome.NO_MACRO_SURFACE) scheduleMacroDiagnosticsRefresh()
+                    },
                 )
             }
         }
@@ -122,7 +128,10 @@ class CangjieLanguageServer(
             environment = environment,
             retainDiagnosticCollectionFailures = options.environmentMode == CangJieCoreEnvironmentMode.UnitTest,
             analysisFacadeFactory = options.analysisFacadeFactory,
-        )
+        ).also { context ->
+            (MacroSemanticExpansionEnvironment.getInstance(environment.project) as? LspMacroSemanticExpansionEnvironment)
+                ?.attachPublicationExecutor(context.requestExecutor)
+        }
     }
 
     /**
@@ -244,7 +253,9 @@ class CangjieLanguageServer(
      */
     override fun shutdown(): CompletableFuture<Any?> {
         logger.info("====> shutdown")
-        shutdownRequested.set(true)
+        synchronized(lifecycleLock) {
+            shutdownRequested.set(true)
+        }
 
         if (serverContextLazy.isInitialized()) {
             try {
@@ -316,7 +327,9 @@ class CangjieLanguageServer(
      */
     @Synchronized
     override fun close() {
-        if (!closed.compareAndSet(false, true)) return
+        synchronized(lifecycleLock) {
+            if (!closed.compareAndSet(false, true)) return
+        }
         if (serverContextLazy.isInitialized()) {
             serverContext.close()
         }

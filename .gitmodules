@@ -4,3 +4,6 @@
 [submodule "external/kotlin"]
 	path = external/kotlin
 	url = https://github.com/JetBrains/kotlin.git
+[submodule "vscode_cangjie"]
+	path = vscode_cangjie
+	url = https://gitcode.com/LinQingYing/vscode_cangjie.git

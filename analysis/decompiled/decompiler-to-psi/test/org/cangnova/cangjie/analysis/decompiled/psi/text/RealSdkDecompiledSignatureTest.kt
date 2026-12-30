@@ -13,6 +13,10 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
 import org.cangnova.cangjie.cfir.session.DetachedCjoSession
 import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.psi.stubs.CangJieMacroStub
+import org.cangnova.cangjie.psi.stubs.CangJieNamedFunctionStub
+import org.cangnova.cangjie.psi.stubs.CangJiePackageDirectiveStub
+import org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubImpl
 import org.cangnova.cangjie.test.bindCjoFixture
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -111,6 +115,53 @@ class RealSdkDecompiledSignatureTest {
             )
         }
 
+    /**
+     * 真实 SDK 宏包 `std.unittest.testmacro.cjo` 必须反序列化出 `CangJieMacroStub`（而非普通函数桩），
+     * 且反编译文本保留 `macro package` 包头与 `macro` 声明语法，确保宿主 `TOP_LEVEL_MACRO` 索引
+     * 与 `@Test` 跳转/反编译视图一致。
+     */
+    @Test
+    fun macroPackageCjoDeserializesMacroStubsAndDecompilesMacroHeader() =
+        withCoreEnvironment {
+            val fileStub = buildFileStub("std", "std.unittest.testmacro.cjo", "std.unittest.testmacro")
+            val packageDirective = fileStub.childrenStubs
+                .filterIsInstance<CangJiePackageDirectiveStub>()
+                .firstOrNull()
+            assertTrue(
+                packageDirective?.isMacroPackage == true,
+                "std.unittest.testmacro 的包指令桩应标记 isMacroPackage=true",
+            )
+
+            val macroNames = fileStub.childrenStubs
+                .filterIsInstance<CangJieMacroStub>()
+                .mapNotNull { it.name }
+                .toSet()
+            assertTrue(
+                "Test" in macroNames && "TestCase" in macroNames,
+                "std.unittest.testmacro.cjo 应产出 Test/TestCase 的 CangJieMacroStub，实际 macroStubs=$macroNames",
+            )
+
+            val functionNames = fileStub.childrenStubs
+                .filterIsInstance<CangJieNamedFunctionStub>()
+                .mapNotNull { it.name }
+                .toSet()
+            assertFalse(
+                "Test" in functionNames,
+                "Test 宏不应再退化成 CangJieNamedFunctionStub，实际 functionStubs=$functionNames",
+            )
+
+            val text = buildDecompiledText(fileStub)
+            dump("std.unittest.testmacro.decompiled.cj", text)
+            assertTrue(
+                text.contains("macro package std.unittest.testmacro"),
+                "宏包反编译文本应包含 `macro package std.unittest.testmacro`：\n${text.take(600)}",
+            )
+            assertTrue(
+                Regex("public\\s+macro\\s+Test\\(").containsMatchIn(text),
+                "宏包反编译文本应包含 `public macro Test(`：\n${text.take(2000)}",
+            )
+        }
+
     /** 取以 [marker] 开头、到下一个顶层 `}` 或下一个同类声明为止的片段，便于按声明断言。 */
     private fun sectionOf(
         text: String,
@@ -127,7 +178,14 @@ class RealSdkDecompiledSignatureTest {
         dir: String,
         fileName: String,
         packageName: String,
-    ): String {
+    ): String = buildDecompiledText(buildFileStub(dir, fileName, packageName))
+
+    /** 从 SDK 中指定 `.cjo` 文件构建 `CangJieFileStubImpl`。 */
+    private fun buildFileStub(
+        dir: String,
+        fileName: String,
+        packageName: String,
+    ): CangJieFileStubImpl {
         val modulesRoot =
             org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
                 .resolve()
@@ -158,7 +216,7 @@ class RealSdkDecompiledSignatureTest {
                 DetachedCjoSession(fqName, LanguageVersionSettingsImpl.DEFAULT),
             )
         bindCjoFixture(moduleData, loaded.cjoManager, setOf(root.toPath()))
-        return buildDecompiledText(CjoFileStubBuilder.buildFileStub(loaded, moduleData))
+        return CjoFileStubBuilder.buildFileStub(loaded, moduleData)
     }
 
     /** 把反编译文本落盘，便于人工核对（不参与断言）。 */

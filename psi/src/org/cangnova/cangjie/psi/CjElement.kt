@@ -31,8 +31,6 @@ import com.intellij.extapi.psi.ASTWrapperPsiElement
 import com.intellij.extapi.psi.StubBasedPsiElementBase
 import com.intellij.lang.ASTNode
 import com.intellij.lang.Language
-import com.intellij.model.psi.PsiSymbolDeclaration
-import com.intellij.model.psi.PsiSymbolReference
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectLocator
 import com.intellij.psi.NavigatablePsiElement
@@ -253,7 +251,8 @@ private fun CjFile.findCompiledPsiByStubPath(path: List<CjCompiledStubPathSegmen
  */
 open class CjElementImpl(node: ASTNode) : ASTWrapperPsiElement(node), CjElement {
 
-    override fun getNavigationElement(): PsiElement = findMacroNavigationElement() ?: super.getNavigationElement()
+    override fun getNavigationElement(): PsiElement =
+        findCompilationNavigationElement() ?: findMacroNavigationElement() ?: super.getNavigationElement()
 
     /**
      * 返回元素的字符串表示
@@ -354,20 +353,6 @@ open class CjElementImpl(node: ASTNode) : ASTWrapperPsiElement(node), CjElement 
 //        if(this is CjBasicType) return emptyArray()
 
         return CangJieReferenceProvidersService.getReferencesFromProviders(this)
-    }
-
-    /**
-     * 实现 `getOwnReferences` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
-     */
-    override fun getOwnReferences(): Collection<PsiSymbolReference> {
-        return cangJieOwnReferences()
-    }
-
-    /**
-     * 实现 `getOwnDeclarations` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
-     */
-    override fun getOwnDeclarations(): Collection<PsiSymbolDeclaration> {
-        return cangJieOwnDeclarations()
     }
 
     /**

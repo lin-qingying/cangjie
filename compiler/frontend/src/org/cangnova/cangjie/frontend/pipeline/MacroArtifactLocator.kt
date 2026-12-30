@@ -19,6 +19,7 @@ class MacroArtifactLocator(
      */
     private val host: String = "",
 ) {
+    private enum class DiscoveryMode { EXECUTION, METADATA }
     /**
      * 为一组宏包需求定位可用 artifact。
      */
@@ -26,6 +27,20 @@ class MacroArtifactLocator(
         packageDemands: Set<FqName>,
         searchRoots: List<String>,
         explicitArtifacts: List<MacroArtifactPackage> = emptyList(),
+    ): List<MacroArtifactPackage> = locate(packageDemands, searchRoots, explicitArtifacts, DiscoveryMode.EXECUTION)
+
+    /** 先发现 CJO 元数据；缺失执行库时记录其规范位置，匹配声明后由 resolver 严格报错。 */
+    fun locateCandidates(
+        packageDemands: Set<FqName>,
+        searchRoots: List<String>,
+        explicitArtifacts: List<MacroArtifactPackage> = emptyList(),
+    ): List<MacroArtifactPackage> = locate(packageDemands, searchRoots, explicitArtifacts, DiscoveryMode.METADATA)
+
+    private fun locate(
+        packageDemands: Set<FqName>,
+        searchRoots: List<String>,
+        explicitArtifacts: List<MacroArtifactPackage>,
+        mode: DiscoveryMode,
     ): List<MacroArtifactPackage> {
         if (packageDemands.isEmpty()) return emptyList()
 
@@ -43,11 +58,11 @@ class MacroArtifactLocator(
 
         for (packageFqName in packageDemands) {
             if (packageFqName in result) continue
-            val sdkArtifact = locateFromSdk(packageFqName)
+            val sdkArtifact = locateFromSdk(packageFqName, mode)
             if (sdkArtifact != null) {
                 result[packageFqName] = sdkArtifact
             } else {
-                locateFromRoots(packageFqName, roots)?.let { result[packageFqName] = it }
+                locateFromRoots(packageFqName, roots, mode)?.let { result[packageFqName] = it }
             }
         }
 
@@ -57,9 +72,17 @@ class MacroArtifactLocator(
     /**
      * 仅在给定搜索根中定位普通外部宏包 artifact。
      */
-    fun locateFromRoots(packageFqName: FqName, roots: List<File>): MacroArtifactPackage? {
+    fun locateFromRoots(packageFqName: FqName, roots: List<File>): MacroArtifactPackage? =
+        locateFromRoots(packageFqName, roots, DiscoveryMode.EXECUTION)
+
+    private fun locateFromRoots(packageFqName: FqName, roots: List<File>, mode: DiscoveryMode): MacroArtifactPackage? {
         val cjoPath = findCjo(packageFqName, roots) ?: return null
-        val dynamicLibPath = findMacroDynamicLibrary(packageFqName, roots) ?: return null
+        val discoveredLibrary = findMacroDynamicLibrary(packageFqName, roots)
+        if (discoveredLibrary == null && mode == DiscoveryMode.EXECUTION) return null
+        // 这里只表示官方布局中缺失资源的身份，不把不存在的路径当作可加载执行库。
+        val dynamicLibPath = discoveredLibrary ?: cjoPath.parentFile.resolve(
+            "lib-macro_${toCjoFileName(packageFqName)}.${dynamicLibraryExtension()}",
+        )
         return MacroArtifactPackage(
             packageFqName = packageFqName,
             kind = MacroArtifactPackage.Kind.MACRO,
@@ -72,7 +95,7 @@ class MacroArtifactLocator(
     /**
      * 在 SDK stdlib 目录中定位官方宏包 artifact。
      */
-    private fun locateFromSdk(packageFqName: FqName): MacroArtifactPackage? {
+    private fun locateFromSdk(packageFqName: FqName, mode: DiscoveryMode): MacroArtifactPackage? {
         if (toLibCangjieBaseName(packageFqName) == null) return null
         val home = sdkHome?.takeUnless(String::isBlank) ?: return null
         val modulesRoot = File(home, "modules")
@@ -90,7 +113,12 @@ class MacroArtifactLocator(
 
         for (sdkHost in hosts) {
             val cjoPath = findCjo(packageFqName, listOf(File(modulesRoot, sdkHost))) ?: continue
-            val dynamicLibPath = findStdDynamicLibrary(packageFqName, File(runtimeRoot, sdkHost)) ?: continue
+            val runtimeDirectory = File(runtimeRoot, sdkHost)
+            val discoveredLibrary = findStdDynamicLibrary(packageFqName, runtimeDirectory)
+            if (discoveredLibrary == null && mode == DiscoveryMode.EXECUTION) continue
+            val dynamicLibPath = discoveredLibrary ?: runtimeDirectory.resolve(
+                "lib${checkNotNull(toLibCangjieBaseName(packageFqName))}.${dynamicLibraryExtension()}",
+            )
             return MacroArtifactPackage(
                 packageFqName = packageFqName,
                 kind = MacroArtifactPackage.Kind.MACRO,

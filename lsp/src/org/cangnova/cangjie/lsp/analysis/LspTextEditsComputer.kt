@@ -36,11 +36,29 @@ internal object LspTextEditsComputer {
         var oldIndex = 0
         var newIndex = 0
         for ((oldAnchor, newAnchor) in anchors) {
-            addEditIfNeeded(document, oldMiddle, newMiddle, oldIndex, oldAnchor, newIndex, newAnchor, edits)
+            addEditIfNeeded(
+                document,
+                oldTokens,
+                newTokens,
+                prefix + oldIndex,
+                prefix + oldAnchor,
+                prefix + newIndex,
+                prefix + newAnchor,
+                edits,
+            )
             oldIndex = oldAnchor + 1
             newIndex = newAnchor + 1
         }
-        addEditIfNeeded(document, oldMiddle, newMiddle, oldIndex, oldMiddle.size, newIndex, newMiddle.size, edits)
+        addEditIfNeeded(
+            document,
+            oldTokens,
+            newTokens,
+            prefix + oldIndex,
+            prefix + oldMiddle.size,
+            prefix + newIndex,
+            prefix + newMiddle.size,
+            edits,
+        )
 
         return edits
     }
@@ -62,6 +80,10 @@ internal object LspTextEditsComputer {
     ) {
         if (oldStart == oldEnd && newStart == newEnd) return
 
+        /*
+         * 索引是完整 token 序列里的位置（含公共前缀），不是中间段下标：
+         * 否则「旧中间段为空」的纯插入会丢掉公共前缀偏移，被错误地算到文件开头（D12）。
+         */
         val startOffset = when {
             oldStart < oldTokens.size -> oldTokens[oldStart].start
             oldTokens.isNotEmpty() -> oldTokens.last().end

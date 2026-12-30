@@ -11,21 +11,20 @@ import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.util.registry.RegistryKeyDescriptor
 import com.intellij.openapi.extensions.ExtensionDescriptor
 import com.intellij.openapi.extensions.LoadingOrder
-import com.intellij.platform.plugins.parser.impl.PluginDescriptorReaderContext
-import com.intellij.platform.plugins.parser.impl.RawPluginDescriptor
-import com.intellij.platform.plugins.parser.impl.ScopedElementsContainer
+import com.intellij.platform.pluginSystem.parser.impl.PluginDescriptorReaderContext
+import com.intellij.platform.pluginSystem.parser.impl.RawPluginDescriptor
+import com.intellij.platform.pluginSystem.parser.impl.ScopedElementsContainer
 import com.intellij.util.messages.impl.MessageBusEx
 import com.intellij.util.messages.impl.PluginListenerDescriptor
-import com.intellij.platform.plugins.parser.impl.elements.ExtensionElement
-import com.intellij.platform.plugins.parser.impl.elements.ListenerElement
-import com.intellij.platform.plugins.parser.impl.elements.OS
+import com.intellij.platform.pluginSystem.parser.impl.elements.ExtensionElement
+import com.intellij.platform.pluginSystem.parser.impl.elements.ListenerElement
+import com.intellij.platform.pluginSystem.parser.impl.elements.OSValue
 import com.intellij.util.messages.ListenerDescriptor
 import com.intellij.util.containers.ContainerUtil
 import com.intellij.util.xml.dom.NoOpXmlInterner
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.platform.analysisMessageBus
 import org.cangnova.cangjie.utils.SmartList
-import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -98,9 +97,9 @@ object PluginStructureProvider {
         /**
          * 加载指定 plugin XML 资源。
          */
-        override fun load(path: String, pluginDescriptorSourceOnly: Boolean): InputStream? {
+        override fun load(path: String, pluginDescriptorSourceOnly: Boolean): ByteArray? {
             val normalizedPath = path.removePrefix("/")
-            return classLoader.getResource(normalizedPath)?.openStream()
+            return classLoader.getResourceAsStream(normalizedPath)?.use { it.readBytes() }
         }
 
         /**
@@ -183,6 +182,7 @@ object PluginStructureProvider {
                     attributes.getAttributeValue(REGISTRY_KEY_RESTART_REQUIRED_ATTRIBUTE).toBoolean(),
                     false,
                     pluginId,
+                    pluginRelativePath,
                 ))
             }
         }
@@ -247,7 +247,7 @@ object PluginStructureProvider {
             val descriptors = extensionPointImplementations[allowedExtensionPointName]
                 ?.map { extensionElement -> extensionElement.toExtensionDescriptor() }
                 ?: continue
-            point.registerExtensions(descriptors, fakePluginDescriptor, null)
+            CangJieStandalonePlatform.registerExtensions(point, descriptors, fakePluginDescriptor)
         }
     }
 
@@ -330,13 +330,13 @@ object PluginStructureProvider {
     /**
      * 将 parser 层操作系统枚举映射为 runtime extension descriptor 使用的操作系统枚举。
      */
-    private fun OS.toPlatformOs(): ExtensionDescriptor.Os {
+    private fun OSValue.toPlatformOs(): ExtensionDescriptor.Os {
         return when (this) {
-            OS.MAC -> ExtensionDescriptor.Os.mac
-            OS.LINUX -> ExtensionDescriptor.Os.linux
-            OS.WINDOWS -> ExtensionDescriptor.Os.windows
-            OS.UNIX -> ExtensionDescriptor.Os.unix
-            OS.FREEBSD -> ExtensionDescriptor.Os.freebsd
+            OSValue.MAC -> ExtensionDescriptor.Os.mac
+            OSValue.LINUX -> ExtensionDescriptor.Os.linux
+            OSValue.WINDOWS -> ExtensionDescriptor.Os.windows
+            OSValue.UNIX -> ExtensionDescriptor.Os.unix
+            OSValue.FREEBSD -> ExtensionDescriptor.Os.freebsd
         }
     }
 

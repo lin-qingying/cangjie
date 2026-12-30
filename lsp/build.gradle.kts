@@ -30,6 +30,7 @@ dependencies {
     implementation(project(":code-insight:editor"))
     implementation(project(":code-insight:code-actions"))
     implementation(project(":code-insight:hints"))
+    implementation(project(":code-insight:navigation"))
     implementation(project(":code-insight:refactoring"))
     // 请求级统计与 analysis 侧共用同一个 OpenTelemetry 后端实例，因此只需要 API。
     implementation(libs.opentelemetry.api)
@@ -38,6 +39,7 @@ dependencies {
     // api 模块必须显式声明：analysis-features 用 implementation 引它，不透传。
     implementation(project(":code-insight:api"))
     implementation(project(":compiler:config"))
+    implementation(project(":compiler:cli:cli-base"))
     // LSP 的进程内宏展开：完整宏引擎只在 compiler:frontend；执行器在 macro:macro-process。
     implementation(project(":compiler:frontend"))
     implementation(project(":macro:macro-process"))
@@ -90,6 +92,7 @@ dependencies {
     testFixturesApi(project(":code-insight:editor"))
     testFixturesApi(project(":code-insight:highlighting"))
     testFixturesApi(project(":compiler:config"))
+    testFixturesApi(project(":compiler:cli:cli-base"))
     testFixturesApi("com.jetbrains.intellij.platform:analysis:$intellijVersion") { isTransitive = false }
     testFixturesApi("com.jetbrains.intellij.platform:code-style:$intellijVersion") { isTransitive = false }
     testFixturesApi("com.jetbrains.intellij.platform:code-style-impl:$intellijVersion") { isTransitive = false }
@@ -116,6 +119,8 @@ application {
 }
 
 tasks.named<Test>("test") {
+    // 真实 SDK 用例加载完整标准库和宏 CJO，使用与独立服务端相同的 2 GiB 堆，避免默认测试堆耗尽。
+    maxHeapSize = "2g"
     /*
      * 进程级用例要 fork 真实 JVM 启动服务端。child 的 classpath 不能依赖 test worker 的
      * `java.class.path`（Gradle 可能用 classpath jar 传递，直接透传会找不到测试类），

@@ -103,7 +103,11 @@ internal class CaCfirClassErrorType(
         get() = withValidityAssertion {
             when (coneDiagnostic) {
                 is ConeUnresolvedError ->
-                    ErrorClassTypeQualifierBuilder.createQualifiersForUnresolvedType(coneDiagnostic, builder)
+                    ErrorClassTypeQualifierBuilder.createQualifiersForUnresolvedType(
+                        coneDiagnostic,
+                        builder,
+                        coneType.typeArguments,
+                    )
 
                 is ConeUnmatchedTypeArgumentsError ->
                     ErrorClassTypeQualifierBuilder.createQualifiersForUnmatchedTypeArgumentsType(coneDiagnostic, builder)

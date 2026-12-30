@@ -6,6 +6,7 @@ import org.cangnova.cangjie.analysis.api.cfir.findPsi
 import org.cangnova.cangjie.analysis.api.cfir.references.getCaCandidateSymbols
 import org.cangnova.cangjie.analysis.api.cfir.references.toCaTargetSymbol
 import org.cangnova.cangjie.analysis.api.cfir.references.toCaTargetSymbolOrNull
+import org.cangnova.cangjie.analysis.api.cfir.references.CfirReferenceResolveHelper
 import org.cangnova.cangjie.analysis.api.cfir.references.toCaTargetSymbols
 import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnostic
@@ -30,8 +31,11 @@ import org.cangnova.cangjie.cfir.diagnostic.ConeDiagnosticWithCandidates
 import org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder
 import org.cangnova.cangjie.cfir.expressions.CfirAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
+import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
 import org.cangnova.cangjie.cfir.expressions.CfirResolvable
+import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
 import org.cangnova.cangjie.cfir.references.CfirReference
+import org.cangnova.cangjie.cfir.CfirQualifierPart
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.ConeDiagnostic
 import org.cangnova.cangjie.cfir.psi
@@ -40,9 +44,12 @@ import org.cangnova.cangjie.psi.CjAnnotation
 import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjCallElement
 import org.cangnova.cangjie.psi.CjDeclaration
+import org.cangnova.cangjie.psi.CjDotQualifiedExpression
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjExpression
 import org.cangnova.cangjie.psi.CjNameReferenceExpression
+import org.cangnova.cangjie.psi.CjSimpleNameExpression
+import org.cangnova.cangjie.psi.CjTypeReference
 import org.cangnova.cangjie.psi.CjValueArgument
 import org.cangnova.cangjie.psi.CjValueArgumentList
 import org.cangnova.cangjie.psi.CjValueArgumentName
@@ -56,7 +63,39 @@ internal fun CaCfirSession.resolveSymbol(element: CjElement): CaSymbolResolution
         return resolveValueArgumentName(element)
     }
 
-    val cfir = element.getOrBuildCfir(resolutionFacade) ?: return null
+    val cfir = element.getOrBuildCfir(resolutionFacade)
+        ?: (element as? CjSimpleNameExpression)
+            ?.let { simpleName ->
+                (simpleName.parent as? CjDotQualifiedExpression)
+                    ?.takeIf { it.selectorExpression === simpleName }
+                    ?.getOrBuildCfir(resolutionFacade) as? CfirResolvedQualifier
+            }
+        ?: return null
+    if (cfir is CfirQualifierPart && element is CjSimpleNameExpression) {
+        val resolvedTypeRef = element.getStrictParentOfType<CjTypeReference>()
+            ?.getOrBuildCfir(resolutionFacade) as? CfirResolvedTypeRef
+        if (resolvedTypeRef != null &&
+            (resolvedTypeRef !is CfirDiagnosticHolder || CfirReferenceResolveHelper.isPartOfUserTypeRefQualifier(element))
+        ) {
+            return CfirReferenceResolveHelper.getSymbolsForResolvedTypeRef(resolvedTypeRef, element, this, cfirSymbolBuilder)
+                .toSymbolResolutionSuccessOrNull()
+        }
+    }
+    if (cfir is CfirResolvedTypeRef && element is CjSimpleNameExpression &&
+        (cfir !is CfirDiagnosticHolder || CfirReferenceResolveHelper.isPartOfUserTypeRefQualifier(element))
+    ) {
+        return CfirReferenceResolveHelper.getSymbolsForResolvedTypeRef(cfir, element, this, cfirSymbolBuilder)
+            .toSymbolResolutionSuccessOrNull()
+    }
+    // `CjUserType` 位于 `?T` / `??T`（`CjOptionType`）内部时，其外层 `CfirResolvedTypeRef` 的 coneType
+    // 是 `std.core.Option<...>`；按其末段名称引用解包出真实内层符号，供语义高亮与未使用检查复用。
+    if (cfir is CfirResolvedTypeRef && element is org.cangnova.cangjie.psi.CjUserType && cfir !is CfirDiagnosticHolder) {
+        val referenceExpression = element.referenceExpression
+        if (referenceExpression != null) {
+            return CfirReferenceResolveHelper.getSymbolsForResolvedTypeRef(cfir, referenceExpression, this, cfirSymbolBuilder)
+                .toSymbolResolutionSuccessOrNull()
+        }
+    }
     return cfir.toCaSymbolResolutionAttempt(this)
 }
 
@@ -130,12 +169,17 @@ private fun CaCall.parameterForArgument(argumentExpression: CjExpression): CaVal
  * 将 CFIR 元素投影为 Analysis API 符号结果。
  */
 private fun CfirElement.toCaSymbolResolutionAttempt(analysisSession: CaCfirSession): CaSymbolResolutionAttempt? = when (this) {
+    is CfirReturnExpression ->
+        analysisSession.cfirSymbolBuilder.buildSymbol(target.labeledElement.symbol).toSymbolResolutionSuccessOrNull()
     is CfirDiagnosticHolder -> toCaSymbolResolutionError(analysisSession)
     is org.cangnova.cangjie.cfir.declarations.CfirDeclaration ->
         analysisSession.cfirSymbolBuilder.buildSymbol(symbol).toSymbolResolutionSuccessOrNull()
     is org.cangnova.cangjie.cfir.patterns.CfirEnumPattern ->
         constructorReference?.toCaSymbolResolutionAttempt(analysisSession)
     is CfirAssignment -> lValue.toCaSymbolResolutionAttempt(analysisSession)
+    is CfirResolvedQualifier -> CfirReferenceResolveHelper
+        .getSymbolsByResolvedQualifier(this, analysisSession.cfirSymbolBuilder)
+        .toSymbolResolutionSuccessOrNull()
     is CfirResolvable -> calleeReference.toCaSymbolResolutionAttempt(analysisSession)
     is CfirReference -> toCaTargetSymbols(analysisSession.cfirSymbolBuilder).toSymbolResolutionSuccessOrNull()
     is CfirResolvedTypeRef -> toCaTargetSymbol(analysisSession, analysisSession.cfirSymbolBuilder)
@@ -150,17 +194,25 @@ private fun CfirElement.toCaSymbolResolutionAttempt(analysisSession: CaCfirSessi
 private fun CfirDiagnosticHolder.toCaSymbolResolutionError(
     analysisSession: CaCfirSession,
 ): CaSymbolResolutionAttempt {
-    val cfirDiagnostic = diagnostic.toCfirDiagnostics(
+    val effectiveDiagnostic = diagnostic.unwrapDuplicateDiagnostic()
+    val cfirDiagnostic = effectiveDiagnostic.toCfirDiagnostics(
         session = analysisSession.cfirSession,
         source = source,
         callOrAssignmentSource = null,
     ).firstOrNull()
     val caDiagnostic = cfirDiagnostic?.let { CJ_DIAGNOSTIC_CONVERTER.convert(analysisSession, it) }
-        ?: CaCfirSymbolResolutionDiagnostic(diagnostic, analysisSession.token)
-    val candidates = diagnostic.getCaCandidateSymbols()
+        ?: CaCfirSymbolResolutionDiagnostic(effectiveDiagnostic, analysisSession.token)
+    val candidates = effectiveDiagnostic.getCaCandidateSymbols()
         .mapNotNull { it.toCaTargetSymbolOrNull(analysisSession.cfirSymbolBuilder) }
     return CaBaseSymbolResolutionError(caDiagnostic, candidates)
 }
+
+internal tailrec fun ConeDiagnostic.unwrapDuplicateDiagnostic(): ConeDiagnostic =
+    if (this is org.cangnova.cangjie.cfir.types.ConeUnreportedDuplicateDiagnostic) {
+        original.unwrapDuplicateDiagnostic()
+    } else {
+        this
+    }
 
 /** 非空符号集合投影为成功尝试。 */
 private fun Collection<CaSymbol>.toSymbolResolutionSuccessOrNull(): CaSymbolResolutionSuccess? =

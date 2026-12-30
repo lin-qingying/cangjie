@@ -17,6 +17,8 @@
 
 不依赖 `:code-insight:api` 与 Analysis 族：折叠与格式化不需要语义解析。
 
+共享 `CangJieFormatter` 通过宿主项目的公开 `CodeStyleManager` 执行同一套语言模型、复制/区间/原地重排及 EDT/command/write 协议。LSP 的完整 headless 服务装配和临时代码风格工厂位于 `:lsp`，在请求启动前统一注册；IDE 由插件描述符装配平台服务，不携带 LSP 的 Mock 容器实现。
+
 ## 命令
 
 ```bash

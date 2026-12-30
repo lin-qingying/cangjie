@@ -10,6 +10,7 @@ import com.intellij.openapi.vfs.local.CoreLocalFileSystem
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
 import com.intellij.psi.impl.source.PsiFileImpl
+import com.intellij.psi.impl.source.tree.LazyParseableElement
 import com.intellij.psi.stubs.ObjectStubBase
 import com.intellij.psi.stubs.ObjectStubTree
 import com.intellij.psi.stubs.PsiFileStubImpl
@@ -59,15 +60,49 @@ class WholeTreeStubRoundTripTest : CjParsingTestCase(
     fun tearDownFixture() = tearDown()
 
     @Test
-    fun testProductionWholeTreeRoundTripAndPhysicalLoaderAttach() = assertRoundTrip(SOURCE, false)
+    fun testProductionWholeTreeRoundTripAndPhysicalLoaderAttach() = assertRoundTrip(SOURCE, false, true)
+
+    /** 文件头查询消费已有 AST；不能为了包名或顶层名称建立 stub 而展开正文。 */
+    @Test
+    fun fileHeaderQueriesPreserveUnparsedBodiesInTheActualAst() {
+        val file = createPsiFile(
+            "Header",
+            "package sample.header\nimport sample.other.*\npublic func value(): Int64 { return 1 }",
+        ) as CjFile
+        val functionNode = checkNotNull(file.node.findChildByType(CjNodeTypes.FUNC))
+        val body = checkNotNull(functionNode.findChildByType(CjNodeTypes.BLOCK)) as LazyParseableElement
+        assertFalse(body.isParsed)
+        assertEquals(org.cangnova.cangjie.name.FqName("sample.header"), file.packageFqName)
+        assertEquals("sample.header", file.packageDirective?.fqName?.asString())
+        assertEquals(listOf("value"), file.declarations.map { (it as CjNamedDeclaration).name })
+        assertFalse(body.isParsed, "文件头查询不能展开无关正文")
+        assertEquals(1, (file.declarations.single() as CjNamedFunction).bodyBlockExpression?.statements?.size)
+        assertTrue(body.isParsed, "真正查询正文时仍执行正常惰性解析")
+    }
+
+    @Test
+    fun argumentExpressionStubsReconcileWithFreshPhysicalAst() = assertRoundTrip(
+        SOURCE.replace(
+            "func ordinary(): Unit {}",
+            """
+            func ordinary(): Unit {
+                consume(service.create().value)
+                consume(namespace.service.create())
+            }
+            """.trimIndent(),
+        ),
+        false,
+        false,
+    )
 
     @Test
     fun invalidDeclarationRoundTripsWithoutSignatureOrAstLoading() = assertRoundTrip(
         SOURCE.replace("public init(value: Int64) {}", "OwneX<T>(public let leaked: T) where T <: Bound { func hidden(): Unit {} }\n    public init(value: Int64) {}"),
         true,
+        true,
     )
 
-    private fun assertRoundTrip(source: String, hasInvalidDeclaration: Boolean) {
+    private fun assertRoundTrip(source: String, hasInvalidDeclaration: Boolean, ordinaryHasEmptyBlockBody: Boolean) {
         val originalFile = createPsiFile("wholeTreeOriginal", source) as CjFile
         if (hasInvalidDeclaration) assertEquals(1, originalFile.collectParsingDiagnostics().size)
         else assertEquals(emptyList(), originalFile.collectParsingDiagnostics(), "合法基线必须由真实 parser 无错误解析")
@@ -99,7 +134,7 @@ class WholeTreeStubRoundTripTest : CjParsingTestCase(
             assertEquals(originalKind, detached.kind)
             assertRootMetadata(detached)
             assertNull(detached.psi, "detached 根不得保留原文件 PSI")
-            assertDeclarationFacts(detached, hasInvalidDeclaration) { label, query ->
+            assertDeclarationFacts(detached, hasInvalidDeclaration, ordinaryHasEmptyBlockBody) { label, query ->
                 assertNull(detached.psi, "查询前 detached 根没有 PSI：$label")
                 query()
                 assertNull(detached.psi, "查询后 detached 根仍没有 PSI：$label")
@@ -136,10 +171,16 @@ class WholeTreeStubRoundTripTest : CjParsingTestCase(
                 checkedWithoutAst(fileImpl, "file declarations") {
                     assertEquals(listOf("Owner", "nativeCall", "ordinary"), fresh.declarations.map { (it as CjNamedDeclaration).name })
                 }
-                assertDeclarationFacts(attachRoot, hasInvalidDeclaration) { label, query -> checkedWithoutAst(fileImpl, label, query) }
+                assertDeclarationFacts(attachRoot, hasInvalidDeclaration, ordinaryHasEmptyBlockBody) { label, query ->
+                    checkedWithoutAst(fileImpl, label, query)
+                }
                 assertEquals(1, loader.readCount, "后续 getters 使用已安装树，不重复读取或构建 AST")
                 assertSame(attachRoot, kotlin.test.assertNotNull(fresh.stubTree).root)
                 assertFalse(fileImpl.isContentsLoaded)
+                // stub-only 查询通过后才加载另一棵物理 AST，验证平台按相同节点序列关联 PSI。
+                assertEquals(source, fresh.node.text)
+                assertTrue(fileImpl.isContentsLoaded)
+                assertSame(fresh, attachRoot.psi)
             } finally {
                 application.picoContainer.unregisterComponent(StubTreeLoader::class.java.name)
                 application.registerService(StubTreeLoader::class.java, previousLoader)
@@ -157,7 +198,12 @@ class WholeTreeStubRoundTripTest : CjParsingTestCase(
         assertFalse(file.isContentsLoaded, "查询后 AST 未加载：$label")
     }
 
-    private fun assertDeclarationFacts(root: CangJieFileStub, hasInvalidDeclaration: Boolean, check: (String, () -> Unit) -> Unit) {
+    private fun assertDeclarationFacts(
+        root: CangJieFileStub,
+        hasInvalidDeclaration: Boolean,
+        ordinaryHasEmptyBlockBody: Boolean,
+        check: (String, () -> Unit) -> Unit,
+    ) {
         val owner = descendants(root).filterIsInstance<CangJieClassStub>().single().psi
         check("class identity") {
             assertEquals("Owner", owner.name)
@@ -231,7 +277,7 @@ class WholeTreeStubRoundTripTest : CjParsingTestCase(
                 assertEquals("whole_tree.${it.name}", it.fqName?.asString())
             }
             assertFalse(functions.first().hasBody())
-            assertTrue(functions.last().hasEmptyBlockBody())
+            assertEquals(ordinaryHasEmptyBlockBody, functions.last().hasEmptyBlockBody())
             val foreignBody = functions.first().parent as CjForeignBody
             assertEquals(listOf(functions.first()), foreignBody.declarations)
         }

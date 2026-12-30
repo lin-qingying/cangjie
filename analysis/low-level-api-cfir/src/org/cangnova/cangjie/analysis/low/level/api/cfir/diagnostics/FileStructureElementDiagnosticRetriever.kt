@@ -18,6 +18,9 @@ import org.cangnova.cangjie.cfir.correspondingField
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.impl.CfirPrimaryConstructor
 import org.cangnova.cangjie.cfir.resolve.SessionHolderImpl
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.requiresPackageImportUsageCheck
+import org.cangnova.cangjie.cfir.resolve.providers.macro.macroSemanticAvailabilityOrNull
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.util.withSourceCodeAnalysisExceptionUnwrapping
 
@@ -41,6 +44,9 @@ internal sealed class FileStructureElementDiagnosticRetriever(
      */
     val moduleComponents: LLCfirModuleResolveComponents,
 ) {
+    /** 当前依赖 token 是结果完成资格，Pending/NeedsBuild 不得成为永久 lazy 诊断。 */
+    fun macroDiagnosticToken(): Pair<Long, Boolean>? =
+        moduleComponents.session.macroSemanticAvailabilityOrNull?.current()?.let { it.token to it.isComplete }
     /**
      * 强制必要的 body resolve，恢复 checker context，并收集当前 structure element 的 diagnostics。
      */
@@ -49,7 +55,7 @@ internal sealed class FileStructureElementDiagnosticRetriever(
         checkerComponents: LLCfirModuleResolveComponents = moduleComponents,
         mppCheckerKind: MppCheckerKind? = null,
     ): FileStructureElementDiagnosticList {
-        forceBodyResolve()
+        forceBodyResolve(filter)
 
         val sessionHolder = SessionHolderImpl(checkerComponents.session, checkerComponents.scopeSessionProvider.getScopeSession())
         val context = if (declaration is CfirFile) {
@@ -76,11 +82,24 @@ internal sealed class FileStructureElementDiagnosticRetriever(
     abstract fun createVisitor(context: CheckerContextForProvider, components: DiagnosticCollectorComponents): LLCfirDiagnosticVisitor
 
     /**
-     * Declarations-containers may analyze its members, so we have to resole them explicitly as
-     * not all of them are pre-resolved during [declaration] resolution.
-     * For instance, functions and classes are not a part of the container body resolution.
+     * 仅对当前 structure element 自身拥有的声明执行 `BODY_RESOLVE`（对齐 Kotlin
+     * `FileStructureElementDiagnosticRetriever.forceBodyResolve`）：
+     *
+     * 容器（`CfirFile` / `CfirClassDeclaration` / `CfirExtend`）中的独立子声明各自拥有自己的
+     * `FileStructureElement`，不应在查询容器级诊断（如 `RootStructureElement` 或单成员编辑后的
+     * 局部检查）时提前强制解析整文件/整类的所有成员体，否则局部诊断和可见区域优先高亮会被退化为全文件解析。
+     * 只有没有独立结构元素的合成成员或归当前容器托管的声明（不在 `ignoredDeclarations()` 中）
+     * 才需要在此一并完成 `BODY_RESOLVE`。
+     *
+     * 仓颉的文件级扩展检查需要完整使用图；这项要求来自官方 `PostTypeCheck`，并非 Kotlin
+     * retriever 的递归解析行为。当 filter 显式请求 `runExtraCheckers` 且当前容器是 `CfirFile` 时，
+     * （如 `CfirUnusedImportChecker`、`CfirDceUnusedDeclarationChecker`）必须遍历整文件全部
+     * 声明体才能得到完整引用图，因此在此处递归确保整文件所有子声明（含 class/extend 成员体）
+     * 已完成 `BODY_RESOLVE`。
      */
-    private fun forceBodyResolve() {
+    protected open fun ignoredDeclarationsForBodyResolve(): Set<CfirDeclaration> = emptySet()
+
+    private fun forceBodyResolve(filter: DiagnosticCheckerFilter) {
         ProgressManager.checkCanceled()
 
         declaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
@@ -90,8 +109,36 @@ internal sealed class FileStructureElementDiagnosticRetriever(
             else -> return
         }
 
-        declarationContainer.forEachDeclaration {
-            it.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
+        if (declaration is CfirFile && filter.runExtraCheckers) {
+            forceFullTreeBodyResolve(declaration)
+            // internal import 在 noSubPackage 模式下按整个包统计使用，其他文件正文也必须完整。
+            if (declaration.requiresPackageImportUsageCheck(moduleComponents.session)) {
+                for (packageFile in moduleComponents.session.cfirProvider.getCfirFilesByPackage(declaration.packageDirective.packageFqName)) {
+                    if (packageFile === declaration) continue
+                    ProgressManager.checkCanceled()
+                    packageFile.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
+                    forceFullTreeBodyResolve(packageFile)
+                }
+            }
+            return
+        }
+
+        val ignored = ignoredDeclarationsForBodyResolve()
+        declarationContainer.forEachDeclaration { member ->
+            if (member !in ignored) {
+                ProgressManager.checkCanceled()
+                member.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
+            }
+        }
+    }
+
+    private fun forceFullTreeBodyResolve(container: CfirDeclaration) {
+        container.forEachDeclaration { member ->
+            ProgressManager.checkCanceled()
+            member.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
+            if (member is CfirClassDeclaration || member is CfirExtend) {
+                forceFullTreeBodyResolve(member)
+            }
         }
     }
 }
@@ -125,6 +172,9 @@ internal class ClassDiagnosticRetriever(
     file: CfirFile,
     moduleComponents: LLCfirModuleResolveComponents,
 ) : FileStructureElementDiagnosticRetriever(declaration, file, moduleComponents) {
+    override fun ignoredDeclarationsForBodyResolve(): Set<CfirDeclaration> =
+        (declaration as CfirClassDeclaration).declarationsToIgnore(moduleComponents.macroSemanticSnapshotStore.snapshot)
+
     /**
      * 创建忽略子结构元素声明的 class diagnostics visitor。
      */
@@ -173,6 +223,9 @@ internal class ExtendDiagnosticRetriever(
     file: CfirFile,
     moduleComponents: LLCfirModuleResolveComponents,
 ) : FileStructureElementDiagnosticRetriever(declaration, file, moduleComponents) {
+    override fun ignoredDeclarationsForBodyResolve(): Set<CfirDeclaration> =
+        (declaration as CfirExtend).declarationsToIgnore(moduleComponents.macroSemanticSnapshotStore.snapshot)
+
     /**
      * 创建忽略成员声明的 extend diagnostics visitor。
      */
@@ -246,6 +299,8 @@ internal class FileDiagnosticRetriever(
     private val declarationsToIgnore: Set<CfirDeclaration>,
     moduleComponents: LLCfirModuleResolveComponents,
 ) : FileStructureElementDiagnosticRetriever(file, file, moduleComponents) {
+    override fun ignoredDeclarationsForBodyResolve(): Set<CfirDeclaration> = declarationsToIgnore
+
     /**
      * 创建忽略子结构元素声明的 file diagnostics visitor。
      */

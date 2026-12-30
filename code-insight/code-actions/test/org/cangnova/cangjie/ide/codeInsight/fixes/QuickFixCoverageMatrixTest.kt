@@ -28,7 +28,9 @@ class QuickFixCoverageMatrixTest {
      */
     private val promisedCoverage: List<Pair<KClass<out CaDiagnosticWithPsi<*>>, Channel>> = listOf(
         // ---- import 族（普通通道）----
+        CaCfirDiagnostic.UnresolvedReference::class to Channel.LIST,
         CaCfirDiagnostic.UnresolvedImport::class to Channel.LIST,
+        CaCfirDiagnostic.ImportAliasConflict::class to Channel.LIST,
         CaCfirDiagnostic.UseExprWithoutImport::class to Channel.LIST,
         CaCfirDiagnostic.UnusedImport::class to Channel.LIST,
         // ---- 修饰符族（普通通道）----
@@ -39,13 +41,27 @@ class QuickFixCoverageMatrixTest {
         CaCfirDiagnostic.WrongModifierContainingDeclaration::class to Channel.LIST,
         CaCfirDiagnostic.RedundantModifierForTarget::class to Channel.LIST,
         CaCfirDiagnostic.DeprecatedModifierForTarget::class to Channel.LIST,
+        // ---- 声明关系与属性族 ----
+        CaCfirDiagnostic.NothingToOverride::class to Channel.LIST,
+        CaCfirDiagnostic.IgnoreOpen::class to Channel.LIST,
+        CaCfirDiagnostic.CannotWeakenAccessPrivilege::class to Channel.LIST,
+        CaCfirDiagnostic.WeakVisibility::class to Channel.LIST,
+        CaCfirDiagnostic.ImmutablePropertyWithSetter::class to Channel.LAZY,
+        CaCfirDiagnostic.PropertyMustHaveAccessors::class to Channel.LIST,
         // ---- match / 弃用族（普通通道）----
         CaCfirDiagnostic.NonExhaustiveMatch::class to Channel.LIST,
         CaCfirDiagnostic.DeprecatedWarning::class to Channel.LIST,
         // ---- 抽象成员族（lazy 通道）----
+        CaCfirDiagnostic.TypeMismatch::class to Channel.LAZY,
+        CaCfirDiagnostic.PatternInitializerTypeMismatch::class to Channel.LAZY,
+        CaCfirDiagnostic.ReturnTypeMismatch::class to Channel.LAZY,
+        CaCfirDiagnostic.CannotConvertLiteral::class to Channel.LAZY,
+        CaCfirDiagnostic.UnresolvedReference::class to Channel.LAZY,
+        CaCfirDiagnostic.NotMemberOf::class to Channel.LAZY,
         CaCfirDiagnostic.AbstractMemberNotImplemented::class to Channel.LAZY,
         CaCfirDiagnostic.InterfaceMemberMustBeImplemented::class to Channel.LAZY,
         // ---- import-on-the-fly 通道 ----
+        CaCfirDiagnostic.UnresolvedReference::class to Channel.IMPORT_ON_THE_FLY,
         CaCfirDiagnostic.UseExprWithoutImport::class to Channel.IMPORT_ON_THE_FLY,
     )
 
@@ -76,6 +92,16 @@ class QuickFixCoverageMatrixTest {
             missing.isEmpty(),
             "承诺覆盖集出现缺口（P0/P1 交付的注册被移除？）: $missing",
         )
+    }
+
+    /** 新增注册必须进入覆盖承诺表，防止矩阵只验证早期交付的一小部分。 */
+    @Test
+    fun everyRegisteredDiagnosticIsTracked() {
+        val promisedByChannel = promisedCoverage.groupBy({ it.second }, { it.first })
+        val untracked = registeredKeysByChannel().flatMap { (channel, keys) ->
+            (keys - promisedByChannel.getValue(channel).toSet()).map { "${channel.name}: ${it.simpleName}" }
+        }
+        assertTrue(untracked.isEmpty(), "新增注册必须同步覆盖矩阵：$untracked")
     }
 
     /**

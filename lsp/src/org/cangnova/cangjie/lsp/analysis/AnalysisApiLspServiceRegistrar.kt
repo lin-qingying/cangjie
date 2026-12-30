@@ -7,6 +7,7 @@ import org.cangnova.cangjie.analysis.api.standalone.projectStructure.PluginStruc
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieAnnotationsResolverFactory
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProviderFactory
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProviderMerger
+import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDirectInheritorsProvider
 import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTracker
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieModuleDependentsProvider
 import org.cangnova.cangjie.analysis.api.platform.CaPlatformSettings
@@ -23,9 +24,12 @@ import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProvide
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneAnnotationsResolverFactory
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDeclarationProviderFactory
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDeclarationProviderMerger
+import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDirectInheritorsProvider
+import org.cangnova.cangjie.codeinsight.navigation.CangJieNavigationHeadlessRegistrar
 import org.cangnova.cangjie.analysis.api.standalone.base.index.CaStandaloneSymbolIndexQueryService
 import org.cangnova.cangjie.analysis.api.standalone.base.packages.CangJieStandalonePackageProviderFactory
 import org.cangnova.cangjie.analysis.api.standalone.base.packages.CangJieStandalonePackageProviderMerger
+import org.cangnova.cangjie.analysis.api.impl.base.packages.CangJiePsiFacadeImpl
 import org.cangnova.cangjie.codeinsight.refactoring.CangJieRefactoringHeadlessRegistrar
 import org.cangnova.cangjie.ide.completion.api.CangJieCompletionServiceRegistry
 import org.cangnova.cangjie.ide.completion.api.statistics.CangJieCompletionStatistics
@@ -34,6 +38,7 @@ import org.cangnova.cangjie.ide.completion.impl.shared.statistics.installOtelCom
 import org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionServiceProvider
 import org.cangnova.cangjie.ide.core.overrideImplement.CangJieMemberGenerationHeadlessRegistrar
 import org.cangnova.cangjie.lsp.CangjieLspEnvironment
+import org.cangnova.cangjie.psi.CangJiePsiFacade
 
 /**
  * LSP 运行时对 Analysis API 的统一装配入口。
@@ -115,8 +120,10 @@ internal object AnalysisApiLspServiceRegistrar {
         )
         // 成员生成服务（quick fix 的 headless 应用路径）。
         CangJieMemberGenerationHeadlessRegistrar.registerProjectServices(project)
+        // 继承与重写导航服务（供 implementation 等共享查询使用）。
+        CangJieNavigationHeadlessRegistrar.registerProjectServices(project)
         // ModCommand.psiUpdate 在生成编辑时已查询 POM postprocess aspect，必须在列表动作之前完成装配。
-        org.cangnova.cangjie.formatter.CangJieFormatter.ensureModifiablePsiServicesRegistered(project)
+        org.cangnova.cangjie.formatter.CangJieFormattingHeadlessRegistrar.registerProjectServices(project)
 
         /*
          * LSP 运行时要保留自己的 project structure / modification 服务实现，
@@ -136,12 +143,20 @@ internal object AnalysisApiLspServiceRegistrar {
             CangJieStandaloneDeclarationProviderMerger::class.java,
         )
         project.registerService(
+            CangJieDirectInheritorsProvider::class.java,
+            CangJieStandaloneDirectInheritorsProvider(project),
+        )
+        project.registerService(
             CangJiePackageProviderFactory::class.java,
             CangJieStandalonePackageProviderFactory(project),
         )
         project.registerService(
             CangJiePackageProviderMerger::class.java,
             CangJieStandalonePackageProviderMerger::class.java,
+        )
+        project.registerService(
+            CangJiePsiFacade::class.java,
+            CangJiePsiFacadeImpl(project),
         )
         /*
          * 名称索引是补全「未导入声明」的唯一源码侧来源：源码声明的名字必须由宿主索引给出，

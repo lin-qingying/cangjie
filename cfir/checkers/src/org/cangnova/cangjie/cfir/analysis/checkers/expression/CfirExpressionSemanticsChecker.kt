@@ -521,11 +521,11 @@ private fun CheckerContext.hasStaticEnclosingDeclarationAfter(function: CfirFunc
  */
 context(context: CheckerContext)
 private fun CheckerContext.enclosingStructMemberFunctions(): List<CfirFunction> {
-    val ownerIndex = containingDeclarations.indexOfLast { symbol ->
+    val ownerIndex = this.containingDeclarations.indexOfLast { symbol ->
         symbol is CfirStructSymbol || symbol is CfirInterfaceSymbol || symbol is CfirExtendSymbol
     }
     if (ownerIndex < 0) return emptyList()
-    return containingDeclarations.drop(ownerIndex + 1)
+    return this.containingDeclarations.drop(ownerIndex + 1)
         .filterIsInstance<CfirFunctionSymbol<*>>()
         .map { it.cfir }
 }

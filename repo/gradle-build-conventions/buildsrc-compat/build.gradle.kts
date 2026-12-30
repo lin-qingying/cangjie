@@ -25,6 +25,7 @@ dependencies {
     api(project(":gradle-plugins-common"))
     implementation(libs.kotlinGradlePlugin)
     implementation(libs.shadowGradlePlugin)
+    testImplementation("junit:junit:4.13.2")
 }
 
 tasks.validatePlugins.configure {

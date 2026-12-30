@@ -60,7 +60,12 @@ private fun CjModifierListOwner.addModifierList(newModifierList: CjModifierList)
         .siblings(forward = true)
         .dropWhile { it is PsiComment || it is PsiWhiteSpace  }
         .first()
-    return addBefore(newModifierList, anchor) as CjModifierList
+    val inserted = addBefore(newModifierList, anchor) as CjModifierList
+    // PSI 节点插入不会自动补词法分隔；新 modifierList 与 func/prop 等关键字必须显式分开。
+    if (inserted.nextSibling !is PsiWhiteSpace) {
+        addAfter(CjPsiFactory(project).createWhiteSpace(), inserted)
+    }
+    return inserted
 }
 
 /**
@@ -81,10 +86,10 @@ internal fun addModifier(modifierList: CjModifierList, modifier: CjKeywordToken)
         ?.mapNotNull { modifierList.getModifier(it) }
         ?.firstOrNull()
 
-    if (modifierToReplace != null && modifierList.firstChild == modifierList.lastChild) {
+    if (modifierToReplace != null) {
+        // 原位替换保留相邻空白和注释，也适用于 private override 等多修饰符声明。
         modifierToReplace.replace(newModifier)
     } else {
-        modifierToReplace?.delete()
         val newModifierOrder = MODIFIERS_ORDER.indexOf(modifier)
 
         fun placeAfter(child: PsiElement): Boolean {
@@ -103,14 +108,17 @@ internal fun addModifier(modifierList: CjModifierList, modifier: CjKeywordToken)
                 else -> it
             }
         }
-        modifierList.addAfter(newModifier, anchor)
-
-        if (anchor == lastChild) { // add line break if needed, otherwise myVisibility keyword may appear on previous line
-            val whiteSpace = modifierList.nextSibling as? PsiWhiteSpace
-            if (whiteSpace != null && whiteSpace.text.contains('\n')) {
-                modifierList.addAfter(whiteSpace, anchor)
-                whiteSpace.delete()
-            }
+        val inserted = modifierList.addAfter(newModifier, anchor)
+        val factory = CjPsiFactory(modifierList.project)
+        // 新节点与两侧 token 分隔，不依赖 IDE 格式化器；LSP/ModCommand 也必须得到可解析源码。
+        val previous = inserted.prevSibling
+        if (previous != null && previous !is PsiWhiteSpace) {
+            val separator = if (previous is PsiComment && previous.text.startsWith("//")) factory.createNewLine()
+                else factory.createWhiteSpace()
+            modifierList.addBefore(separator, inserted)
+        }
+        if (inserted.nextSibling != null && inserted.nextSibling !is PsiWhiteSpace) {
+            modifierList.addAfter(factory.createWhiteSpace(), inserted)
         }
     }
 }
@@ -164,12 +172,13 @@ val MODIFIERS_ORDER = listOf(
     PUBLIC_KEYWORD, PROTECTED_KEYWORD, PRIVATE_KEYWORD, INTERNAL_KEYWORD,
 
     OPEN_KEYWORD, ABSTRACT_KEYWORD, SEALED_KEYWORD,
+    STATIC_KEYWORD,
     CONST_KEYWORD,
 
-    OVERRIDE_KEYWORD,
+    OVERRIDE_KEYWORD, REDEF_KEYWORD,
 
     ENUM_KEYWORD,
 
-    OPERATOR_KEYWORD,
+    MUT_KEYWORD, OPERATOR_KEYWORD,
 
 )

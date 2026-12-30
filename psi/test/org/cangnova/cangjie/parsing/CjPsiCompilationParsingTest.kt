@@ -6,8 +6,17 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.CommandProcessor
 import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.vfs.VirtualFileManager
+import com.intellij.openapi.vfs.local.CoreLocalFileSystem
+import com.intellij.pom.PomModel
+import com.intellij.pom.PomModelAspect
+import com.intellij.pom.event.PomModelEvent
+import com.intellij.pom.event.PomModelListener
+import com.intellij.pom.tree.TreeAspect
+import com.intellij.pom.tree.events.TreeChangeEvent
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiManager
 import com.intellij.psi.impl.BlockSupportImpl
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.tree.IElementType
@@ -30,9 +39,12 @@ import org.cangnova.cangjie.psi.CjPsiFactory
 import org.cangnova.cangjie.psi.CjTypeCodeFragment
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.io.TempDir
 import org.cangnova.cangjie.test.testFramework.CjParsingTestCase
 import java.awt.EventQueue
 import java.lang.reflect.InvocationTargetException
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals as equal
 import kotlin.test.assertFailsWith as fails
@@ -71,6 +83,15 @@ class CjPsiCompilationParsingTest : CjParsingTestCase(
         val target = functions(product.file).single()
         identical(target, product.correspondingElementOrNull(original))
         identical(original, product.originalElementOrNull(target))
+        val correspondence = product.captureGrammarCorrespondence()
+        identical(correspondence, product.captureGrammarCorrespondence())
+        identical(source, correspondence.sourceFile)
+        identical(product.file, correspondence.targetFile)
+        identical(target, correspondence.targetFor(original))
+        identical(original, correspondence.originFor(target))
+        val origins = product.captureOriginalElements()
+        identical(origins, product.captureOriginalElements())
+        identical(original, origins[target])
         val startedAt = System.nanoTime()
         repeat(2000) {
             product.requireConsistentInput()
@@ -81,6 +102,106 @@ class CjPsiCompilationParsingTest : CjParsingTestCase(
             "Verified input navigation: bytes=${source.textLength}, queries=6000, " +
                 "durationMs=${(System.nanoTime() - startedAt) / 1_000_000.0}",
         )
+    }
+
+    /** 真实物理文件的完整产品已经展开正文；后续导航不改变 input/root 时必须保持有效。 */
+    @Test
+    fun physicalGrammarNavigationRetainsTheCompiledInput(
+        @TempDir directory: Path,
+    ) {
+        val text = "func host(): Int64 {\n    func nested(): Int64 { 1 }\n    return nested()\n}"
+        val source = physicalSourceFile(directory, "physicalNavigation.cj", text)
+        // declarations 在无 AST 时可能先构建 stub 并展开正文；先从实际 AST 获取顶层函数。
+        val host = present(source.node.findChildByType(CjNodeTypes.FUNC)).psi as CjNamedFunction
+        val body = present(host.bodyBlockExpression)
+        falseValue(body.isParsed, "必须从真实物理文件的未展开正文开始")
+
+        observePhysicalTreeChanges(source) { changes ->
+            val product = CangJieParser.parseCompilationFile(source, specificMode)
+            truth(body.isParsed, "当前 freezePsiInput 在捕获来源视图前展开原始正文")
+            val root = source.node
+            val stamp = source.modificationStamp
+            val targetHost =
+                product
+                    .file
+                    .declarations
+                    .filterIsInstance<CjNamedFunction>()
+                    .single()
+            val changesBeforeNavigation = changes.size
+            repeat(3) {
+                truth(body.statements.isNotEmpty())
+                identical(targetHost, product.correspondingElementOrNull(host))
+                identical(host, product.originalElementOrNull(targetHost))
+                truth(product.captureOriginalElements().values.any { it === host })
+                identical(root, source.node)
+                equal(stamp, source.modificationStamp)
+                equal(text, source.text)
+                product.requireConsistentInput()
+            }
+            println(
+                "Physical grammar navigation: buildTreeChanges=$changesBeforeNavigation, " +
+                    "navigationTreeChanges=${changes.size - changesBeforeNavigation}",
+            )
+        }
+    }
+
+    /** 重投同一完整 result 不改变物理输入；用正式发布 API 验证，不伪造 TreeAspect 事件。 */
+    @Test
+    fun republishingTheSamePhysicalFullResultRetainsItsProduct(
+        @TempDir directory: Path,
+    ) {
+        val text = "func item(): Int64 { 1 }"
+        val source = physicalSourceFile(directory, "physicalPublication.cj", text)
+        val product = CangJieParser.parseCompilationFile(source, specificMode)
+        val originalRoot = source.node
+        val originalStamp = source.modificationStamp
+        val result = present(source.getCopyableUserData(PUBLISHED_FILE_RESULT_KEY))
+        val view = source.currentPsiSourceView()
+        product.requireConsistentInput()
+
+        observePhysicalTreeChanges(source) { changes ->
+            changeOnEdt { source.publishParsedFileResult(result) }
+            identical(originalRoot, source.node)
+            equal(originalStamp, source.modificationStamp)
+            equal(text, source.text)
+            identical(result, source.getCopyableUserData(PUBLISHED_FILE_RESULT_KEY))
+            truth(changes.isEmpty(), "重投 copyable result 数据不能冒充实际 AST 输入修改")
+            view.requireCurrent()
+            product.requireConsistentInput()
+            identical(product.file, product.withTargetFile { it })
+        }
+    }
+
+    /** SDK 可写、启用事件的物理 PSI 提交 AST diff 后，TreeAspect 必须撤销旧产品。 */
+    @Test
+    fun physicalAstChangesEmitTreeAspectAndInvalidateTheOldProduct() {
+        val oldText = "func item(): Int64 { 1 }"
+        val newText = "func item(): Int64 { 1000 }"
+        // CoreLocalFileSystem 的磁盘视图只读；编辑使用平台官方 factory 的可写事件 PSI。
+        // 物理性由平台实际 view provider 决定，不修改 isPhysical/isWritable 或替换事务模型。
+        val source = CjPsiFactory(project, markGenerated = false, eventSystemEnabled = true).createFile(oldText)
+        truth(source.isPhysical, "AST 修改必须发生在平台物理 PSI 上")
+        truth(source.viewProvider.isEventSystemEnabled, "物理 PSI 必须启用事件系统")
+        truth(source.isWritable, "平台 factory 必须提供可写 PSI")
+        val product = CangJieParser.parseCompilationFile(source, specificMode)
+        val point = oldText.indexOf('1')
+        val diff =
+            BlockSupportImpl.reparse(
+                source,
+                source.node,
+                TextRange(point, point + 1),
+                newText,
+                EmptyProgressIndicator(),
+                oldText,
+            )
+        observePhysicalTreeChanges(source) { changes ->
+            changeOnEdt { diff.log.doActualPsiChange(source) }
+            equal(newText, source.text)
+            truth(changes.isNotEmpty(), "必须观察 SDK 实际 AST 修改产生的 TreeAspect")
+            truth(changes.all { it.rootElement.psi === source })
+            falseValue(product.isCurrent())
+            assertInvalid(product)
+        }
     }
 
     /** 非物理编译产品的行列来自冻结词法文本；CRLF 与补充平面字符都保留编辑器 UTF-16 坐标。 */
@@ -169,6 +290,8 @@ class CjPsiCompilationParsingTest : CjParsingTestCase(
         truth(common.diagnostics.any { it.message == "expected a func name after keyword 'func', found '+'" }, common.diagnostics.toString())
         absent(common.correspondingElementOrNull(original))
         absent(common.originalElementOrNull(rejected))
+        absent(common.captureGrammarCorrespondence().targetFor(original))
+        absent(common.captureGrammarCorrespondence().originFor(rejected))
         identical(accepted, specific.correspondingElementOrNull(original),
             "origin=${grammar(source.node)}\ntarget=${grammar(specific.file.node)}\n" +
                 "originBody=${original.bodyBlockExpression?.node?.parserSeedOrNull()?.context}\n" +
@@ -663,6 +786,49 @@ class CjPsiCompilationParsingTest : CjParsingTestCase(
     private val specificInNonSpecific: String
         get() = CangJieParsingBundle.message("parsing.error.cjmp.specific.in.non.specific.file")
 
+    /** 复用 WholeTreeStubRoundTripTest 的真实本地 VFS/PSI 入口，避免 LightVirtualFile 代替物理场景。 */
+    private fun physicalSourceFile(
+        directory: Path,
+        name: String,
+        text: String,
+    ): CjFile {
+        val path = directory.resolve(name)
+        Files.writeString(path, text, Charsets.UTF_8)
+        val fileSystem = VirtualFileManager.getInstance().getFileSystem("file")
+        truth(fileSystem is CoreLocalFileSystem)
+        val virtualFile = present(fileSystem.findFileByNioFile(path))
+        equal(text, virtualFile.contentsToByteArray().toString(Charsets.UTF_8))
+        val source = present(PsiManager.getInstance(project).findFile(virtualFile)) as CjFile
+        truth(source.viewProvider.isPhysical)
+        truth(source.isPhysical)
+        return source
+    }
+
+    /** 只观察实际平台 POM 事件；事件及 changeSet 均由生产 AST 操作产生。 */
+    private fun <T> observePhysicalTreeChanges(
+        source: CjFile,
+        action: (MutableList<TreeChangeEvent>) -> T,
+    ): T {
+        val model = present(project.getService(PomModel::class.java))
+        val aspect = present(model.getModelAspect(TreeAspect::class.java))
+        val changes = mutableListOf<TreeChangeEvent>()
+        val observer =
+            object : PomModelListener {
+                override fun isAspectChangeInteresting(changedAspect: PomModelAspect): Boolean = changedAspect === aspect
+
+                override fun modelChanged(event: PomModelEvent) {
+                    val change = event.getChangeSet(aspect) as? TreeChangeEvent ?: return
+                    if (change.rootElement.psi === source) changes += change
+                }
+            }
+        model.addModelListener(observer)
+        try {
+            return action(changes)
+        } finally {
+            model.removeModelListener(observer)
+        }
+    }
+
     private fun factory(): CjPsiFactory = CjPsiFactory(project, markGenerated = false)
     private fun sourceFile(text: String): CjFile = factory().createFile(text)
     private fun functions(root: PsiElement): List<CjNamedFunction> = elements(root)
@@ -748,6 +914,7 @@ class CjPsiCompilationParsingTest : CjParsingTestCase(
     /** 先验失效时不允许进入消费者；两个方向的源码对应也必须拒绝旧代次。 */
     private fun assertInvalid(product: ParsedCangJiePsiFile) {
         fails<IllegalStateException> { product.requireConsistentInput() }
+        fails<IllegalStateException> { product.captureGrammarCorrespondence() }
         var entered = false
         fails<IllegalStateException> { product.withTargetFile { entered = true } }
         falseValue(entered)
@@ -774,14 +941,23 @@ class CjPsiCompilationParsingTest : CjParsingTestCase(
 
     /** 遵循既有 CjParsingTestCase harness 的 EDT、命令和写事务合同。 */
     private fun changeOnEdt(action: () -> Unit) {
+        var actionFailure: Throwable? = null
         try {
             EventQueue.invokeAndWait {
                 CommandProcessor.getInstance().executeCommand(project, {
-                    ApplicationManager.getApplication().runWriteAction { action() }
+                    ApplicationManager.getApplication().runWriteAction {
+                        // CommandProcessor 的 UI 异常处理不能代替测试失败，跨命令边界原样传回异常。
+                        try {
+                            action()
+                        } catch (failure: Throwable) {
+                            actionFailure = failure
+                        }
+                    }
                 }, "修改编译解析测试输入", null)
             }
         } catch (failure: InvocationTargetException) {
             throw failure.targetException
         }
+        actionFailure?.let { throw it }
     }
 }

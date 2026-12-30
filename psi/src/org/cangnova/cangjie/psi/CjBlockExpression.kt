@@ -37,7 +37,6 @@ import org.cangnova.cangjie.lang.CangJieLanguage
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.psi.psiUtil.deleteSemicolon
 import org.cangnova.cangjie.psi.psiUtil.getContainingCjFile
-import org.cangnova.cangjie.psi.psiUtil.parentSubstitute
 import java.util.*
 
 /**
@@ -139,16 +138,6 @@ open class CjBlockExpression : LazyParseablePsiElement, CjElement, CjExpression,
     override fun getPsiOrParent(): CjElement {
         return this
     }
-
-    /**
-     * 实现 `getParent` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
-     */
-    override fun getParent(): PsiElement {
-        val substitute = this.parentSubstitute
-        return substitute ?: super.getParent()
-    }
-
-
 
     /**
      * 保存 `firstStatement`，供仓颉 PSI流程读取节点结构或语义信息。

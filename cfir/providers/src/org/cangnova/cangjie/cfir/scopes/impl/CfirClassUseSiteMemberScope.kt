@@ -27,6 +27,7 @@ package org.cangnova.cangjie.cfir.scopes.impl
 import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
 
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.macro.macroNamespaceIncompleteDiagnostics
 
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.ScopeSessionCacheOwner
@@ -187,7 +188,13 @@ class CfirClassUseSiteMemberScope internal constructor(
     CfirCompilerFieldLookupScope,
     CfirPotentialDirectExtendCallableScope,
     CfirMemberLookupCompletenessScope,
-    CfirCjmpMemberSubstitutorProvider {
+    CfirCjmpMemberSubstitutorProvider, org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope {
+    override val lookupIncompleteDiagnostics: List<ConeDiagnostic> get() =
+        session.macroNamespaceIncompleteDiagnostics(classSymbol.classId.packageFqName, classSymbol.classId) +
+            parentScopeInputs.flatMap { (_, parent) -> (parent as? org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics.orEmpty() }
+    override fun lookupIncompleteDiagnostics(name: Name): List<ConeDiagnostic> =
+        session.macroNamespaceIncompleteDiagnostics(classSymbol.classId.packageFqName, classSymbol.classId) +
+            parentScopeInputs.flatMap { (_, parent) -> (parent as? org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics(name).orEmpty() }
     companion object {
         /**
          * 为具体接收者取得共享结构成员图；来源、阶段和缓存生命周期统一由 provider 负责。

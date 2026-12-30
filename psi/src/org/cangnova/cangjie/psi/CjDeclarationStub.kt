@@ -107,6 +107,7 @@ abstract class CjDeclarationStub<T : StubElement<*>> : CjModifierListOwnerStub<T
      * 实现 `getNavigationElement` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
     override fun getNavigationElement(): PsiElement {
+        findCompilationNavigationElement()?.let { return it }
         val currentDeclaration = requireCurrentCjElement() as CjDeclaration
         currentDeclaration.findMacroNavigationElement()?.let { return it }
         val navigationPolicy = ApplicationManager.getApplication().getService(

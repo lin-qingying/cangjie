@@ -121,6 +121,7 @@ internal class CaCfirSymbolProvider(
      */
     override val CjFile.symbol: CaFileSymbol
         get() = withPsiValidityAssertion {
+            require(!isCompiled) { "A file symbol represents a source file, not a CJO declaration model." }
             CaCfirFileSymbol(this@symbol.sourcePsi(), analysisSession)
         }
 
@@ -160,7 +161,7 @@ internal class CaCfirSymbolProvider(
                             CaSymbolUnavailabilityReason.MISSING_DECLARATION,
                             "Unable to resolve CFIR main function for ${this@symbol::class.simpleName}",
                         )
-                CaCfirMainFunctionSymbol(cfirMain.symbol, analysisSession, analysisSession.token)
+                CaCfirMainFunctionSymbol(cfirMain.symbol, analysisSession)
             }
 
     /**

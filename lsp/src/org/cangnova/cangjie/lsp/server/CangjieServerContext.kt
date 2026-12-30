@@ -5,6 +5,8 @@ import org.cangnova.cangjie.lsp.analysis.AnalysisApiLspProjectStructureState
 import org.cangnova.cangjie.lsp.analysis.CangjieAnalysisFacade
 import org.cangnova.cangjie.lsp.analysis.CangjieAnalysisLifecycleContext
 import org.cangnova.cangjie.lsp.analysis.CangjieAnalysisRequestContext
+import org.cangnova.cangjie.lsp.analysis.WorkspaceDiagnosticScope
+import org.cangnova.cangjie.lsp.analysis.CangjieDiagnosticReport
 import org.cangnova.cangjie.lsp.capabilities.CangjieLanguageServerDescriptor
 import org.cangnova.cangjie.lsp.capabilities.CangjieLspFeatureSet
 import org.cangnova.cangjie.lsp.completion.LspCompletionSessionStore
@@ -19,7 +21,12 @@ import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.PublishDiagnosticsParams
 import org.eclipse.lsp4j.WorkspaceDocumentDiagnosticReport
 import org.eclipse.lsp4j.jsonrpc.messages.Either
+import org.eclipse.lsp4j.jsonrpc.ResponseErrorException
+import org.eclipse.lsp4j.jsonrpc.messages.ResponseError
+import org.eclipse.lsp4j.jsonrpc.messages.ResponseErrorCode
 import org.eclipse.lsp4j.services.LanguageClient
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * LSP 进程内的统一运行时上下文。
@@ -73,9 +80,10 @@ class CangjieServerContext(
 
     /** 未打开源码文件上由宏 construction 诊断占用的 push URI。 */
     private val publishedMacroDiagnosticUris = linkedSetOf<String>()
-
-    /** 串行化宏快照变更后的全工作区诊断重算与 URI 清除。 */
-    private val macroDiagnosticPublicationLock = Any()
+    private val diagnosticsRefreshLock = Any()
+    private var pendingDiagnosticsRefresh: CompletableFuture<Unit>? = null
+    private val requestedMacroDiagnosticsGeneration = AtomicLong()
+    private val publishedMacroDiagnosticsGeneration = AtomicLong()
 
     /**
      * 当前服务端使用的语义分析 facade。
@@ -139,14 +147,26 @@ class CangjieServerContext(
     fun requestContext(cancellation: LspRequestCancellation): CangjieAnalysisRequestContext =
         requestContext().copy(cancellation = cancellation)
 
+    /** 自动文档分析与完整诊断共用后台域；重试前拒绝已替换的文档，不能把旧文本写回 overlay。 */
+    fun <T> computeBackgroundDocumentRequest(
+        request: CangjieLspRequest,
+        document: LspTextDocument,
+        action: () -> T,
+    ): CompletableFuture<T> = requestExecutor.computeBackground(request) {
+        if (documentStore.get(document.uri) !== document) {
+            throw ResponseErrorException(ResponseError(ResponseErrorCode.ContentModified, "文档已修改，重新请求当前版本", null))
+        }
+        action()
+    }
+
     /**
      * 统一刷新 LSP 平台层的项目结构快照。
      *
      * 文档打开、修改、保存、关闭，以及工作区目录或磁盘文件变化，都必须先更新这份结构状态，
      * 然后再进入 Analysis API 语义层。
      */
-    fun refreshProjectStructure() {
-        projectStructureState.configure(workspaceState = workspaceState)
+    fun refreshProjectStructure(changedFileUris: Collection<String> = emptyList()) {
+        projectStructureState.configure(workspaceState = workspaceState, changedFileUris = changedFileUris)
     }
 
     /**
@@ -156,8 +176,12 @@ class CangjieServerContext(
      * feature 开关和 Analysis facade 调用顺序。
      */
     fun collectDiagnostics(document: LspTextDocument): List<Diagnostic> {
+        return collectDiagnosticReport(document).items
+    }
+
+    fun collectDiagnosticReport(document: LspTextDocument): CangjieDiagnosticReport {
         return withDiagnosticCollection {
-            analysisFacade.collectDiagnostics(requestContext(), document)
+            analysisFacade.collectDiagnosticReport(requestContext(), document)
         }
     }
 
@@ -203,6 +227,15 @@ class CangjieServerContext(
         activeClient.publishDiagnostics(createPublishDiagnosticsParams(document, diagnostics))
     }
 
+    /** 完成资格和诊断同次提交，不能从第一条 Diagnostic 的 data 反推空报告的状态。 */
+    fun publishDiagnostics(document: LspTextDocument, report: CangjieDiagnosticReport) {
+        val activeClient = client ?: return
+        activeClient.publishDiagnostics(createPublishDiagnosticsParams(document, report.items))
+        (activeClient as? CangjieLanguageClient)?.diagnosticStatus(
+            CangjieDiagnosticStatus(document.uri, document.version, report.completeness.name, report.dependencyToken),
+        )
+    }
+
     /** 发布未打开源码文件的诊断；这些通知没有文档版本。 */
     fun publishDiagnostics(uri: String, diagnostics: List<Diagnostic>) {
         val activeClient = client ?: return
@@ -215,22 +248,67 @@ class CangjieServerContext(
      * LSP 工作区 overlay 下，某个文件的变更会影响同模块内其他打开文件；
      * 因此诊断刷新必须以“所有打开文档”为单位，而不能只重发当前文档。
      */
-    fun republishOpenDiagnostics() {
-        if (!enabledFeatures.diagnostics) return
+    /** 状态通知只登记完整后台诊断，不在 JSON-RPC 读取线程等待所有函数体解析。 */
+    fun republishOpenDiagnostics(): CompletableFuture<Unit> = scheduleDiagnosticsRefresh(includeMacros = false)
 
-        requestExecutor.compute(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
-            withDiagnosticCollection {
-                republishOpenDiagnosticsOnCurrentThread()
+    /** 同一批次合并打开文档与宏失效；抢占后保留原 future，重读当前文档和宏代次。 */
+    private fun scheduleDiagnosticsRefresh(includeMacros: Boolean): CompletableFuture<Unit> {
+        if (!enabledFeatures.diagnostics) return CompletableFuture.completedFuture(Unit)
+        if (includeMacros) requestedMacroDiagnosticsGeneration.incrementAndGet()
+        var created = false
+        val future = synchronized(diagnosticsRefreshLock) {
+            pendingDiagnosticsRefresh?.takeUnless { it.isDone } ?: requestExecutor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
+                val macroGeneration = requestedMacroDiagnosticsGeneration.get()
+                val collectMacros = macroGeneration > publishedMacroDiagnosticsGeneration.get()
+                val documents = documentStore.all()
+                val (openDiagnostics, reports) = withDiagnosticCollection {
+                    documents.map { it to collectDiagnosticReport(it) } to
+                        if (collectMacros) collectWorkspaceDiagnostics(requestContext().copy(workspaceDiagnosticScope = WorkspaceDiagnosticScope.MACRO_CANDIDATES))
+                        else emptyList()
+                }
+                val openUris = documents.mapTo(hashSetOf()) { it.uri }
+                val macroDiagnostics = reports.mapNotNull { report ->
+                    if (!report.isWorkspaceFullDocumentDiagnosticReport) return@mapNotNull null
+                    val full = report.workspaceFullDocumentDiagnosticReport
+                    if (full.uri in openUris) return@mapNotNull null
+                    val items = full.items.filter { it.severity == org.eclipse.lsp4j.DiagnosticSeverity.Error && it.isMacroConstructionDiagnostic() }
+                    items.takeIf { it.isNotEmpty() }?.let { full.uri to it }
+                }.toMap()
+                requestExecutor.commitBackgroundPublication {
+                    // 状态变更与提交共用同一 worker；核验真实快照，不能发布被关闭/替换的文档。
+                    check(documents.all { documentStore.get(it.uri) === it }) { "Diagnostic publication requires the current document snapshots" }
+                    openDiagnostics.forEach { (document, items) -> publishDiagnostics(document, items) }
+                    if (collectMacros) {
+                        (publishedMacroDiagnosticUris - macroDiagnostics.keys - openUris).forEach { publishDiagnostics(it, emptyList()) }
+                        macroDiagnostics.forEach { (uri, items) -> publishDiagnostics(uri, items) }
+                        publishedMacroDiagnosticUris.clear()
+                        publishedMacroDiagnosticUris.addAll(macroDiagnostics.keys)
+                        publishedMacroDiagnosticsGeneration.set(macroGeneration)
+                    }
+                }
+            }.also {
+                pendingDiagnosticsRefresh = it
+                created = true
             }
-        }.join()
-    }
-
-    /** 在当前串行 LSP worker 上重发所有已打开文档的完整诊断。 */
-    private fun republishOpenDiagnosticsOnCurrentThread() {
-        documentStore.all().forEach { document ->
-            val diagnostics = collectDiagnostics(document)
-            publishDiagnostics(document, diagnostics)
         }
+        if (created) {
+            future.whenComplete { _, failure ->
+                synchronized(diagnosticsRefreshLock) {
+                    if (pendingDiagnosticsRefresh === future) pendingDiagnosticsRefresh = null
+                }
+                if (failure != null && !future.isCancelled) {
+                    java.util.logging.Logger.getLogger(CangjieServerContext::class.java.name)
+                        .log(java.util.logging.Level.SEVERE, "Failed to publish automatic LSP diagnostics", failure)
+                }
+                // 宏回调可能在短发布域已取得资格后到来，保留其新代次而不是清掉该请求。
+                if (failure == null && requestedMacroDiagnosticsGeneration.get() > publishedMacroDiagnosticsGeneration.get()) {
+                    scheduleDiagnosticsRefresh(includeMacros = false)
+                }
+            }
+        } else {
+            requestExecutor.restartBackground(future)
+        }
+        return future
     }
 
     /**
@@ -239,38 +317,7 @@ class CangjieServerContext(
      * 打开文件与工作区文件在同一收集批次内处理，避免不同文件的 isolated failure 相互清空。
      * 下一轮快照不再含宏错误时会向先前 URI 发送空列表清除旧诊断。
      */
-    fun republishMacroDiagnostics() {
-        if (!enabledFeatures.diagnostics) return
-
-        synchronized(macroDiagnosticPublicationLock) {
-            requestExecutor.compute(CangjieLspRequest.WORKSPACE_DIAGNOSTIC) {
-                // 诊断批次、URI 分类、发布和发布状态在同一个 worker 顺序单元内完成。
-                val reports = withDiagnosticCollection {
-                    republishOpenDiagnosticsOnCurrentThread()
-                    collectWorkspaceDiagnostics()
-                }
-                val openUris = documentStore.all().mapTo(hashSetOf()) { it.uri }
-                val currentDiagnostics = reports.mapNotNull { report ->
-                    if (!report.isWorkspaceFullDocumentDiagnosticReport) return@mapNotNull null
-                    val fullReport = report.workspaceFullDocumentDiagnosticReport
-                    if (fullReport.uri in openUris) return@mapNotNull null
-
-                    val macroDiagnostics = fullReport.items.filter { diagnostic ->
-                        diagnostic.severity == org.eclipse.lsp4j.DiagnosticSeverity.Error &&
-                            diagnostic.isMacroConstructionDiagnostic()
-                    }
-                    macroDiagnostics.takeIf { it.isNotEmpty() }?.let { fullReport.uri to it }
-                }.toMap()
-
-                val staleUris = (publishedMacroDiagnosticUris - currentDiagnostics.keys - openUris).toList()
-                staleUris.forEach { uri -> publishDiagnostics(uri, emptyList()) }
-                currentDiagnostics.forEach { (uri, diagnostics) -> publishDiagnostics(uri, diagnostics) }
-
-                publishedMacroDiagnosticUris.clear()
-                publishedMacroDiagnosticUris.addAll(currentDiagnostics.keys)
-            }.join()
-        }
-    }
+    fun republishMacroDiagnostics(): CompletableFuture<Unit> = scheduleDiagnosticsRefresh(includeMacros = true)
 
     /**
      * 构造 publishDiagnostics 通知参数。

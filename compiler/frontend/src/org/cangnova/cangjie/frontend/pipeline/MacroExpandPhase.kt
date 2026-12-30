@@ -463,6 +463,14 @@ class FrontendMacroConstructionService(
             session.register(MacroExpansionRegistry::class, registry)
 
             if (registry.hasErrors) {
+                // 宏库主动报告的用户错误不等于输出缺失。编辑模式保留真实完整产品和正常诊断；
+                // 批处理 STRICT 仍按错误终止编译，不改变语言编译结果。
+                if (mode == MacroConstructionService.Mode.DEGRADED && registry.parsingFailures.isEmpty() &&
+                    registry.diagnostics.filter { it.severity == MacroConstructionDiagnostic.Severity.ERROR }
+                        .all { it.diagnosticOrigin == MacroConstructionDiagnostic.Origin.DIAG_REPORT }
+                ) {
+                    return MacroConstructionService.successOf(pre, expandedFiles, registry)
+                }
                 if (mode == MacroConstructionService.Mode.DEGRADED &&
                     builtDegradedPlaceholders &&
                     registry.parsingFailures.isEmpty() &&
@@ -687,6 +695,18 @@ class FrontendMacroConstructionService(
         preFile: PreMacroCfirFile?,
     ): List<MacroSurfaceToken>? {
         return when (val resolution = decision.resolution) {
+            is MacroResolution.Ambiguous -> {
+                reportError(
+                    registry = registry,
+                    message = "Macro call `@${resolution.name.asString()}` matches multiple definitions: " +
+                        resolution.candidates.joinToString { it.executableFqName.asString() },
+                    kind = MacroConstructionDiagnostic.Kind.MACRO_AMBIGUOUS_MATCH,
+                    originSurfaceId = surface.surfaceId,
+                    relatedName = resolution.name,
+                    relatedTargets = resolution.candidates.map { it.executableFqName },
+                )
+                null
+            }
             is MacroResolution.SamePackage -> {
                 reportSamePackageMacroDefinition(surface, resolution.sourceEntry, registry)
                 null
@@ -902,6 +922,12 @@ class FrontendMacroConstructionService(
             MacroResolution.KindMismatch.Reason.PLAIN_ATTR_OVERLOAD_NOT_SUPPORTED ->
                 MacroConstructionDiagnostic.Kind.MACRO_EXPECT_PLAIN_MACRO to
                         "Macro call `@$macroName` requires parenthesized plain macro invocation."
+            MacroResolution.KindMismatch.Reason.ATTRIBUTED_PARAMETER_COUNT ->
+                MacroConstructionDiagnostic.Kind.MACRO_EXPECT_ATTRIBUTED_MACRO to
+                    "Macro call `@$macroName` with attributes requires two Tokens parameters."
+            MacroResolution.KindMismatch.Reason.PLAIN_PARAMETER_COUNT ->
+                MacroConstructionDiagnostic.Kind.MACRO_EXPECT_PLAIN_MACRO to
+                    "Plain macro call `@$macroName` requires one Tokens parameter."
         }
     }
 
@@ -1123,6 +1149,7 @@ class FrontendMacroConstructionService(
             MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_TIMEOUT,
             MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_SERVER_CRASH,
             MacroConstructionDiagnostic.Kind.MACRO_DEPENDENCY_COMPILE_FAILED,
+            MacroConstructionDiagnostic.Kind.MACRO_ARTIFACT_UNAVAILABLE,
             MacroConstructionDiagnostic.Kind.MACRO_REEVALUATION_FAILED,
             MacroConstructionDiagnostic.Kind.MACRO_UNRESOLVED -> true
             // 由 baseline §9 / artifact-resolver 引入的新增 kind 默认保守归类为不可降级，
@@ -1460,7 +1487,7 @@ class FrontendMacroConstructionService(
                 sourceContentHash = hashSourceContent(cfirFile),
                 fileIdentity = identity,
                 macroSurfaceRangesHash = hashSurfaces(preFile.surfaces, preFile.annotationMetadata),
-                importsHash = hashImports(cfirFile, context),
+                importsHash = hashImports(cfirFile, context.forFile(cfirFile)),
                 modulePackageIdentity = "${cfirFile.moduleData.name}::${cfirFile.packageDirective.packageFqName.asString()}",
                 sdkSignature = sdkSignature,
                 macroDependencySignature = macroDependencySignature,
@@ -1535,7 +1562,8 @@ class FrontendMacroConstructionService(
             "${entry.fqName.asString()}|exec=${entry.executableFqName.asString()}|${entry.source}|lib=${entry.libPath.orEmpty()}|abi=${entry.executorAbi.orEmpty()}|" +
                     "artifact=${entry.artifactSignature.orEmpty()}|cjo=${entry.cjoHash.orEmpty()}|" +
                     "dylib=${entry.dynamicLibHash.orEmpty()}|deps=${entry.dependenciesArtifactHash.orEmpty()}|" +
-                    "resolver=${entry.resolverAlgorithmVersion ?: -1}"
+                    "resolver=${entry.resolverAlgorithmVersion ?: -1}|" +
+                    "declaration=${entry.declarationIdentity.orEmpty()}|parameters=${entry.parameterCount}"
         }
         return org.cangnova.cangjie.utils.StableHash.sha256Of(sourceTargets + foreignTargets)
     }

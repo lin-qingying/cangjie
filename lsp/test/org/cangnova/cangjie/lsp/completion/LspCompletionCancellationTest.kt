@@ -1,5 +1,9 @@
 package org.cangnova.cangjie.lsp.completion
 
+import com.intellij.openapi.progress.EmptyProgressIndicator
+import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.progress.ProgressManager
 import org.cangnova.cangjie.lsp.analysis.CangjieAnalysisRequestContext
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.server.LspRequestCancellation
@@ -13,9 +17,12 @@ import org.eclipse.lsp4j.TextDocumentIdentifier
 import org.eclipse.lsp4j.jsonrpc.ResponseErrorException
 import org.eclipse.lsp4j.jsonrpc.messages.ResponseErrorCode
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * `$/cancelRequest` 的服务端侧：取消必须**到达管线**，并以 `RequestCancelled` 收场。
@@ -36,40 +43,113 @@ class LspCompletionCancellationTest : AbstractLspIntegrationTest() {
      */
     override val autoCreateDefaultSession: Boolean = false
 
-    /**
-     * 容器事实（**记录当前行为，不是期望行为**）：推入的已取消指示器不会被 `checkCanceled()` 读到。
-     *
-     * 实测：`ProgressManager.runProcess(..., 已取消的指示器)` 里调 `checkCanceled()` 不抛，
-     * 因为容器的 `ProgressIndicatorProvider` 未接线（全局指示器恒为 `null`）。
-     * 后果是「靠进度指示器在管线中途收场」这条路在 LSP 容器里**当前不通**，
-     * 取消因此由 `LspRequestCancellation` 的**闸门**承担（管线前后各查一次）。
-     *
-     * 本用例断言的是「现在不抛」：容器哪天接上全局指示器，这条会失败——
-     * 那时应当把这段说明改成「已生效」，并去掉闸门里多余的顾虑，而不是把测试改回去。
-     */
+    /** CoreProgressManager 读取实际当前指示器；先 start 再 cancel 保留其真实运行期取消状态。 */
     @Test
-    fun containerDoesNotYetHonourPushedIndicatorCancellation() {
+    fun containerHonoursCancelledStandardIndicator() {
         withReadyServer(USE_SOURCE) { _, _, _ ->
-            val delegate = com.intellij.openapi.progress.EmptyProgressIndicator()
-            val cancelledIndicator = object : com.intellij.openapi.progress.ProgressIndicator by delegate {
-                override fun isCanceled(): Boolean = true
+            val manager = ProgressManager.getInstance()
+            val previous = manager.progressIndicator
+            val indicator = EmptyProgressIndicator()
+            // 标准 Empty.start 会清除上一轮 cancellation；运行期取消必须发生在 start 之后。
+            indicator.start()
+            indicator.cancel()
+            assertTrue(indicator.isCanceled)
+            assertThrows(ProcessCanceledException::class.java) {
+                manager.runProcess(Runnable {
+                    assertSame(indicator, manager.progressIndicator)
+                    ProgressManager.checkCanceled()
+                }, indicator)
             }
+            assertTrue(indicator.isCanceled)
+            assertFalse(indicator.isRunning)
+            assertSame(previous, manager.progressIndicator, "runProcess 收尾必须恢复先前的实际进度上下文")
+        }
+    }
 
-            val thrown = runCatching {
-                com.intellij.openapi.progress.ProgressManager.getInstance().runProcess(
-                    com.intellij.openapi.util.Computable {
-                        com.intellij.openapi.progress.ProgressManager.checkCanceled()
-                        "未取消"
-                    },
-                    cancelledIndicator,
-                )
-            }.exceptionOrNull()
+    /** 已开始 runProcess 的标准取消立即被生产 checkCanceled 观察，不以委托对象的假状态替代。 */
+    @Test
+    fun cancellationInsideStandardRunProcessIsObservedImmediately() {
+        withReadyServer(USE_SOURCE) { _, _, _ ->
+            val manager = ProgressManager.getInstance()
+            val indicator = EmptyProgressIndicator()
+            assertThrows(ProcessCanceledException::class.java) {
+                manager.runProcess(Runnable {
+                    assertSame(indicator, manager.progressIndicator)
+                    ProgressManager.checkCanceled()
+                    indicator.cancel()
+                    assertTrue(indicator.isCanceled)
+                    ProgressManager.checkCanceled()
+                }, indicator)
+            }
+        }
+    }
 
-            assertNull(
-                thrown,
-                "当前容器不读推入的指示器；这条断言锁的是**现状**。若它开始抛 ProcessCanceledException，" +
-                    "说明容器已接上全局指示器，请把本用例的说明改写为「已生效」并同步 implementation-log",
-            )
+    /** 委托指示器必须自行实现 checkCanceled，并通知平台其实际取消状态，不能只改 isCanceled。 */
+    @Test
+    fun delegatedIndicatorOwnsItsCancellationCheckAndNotifiesTheManager() {
+        withReadyServer(USE_SOURCE) { _, _, _ ->
+            val manager = ProgressManager.getInstance()
+            val delegate = EmptyProgressIndicator()
+            val cancelled = AtomicBoolean()
+            val indicator: ProgressIndicator = object : ProgressIndicator by delegate {
+                override fun isCanceled(): Boolean = cancelled.get()
+                override fun cancel() {
+                    cancelled.set(true)
+                    ProgressManager.canceled(this)
+                }
+                override fun checkCanceled() {
+                    if (isCanceled()) throw ProcessCanceledException()
+                    delegate.checkCanceled()
+                }
+            }
+            assertThrows(ProcessCanceledException::class.java) {
+                manager.runProcess(Runnable {
+                    assertSame(indicator, manager.progressIndicator)
+                    ProgressManager.checkCanceled()
+                    indicator.cancel()
+                    assertTrue(indicator.isCanceled)
+                    assertFalse(delegate.isCanceled, "wrapper 的独立取消必须由其自己的 checkCanceled 承担")
+                    ProgressManager.checkCanceled()
+                }, indicator)
+            }
+        }
+    }
+
+    /** 嵌套 non-cancelable 只屏蔽检查，退出后恢复原指示器及已到达的取消，不能清除 cancellation。 */
+    @Test
+    fun nestedNonCancelableSectionsRestoreTheOriginalCancelledIndicator() {
+        withReadyServer(USE_SOURCE) { _, _, _ ->
+            val manager = ProgressManager.getInstance()
+            val previous = manager.progressIndicator
+            val indicator = EmptyProgressIndicator()
+            val events = mutableListOf<String>()
+            manager.runProcess(Runnable {
+                indicator.cancel()
+                manager.executeNonCancelableSection {
+                    assertTrue(manager.isInNonCancelableSection)
+                    assertTrue(indicator.isCanceled)
+                    ProgressManager.checkCanceled()
+                    indicator.checkCanceled()
+                    events += "outer"
+                    manager.executeNonCancelableSection {
+                        assertTrue(manager.isInNonCancelableSection)
+                        ProgressManager.checkCanceled()
+                        indicator.checkCanceled()
+                        events += "inner"
+                    }
+                    assertTrue(manager.isInNonCancelableSection, "退出内层不能提前结束外层不可取消区间")
+                    ProgressManager.checkCanceled()
+                    indicator.checkCanceled()
+                    events += "outer-restored"
+                }
+                assertFalse(manager.isInNonCancelableSection)
+                assertSame(indicator, manager.progressIndicator)
+                assertTrue(indicator.isCanceled)
+                assertThrows(ProcessCanceledException::class.java) { ProgressManager.checkCanceled() }
+                assertThrows(ProcessCanceledException::class.java) { indicator.checkCanceled() }
+            }, indicator)
+            assertEquals(listOf("outer", "inner", "outer-restored"), events)
+            assertSame(previous, manager.progressIndicator)
         }
     }
 

@@ -2,6 +2,8 @@ package org.cangnova.cangjie.cfir.resolve.providers.macro
 
 import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
 import org.cangnova.cangjie.cfir.declarations.CfirImport
+import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.resolve.providers.isReexportingSourceImport
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
@@ -123,7 +125,18 @@ class MacroResolutionContext internal constructor(
     val defaultMacroImports: List<FqName>,
     /** Builtin macro / annotation / non-macro 名称注册表 */
     val builtinRegistries: MacroBuiltinRegistries,
+    private val fileContexts: Map<CfirFile, MacroResolutionContext> = emptyMap(),
+    private val surfaceContexts: Map<MacroSurface, MacroResolutionContext> = emptyMap(),
 ) {
+    /** import 和 alias 只属于实际调用文件；模块级上下文仅聚合索引与诊断。 */
+    fun forFile(file: CfirFile): MacroResolutionContext = checkNotNull(fileContexts[file]) {
+        "The macro construction context does not own the requested file."
+    }
+
+    /** 按登记的真实 surface 身份选择其文件上下文，不按包名推测来源。 */
+    fun forSurface(surface: MacroSurface): MacroResolutionContext = checkNotNull(surfaceContexts[surface]) {
+        "The macro construction context does not own the requested surface."
+    }
     /** 便利访问：builtin macro 名集合。 */
     val builtinMacroRegistry: Set<Name> get() = builtinRegistries.macros
 
@@ -164,7 +177,16 @@ class MacroResolutionContext internal constructor(
         hasParenthesis: Boolean = true,
         allowsDeclarationInputParenthesisOmission: Boolean = false,
         allowBuiltinNonMacro: Boolean = true,
+        hasAttr: Boolean = false,
     ): MacroResolution {
+        if (fileContexts.isNotEmpty()) {
+            check(fileContexts.size == 1) { "Macro call resolution requires its actual file context." }
+            return fileContexts.values.single().resolveMacroCall(
+                callPackage, qualifier, name, sourceModuleName, kind, hasParenthesis,
+                allowsDeclarationInputParenthesisOmission, allowBuiltinNonMacro,
+                hasAttr,
+            )
+        }
         // 1. 同包 def/call 禁止。该规则覆盖 builtin 名称，防止同包宏定义劫持 annotation site。
         val samePackageDef = if (qualifier == null || qualifier == callPackage) {
             symbolIndex.samePackageMacroDef(callPackage, name)
@@ -177,16 +199,12 @@ class MacroResolutionContext internal constructor(
 
         // 显式限定只查询写出的完整名称；失败后不能转而命中同名未限定 import 或 builtin。
         if (qualifier != null) {
-            val resolved = symbolIndex.lookupByFqName(qualifier.child(name))
-                // 包别名（`import FFF as TT` 的 TT）是 macro construction 事实：
-                // 官方语义下宏包独立编译、始终可 import，`@TT.QA2` 经别名解析到 FFF.QA2。
-                ?: packageAliases[qualifier.shortName()]?.let { aliasPackage ->
-                    symbolIndex.lookupByFqName(aliasPackage.child(name))
-                }
-                ?: return MacroResolution.Unresolved(name)
-            return verifyCallShapeOrMismatch(
-                resolved, kind, hasParenthesis, allowsDeclarationInputParenthesisOmission,
-            ) ?: MacroResolution.Resolved(resolved)
+            val qualifiedPackage = resolveMacroPackageQualifier(qualifier, packageAliases)
+            return selectUniqueTarget(
+                symbolIndex.lookupCandidatesByFqName(qualifiedPackage.child(name)), name,
+                kind, hasParenthesis, allowsDeclarationInputParenthesisOmission,
+                hasAttr,
+            )
         }
 
         // 2. builtin annotation：annotation site 不能被同名外部 macro 定义劫持。
@@ -214,18 +232,41 @@ class MacroResolutionContext internal constructor(
                     kind,
                     hasParenthesis,
                     allowsDeclarationInputParenthesisOmission,
+                    hasAttr,
                 ) ?: MacroResolution.Builtin(builtin)
             }
         }
 
         // 6–8. explicit import、wildcard、default import 按同一优先级解析。
-        val target = importedMacroTargets(name).firstOrNull() ?: return MacroResolution.Unresolved(name)
-        return verifyCallShapeOrMismatch(
-            target,
-            kind,
-            hasParenthesis,
-            allowsDeclarationInputParenthesisOmission,
-        ) ?: MacroResolution.Resolved(target)
+        return selectUniqueTarget(
+            importedMacroTargets(name), name, kind, hasParenthesis, allowsDeclarationInputParenthesisOmission, hasAttr,
+        )
+    }
+
+    /** 在当前导入优先级内先验证调用形态，再按真实执行声明去重并报告歧义。 */
+    private fun selectUniqueTarget(
+        targets: List<MacroDefinitionEntry>,
+        name: Name,
+        kind: MacroSurface.Kind,
+        hasParenthesis: Boolean,
+        allowsDeclarationInputParenthesisOmission: Boolean,
+        hasAttr: Boolean,
+    ): MacroResolution {
+        if (targets.isEmpty()) return MacroResolution.Unresolved(name)
+        val applicable = targets.filter {
+            verifyCallShapeOrMismatch(it, kind, hasParenthesis, allowsDeclarationInputParenthesisOmission, hasAttr) == null
+        }.distinctBy {
+            listOf(it.executableFqName, it.parameterCount, it.declarationIdentity ?: it.declaration,
+                it.supportsForcedKind, it.supportsPlainAttrOverload)
+        }
+        return when (applicable.size) {
+            0 -> checkNotNull(verifyCallShapeOrMismatch(
+                targets.first(), kind, hasParenthesis, allowsDeclarationInputParenthesisOmission,
+                hasAttr,
+            ))
+            1 -> MacroResolution.Resolved(applicable.single())
+            else -> MacroResolution.Ambiguous(name, applicable)
+        }
     }
 
     /**
@@ -235,50 +276,41 @@ class MacroResolutionContext internal constructor(
      * 必须与 [resolveMacroCall] 使用完全相同的候选集合。
      */
     fun resolvesUniquelyTo(surface: MacroSurface, expected: MacroDefinitionEntry): Boolean {
+        if (fileContexts.isNotEmpty()) return forSurface(surface).resolvesUniquelyTo(surface, expected)
         val qualifiedName = surface.qualifiedName ?: return false
         val name = qualifiedName.shortName()
-        if (surface.isQualifiedName) {
-            val qualifier = qualifiedName.parent()
-            val target = symbolIndex.lookupByFqName(qualifier.child(name))
-                ?: packageAliases[qualifier.shortName()]?.let { aliasPackage ->
-                    symbolIndex.lookupByFqName(aliasPackage.child(name))
-                }
-            return target?.fqName == expected.fqName
-        }
-
-        val declarationInputCanOmitParentheses = surface is MacroSurfaceDecl || surface is MacroSurfaceParam
-        val candidates = importedMacroTargets(name)
-            .filter { target ->
-                verifyCallShapeOrMismatch(
-                    target,
-                    surface.kind,
-                    surface.hasParenthesis,
-                    declarationInputCanOmitParentheses,
-                ) == null
-            }
-            .distinctBy { target -> target.fqName }
-        return candidates.singleOrNull()?.fqName == expected.fqName
+        val resolution = resolveMacroCall(
+            callPackage = surface.scopeContext.packageFqName,
+            qualifier = qualifiedName.parent().takeIf { surface.isQualifiedName },
+            name = name,
+            sourceModuleName = surface.scopeContext.sourceModuleName,
+            kind = surface.kind,
+            hasParenthesis = surface.hasParenthesis,
+            allowsDeclarationInputParenthesisOmission = surface is MacroSurfaceDecl || surface is MacroSurfaceParam,
+            hasAttr = surface.hasAttr,
+        )
+        return (resolution as? MacroResolution.Resolved)?.entry?.executableFqName == expected.executableFqName
     }
 
     /** 返回按显式、通配、默认优先级排列的当前可见宏目标。 */
     private fun importedMacroTargets(name: Name): List<MacroDefinitionEntry> {
-        val explicitTargets = importBindings.asSequence()
+        val explicitBindings = importBindings.asSequence()
             .filter { binding ->
                 binding.aliasName == name ||
                     (!binding.isAllUnder && binding.aliasName == null && binding.importedFqName.shortName() == name)
             }
-            .flatMap { binding -> binding.resolvedTargets.asSequence() }
             .toList()
-        if (explicitTargets.isNotEmpty()) return explicitTargets
+        val explicitTargets = explicitBindings.flatMap { it.resolvedTargets }
 
         val wildcardTargets = importBindings.asSequence()
             .filter { binding -> binding.isAllUnder }
-            .mapNotNull { binding -> symbolIndex.lookupByFqName(binding.importedFqName.child(name)) }
+            .flatMap { binding -> symbolIndex.lookupCandidatesByFqName(binding.importedFqName.child(name)).asSequence() }
             .toList()
-        if (wildcardTargets.isNotEmpty()) return wildcardTargets
+        val importedTargets = explicitTargets + wildcardTargets
+        if (importedTargets.isNotEmpty()) return importedTargets
 
-        return defaultMacroImports.mapNotNull { packageName ->
-            symbolIndex.lookupByFqName(packageName.child(name))
+        return defaultMacroImports.flatMap { packageName ->
+            symbolIndex.lookupCandidatesByFqName(packageName.child(name))
         }
     }
 
@@ -291,7 +323,15 @@ class MacroResolutionContext internal constructor(
         kind: MacroSurface.Kind,
         hasParenthesis: Boolean,
         allowsDeclarationInputParenthesisOmission: Boolean,
+        hasAttr: Boolean,
     ): MacroResolution? {
+        if (target.parameterCount != if (hasAttr) 2 else 1) {
+            return MacroResolution.KindMismatch(target, if (hasAttr) {
+                MacroResolution.KindMismatch.Reason.ATTRIBUTED_PARAMETER_COUNT
+            } else {
+                MacroResolution.KindMismatch.Reason.PLAIN_PARAMETER_COUNT
+            })
+        }
         if (kind == MacroSurface.Kind.FORCED && !target.supportsForcedKind) {
             return MacroResolution.KindMismatch(target, MacroResolution.KindMismatch.Reason.FORCED_KIND_NOT_SUPPORTED)
         }
@@ -302,6 +342,10 @@ class MacroResolutionContext internal constructor(
     }
 }
 
+/** 包 alias 是单个语法标识符；完整包路径不能按最后一个片段重新解释为 alias。 */
+internal fun resolveMacroPackageQualifier(qualifier: FqName, packageAliases: Map<Name, FqName>): FqName =
+    if (qualifier.pathSegments().size == 1) packageAliases[qualifier.shortName()] ?: qualifier else qualifier
+
 /**
  * Macro 调用解析结果。
  *
@@ -309,6 +353,8 @@ class MacroResolutionContext internal constructor(
  * fragment parser 或 splice。
  */
 sealed class MacroResolution {
+    /** 多个不同的真实声明适用于同一次调用，禁止选择首项执行。 */
+    data class Ambiguous(val name: Name, val candidates: List<MacroDefinitionEntry>) : MacroResolution()
     /**
      * 正常 import / qualifier 路径找到的 macro 定义。
      *
@@ -366,6 +412,10 @@ sealed class MacroResolution {
             FORCED_KIND_NOT_SUPPORTED,
             /** 调用点省略括号，但目标不支持 plain-attr overload。 */
             PLAIN_ATTR_OVERLOAD_NOT_SUPPORTED,
+            /** 属性方括号调用必须绑定两个 Tokens 参数的宏声明。 */
+            ATTRIBUTED_PARAMETER_COUNT,
+            /** 普通调用必须绑定一个 Tokens 参数的宏声明。 */
+            PLAIN_PARAMETER_COUNT,
         }
     }
 
@@ -414,53 +464,80 @@ private fun bindMacroImportsContent(
     defaultMacroImports: List<FqName>,
     builtinRegistries: MacroBuiltinRegistries,
 ): MacroResolutionContext {
+    val fileContexts = java.util.IdentityHashMap<CfirFile, MacroResolutionContext>()
+    val surfaceContexts = java.util.IdentityHashMap<MacroSurface, MacroResolutionContext>()
+    // public/protected import 是包级导出；普通 import 仍只影响其实际源文件。
+    val packageImports = pre.files.groupBy { it.cfirFile.packageDirective.packageFqName }
+        .mapValues { (_, files) -> files.flatMap { it.cfirFile.imports }.filter { it.isReexportingSourceImport() } }
+    for (preFile in pre.files) {
+        val file = preFile.cfirFile
+        val imports = (file.imports + packageImports[file.packageDirective.packageFqName].orEmpty()).distinct()
+        val context = bindMacroImportsForFile(imports, symbolIndex, defaultMacroImports, builtinRegistries)
+        fileContexts[preFile.cfirFile] = context
+        preFile.surfaces.forEach { surfaceContexts[it] = context }
+    }
+    val contexts = pre.files.map { checkNotNull(fileContexts[it.cfirFile]) }
+    return MacroResolutionContext(
+        symbolIndex = symbolIndex,
+        importBindings = contexts.flatMap { it.importBindings },
+        packageAliases = contexts.singleOrNull()?.packageAliases.orEmpty(),
+        aliasConflicts = contexts.flatMap { it.aliasConflicts },
+        defaultMacroImports = defaultMacroImports,
+        builtinRegistries = builtinRegistries,
+        fileContexts = fileContexts,
+        surfaceContexts = surfaceContexts,
+    )
+}
+
+/** 在单个源文件的声明空间内绑定 import；同包的其他文件也不能贡献 import 或 alias。 */
+private fun bindMacroImportsForFile(
+    imports: List<CfirImport>,
+    symbolIndex: MacroSymbolIndex,
+    defaultMacroImports: List<FqName>,
+    builtinRegistries: MacroBuiltinRegistries,
+): MacroResolutionContext {
     val bindings = mutableListOf<MacroImportBinding>()
     val packageAliases = mutableMapOf<Name, FqName>()
     val aliasTargets = mutableMapOf<Name, MutableSet<FqName>>()
     val aliasSources = mutableMapOf<Name, CjSourceElement?>()
 
-    for (preFile in pre.files) {
-        val file = preFile.cfirFile
-        for (import in file.imports) {
-            val fqn = import.importedFqName ?: continue
-            val isAllUnder = import.isAllUnder
-            val alias = import.aliasName
+    for (import in imports) {
+        val fqn = import.importedFqName ?: continue
+        val isAllUnder = import.isAllUnder
+        val alias = import.aliasName
 
-            val targets = if (isAllUnder) {
-                symbolIndex.foreigns.filter { it.packageFqName == fqn }
-            } else {
-                listOfNotNull(symbolIndex.lookupByFqName(fqn))
+        val targets = if (isAllUnder) {
+            symbolIndex.lookupByPackage(fqn)
+        } else {
+            symbolIndex.lookupCandidatesByFqName(fqn)
+        }
+
+        bindings += MacroImportBinding(
+            import = import,
+            importedFqName = fqn,
+            isAllUnder = isAllUnder,
+            aliasName = alias,
+            resolvedTargets = targets,
+        )
+
+        // alias 仅在非 wildcard 且实际绑定到 macro definition 时属于 macro construction 语义。
+        // 普通 import alias 冲突必须留给 ordinary imports checker 报 IMPORT_ALIAS_CONFLICT。
+        //
+        // `import FFF as TT`（alias 直接指向 macro package 本身）也是 macro construction
+        // 事实：官方语义下宏包是独立编译的可 import 包，`@TT.QA2` 的 TT 经包别名解析到
+        // FFF。不登记该别名会让 surface 分类失败，原始注解滞留到 ordinary 类型解析并
+        // 误报 NOT_A_TYPE。
+        if (!isAllUnder && alias != null) {
+            when {
+                targets.isEmpty() && symbolIndex.lookupByPackage(fqn).isNotEmpty() ->
+                    packageAliases[alias] = fqn
             }
-
-            bindings += MacroImportBinding(
-                import = import,
-                importedFqName = fqn,
-                isAllUnder = isAllUnder,
-                aliasName = alias,
-                resolvedTargets = targets,
-            )
-
-            // alias 仅在非 wildcard 且实际绑定到 macro definition 时属于 macro construction 语义。
-            // 普通 import alias 冲突必须留给 ordinary imports checker 报 IMPORT_ALIAS_CONFLICT。
-            //
-            // `import FFF as TT`（alias 直接指向 macro package 本身）也是 macro construction
-            // 事实：官方语义下宏包是独立编译的可 import 包，`@TT.QA2` 的 TT 经包别名解析到
-            // FFF。不登记该别名会让 surface 分类失败，原始注解滞留到 ordinary 类型解析并
-            // 误报 NOT_A_TYPE。
-            if (!isAllUnder && alias != null) {
-                when {
-                    targets.isNotEmpty() && !fqn.isRoot -> packageAliases[alias] = fqn.parent()
-                    targets.isEmpty() && symbolIndex.foreigns.any { it.packageFqName == fqn } ->
-                        packageAliases[alias] = fqn
-                }
-                if (alias in packageAliases || targets.isNotEmpty()) {
-                    aliasTargets.getOrPut(alias) { mutableSetOf() } += fqn
-                    aliasSources.putIfAbsent(alias, import.aliasSource ?: import.source)
-                }
+            if (alias in packageAliases || targets.isNotEmpty()) {
+                aliasTargets.getOrPut(alias) { mutableSetOf() } += fqn
+                aliasSources.putIfAbsent(alias, import.aliasSource ?: import.source)
             }
         }
     }
-
     val conflicts = aliasTargets
         .filter { it.value.size > 1 }
         .map { (alias, targets) -> MacroAliasConflict(alias, targets.toList(), aliasSources[alias]) }

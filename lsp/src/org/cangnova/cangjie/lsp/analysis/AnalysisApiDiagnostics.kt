@@ -7,6 +7,7 @@ import org.cangnova.cangjie.analysis.api.diagnostics.getDefaultMessageWithFactor
 import org.cangnova.cangjie.lsp.state.LspTextDocument
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.DiagnosticSeverity
+import org.eclipse.lsp4j.DiagnosticTag
 import org.eclipse.lsp4j.jsonrpc.messages.Either
 
 /**
@@ -39,6 +40,10 @@ internal object AnalysisApiDiagnostics {
                     this.severity = diagnostic.severity.toLspSeverity()
                     this.source = source
                     this.code = Either.forLeft(diagnostic.factoryName)
+                    // 弃用使用点带 LSP Deprecated 标签，客户端据此呈现删除线；其它诊断不带标签。
+                    if (diagnostic.factoryName == DEPRECATED_WARNING_FACTORY) {
+                        this.tags = listOf(DiagnosticTag.Deprecated)
+                    }
                     this.data = diagnosticData.toJson()
                 }
             }
@@ -75,6 +80,9 @@ internal object AnalysisApiDiagnostics {
     /**
      * 将 Analysis API 严重级别映射为 LSP 严重级别。
      */
+    /** 弃用警告的 factory 名称（与共享诊断工厂一致）。 */
+    private const val DEPRECATED_WARNING_FACTORY: String = "DEPRECATED_WARNING"
+
     private fun CaSeverity.toLspSeverity(): DiagnosticSeverity = when (this) {
         CaSeverity.ERROR -> DiagnosticSeverity.Error
         CaSeverity.WARNING -> DiagnosticSeverity.Warning

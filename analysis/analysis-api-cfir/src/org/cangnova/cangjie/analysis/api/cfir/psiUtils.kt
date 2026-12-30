@@ -113,6 +113,8 @@ internal fun CfirElement.findPsi(preferredProject: Project? = null): PsiElement?
 internal fun PsiElement.restoreCurrentCompiledPsi(preferredProject: Project? = null): PsiElement? {
     // 编译器保留target对象；公开导航按当前产品的一对一来源关系回到真实编辑PSI。
     val product = (containingFile as? CjFile)?.compilationParsingResultOrNull()
+    // 退休产品已经失去公开源码资格；不能向导航、高亮或提示发布旧代 PSI。
+    if (product != null && !product.isCurrent()) return null
     val sourceElement = if (product != null) product.originalElementOrNull(this) ?: return null else this
     val cjElement = sourceElement as? CjElement ?: return sourceElement
     return cjElement.restoreCurrentCjElement(preferredProject)
@@ -492,7 +494,13 @@ internal fun CfirDeclaration.findReferencePsi(scope: GlobalSearchScope, preferre
     }
 
     if (this is org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable) {
-        return getAllowedPsi(preferredProject)
+        // catch/command 绑定的诊断 source 是名字叶，公开符号和引用统一投影到真实宿主。
+        val anchor = when (val owner = patternTreeOwner) {
+            is org.cangnova.cangjie.cfir.expressions.CfirCatch -> owner.pattern
+            is org.cangnova.cangjie.cfir.expressions.CfirHandleClause -> owner.commandPattern
+            else -> this
+        }
+        return anchor.getAllowedPsi(preferredProject)
     }
 
     return (if (this is CfirCallableDeclaration) {
@@ -516,7 +524,13 @@ private fun LLCfirMacroSemanticSnapshot.findPhysicalMacroOrigin(
 @OptIn(CaExperimentalApi::class)
 @CaImplementationDetail
 fun CjElement.findPublishedMacroNavigationElement(): CjElement? {
-    val snapshot = containingCjFile.contextModule?.getPublishedMacroSemanticSnapshot() ?: return null
+    // 片段按真实创建上下文归属到来源模块；isPhysical 和 contextModule user data 不能代替模块协议。
+    var module = org.cangnova.cangjie.analysis.api.projectStructure.CaModuleProvider
+        .getModule(project, this, useSiteModule = null)
+    while (module is org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileModule) {
+        module = module.contextModule
+    }
+    val snapshot = module.getPublishedMacroSemanticSnapshot() ?: return null
     val declaration = snapshot.generatedDeclarationForPsi(this) ?: return null
     val origin = snapshot.findPhysicalMacroOrigin(declaration, project) as? CjElement ?: return null
     val originFile = snapshot.fileForSource(origin.containingCjFile) ?: return null

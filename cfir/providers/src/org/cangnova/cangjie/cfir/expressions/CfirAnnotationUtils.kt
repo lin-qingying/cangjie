@@ -35,6 +35,7 @@ public fun CfirAnnotationCall.isMacroOrBuiltinAnnotation(session: CfirSession): 
 
         is MacroResolution.BuiltinAnnotation,
         is MacroResolution.CustomAnnotation,
+        is MacroResolution.Ambiguous,
         is MacroResolution.KindMismatch,
         is MacroResolution.SamePackage,
         is MacroResolution.Unresolved,

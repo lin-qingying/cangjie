@@ -55,7 +55,7 @@ class CangjieWorkspaceService(
     override fun didChangeWatchedFiles(params: DidChangeWatchedFilesParams) {
         serverContext.requestExecutor.executeNotification {
             logger.info("====> didChangeWatchedFiles")
-            refreshWorkspaceSemantics()
+            refreshWorkspaceSemantics(params.changes.map { it.uri })
         }.join()
     }
 
@@ -187,8 +187,8 @@ class CangjieWorkspaceService(
      * 工作区配置或磁盘事件变化后，必须先刷新平台 project structure，
      * 再通知 Analysis facade，同步所有打开文档的语义快照与 push diagnostics。
      */
-    private fun refreshWorkspaceSemantics() {
-        serverContext.refreshProjectStructure()
+    private fun refreshWorkspaceSemantics(changedFileUris: Collection<String> = emptyList()) {
+        serverContext.refreshProjectStructure(changedFileUris)
         serverContext.analysisFacade.didRefreshProjectStructure(serverContext.requestContext())
         serverContext.republishOpenDiagnostics()
     }

@@ -127,7 +127,8 @@ open class BlockExpressionElementType(debugName: String = "BLOCK") :
             fun advanceWhitespacesCheckIsEndOrArrow(lexer: CangJieLexer): Boolean {
                 lexer.advance()
                 while (lexer.tokenType != null && lexer.tokenType != CjTokens.EOF) {
-                    if (lexer.tokenType == CjTokens.ARROW) return true
+                    // 仓颉 lambda 使用 `=>`（DOUBLE_ARROW），`->`（ARROW）属于函数类型语法。
+                    if (lexer.tokenType == CjTokens.DOUBLE_ARROW) return true
                     if (!CjTokens.ALL_WHITESPACE_TOKENS.contains(lexer.tokenType)) return false
                     lexer.advance()
                 }

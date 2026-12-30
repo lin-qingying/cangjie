@@ -11,6 +11,7 @@ import org.cangnova.cangjie.analysis.api.impl.base.components.withPsiValidityAss
 import org.cangnova.cangjie.analysis.api.lifetime.withValidityAssertion
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.types.CaType
+import org.cangnova.cangjie.analysis.api.cfir.types.CaCfirType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.expressions.withCfirSymbolEntry
@@ -20,6 +21,8 @@ import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.coneType
+import org.cangnova.cangjie.cfir.types.commonSuperTypeOrNull
+import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.psi.CjTypeReference
 import org.cangnova.cangjie.utils.exceptions.errorWithAttachment
 import org.cangnova.cangjie.utils.exceptions.withPsiEntry
@@ -36,6 +39,13 @@ internal class CaCfirTypeProvider(
      */
     override val analysisSessionProvider: () -> CaCfirSession,
 ) : CaBaseTypeProvider<CaCfirSession>(), CaTypeProvider, CaCfirSessionComponent {
+    /** 对齐 Kotlin TypeProvider：公共类型先还原为 Cone，再由共享类型系统求公共父类型。 */
+    override fun commonSupertype(types: Iterable<CaType>): CaType? = withValidityAssertion {
+        val coneTypes = types.map { (it as CaCfirType).coneType }
+        require(coneTypes.isNotEmpty()) { "A common supertype requires at least one actual type." }
+        analysisSession.cfirSession.typeContext.commonSuperTypeOrNull(coneTypes)?.asCaType(analysisSession)
+    }
+
 
     /**
      * 返回 class-like 符号在当前 session 下的默认公开类型。

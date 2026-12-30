@@ -1,6 +1,8 @@
 package org.cangnova.cangjie.analysis.macro.expansion
 
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.util.Computable
 import com.intellij.openapi.vfs.VirtualFile
 import org.cangnova.cangjie.analysis.api.projectStructure.CaSourceModule
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
@@ -105,6 +107,7 @@ class FakeMacroSemanticExpansionEnvironment : MacroSemanticExpansionEnvironment 
 
     /** 直接执行的发布屏障。 */
     private object ImmediateBarrier : MacroExpansionBarrier {
-        override fun <T> publish(block: () -> T): T? = block()
+        override fun <T> publish(block: () -> T): T? =
+            ApplicationManager.getApplication().runWriteAction(Computable { block() })
     }
 }

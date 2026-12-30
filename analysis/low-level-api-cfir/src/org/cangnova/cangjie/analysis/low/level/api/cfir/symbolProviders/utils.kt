@@ -15,6 +15,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CjFile
 
 /**
@@ -42,6 +43,10 @@ internal fun CfirBasedSymbol<*>.hasPsi(element: PsiElement): Boolean {
  */
 @LLModuleSpecificSymbolProviderAccess
 internal fun CfirSymbolProvider.getClassLikeSymbolMatchingPsi(classId: ClassId, declaration: PsiElement): CfirClassLikeSymbol<*>? {
+    // 合成 builtin 与真实 CJO classifier 可以共享 ClassId；PSI 查询必须在各来源内精确匹配。
+    if (this is CfirCompositeSymbolProvider) {
+        return providers.firstNotNullOfOrNull { it.getClassLikeSymbolMatchingPsi(classId, declaration) }
+    }
     if (this is LLPsiAwareSymbolProvider) {
         return getClassLikeSymbolByPsi(classId, declaration)
     }
@@ -97,12 +102,12 @@ internal fun CfirSymbolNamesProvider.mayHaveTopLevelClassifier(classId: ClassId)
  *
  * 对组合提供器会展开内部提供器；对非仓颉源码提供器返回空列表。
  */
-internal fun CfirSymbolProvider.materializeTopLevelExtendFiles(): List<CfirFile> =
+internal fun CfirSymbolProvider.materializeTopLevelExtendFiles(packageFqName: FqName? = null): List<CfirFile> =
     when (this) {
-        is LLCangJieSymbolProvider -> materializeTopLevelExtendFiles()
-        is LLModuleWithDependenciesSymbolProvider -> providers.flatMap { it.materializeTopLevelExtendFiles() }
-        is LLCombinedCangJieSymbolProvider -> providers.flatMap { it.materializeTopLevelExtendFiles() }
-        is LLCombinedPackageDelegationSymbolProvider -> providers.flatMap { it.materializeTopLevelExtendFiles() }
-        is CfirCompositeSymbolProvider -> providers.flatMap { it.materializeTopLevelExtendFiles() }
+        is LLCangJieSymbolProvider -> materializeTopLevelExtendFiles(packageFqName)
+        is LLModuleWithDependenciesSymbolProvider -> providers.flatMap { it.materializeTopLevelExtendFiles(packageFqName) }
+        is LLCombinedCangJieSymbolProvider -> providers.flatMap { it.materializeTopLevelExtendFiles(packageFqName) }
+        is LLCombinedPackageDelegationSymbolProvider -> providers.flatMap { it.materializeTopLevelExtendFiles(packageFqName) }
+        is CfirCompositeSymbolProvider -> providers.flatMap { it.materializeTopLevelExtendFiles(packageFqName) }
         else -> emptyList()
     }

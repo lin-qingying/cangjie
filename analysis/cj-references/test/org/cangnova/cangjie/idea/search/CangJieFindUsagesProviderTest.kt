@@ -7,6 +7,7 @@ import org.cangnova.cangjie.analysis.test.framework.services.expressionMarkerPro
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
 import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjConstantExpression
+import org.cangnova.cangjie.psi.CjConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjImportAlias
@@ -49,7 +50,8 @@ class CangJieFindUsagesProviderTest : AbstractAnalysisApiExecutionTest(
         val type = mainFile.declarations
             .filterIsInstance<CjTypeStatement>()
             .single { declaration -> declaration !is CjExtend && declaration.name == "Document" }
-        val parameter = PsiTreeUtil.findChildrenOfType(mainFile, CjParameter::class.java).single { it.name == "value" }
+        val constructor = PsiTreeUtil.findChildrenOfType(type, CjConstructor::class.java).single()
+        val parameter = PsiTreeUtil.findChildrenOfType(mainFile, CjParameter::class.java).first { it.name == "value" }
         val typeParameter = PsiTreeUtil.findChildrenOfType(mainFile, CjTypeParameter::class.java).single { it.name == "T" }
         val bindingPattern = PsiTreeUtil.findChildrenOfType(mainFile, CjBindingPattern::class.java).single { it.name == "captured" }
         val importAlias = PsiTreeUtil.findChildrenOfType(mainFile, CjImportAlias::class.java).single { it.name == "welcome" }
@@ -58,6 +60,7 @@ class CangJieFindUsagesProviderTest : AbstractAnalysisApiExecutionTest(
         assertEquals("property", provider.getType(property))
         assertEquals("extend", provider.getType(extend))
         assertEquals("type", provider.getType(type))
+        assertEquals("constructor", provider.getType(constructor))
         assertEquals("parameter", provider.getType(parameter))
         assertEquals("type parameter", provider.getType(typeParameter))
         assertEquals("pattern binding", provider.getType(bindingPattern))
@@ -69,6 +72,7 @@ class CangJieFindUsagesProviderTest : AbstractAnalysisApiExecutionTest(
         assertEquals("welcome", provider.getNodeText(importAlias, useFullName = false))
 
         assertTrue(provider.canFindUsagesFor(function))
+        assertTrue(provider.canFindUsagesFor(constructor))
         assertTrue(provider.canFindUsagesFor(property))
         assertTrue(provider.canFindUsagesFor(bindingPattern))
         assertTrue(provider.canFindUsagesFor(importAlias))
@@ -98,6 +102,8 @@ class CangJieFindUsagesProviderTest : AbstractAnalysisApiExecutionTest(
         assertSame(typedBinder, semanticProvider.getNamedDeclarationTarget(typedBinder))
         assertTrue(provider.canFindUsagesFor(bareBinder), "裸模式决议为绑定时必须可搜索")
         assertTrue(provider.canFindUsagesFor(typedBinder), "具名类型模式必须可搜索")
+        assertEquals("pattern binding", provider.getType(bareBinder))
+        assertEquals("typed pattern", provider.getType(typedBinder))
         assertNull(semanticProvider.getNamedDeclarationTarget(constructor), "Ready 是枚举构造器引用")
         assertNull(semanticProvider.getNamedDeclarationTarget(wildcard), "_: Int64 不引入变量")
         assertFalse(provider.canFindUsagesFor(constructor), "构造器模式不能作为 binder 搜索目标")

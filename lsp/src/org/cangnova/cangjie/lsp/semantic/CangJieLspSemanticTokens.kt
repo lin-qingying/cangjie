@@ -506,8 +506,10 @@ object CangJieSemanticTokenCollector {
             override fun visitCallExpression(expression: CjCallExpression) {
                 val callee = expression.calleeExpression
                 if (callee != null && callee !is CjLambdaExpression && callee !is CjCallExpression) {
-                    val call = with(session) { expression.resolveToCall()?.successfulCallOrNull<CaCall>() }
-                    val classification = call?.let { CangJieSemanticHighlightingRules.classifyCall(session, it) }
+                    val callInfo = with(session) { expression.resolveToCall() }
+                    val classification = callInfo?.let {
+                        CangJieSemanticHighlightingRules.classifyCallInfo(session, it, expression)
+                    }
                     val nameElement = callee.semanticCallNameElement()
                     if (classification != null) {
                         addSemanticToken(destination, nameElement, classification, range)

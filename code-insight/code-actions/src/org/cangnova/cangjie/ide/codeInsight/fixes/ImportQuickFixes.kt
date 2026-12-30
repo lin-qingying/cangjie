@@ -47,6 +47,20 @@ object ImportQuickFixFactories {
         }
 
     /**
+     * 别名冲突由用户选择移除当前导入项；不猜测使用点应绑定哪一个同名声明。
+     * CjImportItem.delete 统一维护独立导入及分组导入的语法结构。
+     */
+    val importAliasConflict: CangJieQuickFixFactory.ModCommandBased<CaCfirDiagnostic.ImportAliasConflict> =
+        CangJieQuickFixFactory.ModCommandBased { diagnostic ->
+            val importItem = diagnostic.psi
+            if (!importItem.isValidImport || importItem.aliasName != diagnostic.alias.asString()) {
+                return@ModCommandBased emptyList()
+            }
+            val path = importItem.importPath ?: return@ModCommandBased emptyList()
+            listOf(RemoveImportQuickFix(importItem, "Remove conflicting import '$path'"))
+        }
+
+    /**
      * 从诊断 PSI 向上找最近的导入叶项或整句导入容器。
      *
      * 诊断定位到 import 的失败段（如 `import ghost.pkg.Missing` 中的 `ghost`），
@@ -65,7 +79,7 @@ object ImportQuickFixFactories {
  */
 internal class AddImportQuickFix(
     /** 诊断所在文件；导入写入锚点（import 区末尾 / 包声明之后）由 applier 决定。 */
-    private val targetFile: CjFile,
+    targetFile: CjFile,
     /** 要追加的导入路径。 */
     private val importPath: ImportPath,
 ) : CangJiePsiUpdateQuickFix<CjFile>(targetFile, FAMILY_NAME) {

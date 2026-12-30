@@ -521,6 +521,9 @@ class CfirTypeResolverImpl(
                     ),
                 )
             }
+            if (simpleNameLookup is CfirTypeCandidateCollector.SimpleTypeNameLookup.Incomplete) {
+                return QualifiedClassLikeResolution(null, null, simpleNameLookup.diagnostic)
+            }
             val scopeCandidates = (
                 simpleNameLookup as? CfirTypeCandidateCollector.SimpleTypeNameLookup.Classifiers
                 )
@@ -697,7 +700,7 @@ class CfirTypeResolverImpl(
         return QualifiedClassLikeResolution(
             classId = null,
             declaration = null,
-            diagnostic = ConeUnresolvedTypeQualifierError(typeRef.qualifier),
+            diagnostic = namespace.incompleteDiagnostics(lastQualifier.name).firstOrNull() ?: ConeUnresolvedTypeQualifierError(typeRef.qualifier),
         )
     }
 

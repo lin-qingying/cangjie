@@ -28,10 +28,69 @@ import org.cangnova.cangjie.psi.*
 import org.cangnova.cangjie.psi.stubs.impl.CangJieStubClassifierKind
 import org.cangnova.cangjie.psi.stubs.impl.CangJieUserTypeStubImpl
 import org.cangnova.cangjie.psi.CjTypeElement
+import org.cangnova.cangjie.psi.psiUtil.parentsWithSelf
 import org.cangnova.cangjie.psi.stubs.impl.CangJieNameReferenceExpressionStubImpl
 import org.cangnova.cangjie.source.CjRealPsiSourceElement
 import org.cangnova.cangjie.utils.exceptions.errorWithAttachment
 import org.cangnova.cangjie.utils.exceptions.withPsiEntry
+
+/**
+ * 在反序列化签名中定位嵌套 PSI 类型。实参顺序与本文件 simpleType 的用户类型及函数类型读取一致。
+ */
+internal fun ConeCangJieType.findNestedType(
+    typeReference: CjTypeReference,
+    nestedTypeReference: CjTypeReference,
+): ConeCangJieType? {
+    if (typeReference === nestedTypeReference) return this
+    val path = nestedTypeReference.parentsWithSelf.takeWhile { it !== typeReference }
+        .filterIsInstance<CjTypeReference>().toSet()
+    return findNestedType(typeReference, nestedTypeReference, path)
+}
+
+private fun ConeCangJieType.findNestedType(
+    typeReference: CjTypeReference,
+    nestedTypeReference: CjTypeReference,
+    path: Set<CjTypeReference>,
+): ConeCangJieType? {
+    if (typeReference === nestedTypeReference) return this
+    var typeElement = typeReference.typeElement ?: return null
+    var type: ConeCangJieType = this
+    // Option 语法糖的内部节点是 type element，类型实参属于 Option 的实际载荷类型。
+    while (typeElement is CjOptionType) {
+        val option = type as? ConeEnumType ?: return null
+        if (option.lookupTag.classId != StdlibClassIds.Option) return null
+        type = option.typeArguments.singleOrNull()?.type ?: return null
+        typeElement = typeElement.getInnerType() ?: return null
+    }
+    if (typeElement is CjParenthesizedType) {
+        val inner = typeElement.getTypeReference()?.takeIf { it in path } ?: return null
+        return type.findNestedType(inner, nestedTypeReference, path)
+    }
+    val argumentReferences = when (typeElement) {
+        is CjUserType -> buildList {
+            var current: CjUserType? = typeElement
+            while (current != null) {
+                current.typeArguments.mapTo(this) { it.typeReference }
+                current = current.qualifier
+            }
+        }
+        is CjFunctionType -> typeElement.parameters.map { it.typeReference } + typeElement.returnTypeReference
+        is CjVArrayType -> typeElement.typeArguments.map { it.typeReference }
+        else -> typeElement.typeArgumentsAsTypes
+    }
+    val argumentTypes = when (type) {
+        is ConeFunctionType -> type.parameterTypes + type.returnType
+        is ConeTupleType -> type.elementTypes
+        is ConePointerType -> listOf(type.pointeeType)
+        is ConeVArrayType -> listOf(type.elementType)
+        else -> type.typeArguments.map { it.type }
+    }
+    if (argumentTypes.size != argumentReferences.size) return null
+    val index = argumentReferences.indexOfFirst { it != null && it in path }
+    if (index == -1) return null
+    val argumentType = argumentTypes[index] ?: return null
+    return argumentType.findNestedType(checkNotNull(argumentReferences[index]), nestedTypeReference, path)
+}
 
 /**
  * 从 compiled PSI/stub 类型节点反序列化 CFIR cone type 和 type ref。

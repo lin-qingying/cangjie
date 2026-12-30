@@ -37,10 +37,9 @@ internal object FileElementFactory {
             }
 
             cfirDeclaration is CfirExtend -> {
-                cfirDeclaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
-                cfirDeclaration.declarations.forEach { declaration ->
-                    declaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
-                }
+                // extend 成员各自拥有独立 DeclarationStructureElement；
+                // 创建容器结构元素时只需推进到 BODY_RESOLVE 之前，避免悬停/类型查询触发整块 extend 成员体解析。
+                cfirDeclaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE.previous)
                 ExtendDeclarationStructureElement(cfirFile, cfirDeclaration, moduleComponents, additionalMappings, diagnosticsFactory)
             }
 

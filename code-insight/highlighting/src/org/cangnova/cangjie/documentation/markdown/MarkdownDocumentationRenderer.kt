@@ -2,6 +2,7 @@ package org.cangnova.cangjie.documentation.markdown
 
 import org.cangnova.cangjie.documentation.api.AuthorsSection
 import org.cangnova.cangjie.documentation.api.ConstructorSection
+import org.cangnova.cangjie.documentation.api.DeclarationsSection
 import org.cangnova.cangjie.documentation.api.DocumentationBody
 import org.cangnova.cangjie.documentation.api.DocumentationContent
 import org.cangnova.cangjie.documentation.api.DocumentationRenderer
@@ -15,6 +16,7 @@ import org.cangnova.cangjie.documentation.api.ReturnsSection
 import org.cangnova.cangjie.documentation.api.SamplesSection
 import org.cangnova.cangjie.documentation.api.SeeAlsoSection
 import org.cangnova.cangjie.documentation.api.SinceSection
+import org.cangnova.cangjie.documentation.api.SubpackagesSection
 import org.cangnova.cangjie.documentation.api.SuppressSection
 import org.cangnova.cangjie.documentation.api.TextSection
 import org.cangnova.cangjie.documentation.api.ThrowsSection
@@ -51,9 +53,12 @@ class MarkdownDocumentationRenderer(
     fun renderBody(body: DocumentationBody): String = buildString {
         body.description?.takeIf(String::isNotBlank)?.let(::append)
         body.sections.forEach { section ->
+            val renderedSection = renderSection(section)
+            if ((section is DeclarationsSection || section is SubpackagesSection) && renderedSection.isBlank()) {
+                return@forEach
+            }
             if (isNotEmpty()) append("\n\n")
             append("## ").append(titles.title(section))
-            val renderedSection = renderSection(section)
             if (renderedSection.isNotBlank()) {
                 append("\n").append(renderedSection)
             }
@@ -66,6 +71,23 @@ class MarkdownDocumentationRenderer(
         is AuthorsSection -> section.names.joinToString(", ")
         is SeeAlsoSection -> section.entries.joinToString("\n") { entry -> entry.toMarkdown() }
         is SamplesSection -> section.entries.joinToString("\n") { entry -> "- ${entry.label}" }
+        is DeclarationsSection -> renderPackageEntries(section.entries, section.overflowCount)
+        is SubpackagesSection -> renderPackageEntries(section.entries, section.overflowCount)
+    }
+
+    private fun renderPackageEntries(entries: List<LinkEntry>, overflowCount: Int): String = buildString {
+        append(entries.joinToString(", ") { entry -> inlineCode(entry.label) })
+        if (overflowCount > 0) {
+            if (isNotEmpty()) append(", ")
+            append(CjPsiBundle.message("quick.doc.package.more", overflowCount))
+        }
+    }
+
+    private fun inlineCode(text: String): String {
+        val maxBacktickRun = Regex("`+").findAll(text).maxOfOrNull { it.value.length } ?: 0
+        val fence = "`".repeat(maxBacktickRun + 1)
+        val needsPadding = text.startsWith('`') || text.endsWith('`')
+        return if (needsPadding) "$fence $text $fence" else "$fence$text$fence"
     }
 
     private fun NamedEntry.toMarkdown(): String =
@@ -93,6 +115,8 @@ class MarkdownDocumentationRenderer(
             is AuthorsSection -> CjPsiBundle.message("kdoc.section.title.author")
             is SeeAlsoSection -> CjPsiBundle.message("kdoc.section.title.see.also")
             is SamplesSection -> CjPsiBundle.message("kdoc.section.title.samples")
+            is DeclarationsSection -> CjPsiBundle.message("kdoc.section.title.declarations")
+            is SubpackagesSection -> CjPsiBundle.message("kdoc.section.title.subpackages")
         }
     }
 }

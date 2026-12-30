@@ -134,44 +134,8 @@ class CaAnalysisApiEnvironmentManagerImpl(
         if (!System.getProperty(stdlibModulePropertyName).isNullOrBlank()) return
         if (!System.getenv("CANGJIE_STDLIB_MODULE").isNullOrBlank()) return
 
-        val resolvedRoot = resolveStdlibRoot() ?: return
-        System.setProperty(stdlibModulePropertyName, resolvedRoot.absolutePath)
-    }
-
-    /**
-     * 解析 analysis 测试可用的 stdlib fixture 根目录。
-     */
-    private fun resolveStdlibRoot(): File? {
-        val repositoryRoot = locateRepositoryRoot(File("").absoluteFile.normalize())
-        val fallbackCandidates = listOf(
-            repositoryRoot.resolve("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative"),
-            repositoryRoot.resolve("cfir/cfir-serialization/build/resources/test/cjo-sdk/windows_x86_64_cjnative"),
-        )
-
-        return fallbackCandidates
-            .asSequence()
-            .filter { it.exists() && it.isDirectory }
-            .map(::normalizeStdlibRoot)
-            .firstOrNull { it.exists() && it.isDirectory }
-    }
-
-    /**
-     * 将 stdlib 根目录规范化到包含 `std.core.cjo` 的父级目录。
-     */
-    private fun normalizeStdlibRoot(path: File): File {
-        val normalized = path.normalize()
-        if (normalized.resolve("std/std.core.cjo").isFile) return normalized
-        if (normalized.resolve("std.core.cjo").isFile) return normalized.parentFile ?: normalized
-        return normalized
-    }
-
-    /**
-     * 从当前目录向上查找仓库根目录。
-     */
-    private fun locateRepositoryRoot(start: File): File {
-        return generateSequence(start) { file -> file.parentFile }
-            .firstOrNull { file -> file.resolve("settings.gradle.kts").isFile }
-            ?: start
+        val roots = org.cangnova.cangjie.test.services.resolveStdlibRoots()
+        System.setProperty(stdlibModulePropertyName, roots.joinToString(File.pathSeparator) { it.absolutePath })
     }
 
     /** 在单项目 Analysis API mock application 中，为 decompiled PSI 提供确定的所属 project。 */

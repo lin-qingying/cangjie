@@ -13,6 +13,7 @@ import org.cangnova.cangjie.analysis.decompiler.stub.file.CjoStubBuilder
 import org.cangnova.cangjie.analysis.decompiler.stub.file.DecompiledPackageDataFinder
 import org.cangnova.cangjie.lang.declarations.CangJieBuiltInFileType
 import org.cangnova.cangjie.psi.stubs.CangJieStubVersions
+import org.cangnova.cangjie.psi.stubs.elements.StubIndexService
 
 /**
  * 对位 Kotlin `KotlinBuiltInMetadataStubBuilder`。
@@ -27,7 +28,8 @@ object CangJieBuiltInMetadataStubBuilder : CangJieMetadataStubBuilder() {
     /**
      * 返回 builtins `.cjo` stub 树参与 IntelliJ stub 缓存失效的版本号。
      */
-    override fun getStubVersion(): Int = CangJieStubVersions.BUILTIN_STUB_VERSION
+    override fun getStubVersion(): Int =
+        CangJieStubVersions.BUILTIN_STUB_VERSION + StubIndexService.getInstance().stubIndexVersion
 
     /**
      * 声明该 builder 只处理仓颉内建二进制文件类型。
@@ -89,5 +91,6 @@ class CangJieBinaryFileStubBuilder : BinaryFileStubBuilder {
         findStubBuilder(fileContent.file)?.buildStubTree(fileContent)
 
     /** IntelliJ 的 binary-stub index 只有 file-type 级版本，因此所有 CJO builder 共用此版本。 */
-    override fun getStubVersion(): Int = CangJieStubVersions.BUILTIN_STUB_VERSION
+    override fun getStubVersion(): Int =
+        CangJieStubVersions.BUILTIN_STUB_VERSION + StubIndexService.getInstance().stubIndexVersion
 }

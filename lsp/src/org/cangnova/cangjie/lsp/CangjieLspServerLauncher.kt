@@ -4,8 +4,8 @@ import org.cangnova.cangjie.lsp.analysis.frontendMacroExpansionOptions
 import org.cangnova.cangjie.lsp.server.CangjieLanguageServer
 import org.cangnova.cangjie.macro.expansion.SdkHandle
 import org.eclipse.lsp4j.jsonrpc.Launcher
-import org.eclipse.lsp4j.launch.LSPLauncher
 import org.eclipse.lsp4j.services.LanguageClient
+import org.cangnova.cangjie.lsp.server.CangjieLanguageClient
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.PrintWriter
@@ -44,17 +44,18 @@ object CangjieLspServerLauncher {
         input: InputStream,
         output: OutputStream,
         options: CangjieLspServerOptions = CangjieLspServerOptions(),
-    ): Pair<CangjieLanguageServer, Launcher<LanguageClient>> {
+    ): Pair<CangjieLanguageServer, Launcher<CangjieLanguageClient>> {
         val server = create(options)
-        val launcher = LSPLauncher.createServerLauncher(
-            server,
-            input,
-            output,
+        val launcher = Launcher.Builder<CangjieLanguageClient>()
+            .setLocalService(server)
+            .setRemoteInterface(CangjieLanguageClient::class.java)
+            .setInput(input)
+            .setOutput(output)
             // 真实客户端在 initialize.capabilities 上经常存在“协议允许但模型不完整”的输入。
             // 这里关闭 lsp4j 的反射式消息校验，避免把兼容性问题升级成 -32602 并中断会话。
-            false,
-            protocolTraceWriter(),
-        )
+            .validateMessages(false)
+            .traceMessages(protocolTraceWriter())
+            .create()
         server.connect(launcher.remoteProxy)
         return server to launcher
     }
@@ -62,7 +63,7 @@ object CangjieLspServerLauncher {
     /**
      * 启动监听并阻塞，直到连接断开或发生异常。
      */
-    fun startAndAwait(launcher: Launcher<LanguageClient>) {
+    fun startAndAwait(launcher: Launcher<out LanguageClient>) {
         logger.info("Starting LSP server listening...")
         val future = launcher.startListening()
         try {
@@ -171,7 +172,11 @@ internal fun lspServerOptionsFromArgs(
     environment: Map<String, String> = System.getenv(),
 ): CangjieLspServerOptions {
     val sdk = lspSdkHandleFromArgs(args, environment) ?: return CangjieLspServerOptions()
-    return CangjieLspServerOptions(macroExpansion = frontendMacroExpansionOptions(sdk))
+    val compilationOption = args.optionValue("--auto-compile-macros")
+    val autoCompileMacroSource = compilationOption?.let {
+        requireNotNull(it.toBooleanStrictOrNull()) { "--auto-compile-macros must be true or false" }
+    } ?: false
+    return CangjieLspServerOptions(macroExpansion = frontendMacroExpansionOptions(sdk, autoCompileMacroSource))
 }
 
 /** 读取 `--name value` 或 `--name=value` 形式的参数值。 */

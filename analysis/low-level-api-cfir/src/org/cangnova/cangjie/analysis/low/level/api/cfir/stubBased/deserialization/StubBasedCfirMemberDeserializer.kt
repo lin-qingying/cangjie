@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.containingClassForStaticMemberAttr
 import org.cangnova.cangjie.cfir.copyWithNewSource
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
@@ -464,23 +465,38 @@ internal class StubBasedCfirMemberDeserializer(
         }
     }
 
-    /** 同一 binary、module 和 pool index 的只读签名；状态仍来自 stub，不按名字重配对。 */
-    private fun loadBinaryPropertyHeader(
-        property: CjProperty,
-        metadata: org.cangnova.cangjie.psi.stubs.CangJieCompiledDeclarationMetadata,
-    ): CfirProperty {
+    /** 实际成员清单中的属性共同完成只读签名；按原 PSI 与 pool index 配对，不增加正文授权或缓存。 */
+    fun loadBinaryPropertyHeaders(properties: List<CjProperty>): Map<CjProperty, CfirProperty> {
+        if (properties.isEmpty()) return emptyMap()
         val ownerSession = c.session as? LLCfirSession ?: error("Compiled property requires its actual library session")
         val binaryContext = checkNotNull(ownerSession.cjoSymbolProvider.getOwnPackageContext(
             c.packageFqName.asString(), CjoDeserializationMode.SIGNATURE_ONLY,
         )) { "Compiled property binary metadata is unavailable" }
         check(binaryContext.moduleData === c.moduleData) { "Compiled property has a different binary module owner" }
-        check(FileUtil.pathsEqual(binaryContext.sourcePath?.toString(), property.containingCjFile.virtualFile.path)) {
-            "Compiled property header belongs to another binary file"
+        val indices = properties.map { property ->
+            check(FileUtil.pathsEqual(binaryContext.sourcePath?.toString(), property.containingCjFile.virtualFile.path)) {
+                "Compiled property header belongs to another binary file"
+            }
+            checkNotNull(property.compiledDeclarationMetadata.declarationIndex) { "Compiled property has no binary declaration index" }
         }
-        val index = checkNotNull(metadata.declarationIndex) { "Compiled property has no binary declaration index" }
         val deserializer = CfirDeclDeserializer(binaryContext, CfirTypeDeserializer(binaryContext))
-        val binary = checkNotNull(deserializer.deserializeDecl(index) as? CfirProperty)
-            { "Compiled property index does not identify a property" }
+        val headers = deserializer.deserializeDecls(indices)
+        check(headers.size == properties.size) { "Every compiled property index must identify its actual declaration" }
+        return java.util.IdentityHashMap<CjProperty, CfirProperty>().apply {
+            properties.indices.forEach { ordinal ->
+                val property = properties[ordinal]
+                val binary = checkNotNull(headers[ordinal] as? CfirProperty) { "Compiled property index does not identify a property" }
+                checkBinaryPropertyHeader(property.compiledDeclarationMetadata, binary)
+                put(property, binary)
+            }
+        }
+    }
+
+    /** 每条属性仍独立核验 getter/setter 与参数事实；共同读取不授予错误下标或不完整签名资格。 */
+    private fun checkBinaryPropertyHeader(
+        metadata: org.cangnova.cangjie.psi.stubs.CangJieCompiledDeclarationMetadata,
+        binary: CfirProperty,
+    ) {
         check((metadata.getterStatus != null) == (binary.getter != null))
         check((metadata.setterStatus != null) == (binary.setter != null))
         binary.setter?.let { setter ->
@@ -490,7 +506,6 @@ internal class StubBasedCfirMemberDeserializer(
             check(parameter.isNamed == facts.isNamed && (parameter.defaultValue != null) == facts.hasDefaultValue)
             check(parameter.returnTypeRef.coneType == binary.returnTypeRef.coneType)
         }
-        return binary
     }
 
     /** signature annotations 保留原解析身份和参数树，仅把所属声明绑定到当前 accessor/parameter。 */
@@ -507,13 +522,20 @@ internal class StubBasedCfirMemberDeserializer(
         property: CjProperty,
         classSymbol: CfirClassLikeSymbol<*>? = null,
         existingSymbol: CfirPropertySymbol? = null,
+        binaryHeader: CfirProperty = loadBinaryPropertyHeaders(listOf(property)).getValue(property),
     ): CfirProperty {
         val callableName = property.nameAsSafeName
         val callableId = CallableId(c.packageFqName, c.relativeClassName, callableName)
         val symbol = existingSymbol ?: CfirPropertySymbol(callableId)
         val local = c.childContext(property, containingDeclarationSymbol = symbol)
         val metadata = property.compiledDeclarationMetadata
-        val binaryHeader = loadBinaryPropertyHeader(property, metadata)
+        // 批量产品只能由当前属性的实际二进制槽消费，传入产品也保留单属性入口的拥有证明。
+        val binaryOrigin = checkNotNull(binaryHeader.cjoDeclarationOrigin) { "Compiled property header requires its binary origin" }
+        check(binaryHeader.moduleData === c.moduleData && binaryOrigin.declarationIndex == metadata.declarationIndex)
+        check(FileUtil.pathsEqual(binaryOrigin.packagePath, property.containingCjFile.virtualFile.path)) {
+            "Compiled property header belongs to another binary file"
+        }
+        checkBinaryPropertyHeader(metadata, binaryHeader)
         val returnTypeRef = property.typeReference?.toTypeRef(local)
             ?: errorWithAttachment("Property doesn't have type reference") {
                 withPsiEntry("property", property)

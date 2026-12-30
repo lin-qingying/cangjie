@@ -1,8 +1,9 @@
 package org.cangnova.cangjie.extensions
 
-import com.intellij.core.CoreApplicationEnvironment
+import com.intellij.openapi.extensions.ExtensionPoint
 import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.project.Project
+import java.lang.reflect.Modifier
 
 /**
  * Mirrors Kotlin's lightweight extension descriptor model.
@@ -35,10 +36,17 @@ open class ProjectExtensionDescriptor<T : Any>(
      */
     fun registerExtensionPoint(project: Project) {
         if (project.extensionArea.hasExtensionPoint(extensionPointName.name)) return
-        CoreApplicationEnvironment.registerExtensionPoint(
-            project.extensionArea,
+        // 与Core helper相同的类型协议直接交给公开扩展区，不让配置模块依赖headless装配实现。
+        val kind = if (extensionClass.isInterface || Modifier.isAbstract(extensionClass.modifiers)) {
+            ExtensionPoint.Kind.INTERFACE
+        } else {
+            ExtensionPoint.Kind.BEAN_CLASS
+        }
+        project.extensionArea.registerExtensionPoint(
             extensionPointName.name,
-            extensionClass,
+            extensionClass.name,
+            kind,
+            false,
         )
     }
 

@@ -85,9 +85,9 @@ data class CangjieLanguageServerDescriptor(
      * 服务端声明支持的 code action kind 集合。
      */
     val codeActionKinds: List<String> = listOf(
+        // 当前 LSP 适配层只产出 quick fix（共享 quick-fix 服务）；Refactor/Source 尚无对应动作，
+        // 不能宣告做不到的能力。
         CodeActionKind.QuickFix,
-        CodeActionKind.Refactor,
-        CodeActionKind.Source,
     ),
 
     /**

@@ -44,9 +44,14 @@ data class CangjieAnalysisLifecycleContext(
     val completionSessions: LspCompletionSessionStore,
 )
 
+/** 工作区诊断的实际查询范围；宏刷新不重算无宏文件的普通语义检查。 */
+enum class WorkspaceDiagnosticScope {
+    ALL_FILES,
+    MACRO_CANDIDATES,
+}
+
 /**
  * 单次 Analysis facade 请求上下文。
- *
  * 该上下文在协议请求处理时创建，保证语义操作读取请求开始时的最新 workspace/document 状态。
  */
 data class CangjieAnalysisRequestContext(
@@ -77,6 +82,7 @@ data class CangjieAnalysisRequestContext(
      * 需要支持 `$/cancelRequest` 的路径（补全）由文档服务传入可取消实例。
      */
     val cancellation: LspRequestCancellation = LspRequestCancellation.NONE,
+    val workspaceDiagnosticScope: WorkspaceDiagnosticScope = WorkspaceDiagnosticScope.ALL_FILES,
 ) {
     /**
      * 查询指定 URI 当前打开的文档快照。

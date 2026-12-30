@@ -9,11 +9,13 @@ import org.cangnova.cangjie.analysis.api.cfir.symbols.restoreCallablePublicSymbo
 import org.cangnova.cangjie.analysis.api.cfir.symbols.restoreExtendMemberCallablePublicSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
 import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.CfirCallableSignature
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
@@ -149,6 +151,31 @@ internal class CaCfirTopLevelFunctionSymbolPointer(
     fun pointsToTheSameSymbolAs(other: CaSymbolPointer<CaSymbol>): Boolean = this === other ||
         other is CaCfirTopLevelFunctionSymbolPointer &&
         other.signature == signature &&
+        hasTheSameOwner(other)
+}
+
+/**
+ * 顶层属性指针（用于无源码 PSI 的二进制/反编译顶层属性）。
+ */
+@OptIn(CaImplementationDetail::class)
+internal class CaCfirTopLevelPropertySymbolPointer(
+    callableId: CallableId,
+    originalSymbol: CaPropertySymbol?,
+) : CaTopLevelCallableSymbolPointer<CaPropertySymbol>(callableId, originalSymbol) {
+    override fun CaCfirSession.chooseCandidateAndCreateSymbol(
+        candidates: Collection<CfirCallableSymbol<*>>,
+        cfirSession: CfirSession,
+    ): CaPropertySymbol? {
+        val property = candidates
+            .map { it.cfir }
+            .filterIsInstance<CfirProperty>()
+            .singleOrNull()
+            ?: return null
+        return cfirSymbolBuilder.variableBuilder.buildPropertySymbol(property.symbol)
+    }
+
+    fun pointsToTheSameSymbolAs(other: CaSymbolPointer<CaSymbol>): Boolean = this === other ||
+        other is CaCfirTopLevelPropertySymbolPointer &&
         hasTheSameOwner(other)
 }
 

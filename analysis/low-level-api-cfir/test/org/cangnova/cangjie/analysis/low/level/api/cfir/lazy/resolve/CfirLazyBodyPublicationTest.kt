@@ -20,22 +20,32 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.transformers.PartialBody
 import org.cangnova.cangjie.analysis.low.level.api.cfir.transformers.resolveWithKeeper
 import org.cangnova.cangjie.analysis.low.level.api.cfir.transformers.stateKeeper
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
 import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
+import org.cangnova.cangjie.cfir.expressions.builder.buildFunctionCall
+import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.resolve.body.CfirDataFlowAnalyzerContext
 import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataContext
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceExpr
 import org.cangnova.cangjie.cfir.session.annotationMetadataRegistry
 import org.cangnova.cangjie.cfir.session.rawMacroSurfaceUsageStoreOrNull
+import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.source.CjFakeSourceElementKind
+import org.cangnova.cangjie.source.fakeElement
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -47,10 +57,84 @@ import org.junit.jupiter.api.Test
  * 夹具沿用 MacroRawOwnerSnapshotRawCfirTest 的局部参数注解与表达式宏语法；
  * A/M 故意不声明，测试在 raw 重建后停止，不执行语义解析或诊断检查。
  */
-class CfirLazyBodyPublicationTest : AbstractAnalysisApiExecutionTest(
-    "analysis/low-level-api-cfir/testData/lazyBodyPublication",
-) {
+class CfirLazyBodyPublicationTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/low-level-api-cfir/testData/lazyBodyPublication",
+    ) {
     override val configurator = analysisApiCfirModifiablePsiSourceTestConfigurator(analyseInDependentSession = false)
+
+    /** 编译器首委托和源码正文一起恢复，失败不能留下重解析的候选正文。 */
+    @Test
+    fun failedConstructorBodyResolveRetainsImplicitDelegation(mainFile: CjFile) =
+        checkConstructorDelegationRestoration(mainFile, rollback = true)
+
+    /** 正常局部挂起保留同一首委托，不重复插入，也不改变源码语句的顺序。 */
+    @Test
+    fun partialConstructorBodyResolveRetainsImplicitDelegation(mainFile: CjFile) =
+        checkConstructorDelegationRestoration(mainFile, rollback = false)
+
+    private fun checkConstructorDelegationRestoration(
+        mainFile: CjFile,
+        rollback: Boolean,
+    ) {
+        val file = mainFile.getOrBuildCfirFile(mainFile.getResolutionFacadeForTest())
+        val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
+        val target = owner.declarations.filterIsInstance<CfirConstructor>().single()
+        val designation = CfirDesignation(listOf(file, owner), target)
+        publishBody(target, designation)
+        val originalBody = requireNotNull(target.body)
+        assertEquals(2, originalBody.statements.size)
+        val sourceStatements = originalBody.statements.toList()
+        val source = requireNotNull(target.source).fakeElement(CjFakeSourceElementKind.DelegatingConstructorCall)
+        val delegation =
+            buildFunctionCall {
+                this.source = source
+                origin = CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper
+                sourceCallHasSideEffect = true
+                calleeReference =
+                    buildNamedReference {
+                        this.source = source
+                        name = Name.identifier("super")
+                    }
+            }
+        originalBody.replaceStatements(listOf(delegation) + sourceStatements)
+        val partialState =
+            LLPartialBodyAnalysisState(
+                totalPsiStatementCount = sourceStatements.size,
+                analyzedPsiStatementCount = 0,
+                analyzedCfirStatementCount = 1,
+                performedAnalysesCount = 1,
+                analysisStateSnapshot =
+                    LLPartialBodyAnalysisSnapshot(
+                        LLPartialBodyAnalysisResult(listOf(delegation), target.valueParameters.mapNotNull { it.defaultValue }),
+                        CfirTowerDataContext(),
+                        CfirDataFlowAnalyzerContext(),
+                        smartCastPosition = null,
+                        controlFlowGraphNodes = emptyList(),
+                    ),
+            )
+        target.partialBodyAnalysisState = partialState
+        val sentinel = BodyResolveSentinel()
+        assertThrows(if (rollback) BodyResolveSentinel::class.java else PartialBodyAnalysisSuspendedException::class.java) {
+            CfirLazyBodyPublications(target.moduleData.session).use { publications ->
+                resolveWithKeeper(
+                    target,
+                    designation,
+                    publications.withStateKeeper(BodyStateKeepers.FUNCTION),
+                    prepareTarget = { CfirLazyBodiesCalculator.calculateBodies(designation, publications) },
+                ) {
+                    val activeBody = requireNotNull(target.body)
+                    assertNotSame(originalBody, activeBody)
+                    assertEquals(sourceStatements.size + 1, activeBody.statements.size)
+                    assertSame(delegation, activeBody.statements.first())
+                    if (rollback) throw sentinel else throw PartialBodyAnalysisSuspendedException
+                }
+            }
+        }
+        assertSame(partialState, target.partialBodyAnalysisState)
+        assertSame(delegation, requireNotNull(target.body).statements.first())
+        if (rollback) assertSame(originalBody, target.body) else assertNotSame(originalBody, target.body)
+    }
 
     /** 普通失败必须同时恢复正文、局部声明注解索引及文件/PSI 别名的宏使用记录。 */
     @Test
@@ -343,7 +427,10 @@ class CfirLazyBodyPublicationTest : AbstractAnalysisApiExecutionTest(
     }
 
     /** 通过真实 calculator/keeper 组合提交 raw 正文，供后续复用和隔离测试建立旧事实。 */
-    private fun publishBody(target: CfirNamedFunction, designation: CfirDesignation) {
+    private fun publishBody(
+        target: CfirFunction,
+        designation: CfirDesignation,
+    ) {
         CfirLazyBodyPublications(target.moduleData.session).use { publications ->
             resolveWithKeeper(
                 target,

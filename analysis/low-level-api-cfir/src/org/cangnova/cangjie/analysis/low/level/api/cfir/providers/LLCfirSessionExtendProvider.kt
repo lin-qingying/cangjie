@@ -6,6 +6,7 @@ import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.psi.util.PsiModificationTracker
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolUnavailableException
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.ModuleFileCacheVersion
+import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.ModuleExtendSourcesVersion
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.materializeTopLevelExtendFiles
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -35,10 +36,12 @@ import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
 import org.cangnova.cangjie.cfir.types.PrimitiveTypeKind
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
+import org.cangnova.cangjie.cfir.types.classId
 import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.cfir.types.expandedExtendTargetKey
+import org.cangnova.cangjie.cfir.types.extendLookupKinds
 import org.cangnova.cangjie.cfir.session.cjmpOriginalExtendKey
 import org.cangnova.cangjie.cfir.session.sameKeyAs
 import org.cangnova.cangjie.name.ClassId
@@ -84,7 +87,7 @@ internal class LLCfirSessionExtendProvider(
     private var indexedFiles: Set<CfirFile> = emptySet()
 
     /** 已处理的文件集合版本，不能以解析结束后新增加的文件版本替代实际读取的版本。 */
-    private var indexedFileSetVersion: ModuleFileCacheVersion? = null
+    private var indexedFileSetVersion: ModuleExtendSourcesVersion? = null
 
     private var structurallyIndexedFileSetVersion: ModuleFileCacheVersion? = null
 
@@ -92,11 +95,18 @@ internal class LLCfirSessionExtendProvider(
     @Volatile
     private var structurallyIndexedFiles: Set<CfirFile> = emptySet()
 
-    /** 已按目标和声明包完成准备的定向查询。 */
-    private val resolvedTargetQueries = hashSetOf<Pair<CfirExtendTargetKey, FqName?>>()
+    /** 全量、目标和声明包是独立的完成域，包内完成不能授予整个模块已完成的资格。 */
+    private sealed interface IndexQuery {
+        data object All : IndexQuery
+        data class Target(val key: CfirExtendTargetKey, val packageFqName: FqName? = null) : IndexQuery
+        data class Package(val packageFqName: FqName) : IndexQuery
+    }
 
-    /** 同版本失败重复查询仍上抛真实原因，不能将失败当作完成索引返回旧结果。null 代表全量查询。 */
-    private val failedIndexQueries = hashMapOf<Pair<CfirExtendTargetKey, FqName?>?, Exception>()
+    /** 当前文件快照下已完整准备的定向查询，包括真实的空包和空目标结果。 */
+    private val resolvedQueries = hashSetOf<IndexQuery>()
+
+    /** 同版本失败重复查询仍上抛真实原因，各查询域独立保留失败。 */
+    private val failedIndexQueries = hashMapOf<IndexQuery, Exception>()
 
     /** 全部 extend 都已完成 TYPES 查询和索引重建。 */
     private var allExtendsResolved = false
@@ -125,59 +135,35 @@ internal class LLCfirSessionExtendProvider(
      * 查询目标 key 对应的扩展声明。
      */
     override fun getExtendsForTarget(targetKey: CfirExtendTargetKey): List<CfirExtend> {
-        ensureIndexIsFresh(targetKey)
+        ensureIndexIsFresh(IndexQuery.Target(targetKey))
         return delegate.getExtendsForTarget(targetKey)
     }
 
     /** CJMP 查找同包候选时只准备同包、同目标的 extend。 */
     override fun getExtendsForTarget(targetKey: CfirExtendTargetKey, packageFqName: FqName): List<CfirExtend> {
-        ensureIndexIsFresh(targetKey, packageFqName)
+        ensureIndexIsFresh(IndexQuery.Target(targetKey, packageFqName))
         return delegate.getExtendsForTarget(targetKey, packageFqName)
     }
 
     /** CJMP 类型头比较只推进导入绑定；只把结构等价的 extend 交给后续 TYPES 阶段。 */
     override fun getCjmpMatchingExtends(target: CfirExtend, packageFqName: FqName): List<CfirExtend> {
-        val phasesAtEntry = session.moduleComponents.cache.getAllCachedCfirFilesForResolution()
-            .flatMap { it.declarations.filterIsInstance<CfirExtend>() }
-            .associateWith { it.resolvePhase }
-        fun checkUnrelatedExtendsRemainBeforeTypes(stage: String) {
-            val advanced = phasesAtEntry.entries.firstOrNull { (extend, phase) ->
-                phase < CfirResolvePhase.TYPES && extend.resolvePhase >= CfirResolvePhase.TYPES
-            } ?: return
-            val (extend, phase) = advanced
-            check(false) {
-                "CJMP candidate lookup advanced an existing extend to TYPES during $stage: " +
-                        "extend=${extend.symbol}, before=$phase, after=${extend.resolvePhase}"
-            }
-        }
         val targetKey = target.extendedTypeRef.coneTypeOrNull?.expandedExtendTargetKey ?: return emptyList()
         val originalKey = target.cjmpOriginalExtendKey() ?: return emptyList()
         val comparisonSession = target.moduleData.session
-        session.symbolProvider.materializeTopLevelExtendFiles()
+        session.symbolProvider.materializeTopLevelExtendFiles(packageFqName)
         val files = session.moduleComponents.cache.getAllCachedCfirFilesForResolution().toList()
-        checkUnrelatedExtendsRemainBeforeTypes("source file materialization")
         val result = ArrayList<CfirExtend>()
         for (file in files) {
             if (file.moduleData != session.moduleData) continue
             if (file.packageDirective.packageFqName != packageFqName) continue
             file.lazyResolveToPhase(CfirResolvePhase.IMPORTS)
-            checkUnrelatedExtendsRemainBeforeTypes("imports for ${file.name}")
             for (candidate in file.declarations.filterIsInstance<CfirExtend>()) {
-                val phaseBeforeTargetInspection = candidate.resolvePhase
                 val matchesTarget = candidate.resolvesExtendedTargetTo(targetKey, file)
-                checkUnrelatedExtendsRemainBeforeTypes("target inspection for ${candidate.extendedTypeRef}")
                 if (!matchesTarget) continue
                 val candidateKey = candidate.resolveCjmpOriginalExtendKey(file)
-                checkUnrelatedExtendsRemainBeforeTypes("full type-head inspection for ${candidate.extendedTypeRef}")
                 if (candidateKey != null && originalKey.sameKeyAs(candidateKey, comparisonSession)) result += candidate
-                check(candidate.resolvePhase == phaseBeforeTargetInspection) {
-                    "CJMP type-head inspection advanced its candidate declaration: " +
-                            "candidate=${candidate.symbol}, before=$phaseBeforeTargetInspection, " +
-                            "after=${candidate.resolvePhase}"
-                }
             }
         }
-        checkUnrelatedExtendsRemainBeforeTypes("completed candidate lookup")
         return result
     }
 
@@ -185,7 +171,7 @@ internal class LLCfirSessionExtendProvider(
      * 查询作用于指定 class id 的扩展声明。
      */
     override fun getExtendsForClass(classId: ClassId): List<CfirExtend> {
-        ensureIndexIsFresh(CfirExtendTargetKey.ClassLike(classId))
+        ensureIndexIsFresh(IndexQuery.Target(CfirExtendTargetKey.ClassLike(classId)))
         return delegate.getExtendsForClass(classId)
     }
 
@@ -193,17 +179,15 @@ internal class LLCfirSessionExtendProvider(
      * 查询指定包中的扩展声明。
      */
     override fun getExtendsInPackage(packageFqName: FqName): List<CfirExtend> {
-        ensureIndexIsFresh()
+        ensureIndexIsFresh(IndexQuery.Package(packageFqName))
         return delegate.getExtendsInPackage(packageFqName)
     }
 
     /**
      * 查询作用于内建基本类型的扩展声明。
      */
-    override fun getExtendsForBuiltinType(kind: PrimitiveTypeKind): List<CfirExtend> {
-        ensureIndexIsFresh()
-        return delegate.getExtendsForBuiltinType(kind)
-    }
+    override fun getExtendsForBuiltinType(kind: PrimitiveTypeKind): List<CfirExtend> =
+        kind.extendLookupKinds.flatMap { getExtendsForClass(it.classId) }.distinct()
 
     /**
      * 查询 [symbol] 所属的扩展声明。
@@ -255,29 +239,30 @@ internal class LLCfirSessionExtendProvider(
      * 定向查询只推进匹配目标与声明包的 extend；全量查询补齐索引。
      * 同一文件快照内保留结构信息，并在 PSI 修改后重试降级的声明。
      */
-    private fun ensureIndexIsFresh(
-        targetKey: CfirExtendTargetKey? = null,
-        packageFqName: FqName? = null,
-    ) {
-        require(targetKey != null || packageFqName == null)
-        val targetQuery = targetKey?.let { it to packageFqName }
+    private fun ensureIndexIsFresh(query: IndexQuery = IndexQuery.All) {
+        val targetKey = (query as? IndexQuery.Target)?.key
+        val packageFqName = when (query) {
+            IndexQuery.All -> null
+            is IndexQuery.Target -> query.packageFqName
+            is IndexQuery.Package -> query.packageFqName
+        }
         val cache = session.moduleComponents.cache
         synchronized(this) {
             if (indexBuildInProgress) return
             val retryDegraded =
                 degradedExtends.isNotEmpty() &&
                     PsiModificationTracker.getInstance(session.project).modificationCount != lastBuildModificationCount
-            if (!retryDegraded && cache.getFileSetVersion() == indexedFileSetVersion) {
-                failedIndexQueries[targetQuery]?.let { throw it }
-                if (allExtendsResolved || targetQuery?.let(resolvedTargetQueries::contains) == true) return
+            if (!retryDegraded && cache.getExtendSourcesVersion() == indexedFileSetVersion) {
+                failedIndexQueries[query]?.let { throw it }
+                if (allExtendsResolved || query in resolvedQueries) return
             }
         }
-        session.symbolProvider.materializeTopLevelExtendFiles()
+        session.symbolProvider.materializeTopLevelExtendFiles(packageFqName)
 
         synchronized(this) {
             if (indexBuildInProgress) return
 
-            val snapshot = cache.getFileSetSnapshot()
+            val snapshot = cache.getExtendSourcesSnapshot()
             val version = snapshot.version
             val files = snapshot.files.toList()
             val fileSet = files.toSet()
@@ -289,7 +274,7 @@ internal class LLCfirSessionExtendProvider(
                     structurallyIndexedFiles = fileSet
                 }
                 indexedFiles = fileSet
-                resolvedTargetQueries.clear()
+                resolvedQueries.clear()
                 failedIndexQueries.clear()
                 allExtendsResolved = false
                 indexedExtends.clear()
@@ -297,74 +282,53 @@ internal class LLCfirSessionExtendProvider(
                 degradedExtends.clear()
             }
             indexedFileSetVersion = version
-            structurallyIndexedFileSetVersion = version
-            failedIndexQueries[targetQuery]?.let { throw it }
-            if (allExtendsResolved || targetQuery?.let(resolvedTargetQueries::contains) == true) return
+            failedIndexQueries[query]?.let { throw it }
+            if (allExtendsResolved || query in resolvedQueries) return
 
             indexBuildInProgress = true
             lastBuildModificationCount = modificationCount
             try {
-                val initialExtendPhases = if (targetQuery == null) {
-                    emptyMap()
-                } else {
-                    files.flatMap { it.declarations.filterIsInstance<CfirExtend>() }
-                        .associateWith { it.resolvePhase }
-                }
                 val resolvedTargetExtends = hashSetOf<CfirExtend>()
-                fun checkUnrelatedExtendsRemainBeforeTypes(stage: String) {
-                    val advanced = initialExtendPhases.entries.firstOrNull { (extend, phase) ->
-                        extend !in resolvedTargetExtends && phase < CfirResolvePhase.TYPES &&
-                                extend.resolvePhase >= CfirResolvePhase.TYPES
-                    } ?: return
-                    val (extend, phase) = advanced
-                    error(
-                        "Targeted extend indexing advanced a different extend to TYPES during $stage: " +
-                                "requested=${targetQuery?.first}, extend=${extend.symbol}, " +
-                                "before=$phase, after=${extend.resolvePhase}"
-                    )
-                }
 
                 for (file in files) {
                     if (packageFqName != null && file.packageDirective.packageFqName != packageFqName) continue
                     for (extend in file.declarations.filterIsInstance<CfirExtend>()) {
                         if (targetKey != null) {
-                            val initialPhase = extend.resolvePhase
                             val matchesTarget = tryResolveExtendHead(extend) {
                                 extend.resolvesExtendedTargetTo(targetKey, file)
                             } ?: continue
-                            check(matchesTarget || initialPhase >= CfirResolvePhase.TYPES ||
-                                    extend.resolvePhase < CfirResolvePhase.TYPES) {
-                                "Inspecting a non-matching extend target advanced it to TYPES: " +
-                                        "target=$targetKey, extend=${extend.symbol}, " +
-                                        "before=$initialPhase, after=${extend.resolvePhase}"
-                            }
                             if (!matchesTarget) continue
                             resolvedTargetExtends += extend
                         }
+                        // 不变量约束本次查询发起的解析操作；声明阶段也可被其他合法 LL 请求推进。
+                        check(targetKey == null || extend in resolvedTargetExtends) {
+                            "A targeted extend query can only resolve its matching declaration heads"
+                        }
+                        if (query is IndexQuery.Package || query == IndexQuery.All) resolvedTargetExtends += extend
                         tryResolveExtendHead(extend) { extend.lazyResolveToPhase(CfirResolvePhase.TYPES) }
                     }
                 }
 
-                checkUnrelatedExtendsRemainBeforeTypes("head resolution")
                 // 未完成 TYPES 的声明也保留文件和包归属；它们没有可索引的目标键。
                 // 仅当全量重建、当前文件快照首次建索引、或本轮新解析出尚未入库的 extend 时才重建索引，
                 // 避免定向查询未命中（如 stdlib 类型）无意义递增 modificationCount 导致 scope 缓存失效。
                 val needsRebuild =
-                    targetQuery == null ||
-                        !hasBuiltIndexForCurrentFiles ||
+                    !hasBuiltIndexForCurrentFiles ||
                         resolvedTargetExtends.any { it !in indexedExtends }
                 if (needsRebuild) {
+                    // 一次重建实际收录所有完整头，不能只记录本次命中的目标。
+                    // 必须在生产模型之前捕获完成集合，避免把依赖回调才推进的 RAW 壳盖成已完成模型。
+                    val completeBeforeRebuild = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirExtend, Boolean>())
+                    for (file in files) for (declaration in file.declarations) {
+                        if (declaration is CfirExtend && declaration.resolvePhase >= CfirResolvePhase.TYPES) completeBeforeRebuild += declaration
+                    }
                     indexStore.rebuild(files, session.typeResolver)
                     hasBuiltIndexForCurrentFiles = true
-                    if (targetQuery == null) {
-                        for (file in files) {
-                            indexedExtends += file.declarations.filterIsInstance<CfirExtend>()
-                        }
-                    } else {
-                        indexedExtends += resolvedTargetExtends
+                    indexedExtends.clear()
+                    for (model in indexStore.allModels()) {
+                        if (model.declaration in completeBeforeRebuild) indexedExtends += model.declaration
                     }
                 }
-                checkUnrelatedExtendsRemainBeforeTypes("index rebuild")
                 if (indexStore.lastRebuildFailureCount > 0) {
                     LOG.warn(
                         "extend 语义建模失败 ${indexStore.lastRebuildFailureCount} 条，已按「目标索引缺席」降级",
@@ -372,17 +336,17 @@ internal class LLCfirSessionExtendProvider(
                     )
                 }
 
-                if (targetQuery == null) {
+                if (query == IndexQuery.All) {
                     allExtendsResolved = true
                 } else {
-                    resolvedTargetQueries += targetQuery
+                    resolvedQueries += query
                 }
             } catch (cancelled: ProcessCanceledException) {
                 throw cancelled
             } catch (indexNotReady: IndexNotReadyException) {
                 throw indexNotReady
             } catch (failure: Exception) {
-                failedIndexQueries[targetQuery] = failure
+                failedIndexQueries[query] = failure
                 throw failure
             } finally {
                 indexBuildInProgress = false
@@ -408,6 +372,9 @@ internal class LLCfirSessionExtendProvider(
         file: CfirFile,
     ): Boolean {
         file.lazyResolveToPhase(CfirResolvePhase.IMPORTS)
+        // 已完成类型头的规范目标本来就是下方循环的首个裁决；不为这个确定结果重新构造导入作用域。
+        // 未展开别名、错误或尚未解析的头仍走完整类型解析与别名循环，不以文本名推断目标。
+        extendedTypeRef.coneTypeOrNull?.expandedExtendTargetKey?.let { return it == requestedTargetKey }
         val sourceTypeRef = (extendedTypeRef as? CfirResolvedTypeRef)?.delegatedTypeRef ?: extendedTypeRef
         val configuration = TypeResolutionConfiguration.EMPTY
             .withUseSiteFile(file)

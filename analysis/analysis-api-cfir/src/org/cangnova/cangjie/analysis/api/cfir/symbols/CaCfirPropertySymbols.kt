@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.analysis.api.cfir.symbols
 
+import org.cangnova.cangjie.analysis.api.CaImplementationDetail
 import org.cangnova.cangjie.analysis.api.annotations.CaAnnotationList
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.caSymbolModalityByModifiers
@@ -10,8 +11,13 @@ import org.cangnova.cangjie.analysis.api.cfir.isOpenFromInterface
 import org.cangnova.cangjie.analysis.api.cfir.location
 import org.cangnova.cangjie.analysis.api.cfir.psiBasedDefaultCaModality
 import org.cangnova.cangjie.analysis.api.cfir.psiBasedVisibility
+import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirCallableSymbolPointer
+import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirExtendMemberCallableSymbolPointer
+import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirMemberPropertySymbolPointer
 import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirPropertyGetterSymbolPointer
 import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirPropertySetterSymbolPointer
+import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirTopLevelPropertySymbolPointer
+import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.createOwnerPointer
 import org.cangnova.cangjie.analysis.api.cfir.visibilityByModifiers
 import org.cangnova.cangjie.analysis.api.impl.base.util.callableId
 import org.cangnova.cangjie.analysis.api.impl.base.util.callableIdForName
@@ -27,6 +33,7 @@ import org.cangnova.cangjie.analysis.api.symbols.CaSymbolModality
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolVisibility
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
+import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaTypeParameterOwnerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
 import org.cangnova.cangjie.analysis.api.types.CaType
@@ -515,12 +522,30 @@ internal class CaCfirPropertySymbol private constructor(
         get() = modalityExplicitness == CaModifierExplicitness.EXPLICIT
 
     /**
-     * 创建属性符号 pointer。
+     * 创建属性符号 pointer：源码属性优先走 PSI 指针；反编译/二进制属性按位置与稳定身份创建可跨会话恢复的 pointer。
      */
+    @OptIn(CaImplementationDetail::class)
     override fun createPointer(): CaSymbolPointer<CaPropertySymbol> = withValidityAssertion {
         psiBasedSymbolPointerOfTypeIfSource<CaPropertySymbol> { psi ->
             (psi as? CjProperty)?.symbol
-        } ?: error("Property symbol `${name}` cannot create a stable pointer")
+        }?.let { return it }
+
+        when (val key = cfirSymbol.publicSymbolCacheKeyOrNull(analysisSession)) {
+            is CaCfirCallableSymbolCacheKey -> return CaCfirCallableSymbolPointer(key, CaPropertySymbol::class.java)
+            is CaCfirExtendMemberCallableSymbolCacheKey -> return CaCfirExtendMemberCallableSymbolPointer(key, CaPropertySymbol::class.java)
+            else -> Unit
+        }
+
+        when (val kind = location) {
+            CaSymbolLocation.TOP_LEVEL -> CaCfirTopLevelPropertySymbolPointer(cfirSymbol.callableId, this)
+            CaSymbolLocation.CLASS, CaSymbolLocation.EXTEND -> CaCfirMemberPropertySymbolPointer(
+                ownerPointer = analysisSession.createOwnerPointer<CaDeclarationContainerSymbol>(this),
+                name = name,
+                isStatic = isStatic,
+            )
+            CaSymbolLocation.LOCAL -> error("Local library property cannot create a stable pointer: `${name}`")
+            else -> error("Property symbol `${name}` with unsupported location `$kind` cannot create a stable pointer")
+        }
     }
 
     /**

@@ -19,6 +19,7 @@ import org.cangnova.cangjie.frontend.pipeline.macroConstructionMode
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionReadAccess
 import org.cangnova.cangjie.frontend.pipeline.macroExecutorFactory
 import org.cangnova.cangjie.frontend.pipeline.macroSdkHome
+import org.cangnova.cangjie.frontend.pipeline.macroExpansionDemandAutoCompilationEnabled
 import org.cangnova.cangjie.macro.expansion.MacroConstructionReadAccess
 import org.cangnova.cangjie.macro.expansion.ModuleRoots
 import org.cangnova.cangjie.macro.expansion.SdkHandle
@@ -38,12 +39,12 @@ import org.cangnova.cangjie.macro.process.LspMacroServerMacroExecutor
  * 通过 [LspMacroExpansionOptions] 注入；未配置时 LSP 不注册 environment，行为与之前一致。
  */
 @OptIn(CompilerConfiguration.Internals::class)
-fun frontendMacroExpansionOptions(sdk: SdkHandle): LspMacroExpansionOptions =
+fun frontendMacroExpansionOptions(sdk: SdkHandle, autoCompileMacroSource: Boolean = false): LspMacroExpansionOptions =
     LspMacroExpansionOptions(
         engine = FrontendMacroSemanticExpansionEngine(),
         sdkProvider = { sdk },
         compilerConfigurationProvider = { module: CaSourceModule, roots: ModuleRoots, _: SdkHandle? ->
-            buildFrontendMacroConfiguration(module, roots, sdk)
+            buildFrontendMacroConfiguration(module, roots, sdk, autoCompileMacroSource)
         },
         fragmentParserInstaller = { module: CaSourceModule, configuration: CompilerConfiguration ->
             // 与 IDE 相同：片段 parser 属于宿主装配，必须在构造前安装到配置上。
@@ -62,12 +63,15 @@ private fun buildFrontendMacroConfiguration(
     module: CaSourceModule,
     roots: ModuleRoots,
     sdk: SdkHandle,
+    autoCompileMacroSource: Boolean,
 ): CompilerConfiguration = CompilerConfiguration().apply {
     languageVersionSettings = module.languageVersionSettings
     targetPlatform = module.targetPlatform
     moduleName = module.name
     useLightTree = false
     initializeCfirFrontendMacroCompilationConfiguration()
+    // 编辑服务与 CLI 编译 invocation 分开：工具链可用不授予源码自动编译许可。
+    macroExpansionDemandAutoCompilationEnabled = autoCompileMacroSource
     macroConstructionMode = org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService.Mode.DEGRADED
     macroSdkHome = sdk.homePath
     macroCompilerEnvironment = sdk.environment

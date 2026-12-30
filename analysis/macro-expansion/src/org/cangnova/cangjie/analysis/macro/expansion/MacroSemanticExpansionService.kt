@@ -119,6 +119,10 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
         /** 最近一次构造失败的输入 revision；同一输入不再重复整模块构建。 */
         var failedRevision: MacroExpansionRevision? = null
 
+        /** 无快照终态只属于实际构造的 session，不能让新会话跳过自身产品构造。 */
+        var completedSession: java.lang.ref.WeakReference<LLCfirResolvableModuleSession>? = null
+        var completedRevision: MacroExpansionRevision? = null
+
         /** 最近一次已发布快照中的成功宏解析结果。 */
         var macroCallResolutionSites: List<MacroCallResolutionSite> = emptyList()
 
@@ -220,7 +224,19 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
                 outcome = outcome,
                 durationMillis = elapsedMillis(),
                 updateModuleState = {},
-                notifyEnvironment = { environment.onAbandoned(session, outcome) },
+                notifyEnvironment = {
+                    if (outcome == MacroExpansionOutcome.FAILED && session.isValid && !session.project.isDisposed) {
+                        val module = session.caModule as? CaSourceModule
+                        if (module != null) {
+                            val revision = environment.revision(module)
+                            environment.barrier().publish {
+                                session.ensureMacroSemanticAvailability(module, environment, revision)
+                                    .completed(revision, outcome, null)
+                            }
+                        }
+                    }
+                    environment.onAbandoned(session, outcome)
+                },
             )
         }
 
@@ -261,10 +277,13 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
         val module = session.caModule as? CaSourceModule ?: return
         val environment = MacroSemanticExpansionEnvironment.getInstance(project) ?: return
         val revision = environment.revision(module)
+        session.ensureMacroSemanticAvailability(module, environment, revision)
         val state = stateFor(module)
-        var snapshotInvalidated = false
-
         state.lock.withLock {
+            // 同一 session 的构造拥有发布到终态登记的完整区间。快照已发布但 revision 尚未
+            // 记入模块状态时，重复请求不能将它误判为输入变化而撤销；在途任务负责稳定性重验。
+            if (session in inFlightSessions) return
+            if (state.completedSession?.get() === session && state.completedRevision == revision) return
             if (state.failedRevision != revision) {
                 state.failedRevision = null
                 if (state.publishedRevision != revision) {
@@ -272,7 +291,7 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
                 }
             }
             // 同一 revision 已经失败过：不再重复整模块构建，等输入变化后再试。
-            if (state.failedRevision == revision) {
+            if (state.failedRevision == revision && state.completedSession?.get() === session) {
                 LOG.info(
                     "Skip macro semantic snapshot rebuild for ${module.moduleDescription}: " +
                         "the same input revision previously failed",
@@ -287,20 +306,15 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
                     return
                 }
 
-                // 当前 session 快照仍在，但输入已变化：先退役其语义版本，再重新构造。
+                // 这里只登记新任务；请求可能持有读锁，实际视图退役由后台任务进入写屏障完成。
                 LOG.info(
                     "Macro semantic snapshot input changed for ${module.moduleDescription}; rebuilding",
                 )
-                session.invalidateMacroSemanticSnapshot()
                 state.publishedRevision = null
                 state.macroCallResolutionSites = emptyList()
-                snapshotInvalidated = true
             }
         }
 
-        if (snapshotInvalidated) {
-            environment.onSnapshotInvalidated(module)
-        }
         submit(session, module, state, environment, revision)
     }
 
@@ -310,6 +324,8 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
             val wasPublished = state.publishedRevision != null
             state.publishedRevision = null
             state.failedRevision = null
+            state.completedSession = null
+            state.completedRevision = null
             state.macroCallResolutionSites = emptyList()
             wasPublished
         }
@@ -500,6 +516,26 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
             return
         }
 
+        if (session.macroSemanticSnapshot != null) {
+            // 后台执行体不持平台读锁或状态锁；快照、动态绑定、raw IR 与诊断结构同次退役。
+            var retired = false
+            val retirementAccepted = environment.barrier().publish {
+                if (session.isValid && !project.isDisposed && session.macroSemanticSnapshot != null) {
+                    val retirementRevision = environment.revision(module)
+                    session.invalidateMacroSemanticSnapshot()
+                    session.ensureMacroSemanticAvailability(module, environment, retirementRevision)
+                        .pending(retirementRevision, invalidateAnalysis = false)
+                    retired = true
+                }
+                retired
+            }
+            if (retirementAccepted != true) {
+                taskTerminal.abandon(if (session.isValid && !project.isDisposed) MacroExpansionOutcome.INPUT_CHANGED else MacroExpansionOutcome.CANCELLED)
+                return
+            }
+            environment.onSnapshotInvalidated(module)
+        }
+
         taskTerminal.startConstructionTiming()
         val completion = construction.construct(session, module, environment)
         taskTerminal.recordConstructionCompletion(completion)
@@ -520,10 +556,25 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
         )
 
         val outcomeRevision = environment.revision(module)
+        val inputRevision = completion.publishedRevision ?: completion.inputRevision ?: requestedRevision
+        if (inputRevision != outcomeRevision) {
+            taskTerminal.abandon(MacroExpansionOutcome.INPUT_CHANGED)
+            return
+        }
+        if (completion.outcome != MacroExpansionOutcome.PUBLISHED) {
+            environment.barrier().publish {
+                session.ensureMacroSemanticAvailability(module, environment, outcomeRevision)
+                    .completed(inputRevision, completion.outcome, completion.registry)
+            }
+        }
         taskTerminal.complete(
             outcome = completion.outcome,
             durationMillis = elapsedMillis,
             updateModuleState = {
+                if (completion.outcome == MacroExpansionOutcome.NO_MACRO_SURFACE || completion.outcome == MacroExpansionOutcome.FAILED) {
+                    state.completedSession = java.lang.ref.WeakReference(session)
+                    state.completedRevision = outcomeRevision
+                }
                 when (completion.outcome) {
                     MacroExpansionOutcome.PUBLISHED -> {
                         // 记录快照实际代表的输入 revision；构造/发布期间输入变化不会让新 revision 误命中旧快照。

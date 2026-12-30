@@ -3,6 +3,7 @@ package org.cangnova.cangjie.analysis.decompiler.stub
 import com.intellij.psi.stubs.StubElement
 import com.intellij.util.io.StringRef
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.hasInitialDefaultValue
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
@@ -69,11 +70,11 @@ internal class TypeCjoStubBuilder {
             val parameterStub = createParameterStub(
                 parent = parameterListStub,
                 name = valueParameter.name.asString(),
-                hasDefaultValue = valueParameter.defaultValue != null,
+                hasDefaultValue = valueParameter.hasInitialDefaultValue,
                 isNamed = valueParameter.isNamed,
             )
             createDeclaredTypeReferenceStub(parameterStub, valueParameter.returnTypeRef)
-            if (valueParameter.defaultValue != null) {
+            if (valueParameter.hasInitialDefaultValue) {
                 createCompiledInitializerReferenceStub(parameterStub)
             }
         }

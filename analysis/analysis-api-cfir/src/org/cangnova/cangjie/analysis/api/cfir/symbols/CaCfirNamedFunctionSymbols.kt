@@ -52,6 +52,7 @@ import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjMacroDeclaration
+import org.cangnova.cangjie.psi.CjMainFunction
 import org.cangnova.cangjie.psi.CjNamedFunction
 import kotlin.toString
 
@@ -219,7 +220,7 @@ internal class CaCfirNamedFunctionSymbol private constructor(
                 this,
             )
 
-            CaSymbolLocation.CLASS -> createMemberFunctionPointer()
+            CaSymbolLocation.CLASS, CaSymbolLocation.EXTEND -> createMemberFunctionPointer()
 
             CaSymbolLocation.LOCAL -> error("Local library named function cannot create stable pointer: ${callableId ?: name.asString()}")
 
@@ -242,13 +243,13 @@ internal class CaCfirNamedFunctionSymbol private constructor(
      * 函数是否为 mutating。
      */
     override val isMutating: Boolean
-        get() = withValidityAssertion { cfirSymbol.isMut }
+        get() = withValidityAssertion { status.isMut }
 
     /**
      * 函数是否为 operator。
      */
     override val isOperator: Boolean
-        get() = withValidityAssertion { cfirSymbol.isOperator }
+        get() = withValidityAssertion { status.isOperator }
     /**
      * 函数是否为 unsafe。
      */
@@ -287,20 +288,39 @@ private fun CaCfirNamedFunctionSymbol.createMemberFunctionPointer(): CaSymbolPoi
 /**
  * CFIR main 函数符号实现。
  */
-internal class CaCfirMainFunctionSymbol(
+internal class CaCfirMainFunctionSymbol private constructor(
     /**
-     * 底层 CFIR main 函数符号。
+     * main 声明对应的源码 PSI。
      */
-    final override val cfirSymbol: CfirMainFunctionSymbol,
+    override val backingPsi: CjMainFunction?,
     /**
      * 当前符号绑定的 CFIR Analysis session。
      */
-    final override val analysisSession: CaCfirSession,
+    override val analysisSession: CaCfirSession,
     /**
-     * main 函数符号生命周期 token。
+     * 延迟取得的底层 CFIR main 函数符号。
      */
-    final override val token: CaLifetimeToken,
-) : CaMainFunctionSymbol(), CaCfirSymbol<CfirMainFunctionSymbol> {
+    override val lazyCfirSymbol: Lazy<CfirMainFunctionSymbol>,
+) : CaMainFunctionSymbol(),
+    CaCfirCjBasedSymbol<CjMainFunction, CfirMainFunctionSymbol> {
+    constructor(declaration: CjMainFunction, session: CaCfirSession) : this(
+        backingPsi = declaration,
+        analysisSession = session,
+        lazyCfirSymbol = lazyCfirSymbol(declaration, session),
+    )
+
+    constructor(symbol: CfirMainFunctionSymbol, session: CaCfirSession) : this(
+        backingPsi = symbol.backingPsiIfApplicable as? CjMainFunction,
+        analysisSession = session,
+        lazyCfirSymbol = lazyOf(symbol),
+    )
+
+    /**
+     * main 底层 CFIR 符号。
+     */
+    override val cfirSymbol: CfirMainFunctionSymbol
+        get() = super<CaCfirCjBasedSymbol>.cfirSymbol
+
     /**
      * main 函数 CFIR member 状态。
      */
@@ -308,72 +328,82 @@ internal class CaCfirMainFunctionSymbol(
         get() = cfirSymbol.cfir.status
 
     /**
+     * main 函数对应的 PSI。
+     */
+    override val psi: PsiElement?
+        get() = withValidityAssertion { backingPsiOrFindCurrentPsi { findPsi() } }
+
+    /**
+     * main 函数公开来源。
+     */
+    override val origin
+        get() = withValidityAssertion { psiOrSymbolOrigin() }
+
+    /**
      * main 函数公开注解列表。
      */
     override val annotations: CaAnnotationList
-        get() = withValidityAssertion {
-            CaCfirAnnotationListForDeclaration.create(cfirSymbol, builder)
-        }
-
-    /**
-     * main 函数符号当前不暴露 PSI。
-     */
-    override val psi: PsiElement?
-        get() = null
+        get() = withValidityAssertion { psiOrSymbolAnnotationList() }
 
     /**
      * main 函数 callableId。
      */
     override val callableId: org.cangnova.cangjie.name.CallableId?
-        get() = cfirSymbol.getCallableId()
+        get() = withValidityAssertion { cfirSymbol.getCallableId() }
 
     /**
      * main 函数显式 receiver 类型。
      */
     override val receiverType: CaType?
-        get() = analysisSession.getExplicitCallableReceiverType(backingPsi = null, builder) { cfirSymbolOrNull as? CfirCallableSymbol<*> }
+        get() = withValidityAssertion {
+            analysisSession.getExplicitCallableReceiverType(backingPsi, builder) { cfirSymbolOrNull as? CfirCallableSymbol<*> }
+        }
 
     /**
      * main 函数返回类型。
      */
     override val returnType: CaType
-        get() = cfirSymbol.returnType(builder)
+        get() = withValidityAssertion { createReturnType() }
 
     /**
      * main 函数公开符号位置。
      */
     override val location: CaSymbolLocation
-        get() = analysisSession.getCallableSymbolLocation(backingPsi = null) { cfirSymbol }
+        get() = withValidityAssertion { analysisSession.getCallableSymbolLocation(backingPsi) { cfirSymbol } }
 
     /**
      * main 函数可见性。
      */
     override val visibility: CaSymbolVisibility
-        get() = status?.visibility?.asPublicVisibility() ?: CaSymbolVisibility.PUBLIC
+        get() = withValidityAssertion {
+            backingPsi?.psiBasedVisibility(::isOverride)?.asPublicVisibility()
+                ?: status?.visibility?.asPublicVisibility()
+                ?: CaSymbolVisibility.PUBLIC
+        }
 
     /**
      * main 函数可见性是否显式声明。
      */
     override val isVisibilityExplicit: Boolean
-        get() = visibilityExplicitness == CaModifierExplicitness.EXPLICIT
+        get() = withValidityAssertion { visibilityExplicitness == CaModifierExplicitness.EXPLICIT }
 
     override val visibilityExplicitness: CaModifierExplicitness
-        get() = status.asPublicVisibilityExplicitness()
+        get() = withValidityAssertion { status.asPublicVisibilityExplicitness() }
 
     /**
      * main 函数 modality。
      */
     override val modality: CaSymbolModality?
-        get() = status?.modality?.asPublicModality()
+        get() = withValidityAssertion { status?.modality?.asPublicModality() }
 
     /**
      * main 函数 modality 是否显式声明。
      */
     override val isModalityExplicit: Boolean
-        get() = modalityExplicitness == CaModifierExplicitness.EXPLICIT
+        get() = withValidityAssertion { modalityExplicitness == CaModifierExplicitness.EXPLICIT }
 
     override val modalityExplicitness: CaModifierExplicitness
-        get() = status.asPublicModalityExplicitness()
+        get() = withValidityAssertion { status.asPublicModalityExplicitness() }
 
     /**
      * main 函数当前没有稳定 pointer。
@@ -386,73 +416,76 @@ internal class CaCfirMainFunctionSymbol(
      * main 函数是否为 static。
      */
     override val isStatic: Boolean
-        get() = status?.isStatic == true
+        get() = withValidityAssertion { status?.isStatic == true }
 
     /**
      * main 函数是否为 const。
      */
     override val isConst: Boolean
-        get() = status?.isConst == true
+        get() = withValidityAssertion { status?.isConst == true }
 
     /**
      * main 函数是否为 mutating。
      */
     override val isMutating: Boolean
-        get() = status?.isMut == true
+        get() = withValidityAssertion { status?.isMut == true }
 
     /**
      * main 函数是否为 override。
      */
     override val isOverride: Boolean
-        get() = status?.isOverride == true
+        get() = withValidityAssertion { status?.isOverride == true }
 
     /**
      * main 函数是否为 operator。
      */
     override val isOperator: Boolean
-        get() = status?.isOperator == true
+        get() = withValidityAssertion { status?.isOperator == true }
 
     /**
      * main 函数是否为 unsafe。
      */
     override val isUnsafe: Boolean
-        get() = status?.isUnsafe == true
+        get() = withValidityAssertion { status?.isUnsafe == true }
 
     /**
      * main 函数是否为 foreign。
      */
     override val isForeign: Boolean
-        get() = status?.isForeign == true
+        get() = withValidityAssertion { status?.isForeign == true }
 
     /**
      * main 函数类型参数列表。
      */
     override val typeParameters: List<CaTypeParameterSymbol>
-        get() = (cfirSymbol.cfir as? CfirCallableDeclaration)
-            ?.typeParameters
-            ?.map { typeParameter -> builder.classifierBuilder.buildTypeParameterSymbol(typeParameter.symbol) }
-            .orEmpty()
+        get() = withValidityAssertion {
+            createCaTypeParameters() ?: (cfirSymbol.cfir as? CfirCallableDeclaration)
+                ?.typeParameters
+                ?.map { typeParameter -> builder.classifierBuilder.buildTypeParameterSymbol(typeParameter.symbol) }
+                .orEmpty()
+        }
 
     /**
      * main 函数值参数列表。
      */
     override val valueParameters: List<CaValueParameterSymbol>
-        get() = (cfirSymbol.cfir as? CfirFunction)
-            ?.valueParameters
-            ?.map { valueParameter -> builder.variableBuilder.buildValueParameterSymbol(valueParameter.symbol) }
-            .orEmpty()
+        get() = withValidityAssertion {
+            val main = cfirSymbol
+            main.lazyResolveToPhase(CfirResolvePhase.TYPES)
+            main.createCjValueParameters(builder)
+        }
 
     /**
      * main 函数名称。
      */
     override val name: Name
-        get() = cfirSymbol.name
+        get() = withValidityAssertion { backingPsi?.nameAsSafeName ?: cfirSymbol.name }
 
-    /** main 的公开模型只持有 CFIR 声明，身份比较沿同一个 CFIR 符号。 */
-    override fun equals(other: Any?): Boolean =
-        other is CaCfirMainFunctionSymbol && cfirSymbol === other.cfirSymbol
+    /** 按 PSI 或 CFIR 符号身份比较 main 函数。 */
+    override fun equals(other: Any?): Boolean = psiOrSymbolEquals(other)
 
-    override fun hashCode(): Int = cfirSymbol.hashCode()
+    /** 按 PSI 或 CFIR 符号身份计算 main 函数 hash。 */
+    override fun hashCode(): Int = psiOrSymbolHashCode()
 }
 
 /**

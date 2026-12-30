@@ -24,6 +24,8 @@
 
 package org.cangnova.cangjie.cfir.resolve.body
 
+import com.intellij.openapi.progress.ProgressManager
+
 import org.cangnova.cangjie.cfir.resolve.expandedArrayLiteralElementType
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
 import org.cangnova.cangjie.cfir.copy.CfirTypeRefRemapper
@@ -3202,6 +3204,7 @@ open class CfirExpressionsResolveTransformer(
          * type 准确传到尾表达式，而不是被 block 这一层截断。
          */
         for (index in statements.indices) {
+            ProgressManager.checkCanceled()
             statements[index] = transformStatementInBlock(statements[index], index == lastIndex, data)
         }
         block.transformOtherChildren(transformer, data)

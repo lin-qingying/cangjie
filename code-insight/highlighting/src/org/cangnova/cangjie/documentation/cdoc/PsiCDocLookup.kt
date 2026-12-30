@@ -6,6 +6,7 @@ import org.cangnova.cangjie.lexer.cdoc.parser.CDocKnownTag
 import org.cangnova.cangjie.lexer.cdoc.psi.CDoc
 import org.cangnova.cangjie.lexer.cdoc.psi.impl.CDocSection
 import org.cangnova.cangjie.lexer.cdoc.psi.impl.CDocTag
+import org.cangnova.cangjie.psi.CjConstructor
 import org.cangnova.cangjie.psi.CjDeclaration
 import org.cangnova.cangjie.psi.CjDeclarationWithBody
 import org.cangnova.cangjie.psi.CjElement
@@ -46,20 +47,21 @@ private fun CjElement.lookupCDocInContainer(): CDocContent? {
 }
 
 private fun CjElement.lookupOwnedCDoc(): CDocContent? {
-    val psiDeclaration = when (this) {
-        is CjPrimaryConstructor -> getContainingTypeStatement()
-        else -> this
-    }
-    if (psiDeclaration !is CjDeclaration) return null
-    val cdoc = psiDeclaration.docComment ?: return null
-
-    if (this is CjPrimaryConstructor) {
-        val constructorSection = cdoc.findSectionByTag(CDocKnownTag.CONSTRUCTOR)
+    if (this is CjConstructor<*>) {
+        val ownCDoc = docComment
+        if (ownCDoc != null) {
+            return CDocContent(ownCDoc.getDefaultSection(), ownCDoc.getAllSections())
+        }
+        val ownerCDoc = getContainingTypeStatement().docComment ?: return null
+        val constructorSection = ownerCDoc.findSectionByTag(CDocKnownTag.CONSTRUCTOR)
         if (constructorSection != null) {
-            val parameterSections = cdoc.findSectionsContainingTag(CDocKnownTag.PARAM)
+            val parameterSections = ownerCDoc.findSectionsContainingTag(CDocKnownTag.PARAM)
             return CDocContent(constructorSection, parameterSections)
         }
+        return CDocContent(ownerCDoc.getDefaultSection(), ownerCDoc.getAllSections())
     }
+    if (this !is CjDeclaration) return null
+    val cdoc = docComment ?: return null
     return CDocContent(cdoc.getDefaultSection(), cdoc.getAllSections())
 }
 

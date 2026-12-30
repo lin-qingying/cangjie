@@ -232,7 +232,7 @@ internal sealed interface ModCommandData {
                         documentUri = uri,
                         documentVersion = targetDocument?.version,
                         oldText = command.oldText,
-                        newText = command.newText,
+                        newText = normalizePackageFirst(command.oldText, command.newText),
                     )
                 }
                 is ModCreateFile -> {
@@ -351,4 +351,30 @@ internal sealed interface ModCommandData {
             url.lspUri()
         }
     }
+}
+
+/**
+ * 若 [oldText] 已有 `package` 声明，而 [newText] 把 `package` 行挤到了其他内容之后，
+ * 把该 `package` 行移回文件首行。
+ *
+ * 共享 import applier 在无头 PSI 副本上把 import 插到文件头时，产出的文本会把 `package`
+ * 挤到 import 之后（D12）。仓颉语法要求 `package` 必须位于文件首条声明，这里在把平台
+ * 文本更新转成协议编辑前做一次最小归位；其它文本差异保持原样。
+ */
+internal fun normalizePackageFirst(oldText: String, newText: String): String {
+    val packageLine = oldText.lineSequence()
+        .map { it.trimEnd('\r') }
+        .firstOrNull { it.trimStart().startsWith("package ") }
+        ?.trim()
+        ?: return newText
+    val firstNonEmpty = newText.lineSequence()
+        .map { it.trim() }
+        .firstOrNull { it.isNotEmpty() }
+    if (firstNonEmpty == packageLine) return newText
+    val match = Regex("(?m)^[ \\t]*" + Regex.escape(packageLine) + "[ \\t]*(?:\\r?\\n|$)").find(newText)
+        ?: return newText
+    val before = newText.substring(0, match.range.first)
+    val after = newText.substring(match.range.last + 1)
+    val leading = before.trimStart('\n', '\r')
+    return match.value + leading + after
 }

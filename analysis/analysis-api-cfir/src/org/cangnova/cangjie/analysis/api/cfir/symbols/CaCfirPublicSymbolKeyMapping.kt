@@ -14,6 +14,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.session.extendIndexStore
+import org.cangnova.cangjie.cfir.session.extendIndexStoreOrNull
+import org.cangnova.cangjie.cfir.session.extendProviderOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirAnonymousFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
@@ -98,7 +100,11 @@ internal fun CfirCallableSymbol<*>.publicSymbolCacheKeyOrNull(session: CaCfirSes
         }
     }
 
-    val extendDeclaration = session.cfirSession.extendIndexStore.containingExtendOf(this)
+    val extendDeclaration =
+        session.cfirSession.extendIndexStore.containingExtendOf(this)
+            ?: cfir.moduleData.session.extendIndexStoreOrNull?.containingExtendOf(this)
+            ?: cfir.moduleData.session.extendProviderOrNull?.getContainingExtend(this)
+            ?: session.cfirSession.extendProviderOrNull?.getContainingExtend(this)
     if (extendDeclaration != null) {
         return CaCfirExtendMemberCallableSymbolCacheKey(
             extendIdentity = session.resolveExtendIdentity(extendDeclaration.symbol).stableIdentity,

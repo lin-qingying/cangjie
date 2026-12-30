@@ -12,9 +12,14 @@ import com.intellij.openapi.util.Computable
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiErrorElement
+import com.intellij.psi.PsiNameIdentifierOwner
+import com.intellij.psi.util.PsiTreeUtil
+import org.cangnova.cangjie.psi.CjAnnotation
+import org.cangnova.cangjie.psi.CjMacroExpression
 import com.intellij.psi.codeStyle.CodeStyleSettings
 import org.cangnova.cangjie.analysis.api.CaNonPublicApi
 import org.cangnova.cangjie.analysis.api.CaSession
+import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.api.components.isSubClassOf
 import org.cangnova.cangjie.analysis.api.components.findCDoc
@@ -33,6 +38,9 @@ import org.cangnova.cangjie.documentation.resolve.DocumentationMode
 import org.cangnova.cangjie.documentation.resolve.DocumentationRequest
 import org.cangnova.cangjie.documentation.resolve.findCangJieDocumentationTarget
 import org.cangnova.cangjie.documentation.resolve.DocumentationResolution
+import com.intellij.psi.search.GlobalSearchScope
+import org.cangnova.cangjie.codeinsight.api.navigation.CangJieHierarchyNavigationService
+import org.cangnova.cangjie.idea.references.CjReference
 import org.cangnova.cangjie.codeinsight.folding.CangJieFoldingKind
 import org.cangnova.cangjie.codeinsight.folding.CangJieFoldingRangeCollector
 import org.cangnova.cangjie.codeinsight.hints.CangJieInlayHintCollector
@@ -64,6 +72,7 @@ import org.cangnova.cangjie.psi.*
 import org.cangnova.cangjie.psi.psiUtil.collectDescendantsOfType
 import org.cangnova.cangjie.psi.psiUtil.getAssignmentByLHS
 import org.cangnova.cangjie.psi.psiUtil.getChildrenOfType
+import org.cangnova.cangjie.psi.psiUtil.getStrictParentOfType
 import org.eclipse.lsp4j.*
 import org.eclipse.lsp4j.jsonrpc.messages.Either
 import org.eclipse.lsp4j.jsonrpc.messages.Either3
@@ -194,11 +203,19 @@ class AnalysisApiCangjieAnalysisFacade(
     /**
      * 收集单个打开文档的 Analysis API 诊断并转换为 LSP 诊断。
      */
+    @OptIn(CaExperimentalApi::class)
     override fun collectDiagnostics(
         context: CangjieAnalysisRequestContext,
         document: LspTextDocument,
-    ): List<Diagnostic> = semanticSupport.analyzeSnapshot(document) { snapshot ->
-        val diagnostics = snapshot.psiFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+    ): List<Diagnostic> = collectDiagnosticReport(context, document).items
+
+    @OptIn(CaExperimentalApi::class)
+    override fun collectDiagnosticReport(
+        context: CangjieAnalysisRequestContext,
+        document: LspTextDocument,
+    ): CangjieDiagnosticReport = semanticSupport.analyzeSnapshot(document) { snapshot ->
+        val collection = snapshot.psiFile.collectDiagnosticsWithCompleteness(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+        val diagnostics = collection.diagnostics
         val semanticDiagnostics =
             AnalysisApiDiagnostics.toLspDiagnostics(
                 document = document,
@@ -207,22 +224,48 @@ class AnalysisApiCangjieAnalysisFacade(
                 showDiagnosticFactoryNames =
                     context.workspaceState.projectConfiguration().showDiagnosticFactoryNames,
             )
-        semanticDiagnostics +
+        semanticDiagnostics.forEach { diagnostic ->
+            val data = diagnostic.data as com.google.gson.JsonObject
+            data.addProperty("semanticCompleteness", collection.completeness.name)
+            collection.dependencyToken?.let { data.addProperty("semanticDependencyToken", it) }
+        }
+        CangjieDiagnosticReport(semanticDiagnostics +
             collectSyntaxDiagnostics(
                 document = document,
                 psiFile = snapshot.psiFile,
                 source = context.descriptor.diagnosticIdentifier,
-            )
+            ), collection.completeness, collection.dependencyToken)
     }
 
     /**
      * 收集当前工作区所有可见源码文件的诊断报告。
      */
+    @OptIn(CaExperimentalApi::class)
     override fun collectWorkspaceDiagnostics(
         context: CangjieAnalysisRequestContext,
     ): List<WorkspaceDocumentDiagnosticReport> {
-        return semanticSupport.workspaceFiles(context).map { workspaceFile ->
-            val diagnostics = if (workspaceFile.openedDocument != null) {
+        val workspaceFiles = semanticSupport.workspaceFiles(context).filter { file ->
+            context.workspaceDiagnosticScope == WorkspaceDiagnosticScope.ALL_FILES ||
+                ReadAction.compute<Boolean, RuntimeException> {
+                    // 与 LL 宏构造的候选扫描一致：注解/表达式宏调用才可能拥有 construction 诊断。
+                    PsiTreeUtil.findChildOfType(file.psiFile, CjAnnotation::class.java) != null ||
+                        PsiTreeUtil.findChildOfType(file.psiFile, CjMacroExpression::class.java) != null
+                }
+        }
+        return workspaceFiles.map { workspaceFile ->
+            val diagnostics = if (context.workspaceDiagnosticScope == WorkspaceDiagnosticScope.MACRO_CANDIDATES) {
+                if (workspaceFile.openedDocument != null) return@map WorkspaceDocumentDiagnosticReport(
+                    WorkspaceFullDocumentDiagnosticReport(emptyList(), workspaceFile.documentUri, workspaceFile.versionOrNull),
+                )
+                semanticSupport.analyzeFile(workspaceFile.psiFile) {
+                    AnalysisApiDiagnostics.toLspDiagnostics(
+                        document = workspaceFile.analysisDocument,
+                        source = context.descriptor.diagnosticIdentifier,
+                        diagnostics = workspaceFile.psiFile.collectMacroConstructionDiagnostics(),
+                        showDiagnosticFactoryNames = context.workspaceState.projectConfiguration().showDiagnosticFactoryNames,
+                    )
+                }
+            } else if (workspaceFile.openedDocument != null) {
                 collectDiagnostics(context, workspaceFile.analysisDocument)
             } else {
                 semanticSupport.analyzeFile(workspaceFile.psiFile) {
@@ -265,10 +308,34 @@ class AnalysisApiCangjieAnalysisFacade(
         document: LspTextDocument,
         params: CompletionParams,
     ): Either<List<CompletionItem>, CompletionList> {
+        /*
+         * `@` 前缀标记（注解 / 宏调用）处插入补全占位符会让 parser 在表达式递归中栈溢出，
+         * 整个请求变成 `Internal error`（D14）。这里先短路为空候选：位置仍不可补全，
+         * 但请求不得崩溃。真正的注解/宏候选支持另行实现。
+         */
+        val text = document.analysisText
+        val offset = document.analysisOffsetAt(params.position).coerceIn(0, text.length)
+        if (isInsideAtPrefixedToken(text, offset)) {
+            return Either.forLeft(emptyList())
+        }
         if (lifecycle.descriptor.useLegacyCompletion) {
             return legacyCompletion(context, document, params)
         }
         return Either.forLeft(pipelineCompletion(context, document, params))
+    }
+
+    /**
+     * 光标是否紧邻（或位于）一个 `@` 前缀 token。
+     *
+     * 只从光标向前扫标识符字符，再检查前一字符是否为 `@`；`@M(` 之后不算，
+     * 那里补全已能正常返回空候选。
+     */
+    private fun isInsideAtPrefixedToken(text: String, offset: Int): Boolean {
+        var index = offset - 1
+        while (index >= 0 && (text[index].isLetterOrDigit() || text[index] == '_')) {
+            index--
+        }
+        return index >= 0 && text[index] == '@'
     }
 
     /**
@@ -342,20 +409,18 @@ class AnalysisApiCangjieAnalysisFacade(
             statistics.recordRejection(CompletionRejection.SERVICE_UNAVAILABLE)
             return emptyList()
         }
-        /*
-         * 取消闸门（前）：本容器里 `ProgressManager.checkCanceled()` 不生效——实测推入一个
-         * 已取消的进度指示器它也不抛（容器的 `ProgressIndicatorProvider` 未接线，全局指示器恒为 null）。
-         * 因此不能只靠指示器，至少要在这两处直接查请求的取消状态。
-         */
+        // 请求开始和结果保存前都核验协议取消状态，计算期间由平台 indicator 检查同一 token。
         context.cancellation.throwIfCancelledRecording(statistics)
-        /*
-         * 进度指示器仍接**本次请求的取消状态**：容器将来接上全局指示器时，
-         * 管线里的 `checkCanceled()` 就能中途收场，不必等整轮跑完。
-         */
         val delegateIndicator = EmptyProgressIndicator()
         val indicator = object : ProgressIndicator by delegateIndicator {
             override fun isCanceled(): Boolean =
                 context.cancellation.isCancelled() || delegateIndicator.isCanceled()
+
+            override fun checkCanceled() {
+                // 接口委托不会把 delegate.checkCanceled 的接收者变成 wrapper，必须核验实际 token。
+                if (context.cancellation.isCancelled()) throw ProcessCanceledException()
+                delegateIndicator.checkCanceled()
+            }
         }
         val snapshots = try {
             ProgressManager.getInstance().runProcess(
@@ -367,8 +432,7 @@ class AnalysisApiCangjieAnalysisFacade(
             context.cancellation.throwIfCancelledRecording(statistics)
             throw cancelled
         }
-        // 取消闸门（后）：管线期间收到的取消在这里生效——宁可丢弃算好的结果，也不返回给用户
-        // 一份他已经不要的候选（指示器路径若将来生效，这里也会同样命中）。
+        // 计算末尾收到的取消仍不能把候选保存成可供 resolve/apply 的补全会话。
         context.cancellation.throwIfCancelledRecording(statistics)
         val session = lifecycle.completionSessions.create(
             uri = uri,
@@ -671,7 +735,10 @@ class AnalysisApiCangjieAnalysisFacade(
     )
 
     /**
-     * 查找当前位置类型或 class-like 声明的实现者。
+     * 查找当前位置类型、成员或 class-like 声明的实现者与重写成员。
+     *
+     * 优先委托给与 IDE 共享的 [CangJieHierarchyNavigationService]（支持类/接口子类、`extend` 实现及方法/属性重写）；
+     * 对于尚未落入索引范围的工作区内存文档，再补充遍历工作区文件兜底。
      */
     override fun implementation(
         context: CangjieAnalysisRequestContext,
@@ -679,11 +746,37 @@ class AnalysisApiCangjieAnalysisFacade(
         params: ImplementationParams,
     ): Either<List<Location>, List<LocationLink>> = Either.forLeft(
         semanticSupport.analyzeSnapshot(document) { snapshot ->
+            val locations = linkedSetOf<Location>()
+            val navigationService = CangJieHierarchyNavigationService.getInstanceOrNull(snapshot.psiFile.project)
+            val searchScope = GlobalSearchScope.allScope(snapshot.psiFile.project)
+
+            val memberTarget = resolveImplementationMemberTarget(document, snapshot.psiFile, params.position)
+            if (memberTarget != null && navigationService != null) {
+                navigationService.processOverridingMembers(memberTarget, searchScope, deep = true) { hierarchyTarget ->
+                    val decl = hierarchyTarget.declaration
+                    semanticSupport.toLocation(
+                        (decl as? PsiNameIdentifierOwner)?.nameIdentifier ?: decl,
+                    )?.let(locations::add)
+                    true
+                }
+                if (locations.isNotEmpty()) {
+                    return@analyzeSnapshot locations.toList()
+                }
+            }
+
             val target = resolveImplementationTarget(document, snapshot.psiFile, params.position)
                 ?: return@analyzeSnapshot emptyList()
-            val targetPointer = target.createPointer()
 
-            val locations = linkedSetOf<Location>()
+            val targetTypePsi = target.psi as? CjTypeStatement
+            if (targetTypePsi != null && navigationService != null) {
+                navigationService.processInheritors(targetTypePsi, searchScope, deep = true) { hierarchyTarget ->
+                    val decl = hierarchyTarget.declaration
+                    semanticSupport.toLocation((decl as? PsiNameIdentifierOwner)?.nameIdentifier ?: decl)?.let(locations::add)
+                    true
+                }
+            }
+
+            val targetPointer = target.createPointer()
             semanticSupport.workspaceFiles(context).forEach { workspaceFile ->
                 semanticSupport.analyzeFile(workspaceFile.psiFile) {
                     val sessionTarget = restoreSymbol(targetPointer) as? CaClassSymbol
@@ -748,7 +841,34 @@ class AnalysisApiCangjieAnalysisFacade(
         val declarationLocations = linkedSetOf<Location>()
         semanticSupport.workspaceFiles(context).forEach { workspaceFile ->
             semanticSupport.analyzeFile(workspaceFile.psiFile) {
+                // 与平台 ReferencesSearch 一致，先按名称缩圈，再解析候选；本文件别名参与候选集合。
+                val searchNames = semanticSupport.run { referenceSearchNames(workspaceFile.psiFile, targetKeys) }
                 semanticSupport.referenceLikeElements(workspaceFile.psiFile).forEach { referenceLike ->
+                    // 操作符绑定的是 callable，不能成为类型/包声明的引用；未注册 reference 的内置操作符也不解析正文。
+                    if (referenceLike is CjOperationReferenceExpression && targetKeys.none { it.includesCallableImports }) return@forEach
+                    if (referenceLike is CjBasicType && referenceLike.text !in searchNames) return@forEach
+                    if (referenceLike is CjSimpleNameExpression) {
+                        val owner = referenceLike.getStrictParentOfType<CjTypeStatement>()
+                        if (referenceLike.parent is CjThisExpression && owner?.name !in searchNames) return@forEach
+                        if (referenceLike.parent is CjSuperExpression && owner?.superTypeListEntries.orEmpty().none { entry ->
+                                val type = entry.typeReference?.typeElement
+                                when (type) {
+                                    is CjUserType -> type.referencedName in searchNames
+                                    is CjBasicType -> type.text in searchNames
+                                    else -> false
+                                }
+                            }) return@forEach
+                        // binder 名字节点可能没有 reference，但它仍不能使无关声明体成为搜索候选。
+                        if (referenceLike !is org.cangnova.cangjie.psi.CjOperationReferenceExpression &&
+                            referenceLike.parent !is org.cangnova.cangjie.psi.CjThisExpression &&
+                            referenceLike.parent !is org.cangnova.cangjie.psi.CjSuperExpression &&
+                            referenceLike.referencedName !in searchNames
+                        ) return@forEach
+                        // 操作符采用 reference 的 convention 名，this/super 等无名称引用保留正式语义核验。
+                        val possibleNames = referenceLike.references.filterIsInstance<CjReference>()
+                            .flatMap { reference -> reference.resolvesByNames.map { it.asString() } }
+                        if (possibleNames.isNotEmpty() && possibleNames.none(searchNames::contains)) return@forEach
+                    }
                     val candidateKey = semanticSupport.run { targetKeyForReferenceLike(referenceLike) }
                     if (targetKeys.any { it.matches(this, candidateKey) }) {
                         val locationElement = when (referenceLike) {
@@ -777,7 +897,8 @@ class AnalysisApiCangjieAnalysisFacade(
         }
         semanticSupport.workspaceFiles(context).forEach { workspaceFile ->
             semanticSupport.analyzeFile(workspaceFile.psiFile) {
-                semanticSupport.namedDeclarationElements(workspaceFile.psiFile).forEach { declaration ->
+                val declarationSearchNames = targetKeys.flatMapTo(linkedSetOf()) { it.searchNames }
+                semanticSupport.namedDeclarationElements(workspaceFile.psiFile, declarationSearchNames).forEach { declaration ->
                     val declarationKey = semanticSupport.run { targetKeyFor(declaration) }
                     if (targetKeys.none { it.matches(this, declarationKey) }) return@forEach
                     val location = semanticSupport.toLocation(declaration.nameIdentifier ?: declaration) ?: return@forEach
@@ -1178,6 +1299,26 @@ class AnalysisApiCangjieAnalysisFacade(
     }
 
     /**
+     * 解析当前位置对应的可重写成员声明（函数或属性），支持声明名与调用引用处。
+     */
+    private fun CaSession.resolveImplementationMemberTarget(
+        document: LspTextDocument,
+        file: CjFile,
+        position: Position,
+    ): CjDeclaration? {
+        semanticSupport.findNamedDeclaration(document, file, position)?.let { declaration ->
+            if (declaration is CjNamedFunction || declaration is CjProperty) {
+                return declaration
+            }
+        }
+        val primaryTarget = semanticSupport.findPrimaryTarget(document, file, position)
+        if (primaryTarget is CjNamedFunction || primaryTarget is CjProperty) {
+            return primaryTarget
+        }
+        return null
+    }
+
+    /**
      * `implementation` 的目标必须是稳定的 class-like 声明。
      *
      * 若当前位置本身就是 class-like，则直接以其为目标；否则沿用 `typeDefinition`
@@ -1490,7 +1631,10 @@ class AnalysisApiCangjieAnalysisFacade(
         is CjStruct -> SymbolKind.Struct
         is CjInterface -> SymbolKind.Interface
         is CjEnum -> SymbolKind.Enum
-        is CjTypeAlias -> SymbolKind.TypeParameter
+        is CjEnumConstructor -> SymbolKind.EnumMember
+        is CjPrimaryConstructor, is CjSecondaryConstructor -> SymbolKind.Constructor
+        // LSP 没有 TypeAlias 类别；类型别名是类型声明，取 Class 而非 TypeParameter（后者表示泛型形参）。
+        is CjTypeAlias -> SymbolKind.Class
         is CjNamedFunction -> if (declaration.parent is CjAbstractClassBody) SymbolKind.Method else SymbolKind.Function
         is CjProperty -> SymbolKind.Property
         is CjFieldVariable -> SymbolKind.Field
@@ -1507,6 +1651,8 @@ class AnalysisApiCangjieAnalysisFacade(
         SymbolKind.Struct -> CompletionItemKind.Struct
         SymbolKind.Interface -> CompletionItemKind.Interface
         SymbolKind.Enum -> CompletionItemKind.Enum
+        SymbolKind.EnumMember -> CompletionItemKind.EnumMember
+        SymbolKind.Constructor -> CompletionItemKind.Constructor
         SymbolKind.Function, SymbolKind.Method -> CompletionItemKind.Function
         SymbolKind.Property -> CompletionItemKind.Property
         SymbolKind.Field -> CompletionItemKind.Field

@@ -4,7 +4,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import java.util.ArrayDeque
 import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
+import java.util.concurrent.TimeUnit
+import com.intellij.openapi.progress.ProgressManager
 
 /** 真实完成的 metadata 根只保留其规范绑定，不持有 selection 或传递闭包。 */
 internal sealed interface CjoMetadataBinding {
@@ -71,7 +72,7 @@ class CjoDeclarationMaterialization {
     private val metadataPublications = mutableListOf<MetadataPublication>()
     private val metadataPublicationKeys = java.util.IdentityHashMap<Any, MutableMap<Any, MetadataPublication>>()
     private val metadataCompletions =
-        java.util.IdentityHashMap<CfirDeserializationContext, MutableMap<CjoSourceContentRoot, () -> Unit>>()
+        java.util.IdentityHashMap<CfirDeserializationContext, MutableSet<CjoSourceContentRoot>>()
 
     /**
      * 同一 context 的工作表贯穿共同 WORK；完成语义根后仍保留，固定点后才冻结一次。
@@ -214,7 +215,7 @@ class CjoDeclarationMaterialization {
     /** 目录增长后必须重新运行实际根验证；旧 receipt 不能直接改盖最终 generation。 */
     private fun hasIncompleteMetadataRoots(): Boolean =
         metadataCompletions.any { (owner, roots) ->
-            roots.keys.any { root ->
+            roots.any { root ->
                 completedMetadataRoots[owner]?.get(root)?.generation != owner.metadataGeneration
             }
         }
@@ -222,16 +223,21 @@ class CjoDeclarationMaterialization {
     private fun completeWork() {
         var packageCount: Int
         do {
-            while (postComputations.isNotEmpty()) postComputations.removeFirst().invoke()
+            ProgressManager.checkCanceled()
+            while (postComputations.isNotEmpty()) {
+                ProgressManager.checkCanceled()
+                postComputations.removeFirst().invoke()
+            }
             packageCount = packageCompletions.size
             packageCompletions.values.toList().forEach { it.completeWork() }
-            // 验证可登记真实新依赖；本次遍历使用紧凑 root/action 目录，不捕获旧 selection。
-            val roots =
-                metadataCompletions.flatMap { (owner, actions) ->
-                    actions.map { (root, action) -> Triple(owner, root, action) }
+            // 同包实际已登记根共同闭合元数据图，不按每个 root 重做依赖闭包。
+            // 新 producer 工作仍由原 post 队列处理，目录增长后在固定点重验真实根全集。
+            val roots = metadataCompletions.map { (owner, selected) -> owner to selected.toList() }
+            roots.forEach { (owner, selected) ->
+                ProgressManager.checkCanceled()
+                if (selected.any { completedMetadataRoots[owner]?.get(it)?.generation != owner.metadataGeneration }) {
+                    owner.completeMetadataDemands(selected)
                 }
-            roots.forEach { (owner, root, action) ->
-                if (completedMetadataRoots[owner]?.get(root)?.generation != owner.metadataGeneration) action()
             }
         } while (
             postComputations.isNotEmpty() ||
@@ -240,13 +246,33 @@ class CjoDeclarationMaterialization {
         )
     }
 
+    /**
+     * 外部读者等待共同事务时响应取消；持锁线程的重入仍属于原事务，不能中断其回滚和清理。
+     * 对齐 Kotlin lockWithPCECheck 的定时加锁协议，不创建替代 mutex 或返回旧产品。
+     */
+    internal fun <T> withLock(action: () -> T): T {
+        if (lock.isHeldByCurrentThread) return action()
+        while (true) {
+            ProgressManager.checkCanceled()
+            if (lock.tryLock(50, TimeUnit.MILLISECONDS)) {
+                try {
+                    ProgressManager.checkCanceled()
+                    return action()
+                } finally {
+                    lock.unlock()
+                }
+            }
+        }
+    }
+
     fun <T> read(action: () -> T): T =
-        lock.withLock {
+        withLock {
             if (active) return@withLock action()
             active = true
             try {
                 val value = action()
                 completeWork()
+                ProgressManager.checkCanceled()
                 freezingStarted = true
                 packageCompletions.values.forEach { it.freeze() }
                 publicationStarted = true
@@ -308,14 +334,22 @@ class CjoDeclarationMaterialization {
         postComputations.addLast(action)
     }
 
-    /** 包工作中的根证明在其完成之后重新验证；只排队实际 context/root，不持有旧 selection。 */
+    /** 包工作中的根证明在其完成之后重新验证；只登记实际 context/root，不持有旧 selection。 */
     internal fun completeMetadataRoot(
         owner: CfirDeserializationContext,
         root: CjoSourceContentRoot,
-        action: () -> Unit,
+    ) {
+        completeMetadataRoots(owner, listOf(root))
+    }
+
+    /** 原批量显式根参与同包共同完成；身份与各根 receipt 独立保存，不授予正文槽权限。 */
+    internal fun completeMetadataRoots(
+        owner: CfirDeserializationContext,
+        roots: List<CjoSourceContentRoot>,
     ) {
         requireWorkPhase()
-        metadataCompletions.getOrPut(owner) { LinkedHashMap() }.putIfAbsent(root, action)
+        roots.forEach { root -> check(root is CjoSourceContentRoot.DeclarationHeader || root is CjoSourceContentRoot.TypeMetadata) }
+        metadataCompletions.getOrPut(owner) { LinkedHashSet() }.addAll(roots)
     }
 
     fun onCompletion(

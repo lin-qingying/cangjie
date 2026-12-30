@@ -74,7 +74,7 @@ class ParsedCangJiePsiFile internal constructor(
     init {
         check(targetRegion.entrySeed === entrySeed)
         // 完整输入在产品创建时核验；原生 AST adoption 会撤销 source view，后续读取按实际代次验证。
-        check(originRoot.chars.toString() == originText && targetRoot.chars.toString() == originText)
+        check(charSequenceEquals(originRoot.chars, originText) && charSequenceEquals(targetRoot.chars, originText))
         checkNotNull(actualInputSeed.sourceContext).requireInput(targetRoot.chars)
         requireConsistentInput()
     }
@@ -108,6 +108,27 @@ class ParsedCangJiePsiFile internal constructor(
         correspondence.captureOriginalElements().also { requireConsistentInput() }
     }
 
+    /**
+     * 在来源仍有效的读事务中捕获已完成的不可变双向语法对应。宏快照持有该真实产品，
+     * 不为每个模块复制全部 PSI 键值和反向表；查询仍使用相同的实际 AST 节点身份。
+     */
+    fun captureGrammarCorrespondence(): CjPsiGrammarCorrespondence = ReadAction.compute<CjPsiGrammarCorrespondence, RuntimeException> {
+        requireConsistentInput()
+        correspondence
+    }
+
+    /**
+     * 显式判断来源生命周期，供分析读请求在消费缓存前取消已退休的代次。
+     * 产品内部的 parser/region 一致性仍由 requireConsistentInput 严格验证。
+     */
+    fun isCurrent(): Boolean = ReadAction.compute<Boolean, RuntimeException> {
+        originSourceView.isCurrent() && targetSourceView.isCurrent() &&
+            originFile.node === originRoot && file.node === targetRoot &&
+            originFile.modificationStamp == originStamp && file.modificationStamp == targetStamp &&
+            hasConsistentTextInputs() &&
+            (originFragmentInputs?.isCurrent() != false) && (targetFragmentInputs?.isCurrent() != false)
+    }
+
     /** 原始 Document 或目标树发生修改后，本代产品整体失效，不重解析兜底或回贴属性。 */
     fun requireConsistentInput(): Unit =
         ReadAction.compute<Unit, RuntimeException> {
@@ -120,7 +141,9 @@ class ParsedCangJiePsiFile internal constructor(
             check(originFile.modificationStamp == originStamp && file.modificationStamp == targetStamp) {
                 "A PSI compilation product requires the same immutable source and target generations."
             }
-            requireConsistentTextInputs()
+            check(hasConsistentTextInputs()) {
+                "An uncommitted Document change invalidates the source compilation input generation."
+            }
             check(file.getCopyableUserData(ROOT_PARSER_SEED_KEY) === actualInputSeed)
             check(file.parsingDiagnosticScopeOrNull() === diagnosticScope)
             check(file.parsedRoleRegion === targetRegion && targetRegion.entrySeed === entrySeed)
@@ -130,7 +153,7 @@ class ParsedCangJiePsiFile internal constructor(
         }
 
     /** 同一完整输入只比较一次全文；Document 换代必须重新验证，不能用 PSI 的已提交版本替代它。 */
-    private fun requireConsistentTextInputs() {
+    private fun hasConsistentTextInputs(): Boolean {
         val documentManager = PsiDocumentManager.getInstance(originFile.project)
         val originDocument = documentManager.getCachedDocument(originFile)
         val targetDocument = documentManager.getCachedDocument(file)
@@ -145,11 +168,11 @@ class ParsedCangJiePsiFile internal constructor(
             verified.targetDocument === targetDocument && verified.targetDocumentStamp == targetDocumentStamp &&
             verified.targetViewStamp == targetViewStamp
         ) {
-            return
+            return true
         }
-        check(originFile.viewProvider.contents.toString() == originText && file.viewProvider.contents.toString() == originText) {
-            "An uncommitted Document change invalidates the source compilation input generation."
-        }
+        if (!charSequenceEquals(originFile.viewProvider.contents, originText) ||
+            !charSequenceEquals(file.viewProvider.contents, originText)
+        ) return false
         verifiedTextInputs =
             VerifiedTextInputs(
                 originDocument,
@@ -159,6 +182,7 @@ class ParsedCangJiePsiFile internal constructor(
                 targetDocumentStamp,
                 targetViewStamp,
             )
+        return true
     }
 }
 
@@ -262,6 +286,18 @@ private class CjCodeFragmentInputs(private val fragment: CjCodeFragment) {
     private val contextCompilation = (contextFile as? CjFile)?.cjmpParsingContext
     private val contextFragmentVersion = (contextFile as? CjCodeFragment)?.compilationInputVersion
 
+    /** fragment 非文本输入与宿主代次一同失效，不能因正文文本相同继续使用旧产品。 */
+    fun isCurrent(): Boolean =
+        fragment.isValid &&
+            fragment.compilationInputVersion == version && fragment.importsToString() == imports &&
+            fragment.getForcedResolveScope() === scope && fragment.parserCreationContext === context &&
+            (context == null || context.isValid) &&
+            context?.containingFile === contextFile && contextFile?.modificationStamp == contextStamp &&
+            contextFile?.viewProvider?.contents?.toString() == contextContents && context?.text == contextText &&
+            (contextFile as? CjFile)?.getCopyableUserData(ROOT_PARSER_SEED_KEY) === contextSeed &&
+            (contextFile as? CjFile)?.cjmpParsingContext == contextCompilation &&
+            (contextFile as? CjCodeFragment)?.compilationInputVersion == contextFragmentVersion
+
     fun requireUnchanged() {
         check(fragment.compilationInputVersion == version && fragment.importsToString() == imports &&
             fragment.getForcedResolveScope() === scope && fragment.parserCreationContext === context) {
@@ -276,6 +312,16 @@ private class CjCodeFragmentInputs(private val fragment: CjCodeFragment) {
             "A code fragment compilation cannot outlive its actual host context generation."
         }
     }
+}
+
+/** 无 String 分配地比较 CharSequence 与冻结全文是否一致。 */
+private fun charSequenceEquals(chars: CharSequence, expected: String): Boolean {
+    val length = expected.length
+    if (chars.length != length) return false
+    for (i in 0 until length) {
+        if (chars[i] != expected[i]) return false
+    }
+    return true
 }
 
 /** 只走 SDK 真实子节点；不创建 wrapper、不拷贝旧叶或用另一 parser 的偏移补树。 */

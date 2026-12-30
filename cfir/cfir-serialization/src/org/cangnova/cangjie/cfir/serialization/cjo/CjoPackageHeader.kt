@@ -3,6 +3,7 @@ package org.cangnova.cangjie.cfir.serialization.cjo
 import PackageFormat.DeclKind
 import PackageFormat.DeclInfo
 import PackageFormat.EnumInfo
+import PackageFormat.FuncInfo
 import PackageFormat.ImportSpec
 import PackageFormat.Package
 import org.cangnova.cangjie.metadata.Attribute
@@ -78,6 +79,10 @@ class CjoPackageHeader(
     val promotedEnumConstructorNameToIndices: Map<String, List<Int>>,
     /** 物理顶层 callable 索引与 classifier / promoted constructor 索引分别保留角色。 */
     val topLevelCallableNameToIndices: Map<String, List<Int>>,
+    /** 真实顶层 FuncDecl 且带官方 MACRO_FUNC 属性位的名称，包装函数不属于此集合。 */
+    val topLevelMacroNames: Set<Name> = emptySet(),
+    /** 同名宏的全部物理声明与真实参数个数；缺少签名槽位时保留 null 供 resolver 诊断。 */
+    val topLevelMacroSignatures: Map<Name, List<CjoMacroSignature>> = emptyMap(),
 ) {
     /** 面向 decompiled 文本展示的 import 片段列表，优先使用结构化 file import 信息。 */
     val decompiledImportTexts: List<String>
@@ -155,6 +160,8 @@ class CjoPackageHeader(
             var hasCjmpAttributes = false
             val classNames = mutableSetOf<Name>()
             val callableNames = mutableSetOf<Name>()
+            val macroNames = mutableSetOf<Name>()
+            val macroSignatures = linkedMapOf<Name, MutableList<CjoMacroSignature>>()
             val fullIdReferenceKeyToIndex = linkedMapOf<String, Int>()
             val nameToIndices = linkedMapOf<String, MutableList<Int>>()
             val classifierNameToIndices = linkedMapOf<String, MutableList<Int>>()
@@ -203,6 +210,16 @@ class CjoPackageHeader(
 
                 val kind = decl.kind
                 val name = Name.identifier(identifier)
+                val macroBit = Attribute.MACRO_FUNC.ordinal
+                if (kind == DeclKind.FuncDecl && macroBit / 64 < decl.attributesLength &&
+                    (decl.attributes(macroBit / 64) and (1uL shl (macroBit % 64))) != 0uL
+                ) {
+                    macroNames += name
+                    val function = if (decl.infoType == DeclInfo.FuncInfo) decl.info(FuncInfo()) as? FuncInfo else null
+                    val parameterCount = function?.funcBody?.takeIf { it.paramListsLength > 0 }
+                        ?.paramLists(0)?.paramsLength
+                    macroSignatures.getOrPut(name) { mutableListOf() }.add(CjoMacroSignature(index, parameterCount))
+                }
 
                 if (kind in CLASSIFIER_KINDS) {
                     classNames += name
@@ -235,10 +252,15 @@ class CjoPackageHeader(
                 topLevelExtendIndices = topLevelExtendIndices,
                 promotedEnumConstructorNameToIndices = enumConstructorNameToIndices,
                 topLevelCallableNameToIndices = callableNameToIndices,
+                topLevelMacroNames = macroNames,
+                topLevelMacroSignatures = macroSignatures,
             )
         }
     }
 }
+
+/** 宏声明身份按所属 CJO 的物理索引保留；同名同参数个数的不同声明也不能合并。 */
+data class CjoMacroSignature(val declarationIndex: Int, val parameterCount: Int?)
 
 /**
  * `.cjo` 文件中的单条 import 规格。

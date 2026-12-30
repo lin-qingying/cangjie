@@ -24,6 +24,7 @@ import org.cangnova.cangjie.frontend.pipeline.macroCompilerEnvironment
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionMode
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionReadAccess
 import org.cangnova.cangjie.frontend.pipeline.macroExecutorFactory
+import org.cangnova.cangjie.frontend.pipeline.macroExpansionDemandAutoCompilationEnabled
 import org.cangnova.cangjie.frontend.pipeline.macroSdkHome
 import org.cangnova.cangjie.lsp.CangjieLspServerOptions
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
@@ -150,8 +151,8 @@ class LspMacroFailureDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
     }
 
     @Test
-    fun `missing macro artifact reports dependency compile failure`() {
-        createMacroWorkspace().use { fixture ->
+    fun `missing macro artifact reports needs build without compiling source`() {
+        createMacroWorkspace(withIndependentBodyError = true).use { fixture ->
             DiagnosticCollectionFailures.clearAll()
             val options = serverOptions(
                 engine = FrontendMacroSemanticExpansionEngine(),
@@ -166,19 +167,34 @@ class LspMacroFailureDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
 
                 val dependencyUri = fixture.uri("library/src/Lifecycle.cj")
                 val dependencyDiagnostics = awaitWorkspaceDiagnostics(testSession, dependencyUri) { diagnostics ->
-                    diagnostics.any { it.code?.left == "MACRO_DEPENDENCY_COMPILE_FAILED" }
+                    diagnostics.any { it.code?.left == "MACRO_ARTIFACT_UNAVAILABLE" }
                 }
                 assertTrue(
                     dependencyDiagnostics.any {
-                        it.code?.left == "MACRO_DEPENDENCY_COMPILE_FAILED"
+                        it.code?.left == "MACRO_ARTIFACT_UNAVAILABLE"
                     },
-                    "缺失宏 artifact 且 SDK 无 cjc 时必须报告结构化编译失败",
+                    "编辑器未获自动编译许可时，缺失宏 artifact 必须报告需要构建",
                 )
                 assertTrue(
                     testSession.awaitPublishedDiagnostics(dependencyUri) { params ->
-                        params.diagnostics.any { it.code?.left == "MACRO_DEPENDENCY_COMPILE_FAILED" }
+                        params.diagnostics.any { it.code?.left == "MACRO_ARTIFACT_UNAVAILABLE" }
                     }.diagnostics.isNotEmpty(),
-                    "未打开的依赖源码 URI 也要收到宏编译诊断",
+                    "未打开的依赖源码 URI 也要收到宏产物不可用诊断",
+                )
+                assertFalse(
+                    dependencyDiagnostics.any { it.code?.left == "MACRO_DEPENDENCY_COMPILE_FAILED" },
+                    "没有调用编译器不能报告编译失败",
+                )
+                val consumerDiagnostics = testSession.awaitPublishedDiagnostics(fixture.uri("src/Consumer.cj")) { params ->
+                    params.diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" }
+                }
+                val consumerLines = fixture.text("src/Consumer.cj").lines()
+                assertTrue(
+                    consumerDiagnostics.diagnostics.any {
+                        it.code?.left == "RETURN_TYPE_MISMATCH" &&
+                            consumerLines[it.range.start.line].contains("independent body error")
+                    },
+                    "缺少宏产物不能屏蔽普通函数中的独立类型错误",
                 )
                 assertNoDiagnosticCollectionFailures("missing artifact diagnostics")
             }
@@ -301,7 +317,7 @@ class LspMacroFailureDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
         )
     }
 
-    private fun createMacroWorkspace(): LspWorkspaceFixture =
+    private fun createMacroWorkspace(withIndependentBodyError: Boolean = false): LspWorkspaceFixture =
         LspWorkspaceFixtureBuilder()
             .addModule(
                 name = "consumer",
@@ -357,7 +373,12 @@ class LspMacroFailureDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
                     public func useOriginalDeclarations(value: Lifecycle): Int64 {
                         return value.extensionProbe()
                     }
-                """.trimIndent(),
+                """.trimIndent() + if (withIndependentBodyError) {
+                    "\npublic func independentBodyError(): Int64 {\n" +
+                        "    return \"independent body error\"\n}\n"
+                } else {
+                    ""
+                },
             )
             .build()
 
@@ -388,6 +409,7 @@ class LspMacroFailureDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
                     moduleName = module.name
                     useLightTree = false
                     initializeCfirFrontendMacroCompilationConfiguration()
+                    macroExpansionDemandAutoCompilationEnabled = false
                     macroConstructionMode = MacroConstructionService.Mode.DEGRADED
                     macroSdkHome = sdk.homePath
                     macroCompilerEnvironment = sdk.environment

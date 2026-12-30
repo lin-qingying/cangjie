@@ -32,6 +32,9 @@ bin/
 
 
 **/build/
+# 排队器使用 org.cangnova.build 包；源码包目录不能作为 Gradle 输出目录忽略。
+!gradle-queue-cli/src/main/kotlin/org/cangnova/build/
+!gradle-queue-cli/src/main/kotlin/org/cangnova/build/**
 
 .gradle
 
@@ -59,3 +62,7 @@ bin/
 /tmp/
 /validation/
 lsp/wrapper/target/
+
+# Python CI 校验脚本的运行缓存不属于构建来源。
+__pycache__/
+*.py[cod]

@@ -95,23 +95,7 @@ plugins.withId("java") {
 
             repositories {
                 maven {
-                    name = (findProperty("cangjie.build.deploy-repo") as? String)?.ifBlank { null } ?: "cangjie"
-
-                    val deployUrl = (findProperty("cangjie.build.deploy-url") as? String)?.ifBlank { null }
-                    val deployPath = (findProperty("cangjie.build.deploy-path") as? String)?.ifBlank { null }
-                    val repoUrl = deployUrl
-                        ?: deployPath?.let { rootProject.layout.projectDirectory.dir(it).asFile.toURI().toString() }
-                        ?: rootProject.layout.buildDirectory.dir("repo").get().asFile.toURI().toString()
-                    setUrl(repoUrl)
-
-                    val username = (findProperty("cangjie.build.deploy-username") as? String)?.ifBlank { null }
-                    val password = (findProperty("cangjie.build.deploy-password") as? String)?.ifBlank { null }
-                    if (url.scheme != "file" && username != null && password != null) {
-                        credentials {
-                            this.username = username
-                            this.password = password
-                        }
-                    }
+                    configureCangjieRepository(project)
                 }
             }
         }

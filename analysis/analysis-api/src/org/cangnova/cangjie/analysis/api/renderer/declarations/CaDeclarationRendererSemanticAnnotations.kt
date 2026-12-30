@@ -18,6 +18,7 @@ import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaNamedSymbol
 import org.cangnova.cangjie.analysis.api.renderer.types.renderers.CaTypeNameRenderer
 import org.cangnova.cangjie.analysis.api.types.CaClassLikeType
+import org.cangnova.cangjie.analysis.api.types.CaPrimitiveType
 import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.analysis.api.types.CaTypeParameterType
 import org.cangnova.cangjie.rendering.CangJieSemanticKind
@@ -45,7 +46,7 @@ fun CaDeclarationRenderer.withSemanticAnnotations(): CaDeclarationRenderer {
         }
         typeRenderer = typeRenderer.with {
             typeNameRenderer = CaTypeNameRenderer { analysisSession, name, owner, renderer, printer ->
-                printer.withSemanticAnnotation(owner.semanticKind()) {
+                printer.withSemanticAnnotation(owner.semanticKind(), owner.targetFqName()) {
                     originalTypeNameRenderer.renderName(analysisSession, name, owner, renderer, this)
                 }
             }
@@ -76,6 +77,12 @@ private fun CaType.semanticKind(): CangJieSemanticKind = when (this) {
     is CaTypeParameterType -> CangJieSemanticKind.TYPE_PARAMETER
     is CaClassLikeType -> symbol?.semanticKind() ?: CangJieSemanticKind.CLASS
     else -> CangJieSemanticKind.CLASS
+}
+
+private fun CaType.targetFqName(): String? = when (this) {
+    is CaPrimitiveType -> kind.typeName
+    is CaClassLikeType -> classId.asFqNameString()
+    else -> null
 }
 
 private fun CaClassKind.semanticKind(): CangJieSemanticKind = when (this) {

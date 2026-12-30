@@ -298,7 +298,7 @@ class CangjieTextDocumentService(
         val document = serverContext.documentStore.get(params.textDocument.uri)
             ?: return completed(emptyList())
         if (!serverContext.enabledFeatures.documentHighlight) return completed(emptyList())
-        return serverContext.requestExecutor.compute(CangjieLspRequest.DOCUMENT_HIGHLIGHT) {
+        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.DOCUMENT_HIGHLIGHT, document) {
             serverContext.analysisFacade.documentHighlight(serverContext.requestContext(), document, params)
         }.also { it.thenAccept { logger.info("<==== documentHighlight") } }
     }
@@ -324,7 +324,7 @@ class CangjieTextDocumentService(
         val document = serverContext.documentStore.get(params.textDocument.uri)
             ?: return completed(emptyList())
         if (!serverContext.enabledFeatures.codeAction) return completed(emptyList())
-        return serverContext.requestExecutor.compute(CangjieLspRequest.CODE_ACTION) {
+        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.CODE_ACTION, document) {
             serverContext.codeActions(document, params)
         }.also { it.thenAccept { logger.info("<==== codeAction") } }
     }
@@ -406,14 +406,15 @@ class CangjieTextDocumentService(
     }
 
     /**
-     * 处理折叠范围请求。
+     * 编辑器打开文件时自动请求全文件折叠，按后台文档任务调度。
+     * 遍历惰性正文时必须允许悬停/补全抢占，重试仍返回完整折叠范围并核验文档版本。
      */
     override fun foldingRange(params: FoldingRangeRequestParams): CompletableFuture<List<FoldingRange>> {
         logger.info("====> foldingRange: ${params.textDocument.uri}")
         val document = serverContext.documentStore.get(params.textDocument.uri)
             ?: return completed(emptyList())
         if (!serverContext.enabledFeatures.foldingRange) return completed(emptyList())
-        return serverContext.requestExecutor.compute(CangjieLspRequest.FOLDING_RANGE) {
+        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.FOLDING_RANGE, document) {
             serverContext.analysisFacade.foldingRanges(serverContext.requestContext(), document, params)
         }.also { it.thenAccept { logger.info("<==== foldingRange") } }
     }
@@ -439,7 +440,7 @@ class CangjieTextDocumentService(
         val document = serverContext.documentStore.get(params.textDocument.uri)
             ?: return completed(SemanticTokens(emptyList()))
         if (!serverContext.enabledFeatures.semanticTokens) return completed(SemanticTokens(emptyList()))
-        return serverContext.requestExecutor.compute(CangjieLspRequest.SEMANTIC_TOKENS_FULL) {
+        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.SEMANTIC_TOKENS_FULL, document) {
             serverContext.analysisFacade.semanticTokensFull(serverContext.requestContext(), document, params)
                 ?: SemanticTokens(emptyList())
         }.also { it.thenAccept { logger.info("<==== semanticTokensFull") } }
@@ -453,7 +454,7 @@ class CangjieTextDocumentService(
         val document = serverContext.documentStore.get(params.textDocument.uri)
             ?: return completed(SemanticTokens(emptyList()))
         if (!serverContext.enabledFeatures.semanticTokens) return completed(SemanticTokens(emptyList()))
-        return serverContext.requestExecutor.compute(CangjieLspRequest.SEMANTIC_TOKENS_RANGE) {
+        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.SEMANTIC_TOKENS_RANGE, document) {
             serverContext.analysisFacade.semanticTokensRange(serverContext.requestContext(), document, params)
                 ?: SemanticTokens(emptyList())
         }.also { it.thenAccept { logger.info("<==== semanticTokensRange") } }
@@ -467,7 +468,7 @@ class CangjieTextDocumentService(
         val document = serverContext.documentStore.get(params.textDocument.uri)
             ?: return completed(emptyList())
         if (!serverContext.enabledFeatures.inlayHints) return completed(emptyList())
-        return serverContext.requestExecutor.compute(CangjieLspRequest.INLAY_HINT) {
+        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.INLAY_HINT, document) {
             serverContext.analysisFacade.inlayHints(serverContext.requestContext(), document, params)
         }.also { it.thenAccept { logger.info("<==== inlayHint") } }
     }
@@ -497,9 +498,11 @@ class CangjieTextDocumentService(
         if (!serverContext.enabledFeatures.diagnostics) {
             return completed(DocumentDiagnosticReport(RelatedFullDocumentDiagnosticReport(emptyList())))
         }
-        return serverContext.requestExecutor.compute(CangjieLspRequest.DIAGNOSTIC) {
-            val diagnostics = serverContext.collectDiagnostics(document)
-            DocumentDiagnosticReport(RelatedFullDocumentDiagnosticReport(diagnostics))
+        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.DIAGNOSTIC, document) {
+            val report = serverContext.collectDiagnosticReport(document)
+            DocumentDiagnosticReport(RelatedFullDocumentDiagnosticReport(report.items).apply {
+                resultId = "${document.version}:${report.dependencyToken}:${report.completeness}"
+            })
         }.also { it.thenAccept { logger.info("<==== diagnostic") } }
     }
 

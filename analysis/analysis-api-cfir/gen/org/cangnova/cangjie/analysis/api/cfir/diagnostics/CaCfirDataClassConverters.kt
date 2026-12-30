@@ -2064,6 +2064,14 @@ private fun CaDiagnosticConverterBuilder.addConversions81() {
             token,
         )
     }
+    add(CfirErrors.MACRO_SEMANTICS_INCOMPLETE) { cfirDiagnostic ->
+        MacroSemanticsIncompleteImpl(
+            cfirDiagnostic.a,
+            cfirDiagnostic.b,
+            cfirDiagnostic as CjPsiDiagnostic,
+            token,
+        )
+    }
 }
 
 private fun CaDiagnosticConverterBuilder.addConversions83() {
@@ -3506,6 +3514,14 @@ private fun CaDiagnosticConverterBuilder.addConversions146() {
     }
     add(CfirErrors.JAVA_IMPL_CANNOT_BE_EXTENDED_WITH_INTERFACE) { cfirDiagnostic ->
         JavaImplCannotBeExtendedWithInterfaceImpl(
+            cfirDiagnostic as CjPsiDiagnostic,
+            token,
+        )
+    }
+    add(CfirErrors.MACRO_ARTIFACT_UNAVAILABLE) { cfirDiagnostic ->
+        MacroArtifactUnavailableImpl(
+            cfirDiagnostic.a,
+            cfirDiagnostic.b,
             cfirDiagnostic as CjPsiDiagnostic,
             token,
         )

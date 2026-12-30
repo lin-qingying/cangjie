@@ -33,7 +33,6 @@ class CfirLocalScopeCompletionSection :
                 CompletionPositionKind.FUNCTION_BODY,
                 CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
                 CompletionPositionKind.CODE_FRAGMENT_BLOCK,
-                CompletionPositionKind.PACKAGE,
                 CompletionPositionKind.DECLARATION_NAME,
                 CompletionPositionKind.NAMED_ARGUMENT,
                 CompletionPositionKind.OPERATOR,
@@ -65,6 +64,7 @@ class CfirLocalScopeCompletionSection :
                 for (entry in lexicalScopes) {
                     // 用名称过滤器枚举全部声明：按空名称集合查询只会得到空结果。
                     for (symbol in entry.scope.callables { true }) {
+                        if (!symbol.isCompletableIdentifier()) continue
                         if (!matchesPrefix(symbol, prefix)) continue
                         if (!claimedNames.add(symbol.displayName())) continue
                         add(

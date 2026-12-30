@@ -325,7 +325,8 @@ internal class CaCfirSymbolRelationProvider(
      */
     private fun PsiElement.getContainingPsiDeclaration(): CjDeclaration? {
         for (parent in parents) {
-            if (parent is CjDeclaration) {
+            // Catch 参数是局部绑定宿主，不能作为局部绑定的语义包含声明。
+            if (parent is CjDeclaration && parent !is org.cangnova.cangjie.psi.CjCatchParameter) {
                 return parent.originalDeclaration ?: parent
             }
         }
@@ -347,6 +348,11 @@ internal class CaCfirSymbolRelationProvider(
      */
     override val CaCallableSymbol.directlyOverriddenSymbols: Sequence<CaCallableSymbol>
         get() = withValidityAssertion {
+            if (this@directlyOverriddenSymbols is CaPropertyAccessorSymbol) {
+                return@withValidityAssertion overriddenSymbolsForAccessor(this@directlyOverriddenSymbols) { property ->
+                    property.directlyOverriddenSymbols
+                }
+            }
             if (!mayHaveOverriddenSymbols()) {
                 return@withValidityAssertion emptySequence()
             }
@@ -372,6 +378,11 @@ internal class CaCfirSymbolRelationProvider(
      */
     override val CaCallableSymbol.allOverriddenSymbols: Sequence<CaCallableSymbol>
         get() = withValidityAssertion {
+            if (this@allOverriddenSymbols is CaPropertyAccessorSymbol) {
+                return@withValidityAssertion overriddenSymbolsForAccessor(this@allOverriddenSymbols) { property ->
+                    property.allOverriddenSymbols
+                }
+            }
             if (!mayHaveOverriddenSymbols()) {
                 return@withValidityAssertion emptySequence()
             }
@@ -385,6 +396,23 @@ internal class CaCfirSymbolRelationProvider(
                 .filterIsInstance<CaCallableSymbol>()
                 .asSequence()
         }
+
+    /**
+     * 对齐 Kotlin `KaFirSymbolDeclarationOverridesProvider`：
+     * getter 映射到所属属性覆盖的全部父属性，setter 仅保留具备 setter 的可变父属性。
+     */
+    private inline fun overriddenSymbolsForAccessor(
+        accessor: CaPropertyAccessorSymbol,
+        overriddenProperties: (CaPropertySymbol) -> Sequence<CaCallableSymbol>,
+    ): Sequence<CaCallableSymbol> {
+        val ownerProperty = accessor.owningProperty
+        val overridden = overriddenProperties(ownerProperty)
+        return if (accessor is org.cangnova.cangjie.analysis.api.symbols.CaPropertyGetterSymbol) {
+            overridden
+        } else {
+            overridden.takeWhile { it is CaPropertySymbol && it.setter != null }
+        }
+    }
 
     /**
      * 判断当前类是否直接或间接继承指定父类。
@@ -553,12 +581,11 @@ internal class CaCfirSymbolRelationProvider(
         val ownerClassId =
             originalSymbol.callableId.classId
                 ?: cfirSession.cfirProvider.getContainingClass(originalSymbol)?.classId
-                ?: return null
-        val ownerClass =
-            cfirSession.symbolProvider.getClassLikeSymbolByClassId(
-                ownerClassId,
-            ) as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
-                ?: return null
+        val ownerClass = ownerClassId?.let {
+            cfirSession.symbolProvider.getClassLikeSymbolByClassId(it) as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
+        } ?: cfirSession.cfirProvider.getContainingClass(originalSymbol)
+            as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
+            ?: return null
         return ownerClass.cfir.unsubstitutedScope(
             cfirSession,
             getScopeSessionFor(cfirSession),

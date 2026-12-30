@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.analysis.checkers.declaration
 
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhaseWithCallableMembers
 
 import org.cangnova.cangjie.cfir.types.asCone
 
@@ -223,6 +224,21 @@ private class GenericInstantiationAnalyzer(
      */
     fun checkFile(file: CfirFile) {
         try {
+            // 当前文件真实成员检查触发点所需的 callable 头先按声明身份完成。
+            // TYPES 不保证隐式返回类型；使用原有 IMPLICIT_TYPES 入口，不收集外部声明触发点。
+            // 递归栈、实参代换和每个真实触发点的诊断仍按原声明顺序处理。
+            val preparedTargets = java.util.Collections.newSetFromMap(IdentityHashMap<CfirClassDeclaration, Boolean>())
+            for (declaration in file.declarations) {
+                if (declaration.origin != CfirDeclarationOrigin.Source) continue
+                for (trigger in triggersFor(declaration)) {
+                    if (trigger.source == null || trigger.isNestedTypeArgument || trigger.builtinTargetKey != null ||
+                        !trigger.checkMemberSignatures || trigger.typeArguments.isEmpty() ||
+                        trigger.typeArguments.any { it.containsErrorType() }) continue
+                    val target = trigger.targetDeclaration as? CfirClassDeclaration ?: continue
+                    if (target.typeParameters.size != trigger.typeArguments.size || !preparedTargets.add(target)) continue
+                    target.lazyResolveToPhaseWithCallableMembers(CfirResolvePhase.IMPLICIT_TYPES)
+                }
+            }
             for (declaration in file.declarations) {
                 if (infiniteInstantiationOccurred) return
                 processDeclaration(declaration, emptyMap(), instantiationContext = null)

@@ -1,16 +1,35 @@
 package org.cangnova.cangjie.analysis.decompiler.stub.file
 
+import PackageFormat.Package as CjoPackage
 import com.intellij.openapi.fileTypes.FileType
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.psi.PsiFile
 import com.intellij.testFramework.LightVirtualFile
+import com.intellij.util.indexing.FileContent
+import org.cangnova.cangjie.LanguageVersionSettingsImpl
+import org.cangnova.cangjie.analysis.decompiler.stub.LoadedCjoPackage
+import org.cangnova.cangjie.cfir.common.DetachedCjoModuleData
+import org.cangnova.cangjie.cfir.session.DetachedCjoSession
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
 import org.cangnova.cangjie.lang.declarations.CangJieBuiltInFileType
+import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.psi.stubs.CangJieCompiledFileErrors
+import org.cangnova.cangjie.psi.stubs.CangJieFileStubKind
+import org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubImpl
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
+import java.nio.ByteBuffer
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.isRegularFile
@@ -106,6 +125,78 @@ class CangJieMetadataStubBuilderTest {
         assertNull(CjoBinaryFileReader.readPackageFqName(broken))
         assertFalse(builder.hasStub(broken))
     }
+
+    /**
+     * 孤立 `.cjo` 缺失其导入的上游依赖包时，`buildFileStub` 必须降级为 Invalid file stub，
+     * 不能把反序列化异常透传给 `StubTreeBuilder` 造成 SEVERE PluginException。
+     */
+    @Test
+    fun orphanedCjoWithMissingImportedPackageDegradesToInvalidStub() {
+        val cjoPath = locateStdlibFixtureRoot().resolve("std").resolve("std.net.cjo")
+        val bytes = cjoPath.readBytes()
+        val virtualFile = cjoVirtualFile(cjoPath)
+        val pkg = CjoPackage.getRootAsPackage(ByteBuffer.wrap(bytes))
+        val fqName = FqName("std.net")
+        val loadedPackage = LoadedCjoPackage(
+            binaryFile = virtualFile,
+            packageFqName = fqName,
+            pkg = pkg,
+            header = CjoPackageHeader.fromPackage(pkg),
+            cjoManager = CjoManager(CjoSearchPath { null }),
+            isVersionSupported = true,
+        )
+        val moduleData = DetachedCjoModuleData(
+            fqName,
+            DetachedCjoSession(fqName, LanguageVersionSettingsImpl.DEFAULT),
+        )
+        val builder = object : CangJieMetadataStubBuilder() {
+            override val supportedFileType: FileType get() = CangJieBuiltInFileType
+            override fun getStubVersion(): Int = 1
+            override fun readFile(virtualFile: VirtualFile, content: ByteArray?, project: Project?): FileWithMetadata =
+                FileWithMetadata.Compatible(loadedPackage, moduleData)
+        }
+
+        val stub = builder.buildFileStub(binaryFileContent(virtualFile, bytes))
+        val fileStub = assertInstanceOf(CangJieFileStubImpl::class.java, stub)
+        val invalidKind = assertInstanceOf(CangJieFileStubKind.Invalid::class.java, fileStub.kind)
+        assertTrue(invalidKind.errorMessage.startsWith(CangJieCompiledFileErrors.DECOMPILE_FAILURE_PREFIX))
+        assertTrue(fileStub.childrenStubs.isEmpty())
+    }
+
+    /**
+     * 控制流取消异常（如 `ProcessCanceledException`）绝不能被降级吞掉。
+     */
+    @Test
+    fun processCanceledExceptionDuringStubBuildIsRethrown() {
+        val cjoPath = locateStdlibFixtureRoot().resolve("std").resolve("std.core.cjo")
+        val bytes = cjoPath.readBytes()
+        val virtualFile = cjoVirtualFile(cjoPath)
+        val builder = object : CangJieMetadataStubBuilder() {
+            override val supportedFileType: FileType get() = CangJieBuiltInFileType
+            override fun getStubVersion(): Int = 1
+            override fun readFile(virtualFile: VirtualFile, content: ByteArray?, project: Project?): FileWithMetadata {
+                throw ProcessCanceledException()
+            }
+        }
+
+        assertThrows(ProcessCanceledException::class.java) {
+            builder.buildFileStub(binaryFileContent(virtualFile, bytes))
+        }
+    }
+
+    /**
+     * 构造不依赖完整 IntelliJ Application 容器的轻量二进制 [FileContent]。
+     */
+    private fun binaryFileContent(virtualFile: VirtualFile, bytes: ByteArray): FileContent =
+        object : UserDataHolderBase(), FileContent {
+            override fun getFileType(): FileType = CangJieBuiltInFileType
+            override fun getFile(): VirtualFile = virtualFile
+            override fun getFileName(): String = virtualFile.name
+            override fun getProject(): Project? = null
+            override fun getContent(): ByteArray = bytes
+            override fun getContentAsText(): CharSequence = ""
+            override fun getPsiFile(): PsiFile = throw UnsupportedOperationException("Binary .cjo FileContent has no PSI file")
+        }
 
     /**
      * 构造承载真实 `.cjo` 字节的轻量虚拟文件。

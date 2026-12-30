@@ -7,18 +7,18 @@ import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclaratio
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProviderFactory
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.moduleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
+import org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkCanceled
+import org.cangnova.cangjie.analysis.low.level.api.cfir.util.lockWithPCECheck
 import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.StubBasedAnnotationDeserializer
 import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.StubBasedCfirDeserializationContext
 import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.StubBasedCfirExtendBuilder
 import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.StubBasedCfirTypeDeserializer
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
-import org.cangnova.cangjie.cfir.declarations.extensionSignatureKey
-import org.cangnova.cangjie.cfir.declarations.normalizeCfirExtendTypeText
-import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CjExtend
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * 为 `.cjo` 反序列化 extend 物化带 PSI 的 CFIR extend。
@@ -40,33 +40,31 @@ internal class LLExtendPsiMaterializer(
 
     /** 按二进制 extend 缓存的物化结果。 */
     private val materialized = ConcurrentHashMap<CfirExtend, CfirExtend>()
-    private val failedExtends = java.util.concurrent.ConcurrentHashMap.newKeySet<CfirExtend>()
+    private val materializationLock = ReentrantLock()
 
     /**
      * 物化 [binaryExtend]；找不到对应 PSI 时返回 null（调用方保留二进制声明）。
      */
-    @Synchronized
-    fun materialize(binaryExtend: CfirExtend): CfirExtend? {
-        if (binaryExtend.source != null) return binaryExtend
-        if (binaryExtend in failedExtends) return null
-        materialized[binaryExtend]?.let { return it }
-        val packageFqName = packageOf(binaryExtend) ?: return null
-        val ownerSession = binaryExtend.moduleData.session as? LLCfirSession ?: return null
+    fun materialize(binaryExtend: CfirExtend): CfirExtend? = materializationLock.lockWithPCECheck {
+        if (binaryExtend.source != null) return@lockWithPCECheck binaryExtend
+        materialized[binaryExtend]?.let { return@lockWithPCECheck it }
+        val packageFqName = packageOf(binaryExtend) ?: return@lockWithPCECheck null
+        val ownerSession = binaryExtend.moduleData.session as? LLCfirSession ?: return@lockWithPCECheck null
         val ownerModule = ownerSession.moduleData.caModule
-        val psi = psiExtends(ownerModule, packageFqName)[LLExtendStructuralKeys.of(binaryExtend)]
-            ?.pollFirst() ?: return null
-        return try {
+        val queue = psiExtends(ownerModule, packageFqName)[LLExtendStructuralKeys.of(binaryExtend)]
+            ?: return@lockWithPCECheck null
+        val psi = queue.pollFirst() ?: return@lockWithPCECheck null
+        try {
+            checkCanceled()
             val context = createContext(ownerSession, packageFqName)
             val built = StubBasedCfirExtendBuilder(context).build(psi, binaryExtend)
+            checkCanceled()
             materialized[binaryExtend] = built
             built
-        } catch (exception: RuntimeException) {
-            // decompiled PSI 与 `.cjo` 存在差异时，单条 extend 物化失败不能炸整个 session 查询；
-            // 失败项回填 PSI 并记录，避免重复消费/重试抖动。
-            psiExtends(ownerModule, packageFqName)[LLExtendStructuralKeys.of(binaryExtend)]?.addFirst(psi)
-            failedExtends += binaryExtend
-            log.warn("Cannot materialize PSI for extend ${LLExtendStructuralKeys.of(binaryExtend)}", exception)
-            null
+        } catch (failure: Throwable) {
+            // 恢复精确消费的 PSI，不能在恢复中再检查取消或把失败发布为二进制成功缓存。
+            queue.addFirst(psi)
+            throw failure
         }
     }
 
@@ -122,5 +120,4 @@ internal class LLExtendPsiMaterializer(
         )
     }
 
-    private val log = com.intellij.openapi.diagnostic.logger<LLExtendPsiMaterializer>()
 }

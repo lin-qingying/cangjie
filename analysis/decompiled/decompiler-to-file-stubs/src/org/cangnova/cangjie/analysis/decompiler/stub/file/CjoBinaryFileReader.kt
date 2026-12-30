@@ -4,6 +4,7 @@ import PackageFormat.Decl
 import PackageFormat.DeclInfo
 import PackageFormat.DeclKind
 import PackageFormat.EnumInfo
+import PackageFormat.PackageKind
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.vfs.VirtualFile
 import org.cangnova.cangjie.cfir.serialization.CjoConstants
@@ -188,6 +189,7 @@ object CjoBinaryFileReader {
             callableNames = Collections.unmodifiableSet(callableNames),
             enumConstructorNames = Collections.unmodifiableSet(enumConstructorNames),
             hasTopLevelExtends = hasTopLevelExtends,
+            isMacroPackage = pkg.kind == PackageKind.Macro,
         )
     }
 

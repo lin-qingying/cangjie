@@ -24,10 +24,14 @@
 
 package org.cangnova.cangjie.psi.psiUtil
 
+import com.intellij.psi.PsiComment
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiWhiteSpace
 import org.cangnova.cangjie.lexer.cdoc.psi.CDoc
 import org.cangnova.cangjie.psi.CjDeclaration
 import org.cangnova.cangjie.psi.CjDeclarationModifierList
 import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjPackageDirective
 
 /**
  * 提供 `findDocComment` 操作，封装PSI 工具节点的访问、构造或判断逻辑。
@@ -38,7 +42,7 @@ fun findDocComment(declaration: CjDeclaration): CDoc? {
         // can't use containingCjFile due to non-physical code fragments, e.g. ssr
         return null
     }
-    return declaration.allChildren
+    declaration.allChildren
         .flatMap {
             if (it is CjDeclarationModifierList) {
                 return@flatMap it.children.asSequence()
@@ -46,5 +50,16 @@ fun findDocComment(declaration: CjDeclaration): CDoc? {
             sequenceOf(it)
         }
         .dropWhile { it !is CDoc }
-        .firstOrNull() as? CDoc
+        .firstOrNull()
+        ?.let { return it as? CDoc }
+
+    // 文件头的 `/** ... */ package ...` 在默认 edge binder 下会挂在 CjFile 直接子节点、紧邻 CjPackageDirective 之前。
+    if (declaration is CjPackageDirective && declaration.qualifiedName.isNotEmpty()) {
+        var sibling: PsiElement? = declaration.prevSibling
+        while (sibling is PsiWhiteSpace || (sibling is PsiComment && sibling !is CDoc)) {
+            sibling = sibling.prevSibling
+        }
+        if (sibling is CDoc) return sibling
+    }
+    return null
 }

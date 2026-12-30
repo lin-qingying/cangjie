@@ -11,6 +11,7 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import org.cangnova.cangjie.ide.completion.api.CompletionKind
 import org.cangnova.cangjie.ide.completion.api.CompletionRequest
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
+import org.cangnova.cangjie.ide.completion.api.CompletionResultSink
 import org.cangnova.cangjie.ide.completion.api.CangJieCompletionService
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionRecoveryService
 import org.cangnova.cangjie.ide.completion.impl.shared.dummy.CompletionDummyContext
@@ -61,7 +62,12 @@ abstract class AbstractCangJieCompletionContributor : CompletionContributor() {
         val dummy = CompletionDummyIdentifierProvider.provide(parameters) ?: return
         val service = completionService(parameters) ?: return
         val request = buildRequest(parameters, dummy)
-        result.addAllElements(service.complete(request).map(::toLookupElement))
+        if (request.prefix.isEmpty()) result.restartCompletionOnAnyPrefixChange()
+        service.complete(request, object : CompletionResultSink {
+            override fun consume(batch: List<CompletionSnapshot>, isLast: Boolean) {
+                result.addAllElements(batch.map(::toLookupElement))
+            }
+        })
     }
 
     /**

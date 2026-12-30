@@ -3742,6 +3742,22 @@ internal class MacroExpectMacroDefinitionImpl(
 ) : CaAbstractCfirDiagnostic<PsiElement>(cfirDiagnostic, token),
     CaCfirDiagnostic.MacroExpectMacroDefinition
 
+internal class MacroArtifactUnavailableImpl(
+    override val packageName: String,
+    override val reason: String,
+    cfirDiagnostic: CjPsiDiagnostic,
+    token: CaLifetimeToken,
+) : CaAbstractCfirDiagnostic<PsiElement>(cfirDiagnostic, token),
+    CaCfirDiagnostic.MacroArtifactUnavailable
+
+internal class MacroSemanticsIncompleteImpl(
+    override val macroName: String,
+    override val reason: String,
+    cfirDiagnostic: CjPsiDiagnostic,
+    token: CaLifetimeToken,
+) : CaAbstractCfirDiagnostic<PsiElement>(cfirDiagnostic, token),
+    CaCfirDiagnostic.MacroSemanticsIncomplete
+
 internal class MacroDependencyCompileFailedImpl(
     override val packageName: String,
     override val reason: String,
