@@ -1,26 +1,27 @@
 package org.cangnova.cangjie.lsp.server
 
-import java.lang.reflect.Modifier
-import java.util.concurrent.ExecutionException
 import org.cangnova.cangjie.lsp.capabilities.CangjieLspFeatureSet
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.framework.LspIntegrationTestSession
-import org.cangnova.cangjie.lsp.testkit.KNOWN_DEFECT_TAG
 import org.cangnova.cangjie.lsp.testkit.LspAdvertisement
 import org.cangnova.cangjie.lsp.testkit.LspCapabilityMatrix
+import org.cangnova.cangjie.lsp.testkit.LspCapabilityRow
 import org.cangnova.cangjie.lsp.testkit.LspCapabilityStatus
 import org.cangnova.cangjie.lsp.testkit.LspClientCapabilitiesBuilder
 import org.cangnova.cangjie.lsp.testkit.LspMatrixStage
 import org.cangnova.cangjie.lsp.testkit.ProtocolContractAnalysisFacadeFactory
 import org.cangnova.cangjie.lsp.testkit.ProtocolContractConfiguration
 import org.cangnova.cangjie.lsp.testkit.assertInjectedFailure
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.function.Executable
+import java.lang.reflect.Modifier
+import java.util.concurrent.ExecutionException
 
 /**
  * 宣告能力的协议契约矩阵测试。
@@ -112,26 +113,35 @@ class CangjieCapabilityMatrixContractTest : AbstractLspIntegrationTest() {
             val facade = factory.requireFacade()
 
             // 已宣告但实现未接入的行由 `declared capabilities honour their contract` 单独断言（预期失败）。
-            LspCapabilityMatrix.rows
-                .filter { LspMatrixStage.ENABLED in it.stages && it.status != LspCapabilityStatus.DEFECT_RECORDED }
-                .forEach { row ->
-                    when (row.advertisement) {
-                        LspAdvertisement.REQUIRED -> assertTrue(
-                            row.advertised(capabilities),
-                            "行 ${row.id}：能力开启时必须在 initialize 结果里声明 provider",
-                        )
+            // 逐行收集后统一断言：单行失败不会遮蔽后续能力，报告消息带 row.id 便于直接定位。
+            val checks =
+                LspCapabilityMatrix.rows
+                    .filter { LspMatrixStage.ENABLED in it.stages && it.status != LspCapabilityStatus.DEFECT_RECORDED }
+                    .map { row ->
+                        rowCheck(row) {
+                            when (row.advertisement) {
+                                LspAdvertisement.REQUIRED -> {
+                                    assertTrue(
+                                        row.advertised(capabilities),
+                                        "能力开启时必须在 initialize 结果里声明 provider",
+                                    )
+                                }
 
-                        LspAdvertisement.FORBIDDEN -> assertFalse(
-                            row.advertised(capabilities),
-                            "行 ${row.id}：服务端声明了「不广告」，provider 却出现在 initialize 结果里",
-                        )
+                                LspAdvertisement.FORBIDDEN -> {
+                                    assertFalse(
+                                        row.advertised(capabilities),
+                                        "服务端声明了「不广告」，provider 却出现在 initialize 结果里",
+                                    )
+                                }
+                            }
+                            val result = row.invoke(session, LspCapabilityMatrix.target)
+                            row.assertPositive(result)
+                            row.facadeEntry?.let { entry ->
+                                assertTrue(facade.wasInvoked(entry), "请求没有进入 facade 入口 $entry")
+                            }
+                        }
                     }
-                    val result = row.invoke(session, LspCapabilityMatrix.target)
-                    row.assertPositive(result)
-                    row.facadeEntry?.let { entry ->
-                        assertTrue(facade.wasInvoked(entry), "行 ${row.id}：请求没有进入 facade 入口 $entry")
-                    }
-                }
+            assertAll(checks)
         }
     }
 
@@ -140,26 +150,31 @@ class CangjieCapabilityMatrixContractTest : AbstractLspIntegrationTest() {
      */
     @Test
     fun `disabled capabilities are not advertised and return neutral results`() {
-        val factory = ProtocolContractAnalysisFacadeFactory(
-            ProtocolContractConfiguration(CangjieLspFeatureSet.none()),
-        )
+        val factory =
+            ProtocolContractAnalysisFacadeFactory(
+                ProtocolContractConfiguration(CangjieLspFeatureSet.none()),
+            )
         createContractSession(factory).use { session ->
             session.openDocument(LspCapabilityMatrix.DOCUMENT_URI, CONTRACT_DOCUMENT_TEXT)
             val capabilities = session.initializeResult().capabilities
             val facade = factory.requireFacade()
 
-            LspCapabilityMatrix.rows.filter { LspMatrixStage.DISABLED in it.stages }.forEach { row ->
-                // 能力关闭时两类期望都收敛到「不得广告」。
-                assertFalse(
-                    row.advertised(capabilities),
-                    "行 ${row.id}：能力关闭时不得声明 provider",
-                )
-                val result = row.invoke(session, LspCapabilityMatrix.target)
-                row.assertNeutral(result)
-                row.facadeEntry?.let { entry ->
-                    assertFalse(facade.wasInvoked(entry), "行 ${row.id}：能力关闭时不应进入 facade 入口 $entry")
+            val checks =
+                LspCapabilityMatrix.rows.filter { LspMatrixStage.DISABLED in it.stages }.map { row ->
+                    rowCheck(row) {
+                        // 能力关闭时两类期望都收敛到「不得广告」。
+                        assertFalse(
+                            row.advertised(capabilities),
+                            "能力关闭时不得声明 provider",
+                        )
+                        val result = row.invoke(session, LspCapabilityMatrix.target)
+                        row.assertNeutral(result)
+                        row.facadeEntry?.let { entry ->
+                            assertFalse(facade.wasInvoked(entry), "能力关闭时不应进入 facade 入口 $entry")
+                        }
+                    }
                 }
-            }
+            assertAll(checks)
         }
     }
 
@@ -172,15 +187,19 @@ class CangjieCapabilityMatrixContractTest : AbstractLspIntegrationTest() {
         createContractSession(factory).use { session ->
             val facade = factory.requireFacade()
 
-            LspCapabilityMatrix.rows
-                .filter { it.documentScoped && LspMatrixStage.MISSING_DOCUMENT in it.stages }
-                .forEach { row ->
-                    val result = row.invoke(session, LspCapabilityMatrix.target)
-                    row.assertNeutral(result)
-                    row.facadeEntry?.let { entry ->
-                        assertFalse(facade.wasInvoked(entry), "行 ${row.id}：文档缺失时不应进入 facade 入口 $entry")
+            val checks =
+                LspCapabilityMatrix.rows
+                    .filter { it.documentScoped && LspMatrixStage.MISSING_DOCUMENT in it.stages }
+                    .map { row ->
+                        rowCheck(row) {
+                            val result = row.invoke(session, LspCapabilityMatrix.target)
+                            row.assertNeutral(result)
+                            row.facadeEntry?.let { entry ->
+                                assertFalse(facade.wasInvoked(entry), "文档缺失时不应进入 facade 入口 $entry")
+                            }
+                        }
                     }
-                }
+            assertAll(checks)
         }
     }
 
@@ -189,68 +208,59 @@ class CangjieCapabilityMatrixContractTest : AbstractLspIntegrationTest() {
      */
     @Test
     fun `facade failures surface as protocol errors`() {
-        val factory = ProtocolContractAnalysisFacadeFactory(
-            ProtocolContractConfiguration(failRequestEntries = true),
-        )
+        val factory =
+            ProtocolContractAnalysisFacadeFactory(
+                ProtocolContractConfiguration(failRequestEntries = true),
+            )
         createContractSession(factory).use { session ->
             session.openDocument(LspCapabilityMatrix.DOCUMENT_URI, CONTRACT_DOCUMENT_TEXT)
 
-            LspCapabilityMatrix.rows.filter { LspMatrixStage.FACADE_FAILURE in it.stages }.forEach { row ->
-                val failure = assertThrows(ExecutionException::class.java) {
-                    row.invoke(session, LspCapabilityMatrix.target)
+            val checks =
+                LspCapabilityMatrix.rows.filter { LspMatrixStage.FACADE_FAILURE in it.stages }.map { row ->
+                    rowCheck(row) {
+                        val failure =
+                            assertThrows(ExecutionException::class.java) {
+                                row.invoke(session, LspCapabilityMatrix.target)
+                            }
+                        assertInjectedFailure(failure, row.facadeEntry!!)
+                    }
                 }
-                assertInjectedFailure(failure, row.facadeEntry!!)
-            }
+            assertAll(checks)
 
             // 失败注入后会话必须还能服务：错误不能把服务端执行器卡死（重复请求仍得到明确的协议错误）。
-            val repeated = assertThrows(ExecutionException::class.java) {
-                session.hover(session.hoverParams(LspCapabilityMatrix.DOCUMENT_URI, 0, 0))
-            }
+            val repeated =
+                assertThrows(ExecutionException::class.java) {
+                    session.hover(session.hoverParams(LspCapabilityMatrix.DOCUMENT_URI, 0, 0))
+                }
             assertInjectedFailure(repeated, "hover")
         }
     }
 
     /**
-     * 已宣告但实现未接入的能力：按**已宣告契约**断言，用例预期失败。
-     *
-     * 计划要求「若失败，保留失败并记录缺陷，不改生产代码」。因此这里不写
-     * `assertTrue(edits.isEmpty())` 之类的「顺着实现」的断言——那会把缺陷洗成绿灯，
-     * 这份红灯就是缺陷本身的证据。
-     *
-     * 当前唯一一项：范围格式化（`textDocument/rangeFormatting`）。
+     * 将一行矩阵的校验包成带行标识的断言：失败消息始终以 `row.id` 开头，
+     * 同一阶段内其余行继续执行并各自报告。
      */
-    @Test
-    @Tag(KNOWN_DEFECT_TAG)
-    fun `declared capabilities honour their contract`() {
-        val declaredButUnwired = LspCapabilityMatrix.rows
-            .filter { it.status == LspCapabilityStatus.DEFECT_RECORDED }
-        assertTrue(declaredButUnwired.isNotEmpty(), "矩阵里没有 DEFECT_RECORDED 行，这个用例就该删掉")
-
-        val factory = ProtocolContractAnalysisFacadeFactory()
-        createContractSession(factory).use { session ->
-            session.openDocument(LspCapabilityMatrix.DOCUMENT_URI, CONTRACT_DOCUMENT_TEXT)
-            val capabilities = session.initializeResult().capabilities
-
-            declaredButUnwired.forEach { row ->
-                assertTrue(
-                    row.advertised(capabilities),
-                    "行 ${row.id} 被标记为「已宣告」，initialize 结果里却看不到 provider",
-                )
-                row.assertPositive(row.invoke(session, LspCapabilityMatrix.target))
+    private fun rowCheck(
+        row: LspCapabilityRow,
+        block: () -> Unit,
+    ): Executable =
+        Executable {
+            try {
+                block()
+            } catch (failure: AssertionError) {
+                throw AssertionError("行 ${row.id} (${row.protocolMethod}): ${failure.message}", failure)
             }
         }
-    }
 
     /**
      * 用指定契约配置创建并初始化会话。
      */
-    private fun createContractSession(
-        factory: ProtocolContractAnalysisFacadeFactory,
-    ): LspIntegrationTestSession = createSession(
-        rootUri = "file:///workspace",
-        capabilities = LspClientCapabilitiesBuilder.fullFeatured(),
-        options = defaultServerOptions().copy(analysisFacadeFactory = factory::create),
-    )
+    private fun createContractSession(factory: ProtocolContractAnalysisFacadeFactory): LspIntegrationTestSession =
+        createSession(
+            rootUri = "file:///workspace",
+            capabilities = LspClientCapabilitiesBuilder.fullFeatured(),
+            options = defaultServerOptions().copy(analysisFacadeFactory = factory::create),
+        )
 
     companion object {
         /** 契约用例使用的文档文本：服务层只要求「文档存在」，语义由 facade 替身给出。 */

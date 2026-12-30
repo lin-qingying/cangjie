@@ -114,7 +114,7 @@ class LspMacroExpansionRealEngineTest {
             )
 
         ServiceLoadedLspTestEnvironment
-            .create(
+            .createWithMacroPublication(
                 mode = CangJieCoreEnvironmentMode.UnitTest,
                 macroExpansion = options,
             ).use { environment ->

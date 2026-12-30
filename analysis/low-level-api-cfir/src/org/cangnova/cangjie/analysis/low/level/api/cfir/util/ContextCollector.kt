@@ -59,6 +59,7 @@ import org.cangnova.cangjie.cfir.resolve.SessionHolderImpl
 import org.cangnova.cangjie.cfir.resolve.body.CfirDataFlowAnalyzerContext
 import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataContext
 import org.cangnova.cangjie.cfir.resolve.codeFragmentContext
+import org.cangnova.cangjie.cfir.resolve.createFileLookupScopes
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirCompletedOwnedGraphAnalysis
 import org.cangnova.cangjie.cfir.resolve.dfa.ExpressionCompletion
 import org.cangnova.cangjie.cfir.resolve.dfa.Flow
@@ -230,6 +231,8 @@ object ContextCollector {
         shouldTriggerBodyAnalysis: Boolean,
         filter: (PsiElement) -> FilterResponse,
     ): ContextProvider {
+        // 文件 scope 消费 IMPORTS 阶段绑定；词法查询不能从 RAW 文件自行重放 import。
+        file.lazyResolveToPhase(CfirResolvePhase.IMPORTS)
         val fileSession = file.llCfirSession
         val holder = SessionHolderImpl(fileSession, fileSession.getScopeSession())
         val interceptor = designation?.let(::DesignationInterceptor)
@@ -327,6 +330,11 @@ private class ContextCollectorVisitor(
      */
     fun collect(file: CfirFile) {
         context.withFile(file) {
+            // 与正式 body resolve 使用同一文件 scope 布局；局部上下文必须保留顶层声明与导入。
+            // Kotlin 的 collector 在 withFile 中建立这些 scope，不能只复原函数内局部变量。
+            val scopes = bodyHolder.session.createFileLookupScopes(file, bodyHolder.scopeSession).towerInsertionScopes
+            context.fileImportsScope.addAll(scopes)
+            context.addNonLocalScopes(scopes)
             if (designationPathInterceptor != null) {
                 withInterceptor {
                     errorWithAttachment("Designation path is empty") {

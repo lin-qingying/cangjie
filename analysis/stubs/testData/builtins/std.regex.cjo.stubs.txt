@@ -302,7 +302,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.regex, facadeFqName=std.reg
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$FUNCTION_TYPE
                 CangJieStub$VALUE_PARAMETER_LIST
@@ -316,6 +316,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.regex, facadeFqName=std.reg
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int64]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/regex/Matcher, fqName=std.regex.Matcher, name=Matcher, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]

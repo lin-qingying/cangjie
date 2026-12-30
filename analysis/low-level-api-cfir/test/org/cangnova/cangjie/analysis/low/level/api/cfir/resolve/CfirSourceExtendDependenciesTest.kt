@@ -57,7 +57,7 @@ class CfirSourceExtendDependenciesTest : AbstractAnalysisApiExecutionTest(
 ) {
     override val configurator = analysisApiCfirSourceTestConfigurator(analyseInDependentSession = false)
 
-    /** 首次发布与后续全量重建均推进真实代次；新代退役旧父缓存，保留同一源码产品。 */
+    /** 首次发布推进真实代次；全量查询若没有新增模型，应继续复用原父缓存和源码产品。 */
     @Test
     fun lazyExtendIndexPublishesVersionAndCachesCompletedParents(mainFile: CjFile) {
         val file = mainFile.getOrBuildCfirFile(mainFile.getResolutionFacadeForTest())
@@ -84,12 +84,12 @@ class CfirSourceExtendDependenciesTest : AbstractAnalysisApiExecutionTest(
         assertSame(parents, cachedParents)
         assertEquals(completedVersion, sourceProvider.modificationCount)
 
-        // 使用实际 LL 全量查询完成第二次索引发布，不反射或手写 cache/revision 状态。
+        // 本输入只有一个已完成的 extend，完整查询没有新的模型可发布。
         assertSame(expectedExtend, sourceProvider.getAllExtends().single())
         val rebuiltVersion = sourceProvider.modificationCount
-        assertTrue(rebuiltVersion > completedVersion, "完整索引发布必须让既有父类型缓存观察到新代次")
+        assertEquals(completedVersion, rebuiltVersion, "相同完整模型不能重复推进发布代次")
         val refreshedParents = supertypeProvider.getDirectSupertypeDescriptors(receiverType)
-        assertNotSame(parents, refreshedParents)
+        assertSame(parents, refreshedParents)
         assertEquals(parents, refreshedParents)
         assertSame(refreshedParents, supertypeProvider.getDirectSupertypeDescriptors(receiverType))
         assertEquals(rebuiltVersion, sourceProvider.modificationCount)

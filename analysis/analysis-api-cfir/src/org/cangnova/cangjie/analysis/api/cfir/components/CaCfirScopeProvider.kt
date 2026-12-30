@@ -24,6 +24,8 @@ import org.cangnova.cangjie.analysis.api.components.CaScopeProvider
 import org.cangnova.cangjie.analysis.api.components.CaTypeAccessKind
 import org.cangnova.cangjie.analysis.api.impl.base.components.CaBaseSessionComponent
 import org.cangnova.cangjie.analysis.api.lifetime.withValidityAssertion
+import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
+import org.cangnova.cangjie.analysis.api.projectStructure.CaLibrarySourceModule
 import org.cangnova.cangjie.analysis.api.scopes.CaScope
 import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
@@ -35,6 +37,8 @@ import org.cangnova.cangjie.cfir.calls.typeToScope
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirContainingNamesAwareScope
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassDeclaredMemberScope
@@ -104,14 +108,31 @@ internal class CaCfirScopeProvider(
      * 返回文件级作用域，包含文件导入和包内短名解析视图。
      */
     override fun CjFile.getFileScope(): CaScope = withValidityAssertion {
-        CaCfirFileScope(CaCfirFileSymbol(this@getFileScope, analysisSession), analysisSession.cfirSymbolBuilder)
+        if (isCompiled) {
+            // CJO 文件表示包的二进制声明集合，不创建源码文件符号或源码 CFIR。
+            val module = CangJieProjectStructureProvider.getModule(project, this@getFileScope, useSiteModule = null)
+            val binaryModule = if (module is CaLibrarySourceModule) module.binaryLibraryModule else module
+            CaCfirPackageScope(
+                fqName = packageFqName,
+                analysisSession = analysisSession,
+                cfirSession = analysisSession.resolutionFacade.getSessionFor(binaryModule),
+                organizationName = this@getFileScope.packageDirective?.organizationName,
+            )
+        } else {
+            CaCfirFileScope(CaCfirFileSymbol(this@getFileScope, analysisSession), analysisSession.cfirSymbolBuilder)
+        }
     }
 
     /**
      * 按包名返回包级作用域，包不存在时返回 null。
+     *
+     * 根包（`FqName.ROOT`）始终返回用于枚举顶层包名（如 `std`、工程根包）；
+     * 非根包统一复用 [CaSymbolByCfirBuilder.packageExists] 校验源码包与二进制/祖先包存在性。
      */
     override fun getPackageScope(packageFqName: FqName): CaScope? = withValidityAssertion {
-        if (!analysisSession.useSitePackageProvider.doesPackageExist(packageFqName)) return@withValidityAssertion null
+        if (!analysisSession.cfirSymbolBuilder.packageExists(packageFqName, organizationName = null)) {
+            return@withValidityAssertion null
+        }
         CaCfirPackageScope(packageFqName, analysisSession)
     }
 
@@ -122,7 +143,11 @@ internal class CaCfirScopeProvider(
         get() = withValidityAssertion {
             val packageSymbol = this@packageScope as? CaCfirPackageSymbol
                 ?: error("仅 CFIR 包符号支持包级作用域查询：${this@packageScope::class.simpleName}")
-            CaCfirPackageScope(packageSymbol.fqName, analysisSession)
+            CaCfirPackageScope(
+                fqName = packageSymbol.fqName,
+                analysisSession = analysisSession,
+                organizationName = packageSymbol.organizationName,
+            )
         }
 
     /**

@@ -1,13 +1,13 @@
-# compiler/frontend/ — 前端基础设施与管线协调
+# compiler/frontend/ — 共享前端与宏语义编排
 
-前端的"驱动层"。组装 `:psi`、`:cfir:*`、`:macro:*` 等模块成完整的编译管线，对外暴露统一的环境与入口。
+组装 `:psi`、`:cfir:*`、`:macro:*` 的共享源码收集、宏构造及语义服务，供 CLI、IDE 和 LSP 消费。完整编译器管线产物、阶段组合及 CFIR/CJO/JVM 执行序列位于 `:compiler:cli`；Core 环境位于 `:compiler:cli:cli-base`。本模块的生产代码不依赖 CLI 或 headless 环境。
 
 ## 关键包
 
 | 包 | 职责 |
 |---|---|
-| `org.cangnova.cangjie.frontend.environment` | 编译环境装配（继承 / 复用 IntelliJ Application、Project、PSI Factory） |
-| `org.cangnova.cangjie.frontend.pipeline` | 编译管线编排（阶段串联、Phase 推进） |
+| `org.cangnova.cangjie.frontend.environment` | 共享 VFS 项目环境与文件读取抽象 |
+| `org.cangnova.cangjie.frontend.pipeline` | 共享宏语义引擎、构造、fragment parser、artifact 准备和 stable splice |
 | `org.cangnova.cangjie.frontend.arguments` | 前端参数处理 |
 | `org.cangnova.cangjie.frontend.sources` | 源码输入抽象（`CONTENT_ROOTS` 模型，对齐 Kotlin 的 Content Roots） |
 | `org.cangnova.cangjie.extensions` | 前端扩展点 |
@@ -32,7 +32,7 @@
 
 ## 测试
 
-- 当前测试为普通 JUnit 测试（`pipeline` / `sources` 包），未接入 `:tests:test-infrastructure`
+- 共享前端测试使用正式测试基础设施，完整 CLI 管线测试通过 `:compiler:cli` 执行。直接核验 CLI 内部组合和耗时输出的测试随其实现放在 CLI 模块。
 
 ## 上游接入
 

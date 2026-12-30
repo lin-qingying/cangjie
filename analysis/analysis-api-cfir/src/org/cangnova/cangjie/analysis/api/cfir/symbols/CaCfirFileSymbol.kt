@@ -45,7 +45,9 @@ internal class CaCfirFileSymbol private constructor(
             file.getOrBuildCfirFile(session.resolutionFacade).symbol
         },
         analysisSession = session,
-    )
+    ) {
+        require(!file.isCompiled) { "A file symbol requires source PSI." }
+    }
 
     constructor(symbol: CfirFileSymbol, session: CaCfirSession) : this(
         backingPsi = symbol.cfir.psi as? CjFile,

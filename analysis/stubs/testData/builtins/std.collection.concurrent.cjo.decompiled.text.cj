@@ -105,13 +105,13 @@ public class ConcurrentHashMap<K, V> <: std.core.Object & std.collection.concurr
 
     internal let concurrencyLevel: Int64
 
-    public init(concurrencyLevel!: Int64) { /* compiled code */ }
+    public init(concurrencyLevel!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
-    public init(capacity: Int64, concurrencyLevel!: Int64) { /* compiled code */ }
+    public init(capacity: Int64, concurrencyLevel!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
-    public init(elements: std.core.Collection<(K, V)>, concurrencyLevel!: Int64) { /* compiled code */ }
+    public init(elements: std.core.Collection<(K, V)>, concurrencyLevel!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
-    public init(size: Int64, initElement: (Int64) -> (K, V), concurrencyLevel!: Int64) { /* compiled code */ }
+    public init(size: Int64, initElement: (Int64) -> (K, V), concurrencyLevel!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     @Frozen
     public func get(key: K): std.core.Option<V> { /* compiled code */ }

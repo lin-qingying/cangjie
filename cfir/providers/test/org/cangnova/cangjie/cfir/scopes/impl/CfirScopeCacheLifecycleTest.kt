@@ -6,10 +6,11 @@
 package org.cangnova.cangjie.cfir.scopes.impl
 
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
-import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.ScopeSession
+import org.cangnova.cangjie.cfir.ScopeSessionKey
+import org.cangnova.cangjie.cfir.ScopeSessionOwnedId
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
 import org.cangnova.cangjie.cfir.common.CfirSourceModuleData
@@ -26,6 +27,9 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildNamedAccessExpression
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.expandedConeTypeWithEnsuredPhase
 import org.cangnova.cangjie.cfir.resolve.providers.*
+import org.cangnova.cangjie.cfir.resolve.services.CfirExtendIndexStore
+import org.cangnova.cangjie.cfir.resolve.services.CfirExtendRuleQueryServiceImpl
+import org.cangnova.cangjie.cfir.resolve.services.CfirTypeAwareSupertypeProviderImpl
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.scopes.CfirMemberScopeOwner
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
@@ -33,8 +37,10 @@ import org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.session.extendProvider
+import org.cangnova.cangjie.cfir.session.services.CfirExtendRuleQueryService
 import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetKey
 import org.cangnova.cangjie.cfir.symbols.*
+import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.descriptors.Modality
@@ -52,6 +58,206 @@ import kotlin.reflect.KClass
 
 /** 库声明作为既有完成输入；通过真实 scope 查询观察共享、泛型替换与新代有效成员。 */
 class CfirScopeCacheLifecycleTest {
+    /** 名义 owner 无直接扩展域，父节点仍消费扩展成员；不能把结构查询开关当成直接成员域。 */
+    @Test
+    fun nominalOwnerSkipsDirectExtendMemberPreparationAndKeepsInheritedExtendMembers() {
+        val fixture = Fixture()
+        val core = fixture.coreModel()
+        val host = fixture.classDeclaration("Host", listOf(core.objectRef()))
+        val leaf = fixture.classDeclaration("Leaf", listOf(core.objectRef(), fixture.ref(fixture.type(host))))
+        fixture.install(core.any, core.objectDeclaration, host, leaf)
+        val function = fixture.extendFunction("inherited", fixture.type(host))
+        val extend = fixture.extend(fixture.type(host), listOf(function))
+        fixture.installExtends(listOf(extend to CfirExtendTargetKey.ClassLike(host.symbol.classId)))
+        val graph = MutableGraph()
+        fixture.publish(graph, core.any, core.objectDeclaration, host, leaf)
+        fixture.session.register(CfirDirectSupertypeProvider::class, graph)
+        fixture.session.register(CfirTypeAwareSupertypeProvider::class, CfirTypeAwareSupertypeProviderImpl(fixture.session))
+        fixture.session.register(
+            CfirExtendRuleQueryService::class,
+            CfirExtendRuleQueryServiceImpl(fixture.session, CfirExtendIndexStore(fixture.session)),
+        )
+        var extendMemberPreparation = 0
+        val delegate = CfirDummyCompilerLazyDeclarationResolver
+        fixture.session.register(
+            CfirLazyDeclarationResolver::class,
+            object : CfirLazyDeclarationResolver() {
+                override fun startResolvingPhase(phase: CfirResolvePhase) = delegate.startResolvingPhase(phase)
+
+                override fun finishResolvingPhase(phase: CfirResolvePhase) = delegate.finishResolvingPhase(phase)
+
+                override fun lazyResolveToPhase(
+                    element: CfirElementWithResolveState,
+                    toPhase: CfirResolvePhase,
+                ) = delegate.lazyResolveToPhase(element, toPhase)
+
+                override fun lazyResolveToPhaseWithCallableMembers(
+                    clazz: CfirClassDeclaration,
+                    toPhase: CfirResolvePhase,
+                ) = delegate.lazyResolveToPhaseWithCallableMembers(clazz, toPhase)
+
+                override fun lazyResolveToPhaseWithCallableMembersInSupertypes(
+                    clazz: CfirClassDeclaration,
+                    useSiteSession: CfirSession,
+                    toPhase: CfirResolvePhase,
+                ) = delegate.lazyResolveToPhaseWithCallableMembersInSupertypes(clazz, useSiteSession, toPhase)
+
+                override fun lazyResolveToPhaseRecursively(
+                    element: CfirElementWithResolveState,
+                    toPhase: CfirResolvePhase,
+                ) {
+                    if (element === extend && toPhase >= CfirResolvePhase.IMPLICIT_TYPES) extendMemberPreparation++
+                    delegate.lazyResolveToPhaseRecursively(element, toPhase)
+                }
+            },
+        )
+        val storage = ScopeSession()
+
+        fun scope(owner: CfirClassDeclaration) =
+            fixture.scopes.getUseSiteMemberScope(
+                owner.symbol,
+                fixture.session,
+                storage,
+                scopeKind = CfirClassMemberScopeKind.USE_SITE,
+                memberRequiredPhase = CfirResolvePhase.IMPLICIT_TYPES,
+                scopeOwner = CfirMemberScopeOwner.NominalInstantiation,
+                memberScopeView = CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
+            )
+        val nominal = scope(host)
+        assertFalse(function.name in nominal.getCallableNames())
+        assertEquals(0, extendMemberPreparation, "名义 owner 不能准备当前节点不消费的扩展成员域")
+        val inherited = scope(leaf)
+        assertTrue(function.name in inherited.getCallableNames(), "继承节点保留其实际扩展成员")
+        assertTrue(extendMemberPreparation > 0, "实际父节点必须完成扩展成员阶段")
+    }
+
+    /** 类成员查询与独立 extend 查询必须复用同一完成缓存，不再次进入候选桶或重做 peer 输入。 */
+    @Test
+    fun classAndDirectExtendQueriesShareTheCompletedProductAndRetireOnMemberChanges() {
+        val fixture = Fixture()
+        val core = fixture.coreModel()
+        val host = fixture.classDeclaration("Host", listOf(core.objectRef()))
+        fixture.install(core.any, core.objectDeclaration, host)
+        val receiver = fixture.type(host)
+        val first = fixture.extendFunction("first", receiver)
+        val owner = fixture.extend(receiver, listOf(first))
+        val target = CfirExtendTargetKey.ClassLike(host.symbol.classId)
+        val original = fixture.installExtends(listOf(owner to target))
+        var queries = 0
+        val observed =
+            object : CfirExtendProvider by original {
+                override fun getExtendsForTarget(targetKey: CfirExtendTargetKey): List<CfirExtend> {
+                    queries++
+                    return original.getExtendsForTarget(targetKey)
+                }
+            }
+        fixture.session.register(CfirExtendProvider::class, observed)
+        val storage = ScopeSession()
+        val classScope = fixture.scope(host, storage)
+        assertTrue(Name.identifier("first") in classScope.getCallableNames())
+        val afterClassQuery = queries
+        val direct =
+            fixture.scopes.getExtendMemberScope(
+                fixture.session,
+                storage,
+                target,
+                receiver,
+                CfirCjmpMemberScopeView.RAW,
+                null,
+                instantiationOwner = host,
+            )
+        assertEquals(afterClassQuery, queries, "类成员完成后，独立 extend 请求不应重新查询候选桶")
+        val functions = mutableListOf<CfirNamedFunctionSymbol>()
+        direct.value.processFunctionsByName(first.name, functions::add)
+        assertEquals(listOf(first.symbol), functions)
+        assertSame(
+            direct.value,
+            fixture.scopes
+                .getExtendMemberScope(
+                    fixture.session,
+                    storage,
+                    target,
+                    receiver,
+                    CfirCjmpMemberScopeView.RAW,
+                    null,
+                    instantiationOwner = host,
+                ).value,
+        )
+
+        (owner.declarations as MutableList<CfirDeclaration>).add(fixture.extendFunction("second", receiver))
+        val changed = fixture.scope(host, storage)
+        assertNotSame(classScope, changed)
+        assertEquals(setOf(Name.identifier("first"), Name.identifier("second")), changed.getCallableNames())
+        val current =
+            fixture.scopes.getExtendMemberScope(
+                fixture.session,
+                storage,
+                target,
+                receiver,
+                CfirCjmpMemberScopeView.RAW,
+                null,
+                instantiationOwner = host,
+            )
+        assertNotSame(direct.value, current.value)
+        assertTrue(current.isCurrent())
+    }
+
+    /** 重复查询与 owner 登记不重复遍历冻结输入；新的成员输入仍产生独立缓存产品。 */
+    @Test
+    fun ownedExtendCacheDoesNotRehashFrozenCandidatesAndKeepsInputChanges() {
+        val fixture = Fixture()
+        val host = fixture.classDeclaration("Host", emptyList())
+        fixture.install(host)
+        val receiver = fixture.type(host)
+        val owner = fixture.extend(receiver, listOf(fixture.extendFunction("first", receiver)))
+        val target = CfirExtendTargetKey.ClassLike(host.symbol.classId)
+        val extends = fixture.installExtends(listOf(owner to target))
+        val prepared = fixture.prepareExtendInput(target, receiver, extends)
+        var candidateReads = 0
+        val candidates =
+            object : AbstractList<CfirExtendMemberScope.ExtendLookupCandidate>() {
+                override val size: Int get() = prepared.candidates.size
+
+                override fun get(index: Int): CfirExtendMemberScope.ExtendLookupCandidate {
+                    candidateReads++
+                    return prepared.candidates[index]
+                }
+            }
+        val input = prepared.copy(candidates = candidates)
+        val storage = ScopeSession()
+        val cacheOwner = storage.createCacheOwner()
+        val key = object : ScopeSessionKey<ScopeSessionOwnedId<CfirExtendMemberScope.ScopeInput>, Any>() {}
+        val product = storage.getOrBuildOwned(cacheOwner.id(input), key) { Any() }
+        val readsAfterPublication = candidateReads
+        repeat(100) {
+            assertSame(product, storage.getOrBuildOwned(cacheOwner.id(input), key) { fail("相同输入不能重建产品") })
+        }
+        assertEquals(readsAfterPublication, candidateReads, "缓存查询和 owner 登记不能重遍历冻结候选")
+
+        val equalCopy = input.copy()
+        assertEquals(input, equalCopy)
+        assertEquals(input.hashCode(), equalCopy.hashCode())
+        assertSame(product, storage.getOrBuildOwned(cacheOwner.id(equalCopy), key) { fail("等值输入应命中原产品") })
+
+        (owner.declarations as MutableList<CfirDeclaration>).add(fixture.extendFunction("second", receiver))
+        val changed = fixture.prepareExtendInput(target, receiver, extends)
+        assertNotEquals(prepared, changed)
+        assertNotSame(product, storage.getOrBuildOwned(cacheOwner.id(changed), key) { Any() })
+        assertEquals(
+            2,
+            changed.owners
+                .getValue(owner)
+                .members.size,
+        )
+        assertEquals(
+            1,
+            prepared.owners
+                .getValue(owner)
+                .members.size,
+            "旧输入必须保持冻结",
+        )
+    }
+
     @Test
     fun diamondSharesCompletedAncestorAndRepeatedRawQuery() {
         val fixture = Fixture()
@@ -476,13 +682,19 @@ class CfirScopeCacheLifecycleTest {
         assertNull(rejected.ownerSubstitution)
         assertTrue(rejected.memberSubstitutions.isEmpty())
         assertEquals(setOf(generic, intOnly, boolOnly), first.instantiationOwners)
-        assertEquals(setOf(generic, intOnly), first.matchedPeers.getValue(intOnly))
-        assertEquals(setOf(generic, boolOnly), first.matchedPeers.getValue(boolOnly))
         assertTrue(first.peerDispositions.isEmpty())
 
         val second = fixture.prepareExtendInput(key, boolHost, extends)
-        assertEquals(mapOf(genericParameter.symbol.toLookupTag() to ConePrimitiveType.BOOLEAN),
-            checkNotNull(second.receivers.getValue(CfirExtendMemberScope.ReceiverKey(generic, boolHost)).directSubstitution).replacements)
+        assertEquals(
+            mapOf(genericParameter.symbol.toLookupTag() to ConePrimitiveType.BOOLEAN),
+            checkNotNull(second.receivers.getValue(CfirExtendMemberScope.ReceiverKey(generic, boolHost)).directSubstitution).replacements,
+        )
+        val acceptedBool = second.receivers.getValue(CfirExtendMemberScope.ReceiverKey(boolOnly, boolHost))
+        assertEquals(CfirExtendMemberScope.Applicability.EXACT, acceptedBool.applicability)
+        assertEquals(setOf(boolMember.symbol), acceptedBool.memberSubstitutions.keys)
+        val rejectedInt = second.receivers.getValue(CfirExtendMemberScope.ReceiverKey(intOnly, boolHost))
+        assertEquals(CfirExtendMemberScope.Applicability.INAPPLICABLE, rejectedInt.applicability)
+        assertTrue(rejectedInt.memberSubstitutions.isEmpty())
         assertNotEquals(first, second)
         assertThrows(UnsupportedOperationException::class.java) {
             (first.owners.getValue(generic).members as MutableList<CfirDeclaration>).clear()

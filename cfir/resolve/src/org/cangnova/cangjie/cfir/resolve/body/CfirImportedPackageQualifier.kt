@@ -2,6 +2,7 @@ package org.cangnova.cangjie.cfir.resolve.body
 
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
 import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.references.CfirNamedReference
@@ -9,6 +10,7 @@ import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportTarget
 import org.cangnova.cangjie.cfir.resolve.services.requireImportBindings
 import org.cangnova.cangjie.cfir.scopes.impl.CfirPackageMemberScope
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.types.ConeDiagnostic
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 
@@ -95,10 +97,14 @@ internal fun CfirFile.hasExplicitSimpleImportBinding(
 }
 
 /**
- * 从表达式的可解析引用中提取可能的导入包限定符短名。
+ * 从未带显式接收者的可解析引用中提取可能的导入包限定符短名。
+ *
+ * 带显式接收者的表达式（如 `std.core` 或 `obj.core`）绝不是顶层导入包短名。
  */
-internal fun CfirExpression.importedPackageQualifierNameOrNull(): Name? =
-    ((this as? CfirResolvable)?.calleeReference as? CfirNamedReference)?.name
+internal fun CfirExpression.importedPackageQualifierNameOrNull(): Name? {
+    if (this is CfirQualifiedAccessExpression && explicitReceiver != null) return null
+    return ((this as? CfirResolvable)?.calleeReference as? CfirNamedReference)?.name
+}
 
 /**
  * 将表达式解析为导入包限定符信息。
@@ -121,4 +127,24 @@ internal fun CfirExpression.importedPackageQualifierScopeOrNull(
     val target = (importedPackageQualifierOrNull(file, session) as? CfirImportedPackageQualifier.UniquePackage)
         ?.target ?: return null
     return CfirPackageMemberScope(target.fqName, session, organizationName = target.organizationName)
+}
+
+/** 判断包限定符链是否源自未导入直接书写的裸包前缀（例如 `std.core.println` 中的 `std`）。 */
+internal fun CfirResolvedQualifier.hasUnimportedPackageRoot(): Boolean {
+    var current: CfirResolvedQualifier? = this
+    while (current != null) {
+        if (current.nonFatalDiagnostics.isNotEmpty()) return true
+        current = current.explicitParent
+    }
+    return false
+}
+
+/** 提取未导入裸包限定符链根节点携带的非致命诊断，供后续成员解析失败时抑制级联错误。 */
+internal fun CfirResolvedQualifier.rootNonFatalDiagnosticOrNull(): ConeDiagnostic? {
+    var current: CfirResolvedQualifier? = this
+    while (current != null) {
+        current.nonFatalDiagnostics.firstOrNull()?.let { return it }
+        current = current.explicitParent
+    }
+    return null
 }

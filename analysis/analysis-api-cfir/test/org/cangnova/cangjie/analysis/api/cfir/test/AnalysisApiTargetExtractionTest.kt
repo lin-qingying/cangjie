@@ -9,6 +9,7 @@ import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedDeclaration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -152,6 +153,8 @@ class AnalysisApiTargetExtractionTest : AbstractAnalysisApiExecutionTest(
 
         assertNotNull(bindingPattern, "Expected declaration target for binding pattern at `$anchor`")
         assertEquals("bound", bindingPattern?.name)
+        assertTrue(bindingPattern!!.references.isEmpty(), "Binding pattern declaration should not expose fake PsiReference at `$anchor`")
+        assertNull(file.findReferenceAt(offset), "Declaration name offset should not match a PsiReference at `$anchor`")
         assertTrue(referenced.isEmpty(), "Declaration name should not also produce reference targets at `$anchor`")
     }
 

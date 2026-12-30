@@ -7,6 +7,11 @@ sourceSets {
     "test" { projectDefault() }
 }
 
+tasks.named<Test>("test") {
+    // Analysis 测试框架从仓库根解析共享标准库和 testData。
+    workingDir = rootDir
+}
+
 val intellijVersion = property("intellijSdkVersion") as String
 
 /*

@@ -15,9 +15,21 @@ val fixtureProjectPaths =
         ":analysis:analysis-test-framework",
         ":tests:test-infrastructure",
     )
+// 测试宿主需要 Core 和完整 CLI 管线，IDE 生产工件不依赖这个测试门面。
+val mainProjectPaths =
+    listOf(
+        ":compiler:cli",
+        ":compiler:cli:cli-base",
+        ":compiler:arguments",
+        ":compiler:codegen",
+        ":chir:cjmp-linker",
+        ":llvm-interop:llvm-interop-api",
+        ":llvm-interop:llvm-interop-jni",
+    )
 
 tasks.named<Jar>("jar") {
     fixtureProjectPaths.forEach { dependsOn("$it:testFixturesJar") }
+    mainProjectPaths.forEach { dependsOn("$it:jar") }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     isZip64 = true
     exclude("META-INF/maven/**")
@@ -35,7 +47,12 @@ gradle.projectsEvaluated {
             val archiveFile = project(projectPath).tasks.named<Jar>("testFixturesJar").flatMap { it.archiveFile }
             zipTree(archiveFile)
         }
-    tasks.named<Jar>("jar").configure { from(fixtureJarTrees) }
+    val mainJarTrees =
+        mainProjectPaths.map { projectPath ->
+            val archiveFile = project(projectPath).tasks.named<Jar>("jar").flatMap { it.archiveFile }
+            zipTree(archiveFile)
+        }
+    tasks.named<Jar>("jar").configure { from(fixtureJarTrees + mainJarTrees) }
 
     val fixtureSources =
         fixtureProjectPaths.map { projectPath ->
@@ -46,5 +63,14 @@ gradle.projectsEvaluated {
                 .getByName("testFixtures")
                 .allSource
         }
-    tasks.named<Jar>("sourcesJar").configure { from(fixtureSources) }
+    val mainSources =
+        mainProjectPaths.map { projectPath ->
+            project(projectPath)
+                .extensions
+                .getByType<JavaPluginExtension>()
+                .sourceSets
+                .getByName("main")
+                .allSource
+        }
+    tasks.named<Jar>("sourcesJar").configure { from(fixtureSources + mainSources) }
 }

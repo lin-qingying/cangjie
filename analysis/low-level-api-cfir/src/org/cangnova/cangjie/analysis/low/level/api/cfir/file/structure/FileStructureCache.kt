@@ -77,14 +77,35 @@ internal class FileStructureCache(private val moduleResolveComponents: LLCfirMod
         val diagnostics = old?.cachedDiagnostics().orEmpty()
         val retained = diagnostics.filterKeys { it !== previous.cfirFile && it !in invalidatedDeclarations }
         val retainedDiagnostics = retained.values.toSet()
-        val invalidated = diagnostics.values.filter { it !in retainedDiagnostics }.distinct()
+        // 其他文件的 internal import 使用图同样消费修改正文；仅退休其 root，不清空声明缓存。
+        val dependentFileDiagnostics =
+            if (invalidatedDeclarations.isEmpty()) {
+                emptyMap()
+            } else {
+                cache.values
+                    .distinct()
+                    .filter { it !== old && it.dependsOnPackageImportUsageOf(previous.cfirFile) }
+                    .mapNotNull { structure -> structure.cachedFileDiagnostics()?.let { structure to it } }
+                    .toMap()
+            }
+        val invalidated = (diagnostics.values.filter { it !in retainedDiagnostics } + dependentFileDiagnostics.values).distinct()
         val successor = old?.let { FileStructure.forSourceGeneration(next, moduleResolveComponents, retained) }
         return SourceReplacement(
             invalidated,
-            validate = { check(cache[previous.product.file] === old) { "File structure changed before source adoption." } },
+            validate = {
+                check(cache[previous.product.file] === old) { "File structure changed before source adoption." }
+                dependentFileDiagnostics.forEach { (structure, diagnostics) ->
+                    check(
+                        structure.cachedFileDiagnostics() === diagnostics,
+                    ) { "Package import diagnostics changed before source adoption." }
+                }
+            },
             commit = {
                 cache.remove(previous.product.file)
                 if (successor != null) cache[next.product.file] = successor
+                dependentFileDiagnostics.forEach { (structure, diagnostics) ->
+                    check(structure.invalidateFileDiagnostics() === diagnostics)
+                }
             },
         )
     }

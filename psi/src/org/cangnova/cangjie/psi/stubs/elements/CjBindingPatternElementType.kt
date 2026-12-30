@@ -108,6 +108,6 @@ class CjBindingPatternElementType(debugName: String) :
      * 实现 `indexStub` 的PSI Stub协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
     override fun indexStub(stub: CangJieBindingPatternStub, sink: IndexSink) {
-        // TODO: 添加绑定模式索引
+        StubIndexService.getInstance().indexBindingPattern(stub, sink)
     }
 }

@@ -487,8 +487,8 @@ object LspCapabilityMatrix {
                 },
                 neutral = ::assertEmptyProtocolResult,
                 stages = setOf(LspMatrixStage.ENABLED),
-                status = LspCapabilityStatus.DEFECT_RECORDED,
-                note = "**已知缺陷（用例故意保持失败）**：服务端宣告 documentRangeFormattingProvider，但服务层直接返回空编辑且不进 facade。按计划要求保留红灯，不改生产代码。",
+                status = LspCapabilityStatus.CONTRACT_ONLY,
+                note = "范围格式化已接通共享 formatter：契约测试覆盖启用/请求范围校验；真实语义仅有文档级格式化用例，范围级语义待补。",
             ),
         )
         add(

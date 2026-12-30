@@ -2,6 +2,7 @@ package org.cangnova.cangjie.ide.codeInsight.fixes
 
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CaCfirDiagnostic
+import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.psi.CjFile
@@ -26,7 +27,8 @@ class QuickFixTestSupportTest : AbstractAnalysisApiExecutionTest(
         val fixes = analyzeForTest(unusedImportProducesRemoveFix) {
             with(QuickFixTestSupport) {
                 fixesFor<CaCfirDiagnostic.UnusedImport>(
-                    collectCommonDiagnostics(unusedImportProducesRemoveFix),
+                    // 未使用导入由扩展 checker 读取正文使用图，普通文件头检查不会上报。
+                    unusedImportProducesRemoveFix.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS),
                     P1QuickFixFactories.unusedImport,
                 )
             }

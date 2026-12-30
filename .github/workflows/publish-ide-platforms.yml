@@ -1,0 +1,177 @@
+name: Build and publish complete IntelliJ frontend sets
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      publish:
+        required: true
+        type: boolean
+      hostSource:
+        type: string
+        default: https://github.com/lin-qingying/intellij-cangjie.git
+      hostRef:
+        type: string
+        default: main
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '不可变基础版本（不含 ij 后缀）；dev-SNAPSHOT 将转成包含 commit/run 的独立版本'
+        required: true
+        type: string
+      publish:
+        description: '发布已验收的完整 IDE 工件集'
+        default: false
+        type: boolean
+      hostSource:
+        description: '宿主独立仓库的 Git 地址；必须已包含本次平台消费改造'
+        type: string
+        default: https://github.com/lin-qingying/intellij-cangjie.git
+      hostRef:
+        description: '宿主验收的分支、tag 或 commit'
+        type: string
+        default: main
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  # 正式 Maven 坐标跨 ref 串行；同一 PR 的验证采用新源码，旧验证没有发布资格。
+  group: ide-frontend-publish-${{ inputs.version == 'validation' && !inputs.publish && github.ref || inputs.version }}
+  cancel-in-progress: ${{ inputs.version == 'validation' && !inputs.publish }}
+jobs:
+  matrix:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.matrix.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: matrix
+        name: Validate publishing contract and build matrix
+        run: |
+          python3 -m unittest discover -s ci -p 'test_intellij_platform_release.py'
+          echo "value=$(python3 ci/intellij_platform_release.py matrix)" >> "$GITHUB_OUTPUT"
+  platform:
+    needs: matrix
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
+    runs-on: windows-2025
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      # Windows runner 默认控制台编码无法承载发布校验器的中文日志，所有 Python 阶段统一 UTF-8。
+      PYTHONUTF8: '1'
+      GITHUB_PACKAGES_USERNAME: ${{ github.actor }}
+      GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MAVEN_REPOSITORY: https://maven.pkg.github.com/${{ github.repository }}
+    steps:
+      # 生成的 Analysis API 测试类路径超过 Windows Git 的默认路径限制，须在 checkout 前启用。
+      - name: Enable Git long paths
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.jdk }}
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/prepare-flatc
+      - uses: ./.github/actions/setup-macro-acceptance-sdk
+      - name: Resolve immutable version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $baseVersion = $env:INPUT_VERSION
+          if ($baseVersion -in @('dev-SNAPSHOT', 'validation')) {
+            $baseVersion = "$($baseVersion -replace '-SNAPSHOT$', '').$env:GITHUB_RUN_ID.$env:GITHUB_RUN_ATTEMPT.g$env:GITHUB_SHA"
+          }
+          "base=$baseVersion" >> $env:GITHUB_OUTPUT
+          "full=$baseVersion-ij${{ matrix.platform }}" >> $env:GITHUB_OUTPUT
+      - name: Check immutable coordinates
+        if: inputs.publish
+        run: >-
+          python ci/intellij_platform_release.py preflight
+          --repository "$env:MAVEN_REPOSITORY"
+          --version '${{ steps.version.outputs.full }}'
+          --platform '${{ matrix.platform }}'
+      - name: Build complete frontend set
+        run: >-
+          .\gradlew-queue.bat generateIdeReleaseSet --no-configuration-cache --stacktrace
+          '-PintellijPlatform=${{ matrix.platform }}'
+          '-PcangjieVersion=${{ steps.version.outputs.base }}'
+          '-PcangjieBuildId=${{ github.run_id }}.${{ github.run_attempt }}'
+      - name: Verify PSI and incremental Analysis
+        run: |
+          .\gradlew-queue.bat :compiler:cli:cli-base:test --tests '*CangJieCoreLocalFileSystemTest' --tests '*CangJieCoreReadWriteActionContractTest' :psi:test --tests '*WholeTreeStubRoundTripTest' :analysis:analysis-api-cfir:test --tests '*PatternBindingSourcePointerInvalidationTest' --tests '*MacroSignatureLazyResolveTest' :analysis:low-level-api-cfir:test --tests '*StateKeeperTest' :analysis:stubs:test --tests '*CaStubSnapshotAssemblerTest' :macro:macro-process:test --tests '*BoundedMacroProcessTransportTest' :code-insight:editor:test --tests '*CangJieFoldingRangeCollectorTest' :code-insight:code-actions:test --tests '*CangJieMemberGenerationServiceImplTest' --tests '*ChangeTypeQuickFixesTest' --tests '*UnresolvedReferenceQuickFixesTest' --tests '*QuickFixExpressionFragmentsTest' '-PintellijPlatform=${{ matrix.platform }}' '-PcangjieVersion=${{ steps.version.outputs.base }}' '-PcangjieBuildId=${{ github.run_id }}.${{ github.run_attempt }}' --no-configuration-cache --stacktrace
+      - name: Stage complete Maven set for independent host acceptance
+        run: |
+          $gradleArgs = @('-PintellijPlatform=${{ matrix.platform }}', '-PcangjieVersion=${{ steps.version.outputs.base }}', '-PcangjieBuildId=${{ github.run_id }}.${{ github.run_attempt }}', "-Pcangjie.build.deploy-path=$env:RUNNER_TEMP/ide-acceptance-maven", '--no-configuration-cache', '--stacktrace')
+          .\gradlew-queue.bat publishIdeArtifacts @gradleArgs
+          if ($LASTEXITCODE -ne 0) { throw '完整前端工件暂存失败。' }
+          .\gradlew-queue.bat publishIdeReleaseContract @gradleArgs
+      - name: Checkout independent host repository
+        env:
+          HOST_SOURCE: ${{ inputs.hostSource }}
+          HOST_REF: ${{ inputs.hostRef }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          git init intellij-ide
+          git -C intellij-ide remote add origin $env:HOST_SOURCE
+          git -C intellij-ide fetch --depth=1 origin $env:HOST_REF
+          git -C intellij-ide checkout --detach FETCH_HEAD
+      - name: Build matching host and verify real product integrations
+        working-directory: intellij-ide
+        run: |
+          $gradleArgs = @('-PplatformVersion=${{ matrix.platform }}', '-PcangjieFrontendVersion=${{ steps.version.outputs.full }}', "-PcangjieLocalRepository=$env:RUNNER_TEMP/ide-acceptance-maven", '--no-configuration-cache', '--stacktrace')
+          .\gradlew-queue.bat validateFrontendReleaseSet buildPlugin :test --tests '*PlatformMatrixDeclarationTest' --tests '*CjMacroPatternBindingSemanticSnapshotIntegrationTest' --tests '*CangJieQuickFixRegistrationTest' :modules:ide:base:test --tests '*CangJieBinaryPatternBindingQuickDocumentationTest' @gradleArgs
+          if ($LASTEXITCODE -ne 0) { throw '匹配平台宿主构建或真实产品测试失败。' }
+          $macroResults = @(Get-ChildItem -Path 'build/intellij/${{ matrix.platform }}/test-results/test/TEST-*CjMacroPatternBindingSemanticSnapshotIntegrationTest.xml')
+          if ($macroResults.Count -ne 1) { throw '缺少唯一的真实宏测试报告。' }
+          [xml]$macroReport = Get-Content -LiteralPath $macroResults[0].FullName -Encoding UTF8 -Raw
+          if ([int]$macroReport.testsuite.tests -ne 2 -or [int]$macroReport.testsuite.skipped -ne 0 -or [int]$macroReport.testsuite.failures -ne 0 -or [int]$macroReport.testsuite.errors -ne 0) { throw '两项真实宏测试必须实际执行并全部通过。' }
+          .\gradlew-queue.bat verifyPluginProjectConfiguration verifyPluginStructure verifyPlugin @gradleArgs
+      - name: Publish JARs and POMs
+        if: inputs.publish
+        run: >-
+          .\gradlew-queue.bat publishIdeArtifacts --no-configuration-cache --stacktrace
+          '-PintellijPlatform=${{ matrix.platform }}'
+          '-PcangjieVersion=${{ steps.version.outputs.base }}'
+          '-PcangjieBuildId=${{ github.run_id }}.${{ github.run_attempt }}'
+          "-Pcangjie.build.deploy-url=$env:MAVEN_REPOSITORY"
+          "-Pcangjie.build.deploy-username=$env:GITHUB_PACKAGES_USERNAME"
+          "-Pcangjie.build.deploy-password=$env:GITHUB_PACKAGES_TOKEN"
+      - name: Verify every uploaded JAR and POM
+        if: inputs.publish
+        run: >-
+          python ci/intellij_platform_release.py verify-repository
+          --repository "$env:MAVEN_REPOSITORY"
+          --contract 'build/intellij/${{ matrix.platform }}/ide-release/cangjie-frontend-ide-release-${{ steps.version.outputs.full }}.properties'
+          --receipt 'build/intellij/${{ matrix.platform }}/ide-release/verified.properties'
+      - name: Publish completion contract last
+        if: inputs.publish
+        run: >-
+          .\gradlew-queue.bat publishIdeReleaseContract --no-configuration-cache --stacktrace
+          '-PintellijPlatform=${{ matrix.platform }}'
+          '-PcangjieVersion=${{ steps.version.outputs.base }}'
+          '-PcangjieBuildId=${{ github.run_id }}.${{ github.run_attempt }}'
+          '-PcangjieIdeReleaseVerification=build/intellij/${{ matrix.platform }}/ide-release/verified.properties'
+          "-Pcangjie.build.deploy-url=$env:MAVEN_REPOSITORY"
+          "-Pcangjie.build.deploy-username=$env:GITHUB_PACKAGES_USERNAME"
+          "-Pcangjie.build.deploy-password=$env:GITHUB_PACKAGES_TOKEN"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-ij${{ matrix.platform }}-${{ steps.version.outputs.full }}
+          path: |
+            build/intellij/${{ matrix.platform }}/ide-release/*.properties
+            **/build/intellij/${{ matrix.platform }}/test-results/**/*.xml
+            **/build/intellij/${{ matrix.platform }}/reports/tests/**
+            intellij-ide/build/intellij/${{ matrix.platform }}/reports/pluginVerifier/**
+            intellij-ide/build/intellij/${{ matrix.platform }}/distributions/*.zip
+          if-no-files-found: warn

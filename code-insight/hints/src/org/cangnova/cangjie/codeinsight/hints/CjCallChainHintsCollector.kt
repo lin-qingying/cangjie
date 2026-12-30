@@ -2,6 +2,7 @@ package org.cangnova.cangjie.codeinsight.hints
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.TextRange
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.renderer.types.impl.CaTypeRendererForSource
@@ -39,7 +40,10 @@ internal object CjCallChainHintsCollector {
         range: TextRange?,
         session: CaSession,
     ): List<CangJieInlayHint> =
-        candidates(file, range).mapNotNull { candidate -> hintFor(file, candidate, session) }
+        candidates(file, range).mapNotNull { candidate ->
+            ProgressManager.checkCanceled()
+            hintFor(file, candidate, session)
+        }
 
     /**
      * 挑选所有多行链上的调用环节。
@@ -49,13 +53,19 @@ internal object CjCallChainHintsCollector {
     fun candidates(
         file: CjFile,
         range: TextRange?,
-    ): List<CjCallChainHintCandidate> =
-        file.collectDescendantsOfType<CjExpression>()
-            .filterIsInstance<CjQualifiedExpression>()
-            .filter { link -> isChainRoot(link) }
-            .flatMap { root -> linksOf(root).mapNotNull { link -> candidate(link, range) } }
-            // 链按「由外到内」拆出，这里还原成源码顺序，便于测试与后续稳定排序。
-            .sortedBy { it.offset }
+    ): List<CjCallChainHintCandidate> {
+        val result = ArrayList<CjCallChainHintCandidate>()
+        CjInlayHintFilters.walkInRange(file, range) { element ->
+            if (element is CjQualifiedExpression && isChainRoot(element)) {
+                for (link in linksOf(element)) {
+                    candidate(link, range)?.let(result::add)
+                }
+            }
+        }
+        // 链按「由外到内」拆出，这里还原成源码顺序，便于测试与后续稳定排序。
+        result.sortBy { it.offset }
+        return result
+    }
 
     /**
      * 是否为一条链的根：父节点不是限定表达式，或者父节点的接收者不是自己。

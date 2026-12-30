@@ -63,45 +63,74 @@ class CfirReceiverSourceLifecycleTest {
     @TempDir lateinit var tempDir: Path
 
     @Test fun psiReceiverRead() = valid("read", false)
+
     @Test fun lightTreeReceiverRead() = valid("read", true)
+
     @Test fun psiReceiverCall() = valid("call", false)
+
     @Test fun lightTreeReceiverCall() = valid("call", true)
+
     @Test fun psiWriteRhsBeforeAddress() = valid("write_target", false)
+
     @Test fun lightTreeWriteRhsBeforeAddress() = valid("write_target", true)
+
     @Test fun psiCompoundAddressOnce() = valid("compound_once", false)
+
     @Test fun lightTreeCompoundAddressOnce() = valid("compound_once", true)
+
     @Test fun psiNestedOtherObjectIsolation() = valid("nested_other", false)
+
     @Test fun lightTreeNestedOtherObjectIsolation() = valid("nested_other", true)
+
     @Test fun psiFinalizerSuperField() = valid("finalizer_field", false)
+
     @Test fun lightTreeFinalizerSuperField() = valid("finalizer_field", true)
+
     @Test fun psiNestedFinalizerSuperField() = valid("finalizer_nested_field", false)
+
     @Test fun lightTreeNestedFinalizerSuperField() = valid("finalizer_nested_field", true)
+
     @Test fun psiNestedCurrentObjectIsForbidden() = invalid("nested_this_invalid", false)
+
     @Test fun lightTreeNestedCurrentObjectIsForbidden() = invalid("nested_this_invalid", true)
+
     @Test fun psiFinalizerFunctionIsForbidden() = invalid("finalizer_function_invalid", false)
+
     @Test fun lightTreeFinalizerFunctionIsForbidden() = invalid("finalizer_function_invalid", true)
+
     @Test fun psiFinalizerPropertyIsForbidden() = invalid("finalizer_property_invalid", false)
+
     @Test fun lightTreeFinalizerPropertyIsForbidden() = invalid("finalizer_property_invalid", true)
+
     @Test fun psiFinalizerBareThisIsForbidden() = invalid("finalizer_this_invalid", false)
+
     @Test fun lightTreeFinalizerBareThisIsForbidden() = invalid("finalizer_this_invalid", true)
 
     @Test fun psiInvalidConditionalWriteTarget() = invalid("write_rhs_first", false)
+
     @Test fun lightTreeInvalidConditionalWriteTarget() = invalid("write_rhs_first", true)
+
     @Test fun psiInvalidConditionalCompoundTarget() = invalid("compound", false)
+
     @Test fun lightTreeInvalidConditionalCompoundTarget() = invalid("compound", true)
+
     @Test fun psiRhsReadBeforeReceiverInitialization() = invalid("write_rhs_read_invalid", false)
+
     @Test fun lightTreeRhsReadBeforeReceiverInitialization() = invalid("write_rhs_read_invalid", true)
 
     /** PSI 与 LightTree 均采用平台 LF 输入域；磁盘 CRLF 不改变测试源语义或诊断坐标域。 */
     private fun compilerInputText(sourcePath: Path): String = StringUtil.convertLineSeparators(Files.readString(sourcePath, UTF_8))
 
     /** BODY 先完成且零错误，再要求正式 frontend 写出的真实非零 SOURCE；失败不继续导出。 */
-    private fun valid(id: String, lightTree: Boolean) {
+    private fun valid(
+        id: String,
+        lightTree: Boolean,
+    ) {
         // 原普通输入保留为 BODY 回归；只有独立实编译的 @Frozen SOURCE 输入申请正文写出。
-        body(id, lightTree, null) { files, _ -> assertBodyReceiverIdentity(id, nodes(files)) }
+        body(id, lightTree, null) { files, _, _ -> assertBodyReceiverIdentity(id, nodes(files)) }
         val sourcePath = ROOT.resolve(SOURCE_INPUTS.getValue(id))
         val output = Files.createDirectories(tempDir.resolve("$id-$lightTree-cjo"))
-        body(id, lightTree, output, sourcePath) { files, session ->
+        body(id, lightTree, output, sourcePath) { files, session, libraryRoots ->
             assertEquals(CfirSession.Kind.Source, session.kind)
             files.forEach { file ->
                 assertSame(session, file.moduleData.session)
@@ -145,46 +174,66 @@ class CfirReceiverSourceLifecycleTest {
             Files.createDirectories(nativeCjo.parent)
             Files.write(nativeCjo, nativeBytes)
             for (reverse in listOf(false, true)) {
-                decode(id, cjo, reverse)
-                decode(id, nativeCjo, reverse)
+                decode(id, cjo, reverse, libraryRoots)
+                decode(id, nativeCjo, reverse, libraryRoots)
             }
         }
     }
 
     /** 非法语义样例只有 BODY 正式诊断，没有输出配置，也不调用 SOURCE producer/encoder。 */
-    private fun invalid(id: String, lightTree: Boolean) = body(id, lightTree, null,
-        if (id == "write_rhs_read_invalid") ROOT.resolve("negative-2/$id/source.cj") else ROOT.resolve("$id/source.cj")) { _, _ -> }
+    private fun invalid(
+        id: String,
+        lightTree: Boolean,
+    ) = body(
+        id,
+        lightTree,
+        null,
+        if (id == "write_rhs_read_invalid") ROOT.resolve("negative-2/$id/source.cj") else ROOT.resolve("$id/source.cj"),
+    ) { _, _, _ -> }
 
-    private fun body(id: String, lightTree: Boolean, output: Path?, sourcePath: Path = ROOT.resolve("$id/source.cj"), inspect: (List<CfirFile>, CfirSession) -> Unit) {
+    private fun body(
+        id: String,
+        lightTree: Boolean,
+        output: Path?,
+        sourcePath: Path = ROOT.resolve("$id/source.cj"),
+        inspect: (List<CfirFile>, CfirSession, List<Path>) -> Unit,
+    ) {
         val disposable = Disposer.newDisposable("r23b-$id-$lightTree")
         try {
             val diagnostics = DiagnosticsCollectorImpl()
             val messages = RecordingMessageCollector()
-            val configuration = CompilerConfiguration().apply {
-                moduleName = "receiver_$id"
-                messageCollector = messages
-                diagnosticsCollector = diagnostics
-                useLightTree = lightTree
-                assertTrue(configureLanguageVersionSettings("1.1.3"))
-                MacroSdkSelector.select(macroSdkHome).requireSelected()
-                addHostSdkStdlibRoot()
-                addCangJieSourceRoot(sourcePath.toString())
-                if (output != null) cjoOutputDirectory = output.toString()
-            }
+            val configuration =
+                CompilerConfiguration().apply {
+                    moduleName = "receiver_$id"
+                    messageCollector = messages
+                    diagnosticsCollector = diagnostics
+                    useLightTree = lightTree
+                    assertTrue(configureLanguageVersionSettings("1.1.3"))
+                    MacroSdkSelector.select(macroSdkHome).requireSelected()
+                    addHostSdkStdlibRoot()
+                    addCangJieSourceRoot(sourcePath.toString())
+                    if (output != null) cjoOutputDirectory = output.toString()
+                }
             val artifact = cfirFrontendPipeline().executePhase(ConfigurationPipelineArtifact(configuration, disposable))
-            val actual = diagnostics.diagnostics.filter { it.severity.isError }
-                .map { it.factoryName to it.renderMessage().trimEnd('.') }.sortedBy { it.toString() }
+            val actual =
+                diagnostics.diagnostics
+                    .filter { it.severity.isError }
+                    .map { it.factoryName to it.renderMessage().trimEnd('.') }
+                    .sortedBy { it.toString() }
             val expected = ERRORS[id].orEmpty().sortedBy { it.toString() }
             if (id in PARSER_ERRORS.keys) {
                 assertTrue(actual.isEmpty(), "语法失败不得伪造 CFIR Sema 诊断")
                 val reported = messages.errorRecords
                 assertEquals(expected.map { it.second }, reported.map { it.first })
                 val range = PARSER_ERRORS.getValue(id)
-                assertEquals(listOf(range), reported.map {
-                    val location = it.second as CompilerMessageLocationWithRange
-                    assertEquals(sourcePath.toAbsolutePath().normalize(), Path.of(location.path).toAbsolutePath().normalize())
-                    listOf(location.line, location.column, location.lineEnd, location.columnEnd)
-                })
+                assertEquals(
+                    listOf(range),
+                    reported.map {
+                        val location = it.second as CompilerMessageLocationWithRange
+                        assertEquals(sourcePath.toAbsolutePath().normalize(), Path.of(location.path).toAbsolutePath().normalize())
+                        listOf(location.line, location.column, location.lineEnd, location.columnEnd)
+                    },
+                )
                 assertNull(artifact)
                 assertTrue(messages.hasErrors())
                 assertNull(output)
@@ -210,35 +259,51 @@ class CfirReceiverSourceLifecycleTest {
                 assertFalse(messages.hasErrors(), messages.messages.toString())
                 val result = checkNotNull(artifact) { messages.messages.toString() }.frontendOutput.outputs.single()
                 val file = result.fir.single()
-                assertEquals(sourcePath.toAbsolutePath().normalize(), Path.of(checkNotNull(file.sourceFile).path).toAbsolutePath().normalize())
+                assertEquals(
+                    sourcePath.toAbsolutePath().normalize(),
+                    Path.of(checkNotNull(file.sourceFile).path).toAbsolutePath().normalize(),
+                )
                 val parserContext = checkNotNull(file.parsingSourceContext)
                 assertEquals(compilerInputText(sourcePath), parserContext.snapshot.text)
                 assertEquals(0, parserContext.inputStart)
                 assertEquals(parserContext.snapshot.text.length, parserContext.inputEnd)
                 assertSame(result.session, file.moduleData.session)
-                inspect(result.fir, result.session)
+                inspect(
+                    result.fir,
+                    result.session,
+                    configuration.classpathRoots.map {
+                        Path.of(it.path).toAbsolutePath().normalize()
+                    },
+                )
             } else {
                 assertNull(output)
             }
-        } finally { Disposer.dispose(disposable) }
+        } finally {
+            Disposer.dispose(disposable)
+        }
     }
 
     /** 只读 visitor 的 identity 集用于核对共享节点，不参与任何 Sema 或 flow 推进。 */
     private fun nodes(roots: Collection<CfirElement>): List<CfirElement> {
         val seen = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
         val result = mutableListOf<CfirElement>()
-        val visitor = object : CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                if (!seen.add(element)) return
-                result += element
-                element.acceptSourceChildren(this, null)
+        val visitor =
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (!seen.add(element)) return
+                    result += element
+                    element.acceptSourceChildren(this, null)
+                }
             }
-        }
         roots.forEach { it.accept(visitor) }
         return result
     }
 
-    private fun assertBodyReceiverIdentity(id: String, nodes: List<CfirElement>, fromBody: Boolean = true) {
+    private fun assertBodyReceiverIdentity(
+        id: String,
+        nodes: List<CfirElement>,
+        fromBody: Boolean = true,
+    ) {
         val accesses = nodes.filterIsInstance<CfirQualifiedAccessExpression>()
         if (id in setOf("read", "call", "write_target", "compound_once")) {
             val name = if (id == "call") "use" else "value"
@@ -333,37 +398,75 @@ class CfirReceiverSourceLifecycleTest {
     }
 
     /** 使用现有 CJO Library harness 的普通 provider；输入唯一来自上面的正式 SOURCE 写出。 */
-    private fun decode(id: String, cjo: Path, reverse: Boolean) {
+    private fun decode(
+        id: String,
+        cjo: Path,
+        reverse: Boolean,
+        libraryRoots: List<Path>,
+    ) {
         val module = LibraryModule()
-        val manager = CjoManager(CjoSearchPath(additionalLibrarySearchPaths = listOf(cjo.parent.toFile()), envProvider = {
-            if (it == "CANGJIE_STDLIB_MODULE") checkNotNull(System.getenv(it)) else null
-        }),
-            CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT))
-        val roots = setOf(
-            cjo.toAbsolutePath().normalize(),
-            Path.of(checkNotNull(System.getenv("CANGJIE_STDLIB_MODULE"))).toAbsolutePath().normalize(),
+        // 消费产生 SOURCE 的同一次编译配置中的真实 SDK 根，不重新读取或猜测旧版环境键。
+        assertTrue(
+            libraryRoots.any { Files.isRegularFile(it.resolve("std/std.core.cjo")) },
+            "SOURCE 编译配置必须包含实际 SDK 标准库根",
         )
-        val provider = CfirDeserializedSymbolProvider(
-            module.session, manager, CfirCangJieScopeProvider(), module,
-            moduleDataProvider = MultipleModuleDataProvider(mapOf(module to LibraryPathFilter.LibraryList(roots)), module),
-        )
+        val manager =
+            CjoManager(
+                CjoSearchPath(
+                    additionalLibrarySearchPaths = listOf(cjo.parent.toFile()) + libraryRoots.map(Path::toFile),
+                    envProvider = { null },
+                ),
+                CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT),
+            )
+        val publishedCjo = cjo.toAbsolutePath().normalize()
+        // Path 本身实现 Iterable；必须作为一个完整发布文件登记，不能用集合加号拆成路径段。
+        val roots =
+            buildSet {
+                addAll(libraryRoots)
+                add(publishedCjo)
+            }
+        val moduleDataProvider =
+            MultipleModuleDataProvider(
+                mapOf(module to LibraryPathFilter.LibraryList(roots)),
+                module,
+            )
+        assertSame(module, moduleDataProvider.getModuleData(publishedCjo), "发布 CJO 必须属于真实 Library 模块")
+        val provider =
+            CfirDeserializedSymbolProvider(
+                module.session,
+                manager,
+                CfirCangJieScopeProvider(),
+                module,
+                moduleDataProvider = moduleDataProvider,
+            )
         module.session.register(CfirSymbolProvider::class, provider)
         assertEquals(CfirSession.Kind.Library, module.session.kind)
         val wire = checkNotNull(manager.loadPackage("receiver_$id"))
         val packageName = FqName("receiver_$id")
         // 与正式消费端相同，通过公开 symbol 查询请求已加载声明，不调用跨模块内部反序列化入口。
-        val declarations = (0 until wire.allDeclsLength).map { checkNotNull(wire.allDecls(it)) }
-            .filter { it.isTopLevel }.map { declaration ->
-                val name = Name.identifier(checkNotNull(declaration.identifier))
-                when (declaration.kind) {
-                    DeclKind.ClassDecl -> checkNotNull(provider.getClassLikeSymbolByClassId(ClassId(packageName, name))).cfir
-                    DeclKind.FuncDecl -> provider.getTopLevelFunctionSymbols(packageName, name).single().cfir
-                    else -> error("Unexpected fixture root kind: ${declaration.kind}")
+        val declarations =
+            (0 until wire.allDeclsLength)
+                .map { checkNotNull(wire.allDecls(it)) }
+                .filter { it.isTopLevel }
+                .map { declaration ->
+                    val name = Name.identifier(checkNotNull(declaration.identifier))
+                    when (declaration.kind) {
+                        DeclKind.ClassDecl -> checkNotNull(provider.getClassLikeSymbolByClassId(ClassId(packageName, name))).cfir
+                        DeclKind.FuncDecl -> provider.getTopLevelFunctionSymbols(packageName, name).single().cfir
+                        else -> error("Unexpected fixture root kind: ${declaration.kind}")
+                    }
                 }
+        val first =
+            declarations.filterIsInstance<CfirNamedFunction>().singleOrNull { it.name.asString() == "probe" }
+                ?: declarations.filterIsInstance<CfirClass>().single { it.name.asString() == if (id == "nested_other") "Box" else "Child" }
+        val entryFunctions =
+            if (first is CfirFunction) {
+                listOf(
+                    first,
+                )
+            } else {
+                (first as CfirClass).declarations.filterIsInstance<CfirFunction>()
             }
-        val first = declarations.filterIsInstance<CfirNamedFunction>().singleOrNull { it.name.asString() == "probe" }
-            ?: declarations.filterIsInstance<CfirClass>().single { it.name.asString() == if (id == "nested_other") "Box" else "Child" }
-        val entryFunctions = if (first is CfirFunction) listOf(first) else (first as CfirClass).declarations.filterIsInstance<CfirFunction>()
         val storedEntryFunctions = entryFunctions.filter { checkNotNull(provider.sourceHeaderOf(it)).bodyAvailable }
         assertTrue(storedEntryFunctions.isNotEmpty(), "首个 selected 请求必须来自实际保存的非零 BODY")
         val firstFunction = if (reverse) storedEntryFunctions.last() else storedEntryFunctions.first()

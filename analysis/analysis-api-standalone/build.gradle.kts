@@ -20,6 +20,10 @@ plugins {
 
 description = "Standalone entrypoints for consuming the Cangjie frontend analysis API."
 
+// 普通 standalone 以 261 为编译基线；IDE 构建只编译所选平台的 SDK 协议实现。
+val standalonePlatform = providers.gradleProperty("intellijPlatform").orElse("261")
+kotlin.sourceSets.named("main") { kotlin.srcDir(standalonePlatform.map { "platform/$it/src" }) }
+
 dependencies {
     compileOnly(intellijCore())
 

@@ -1,15 +1,20 @@
 package org.cangnova.cangjie.ide.completion.impl.cfir.sections
 
+import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.analyze
 import org.cangnova.cangjie.analysis.api.completion.CaCompletionCandidateStatus
 import org.cangnova.cangjie.analysis.api.completion.CaExtensionApplicabilityResult
 import org.cangnova.cangjie.analysis.api.components.CaTypeAccessKind
+import org.cangnova.cangjie.analysis.api.components.type
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaExtendSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFileSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaSymbolUnavailableException
 import org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol
 import org.cangnova.cangjie.analysis.api.types.CaErrorType
 import org.cangnova.cangjie.analysis.api.types.CaType
@@ -19,19 +24,20 @@ import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionImportPlan
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionImportTargetData
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionOrigin
+import org.cangnova.cangjie.ide.completion.api.lookup.ImportCost
 import org.cangnova.cangjie.ide.completion.api.lookup.ImportResolution
 import org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionSection
-import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
-import com.intellij.psi.util.PsiTreeUtil
-import org.cangnova.cangjie.psi.CjSuperExpression
-import org.cangnova.cangjie.psi.CjTypeStatement
-import org.cangnova.cangjie.analysis.api.components.type
+import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
+import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.psi.CjDotQualifiedExpression
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjExpression
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjReferenceExpression
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
+import org.cangnova.cangjie.psi.CjSuperExpression
+import org.cangnova.cangjie.psi.CjTypeStatement
 
 /**
  * 显式接收者成员候选。
@@ -68,6 +74,19 @@ class CfirMemberCompletionSection :
         val file = position.containingCjFile ?: return emptyList()
 
         return analyze(file) {
+            // 导入包限定符（例如 `import std.core` 后的 `core.<caret>` 或恢复链 `std.core.<caret>`）
+            // 必须先于 expressionType 分流：包限定符不是运行期值（其 CFIR 占位类型为 Unit），
+            // 直接走 expressionType 会把 `Unit` 的实例成员（甚至内部运算符名）误当成包成员。
+            resolvePackageTarget(receiver)?.let { packageSymbol ->
+                return@analyze computePackageMemberSnapshots(
+                    packageSymbol = packageSymbol,
+                    file = file,
+                    useSite = receiver,
+                    prefix = prefix,
+                    request = request,
+                )
+            }
+
             // `super` 必须**先判**：它不是普通接收者，`expressionType` 会给出错误类型
             // 而不是 null，判在后面前面的分支就把结果占住了（与未导入 receiver 那次同一形态）。
             val resolved = resolveSuperTarget(receiver, position) ?: resolveAccessTarget(receiver)
@@ -95,6 +114,7 @@ class CfirMemberCompletionSection :
                 for (query in receiverType.memberScopeQueries(target.accessKind)) {
                     val memberScope = query.scope ?: continue
                     for (symbol in memberScope.callables { true }) {
+                        if (!symbol.isCompletableIdentifier()) continue
                         if (!symbol.matchesPrefix(prefix)) continue
                         if (!isVisibleAt(symbol, file, receiver)) continue
                         val fromExtend = callableIdentityKey(symbol) in extendMembers
@@ -112,6 +132,7 @@ class CfirMemberCompletionSection :
                 // extend 成员若尚未被成员通道覆盖（例如成员通道受静态限定），
                 // 在此补齐：适用且可见的 extend 成员一个都不能少。
                 for (symbol in extendMembers.values) {
+                    if (!symbol.isCompletableIdentifier()) continue
                     if (!symbol.matchesPrefix(prefix)) continue
                     if (!isVisibleAt(symbol, file, receiver)) continue
                     if (none { it.identity.deduplicationKey == callableIdentityKey(symbol) }) {
@@ -128,6 +149,114 @@ class CfirMemberCompletionSection :
                 }
             }.distinctByIdentity()
         }
+    }
+
+    /**
+     * 判断接收者是否为包限定符（例如 `core.` 或 `std.core.`）。
+     *
+     * 当同名变量或类型遮蔽了包名时（`symbols` 含 `CaVariableSymbol` / `CaClassLikeSymbol`），
+     * 不得误判为包限定符。
+     */
+    private fun CaSession.resolvePackageTarget(receiver: CjElement): CaPackageSymbol? {
+        val target =
+            when (receiver) {
+                is CjReferenceExpression -> receiver
+                is CjDotQualifiedExpression -> receiver.selectorExpression as? CjReferenceExpression
+                else -> null
+            } ?: return null
+        val symbols = target.resolveToSymbols()
+        if (symbols.any { it is CaVariableSymbol || it is CaClassLikeSymbol }) return null
+        return symbols.filterIsInstance<CaPackageSymbol>().singleOrNull()
+    }
+
+    /**
+     * 从包限定符对应的包作用域收集所有可见顶层声明与类型（含可见构造器）。
+     */
+    private fun CaSession.computePackageMemberSnapshots(
+        packageSymbol: CaPackageSymbol,
+        file: CjFile,
+        useSite: CjElement,
+        prefix: String,
+        request: CompletionRequest,
+    ): List<CompletionSnapshot> {
+        val nameFilter: (Name) -> Boolean = { name ->
+            prefix.isEmpty() || name.asString().startsWith(prefix)
+        }
+        val packageScope = packageSymbol.packageScope
+        val visibilityChecker = createUseSiteVisibilityChecker(file.symbol, null, useSite)
+        return buildList {
+            for (classifier in packageScope.classifiers(nameFilter)) {
+                if (!visibilityChecker.isVisible(classifier)) continue
+                val classSymbol = classifier as? CaClassSymbol
+                val constructors =
+                    if (classSymbol != null &&
+                        classSymbol.modality != org.cangnova.cangjie.analysis.api.symbols.CaSymbolModality.ABSTRACT
+                    ) {
+                        try {
+                            classSymbol.declaredMemberScope.constructors
+                                .filter { constructor -> visibilityChecker.isVisible(constructor) }
+                                .toList()
+                        } catch (unavailable: CaSymbolUnavailableException) {
+                            unavailable.logCompletionDegradation("package member constructors")
+                            emptyList()
+                        }
+                    } else {
+                        emptyList()
+                    }
+                if (constructors.isNotEmpty()) {
+                    val snapshots =
+                        constructors.mapIndexedNotNull { ordinal, constructor ->
+                            try {
+                                classifierSnapshot(
+                                    classifier = classifier,
+                                    kind = CompletionItemKind.TOP_LEVEL,
+                                    origin = CompletionOrigin.PACKAGE,
+                                    importCost = ImportCost.DIRECT,
+                                    documentStamp = request.documentStamp,
+                                    constructor = ConstructorCompletionCandidate(constructor, ordinal),
+                                )
+                            } catch (unavailable: CaSymbolUnavailableException) {
+                                unavailable.logCompletionDegradation("package member constructor")
+                                null
+                            }
+                        }
+                    if (snapshots.isNotEmpty()) {
+                        addAll(snapshots)
+                        continue
+                    }
+                }
+                try {
+                    add(
+                        classifierSnapshot(
+                            classifier = classifier,
+                            kind = CompletionItemKind.TOP_LEVEL,
+                            origin = CompletionOrigin.PACKAGE,
+                            importCost = ImportCost.DIRECT,
+                            documentStamp = request.documentStamp,
+                        ),
+                    )
+                } catch (unavailable: CaSymbolUnavailableException) {
+                    unavailable.logCompletionDegradation("package member classifier")
+                }
+            }
+            for (callable in packageScope.callables(nameFilter)) {
+                if (!callable.isCompletableIdentifier()) continue
+                if (!visibilityChecker.isVisible(callable)) continue
+                try {
+                    add(
+                        callableSnapshot(
+                            symbol = callable,
+                            kind = CompletionItemKind.TOP_LEVEL,
+                            origin = CompletionOrigin.PACKAGE,
+                            importCost = ImportCost.DIRECT,
+                            documentStamp = request.documentStamp,
+                        ),
+                    )
+                } catch (unavailable: CaSymbolUnavailableException) {
+                    unavailable.logCompletionDegradation("package member callable")
+                }
+            }
+        }.distinctByIdentity()
     }
 
     /**
@@ -168,6 +297,7 @@ class CfirMemberCompletionSection :
         for (extend in getExtendSymbols(receiverType)) {
             if (!appliesTo(extend, receiverType, useSite)) continue
             for (symbol in extend.declaredMemberScope.callables { true }) {
+                if (!symbol.isCompletableIdentifier()) continue
                 if (!symbol.matchesPrefix(prefix)) continue
                 if (!isVisibleAt(symbol, file, useSite)) continue
                 result.putIfAbsent(callableIdentityKey(symbol), symbol)

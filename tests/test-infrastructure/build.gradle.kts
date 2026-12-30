@@ -18,6 +18,7 @@ dependencies {
 
     testImplementation(libs.kotlin.test.junit)
     testFixturesApi(project(":compiler:frontend"))
+    testFixturesApi(project(":compiler:cli"))
     testFixturesApi(project(":cfir:entrypoint"))
     testFixturesApi(project(":cfir:cfir-cones"))
 

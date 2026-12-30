@@ -113,8 +113,11 @@ public fun Project.mergeDeclarationProviders(declarationProviders: List<CangJieD
 package org.cangnova.cangjie.analysis.api.platform.declarations
 public interface CangJieDirectInheritorsProvider : CaPlatformComponent
 CangJieDirectInheritorsProvider.public fun getDirectCangJieInheritors( cjClass: CjClass, scope: GlobalSearchScope, includeLocalInheritors: Boolean = true, ): Iterable<CjClassLikeDeclaration>
+CangJieDirectInheritorsProvider.public fun getDirectCangJieInheritors( baseDeclaration: CjTypeStatement, scope: GlobalSearchScope, includeLocalInheritors: Boolean = true, ): Iterable<CjTypeStatement>
+CangJieDirectInheritorsProvider.public fun processDirectCangJieInheritors( baseDeclaration: CjTypeStatement, scope: GlobalSearchScope, includeLocalInheritors: Boolean = true, processor: (CjTypeStatement) -> Boolean, ): Boolean
 CangJieDirectInheritorsProvider.public companion object
 CangJieDirectInheritorsProvider.Companion.public fun getInstance(project: Project): CangJieDirectInheritorsProvider
+CangJieDirectInheritorsProvider.Companion.public fun getInstanceOrNull(project: Project): CangJieDirectInheritorsProvider?
 ## org/cangnova/cangjie/analysis/api/platform/declarations/CangJieEmptyDeclarationProvider.kt
 package org.cangnova.cangjie.analysis.api.platform.declarations
 public object CangJieEmptyDeclarationProvider : CangJieDeclarationProvider
@@ -363,7 +366,7 @@ CaModuleProvider.public companion object
 CaModuleProvider.Companion.public fun getInstance(project: Project): CaModuleProvider
 ## org/cangnova/cangjie/analysis/api/platform/projectStructure/CaResolutionScope.kt
 package org.cangnova.cangjie.analysis.api.platform.projectStructure
-public abstract class CaResolutionScope : GlobalSearchScope()
+public abstract class CaResolutionScope( project: Project, ) : GlobalSearchScope(project)
 CaResolutionScope.public abstract fun contains(element: PsiElement): Boolean
 CaResolutionScope.public abstract val underlyingSearchScope: GlobalSearchScope
 CaResolutionScope.public companion object

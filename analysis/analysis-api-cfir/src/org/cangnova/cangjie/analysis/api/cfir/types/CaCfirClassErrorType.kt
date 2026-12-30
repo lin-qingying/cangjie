@@ -74,67 +74,84 @@ internal class CaCfirClassErrorType(
      * 尽量保留限定名和类型实参的可展示错误类型文本。
      */
     override val presentableText: String?
-        get() = withValidityAssertion {
-            qualifiers.takeIf { it.isNotEmpty() }?.joinToString(".") { qualifier ->
-                buildString {
-                    append(qualifier.name.asString())
-                    if (qualifier.typeArguments.isNotEmpty()) {
-                        append('<')
-                        append(
-                            qualifier.typeArguments.joinToString(",") { projection ->
-                                val type = projection.type
-                                when (type) {
-                                    null -> "*"
-                                    is CaCfirType -> type.coneType.renderForDebugging()
-                                    else -> type.toString()
-                                }
-                            }
-                        )
-                        append('>')
+        get() =
+            withValidityAssertion {
+                qualifiers.takeIf { it.isNotEmpty() }?.joinToString(".") { qualifier ->
+                    buildString {
+                        append(qualifier.name.asString())
+                        if (qualifier.typeArguments.isNotEmpty()) {
+                            append('<')
+                            append(
+                                qualifier.typeArguments.joinToString(",") { projection ->
+                                    val type = projection.type
+                                    when (type) {
+                                        null -> "*"
+                                        is CaCfirType -> type.coneType.renderForDebugging()
+                                        else -> type.toString()
+                                    }
+                                },
+                            )
+                            append('>')
+                        }
                     }
-                }
-            } ?: coneType.delegatedType?.renderForDebugging()
-        }
+                } ?: coneType.delegatedType?.renderForDebugging()
+            }
 
     /**
      * 从错误诊断恢复的 class-like qualifier 列表。
      */
     override val qualifiers: List<CaClassTypeQualifier>
-        get() = withValidityAssertion {
-            when (coneDiagnostic) {
-                is ConeUnresolvedError ->
-                    ErrorClassTypeQualifierBuilder.createQualifiersForUnresolvedType(coneDiagnostic, builder)
+        get() =
+            withValidityAssertion {
+                when (coneDiagnostic) {
+                    is ConeUnresolvedError -> {
+                        ErrorClassTypeQualifierBuilder.createQualifiersForUnresolvedType(
+                            coneDiagnostic,
+                            builder,
+                            coneType.typeArguments,
+                        )
+                    }
 
-                is ConeUnmatchedTypeArgumentsError ->
-                    ErrorClassTypeQualifierBuilder.createQualifiersForUnmatchedTypeArgumentsType(coneDiagnostic, builder)
+                    is ConeUnmatchedTypeArgumentsError -> {
+                        ErrorClassTypeQualifierBuilder.createQualifiersForUnmatchedTypeArgumentsType(coneDiagnostic, builder)
+                    }
 
-                else -> error("Unsupported ${coneDiagnostic::class}")
+                    else -> {
+                        error("Unsupported ${coneDiagnostic::class}")
+                    }
+                }
             }
-        }
 
     /**
      * 错误诊断提供的候选 class-like 符号集合。
      */
     override val candidateSymbols: Collection<CaClassLikeSymbol>
-        get() = withValidityAssertion {
-            when (val diagnostic = coneDiagnostic) {
-                is ConeDiagnosticWithCandidates -> diagnostic.candidateSymbols
-                    .filterIsInstance<CfirClassLikeSymbol<*>>()
-                    .map { symbol -> builder.classifierBuilder.buildClassLikeSymbol(symbol) }
+        get() =
+            withValidityAssertion {
+                when (val diagnostic = coneDiagnostic) {
+                    is ConeDiagnosticWithCandidates -> {
+                        diagnostic.candidateSymbols
+                            .filterIsInstance<CfirClassLikeSymbol<*>>()
+                            .map { symbol -> builder.classifierBuilder.buildClassLikeSymbol(symbol) }
+                    }
 
-                is ConeUnmatchedTypeArgumentsError ->
-                    listOf(builder.classifierBuilder.buildClassLikeSymbol(diagnostic.symbol))
+                    is ConeUnmatchedTypeArgumentsError -> {
+                        listOf(builder.classifierBuilder.buildClassLikeSymbol(diagnostic.symbol))
+                    }
 
-                else -> emptyList()
+                    else -> {
+                        emptyList()
+                    }
+                }
             }
-        }
 
     /**
      * 创建可跨会话恢复该 class-like 错误类型的指针。
      */
-    override fun createPointer(): CaTypePointer<CaClassErrorType> = withValidityAssertion {
-        createTypePointer(coneType, ::restoreClassErrorType)
-    }
+    override fun createPointer(): CaTypePointer<CaClassErrorType> =
+        withValidityAssertion {
+            createTypePointer(coneType, ::restoreClassErrorType)
+        }
 
     /**
      * 按底层 Cone 类型判断公开类型相等性。

@@ -64,7 +64,7 @@ fun completionRequestFrom(
         completionPosition = cangjiePosition,
         prefix = dummy.prefix,
         kind = completionKindOf(parameters.completionType),
-        invocationCount = invocationCountOf(cangjiePosition),
+        invocationCount = parameters.invocationCount,
         offset = parameters.offset,
         replaceStartOffset = cangjiePosition.textOffset,
         replaceEndOffset = cangjiePosition.textOffset + cangjiePosition.textLength,
@@ -77,10 +77,6 @@ fun completionRequestFrom(
     )
 }
 
-/** 用户数据键：按 PSI 元素累计补全触发次数。 */
-private val INVOCATION_COUNT_KEY: com.intellij.openapi.util.Key<Int> =
-    com.intellij.openapi.util.Key.create("CANGJIE_COMPLETION_INVOCATION_COUNT")
-
 /**
  * 把平台补全类型翻译为仓颉补全种类。
  *
@@ -90,13 +86,4 @@ private val INVOCATION_COUNT_KEY: com.intellij.openapi.util.Key<Int> =
 fun completionKindOf(type: CompletionType): CompletionKind = when (type) {
     CompletionType.BASIC, CompletionType.CLASS_NAME -> CompletionKind.BASIC
     CompletionType.SMART -> CompletionKind.SMART
-}
-
-/**
- * 计算当前 PSI 元素上的补全触发次数。
- */
-private fun invocationCountOf(position: PsiElement): Int {
-    val next = (position.getUserData(INVOCATION_COUNT_KEY) ?: 0) + 1
-    position.putUserData(INVOCATION_COUNT_KEY, next)
-    return next
 }

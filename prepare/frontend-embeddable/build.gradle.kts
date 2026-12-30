@@ -19,6 +19,16 @@ val frontendProjectPaths =
     listOf(
         // 编译器核心
         ":compiler:frontend",
+        ":compiler:cli",
+        ":compiler:cli:cli-base",
+        ":compiler:arguments",
+        ":compiler:codegen",
+        ":chir:cjmp-linker",
+        ":chir:chir-tree",
+        ":chir:cfir2chir",
+        ":compiler:jvm-codegen",
+        ":llvm-interop:llvm-interop-api",
+        ":llvm-interop:llvm-interop-jni",
         ":compiler:phaser",
         ":compiler:config",
         // CFIR 全系列
@@ -29,6 +39,7 @@ val frontendProjectPaths =
         ":cfir:providers",
         ":cfir:resolve",
         ":cfir:semantics",
+        ":cfir:semantics.api",
         ":cfir:checkers",
         ":cfir:diagnostic-renderers",
         ":cfir:cfir-serialization",
@@ -43,6 +54,7 @@ val frontendProjectPaths =
         ":resolution.common",
         // 宏
         ":macro:macro-common",
+        ":macro:macro-process",
         // FlatBuffers 生成
         ":flatbuffers-gen",
     )
@@ -50,6 +62,8 @@ val frontendProjectPaths =
 dependencies {
     // Shadow 插件通过 implementation 配置自动拉取传递依赖并打包
     implementation(project(":compiler:frontend"))
+    // 无界面环境和完整 CLI 管线随非 IDE 工件保留，Shadow 消费其完整运行依赖。
+    implementation(project(":compiler:cli"))
     implementation(project(":dependencies:intellij-core"))
 }
 

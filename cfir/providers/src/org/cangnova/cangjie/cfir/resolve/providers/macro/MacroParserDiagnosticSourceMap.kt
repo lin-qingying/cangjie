@@ -17,6 +17,7 @@ class MacroParserDiagnosticSourceMap private constructor(
     private val textLength: Int,
     private val fragmentSourceMap: MacroFragmentSourceMap? = null,
     private val fragmentSourceAnchor: CjSourceElement? = null,
+    internal val mappingIdentity: Any = Any(),
 ) {
     private data class Segment(
         val fragmentStart: Int,
@@ -89,8 +90,14 @@ class MacroParserDiagnosticSourceMap private constructor(
         }
     }
 
+    /** query 索引只读取当前实际绑定树，最终 owns 仍核验原来的 source kind 关系。 */
+    internal fun boundTreeKey(): MacroSourceTreeKey? = parserSourceTreeKey(fragmentSourceAnchor)
+
+    internal fun hasSameBinding(other: MacroParserDiagnosticSourceMap): Boolean =
+        mappingIdentity === other.mappingIdentity && fragmentSourceAnchor === other.fragmentSourceAnchor
+
     private fun copy(fragmentSourceAnchor: CjSourceElement): MacroParserDiagnosticSourceMap =
-        MacroParserDiagnosticSourceMap(hostSource, segments, textLength, fragmentSourceMap, fragmentSourceAnchor)
+        MacroParserDiagnosticSourceMap(hostSource, segments, textLength, fragmentSourceMap, fragmentSourceAnchor, mappingIdentity)
 
     private fun Segment.mapStart(offset: Int): Int =
         if (exact) sourceStart + (offset - fragmentStart) else sourceStart

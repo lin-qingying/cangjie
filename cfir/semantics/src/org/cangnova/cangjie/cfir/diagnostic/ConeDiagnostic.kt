@@ -969,7 +969,7 @@ data class ConeNotMemberOfError(
     val typeName: Name,
 ) : ConeDiagnostic {
     /** 面向普通诊断渲染的失败原因。 */
-    override val reason: String get() = "'$memberName' is not a $kind of '$typeName'"
+    override val reason: String get() = "'$memberName' is not a member of $kind '$typeName'"
 }
 
 /**

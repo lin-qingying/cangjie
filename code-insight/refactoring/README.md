@@ -6,8 +6,8 @@
 
 | 包 | 职责 |
 |---|---|
-| `org.cangnova.cangjie.codeinsight.refactoring` | 能力入口：`RefactoringSupportProvider`、名字校验器 `CangJieNamesValidator`、headless registrar |
-| `org.cangnova.cangjie.codeinsight.refactoring.rename` | 各声明种类的 rename processor（类 / 函数 / 属性 / 参数 / 类型参数）与无 UI 执行器 `CangJieHeadlessRenamer` |
+| `org.cangnova.cangjie.codeinsight.refactoring` | 能力入口：`RefactoringSupportProvider`、名字校验器 `CangJieNamesValidator` |
+| `org.cangnova.cangjie.codeinsight.refactoring.rename` | 各声明种类的 rename processor（类 / 函数 / 属性 / 参数 / 类型参数） |
 | `org.cangnova.cangjie.codeinsight.refactoring.safeDelete` | 元素可删除性判定 `canDeleteElement` |
 
 ## 依赖
@@ -17,6 +17,8 @@
 - `:util`
 
 不依赖 `:code-insight:api` 与 Analysis 族：rename 当前以 PSI 引用搜索实现。
+
+LSP 的 headless registrar、无界面 renamer 与 suggested-refactoring 服务由 `:lsp` 装配，保留相同包名与语言处理器协议。IDE 通过共享 XML 注册语言 rename processor，不打入 headless 平台实现。
 
 ## 命令
 

@@ -15,6 +15,7 @@ import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.cfir.CfirFunctionBodyOwner
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.hasInitialDefaultValue
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.resolve.calls.cangjieVariadicParameterOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
@@ -195,19 +196,23 @@ internal class CaCfirValueParameterSymbol private constructor(
      * 规则会把真实变参静默判成非变参（因此本属性此前只有被 `returnType` 抢先推进后才正确）。
      */
     override val isVararg: Boolean
-        get() = withValidityAssertion {
-            val symbol = cfirSymbolOrNull ?: return@withValidityAssertion false
-            symbol.ensureReturnTypeIsResolvable()
-            val owner = symbol.containingDeclarationSymbol.cfir as? CfirDeclaration ?: return@withValidityAssertion false
-            val declaration = parameterDeclarationOrNull ?: return@withValidityAssertion false
-            owner.cangjieVariadicParameterOrNull() === declaration
-        }
+        get() =
+            withValidityAssertion {
+                val symbol = cfirSymbolOrNull ?: return@withValidityAssertion false
+                symbol.ensureReturnTypeIsResolvable()
+                val owner = symbol.containingDeclarationSymbol.cfir as? CfirDeclaration ?: return@withValidityAssertion false
+                val declaration = parameterDeclarationOrNull ?: return@withValidityAssertion false
+                owner.cangjieVariadicParameterOrNull() === declaration
+            }
 
     /**
      * 值参数是否声明默认值。
      */
     override val hasDefaultValue: Boolean
-        get() = parameterDeclarationOrNull?.defaultValue != null || resolvedParameterPsi?.defaultValue != null
+        get() =
+            withValidityAssertion {
+                parameterDeclarationOrNull?.hasInitialDefaultValue ?: (resolvedParameterPsi?.hasDefaultValue() == true)
+            }
 
     /**
      * 值参数可见性固定为 local。

@@ -158,7 +158,7 @@ class CfirCompletionRecoveryServiceTest : AbstractAnalysisApiExecutionTest(
      */
     private fun assertAlreadyReachable(mainFile: CjFile) {
         val snapshot = CfirIndexCompletionSection()
-            .collectCandidates(mainFile.requestAtReference(IMPORTED_TARGET))
+            .collectCandidates(mainFile.requestAtReference(IMPORTED_TARGET, prefix = IMPORTED_TARGET))
             .single { it.lookupString == IMPORTED_TARGET }
 
         val recovered = requireNotNull(recoveryService.recover(mainFile, snapshot.identity)) {

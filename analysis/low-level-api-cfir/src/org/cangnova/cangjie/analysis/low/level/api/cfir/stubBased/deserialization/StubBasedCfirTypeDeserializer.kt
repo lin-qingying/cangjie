@@ -12,26 +12,129 @@ import org.cangnova.cangjie.cfir.declarations.builder.CfirTypeParameterBuilder
 import org.cangnova.cangjie.cfir.declarations.utils.addDefaultBoundIfNecessary
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
-import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterLookupTag
-import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
+import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterLookupTag
+import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
 import org.cangnova.cangjie.cfir.symbols.toLookupTag
-import org.cangnova.cangjie.cfir.withConeTypeEntry
-import org.cangnova.cangjie.cfir.types.*
-import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.ConeAttributes
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeClassLikeLookupTag
+import org.cangnova.cangjie.cfir.types.ConeClassLikeType
+import org.cangnova.cangjie.cfir.types.ConeClassifierLookupTag
+import org.cangnova.cangjie.cfir.types.ConeEnumType
+import org.cangnova.cangjie.cfir.types.ConeErrorType
+import org.cangnova.cangjie.cfir.types.ConeFunctionType
+import org.cangnova.cangjie.cfir.types.ConePointerType
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
+import org.cangnova.cangjie.cfir.types.ConeRigidType
+import org.cangnova.cangjie.cfir.types.ConeStructType
+import org.cangnova.cangjie.cfir.types.ConeTupleType
+import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
+import org.cangnova.cangjie.cfir.types.ConeTypeProjection
+import org.cangnova.cangjie.cfir.types.ConeVArrayType
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
+import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.coneType
+import org.cangnova.cangjie.cfir.types.type
+import org.cangnova.cangjie.cfir.withConeTypeEntry
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
-import org.cangnova.cangjie.psi.*
+import org.cangnova.cangjie.psi.CjBasicType
+import org.cangnova.cangjie.psi.CjFunctionType
+import org.cangnova.cangjie.psi.CjNameReferenceExpression
+import org.cangnova.cangjie.psi.CjOptionType
+import org.cangnova.cangjie.psi.CjParenthesizedType
+import org.cangnova.cangjie.psi.CjPsiFactory
+import org.cangnova.cangjie.psi.CjTypeElement
+import org.cangnova.cangjie.psi.CjTypeParameterListOwner
+import org.cangnova.cangjie.psi.CjTypeReference
+import org.cangnova.cangjie.psi.CjUserType
+import org.cangnova.cangjie.psi.CjVArrayType
+import org.cangnova.cangjie.psi.getTypeReference
+import org.cangnova.cangjie.psi.psiUtil.parentsWithSelf
+import org.cangnova.cangjie.psi.stubs.impl.CangJieNameReferenceExpressionStubImpl
 import org.cangnova.cangjie.psi.stubs.impl.CangJieStubClassifierKind
 import org.cangnova.cangjie.psi.stubs.impl.CangJieUserTypeStubImpl
-import org.cangnova.cangjie.psi.CjTypeElement
-import org.cangnova.cangjie.psi.stubs.impl.CangJieNameReferenceExpressionStubImpl
 import org.cangnova.cangjie.source.CjRealPsiSourceElement
 import org.cangnova.cangjie.utils.exceptions.errorWithAttachment
 import org.cangnova.cangjie.utils.exceptions.withPsiEntry
+
+/**
+ * 在反序列化签名中定位嵌套 PSI 类型。实参顺序与本文件 simpleType 的用户类型及函数类型读取一致。
+ */
+internal fun ConeCangJieType.findNestedType(
+    typeReference: CjTypeReference,
+    nestedTypeReference: CjTypeReference,
+): ConeCangJieType? {
+    if (typeReference === nestedTypeReference) return this
+    val path =
+        nestedTypeReference.parentsWithSelf
+            .takeWhile { it !== typeReference }
+            .filterIsInstance<CjTypeReference>()
+            .toSet()
+    return findNestedType(typeReference, nestedTypeReference, path)
+}
+
+private fun ConeCangJieType.findNestedType(
+    typeReference: CjTypeReference,
+    nestedTypeReference: CjTypeReference,
+    path: Set<CjTypeReference>,
+): ConeCangJieType? {
+    if (typeReference === nestedTypeReference) return this
+    var typeElement = typeReference.typeElement ?: return null
+    var type: ConeCangJieType = this
+    // Option 语法糖的内部节点是 type element，类型实参属于 Option 的实际载荷类型。
+    while (typeElement is CjOptionType) {
+        val option = type as? ConeEnumType ?: return null
+        if (option.lookupTag.classId != StdlibClassIds.Option) return null
+        type = option.typeArguments.singleOrNull()?.type ?: return null
+        typeElement = typeElement.getInnerType() ?: return null
+    }
+    if (typeElement is CjParenthesizedType) {
+        val inner = typeElement.getTypeReference()?.takeIf { it in path } ?: return null
+        return type.findNestedType(inner, nestedTypeReference, path)
+    }
+    val argumentReferences =
+        when (typeElement) {
+            is CjUserType -> {
+                buildList {
+                    var current: CjUserType? = typeElement
+                    while (current != null) {
+                        current.typeArguments.mapTo(this) { it.typeReference }
+                        current = current.qualifier
+                    }
+                }
+            }
+
+            is CjFunctionType -> {
+                typeElement.parameters.map { it.typeReference } + typeElement.returnTypeReference
+            }
+
+            is CjVArrayType -> {
+                typeElement.typeArguments.map { it.typeReference }
+            }
+
+            else -> {
+                typeElement.typeArgumentsAsTypes
+            }
+        }
+    val argumentTypes =
+        when (type) {
+            is ConeFunctionType -> type.parameterTypes + type.returnType
+            is ConeTupleType -> type.elementTypes
+            is ConePointerType -> listOf(type.pointeeType)
+            is ConeVArrayType -> listOf(type.elementType)
+            else -> type.typeArguments.map { it.type }
+        }
+    if (argumentTypes.size != argumentReferences.size) return null
+    val index = argumentReferences.indexOfFirst { it != null && it in path }
+    if (index == -1) return null
+    val argumentType = argumentTypes[index] ?: return null
+    return argumentType.findNestedType(checkNotNull(argumentReferences[index]), nestedTypeReference, path)
+}
 
 /**
  * 从 compiled PSI/stub 类型节点反序列化 CFIR cone type 和 type ref。
@@ -41,17 +144,14 @@ internal class StubBasedCfirTypeDeserializer(
      * 反序列化类型绑定的 module data。
      */
     private val moduleData: CfirModuleData,
-
     /**
      * 类型注解反序列化器。
      */
     private val annotationDeserializer: StubBasedAnnotationDeserializer,
-
     /**
      * 外层类型反序列化器，用于解析外层类型参数。
      */
     private val parent: StubBasedCfirTypeDeserializer?,
-
     /**
      * 当前类型参数所属声明 symbol。
      */
@@ -87,38 +187,42 @@ internal class StubBasedCfirTypeDeserializer(
             val builders = mutableListOf<CfirTypeParameterBuilder>()
             for (typeParameter in typeParameters) {
                 val name = typeParameter.nameAsSafeName
-                val symbol = CfirTypeParameterSymbol().also {
-                    typeParametersByName[name.asString()] = it
-                }
-
-                builders += CfirTypeParameterBuilder().apply {
-                    source = CjRealPsiSourceElement(typeParameter)
-                    moduleData = this@StubBasedCfirTypeDeserializer.moduleData
-                    resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
-                    origin = initialOrigin
-                    attributes = CfirDeclarationAttributes.EMPTY
-                    this.name = name
-                    this.symbol = symbol
-                    this.containingDeclarationSymbol = containingSymbol ?: errorWithAttachment("Top-level type parameter ???") {
-                        withPsiEntry("owner", owner)
-                        withPsiEntry("parameter", typeParameter)
+                val symbol =
+                    CfirTypeParameterSymbol().also {
+                        typeParametersByName[name.asString()] = it
                     }
-                    annotations += annotationDeserializer.loadAnnotations(
-                        annotated = typeParameter,
-                        containingDeclarationSymbol = this.containingDeclarationSymbol,
-                        useSiteTargetFilter = StubBasedAnnotationDeserializer.TYPE_ANNOTATIONS_FILTER,
-                    )
-                }
+
+                builders +=
+                    CfirTypeParameterBuilder().apply {
+                        source = CjRealPsiSourceElement(typeParameter)
+                        moduleData = this@StubBasedCfirTypeDeserializer.moduleData
+                        resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
+                        origin = initialOrigin
+                        attributes = CfirDeclarationAttributes.EMPTY
+                        this.name = name
+                        this.symbol = symbol
+                        this.containingDeclarationSymbol = containingSymbol ?: errorWithAttachment("Top-level type parameter ???") {
+                            withPsiEntry("owner", owner)
+                            withPsiEntry("parameter", typeParameter)
+                        }
+                        annotations +=
+                            annotationDeserializer.loadAnnotations(
+                                annotated = typeParameter,
+                                containingDeclarationSymbol = this.containingDeclarationSymbol,
+                                useSiteTargetFilter = StubBasedAnnotationDeserializer.TYPE_ANNOTATIONS_FILTER,
+                            )
+                    }
             }
 
             for ((index, typeParameter) in typeParameters.withIndex()) {
                 val builder = builders[index]
-                builder.apply {
-                    owner.typeConstraints
-                        .filter { it.subjectTypeParameterName?.referencedNameAsName == typeParameter.nameAsName }
-                        .forEach { typeConstraint -> typeConstraint.boundTypeReference?.let { bounds += typeRef(it) } }
-                    addDefaultBoundIfNecessary()
-                }.build()
+                builder
+                    .apply {
+                        owner.typeConstraints
+                            .filter { it.subjectTypeParameterName?.referencedNameAsName == typeParameter.nameAsName }
+                            .forEach { typeConstraint -> typeConstraint.boundTypeReference?.let { bounds += typeRef(it) } }
+                        addDefaultBoundIfNecessary()
+                    }.build()
             }
         } else {
             typeParametersByName = additionalTypeParameters
@@ -128,26 +232,29 @@ internal class StubBasedCfirTypeDeserializer(
     /**
      * 将 PSI 类型引用反序列化为已解析 CFIR type ref。
      */
-    fun typeRef(typeReference: CjTypeReference): CfirTypeRef = buildResolvedTypeRef {
-        source = CjRealPsiSourceElement(typeReference)
-        annotations += annotationDeserializer.loadAnnotations(
-            annotated = typeReference,
-            containingDeclarationSymbol = containingSymbol,
-            useSiteTargetFilter = StubBasedAnnotationDeserializer.TYPE_ANNOTATIONS_FILTER,
-        )
+    fun typeRef(typeReference: CjTypeReference): CfirTypeRef =
+        buildResolvedTypeRef {
+            source = CjRealPsiSourceElement(typeReference)
+            annotations +=
+                annotationDeserializer.loadAnnotations(
+                    annotated = typeReference,
+                    containingDeclarationSymbol = containingSymbol,
+                    useSiteTargetFilter = StubBasedAnnotationDeserializer.TYPE_ANNOTATIONS_FILTER,
+                )
 
-        coneType = type(typeReference, ConeAttributes.Empty)
-    }
+            coneType = type(typeReference, ConeAttributes.Empty)
+        }
 
     /**
      * 将 PSI 类型引用反序列化为 cone type。
      */
     fun type(typeReference: CjTypeReference): ConeCangJieType {
-        val annotations = annotationDeserializer.loadAnnotations(
-            annotated = typeReference,
-            containingDeclarationSymbol = containingSymbol,
-            useSiteTargetFilter = StubBasedAnnotationDeserializer.TYPE_ANNOTATIONS_FILTER,
-        )
+        val annotations =
+            annotationDeserializer.loadAnnotations(
+                annotated = typeReference,
+                containingDeclarationSymbol = containingSymbol,
+                useSiteTargetFilter = StubBasedAnnotationDeserializer.TYPE_ANNOTATIONS_FILTER,
+            )
         return type(typeReference, if (annotations.isEmpty()) ConeAttributes.Empty else ConeAttributes.Empty)
     }
 
@@ -155,17 +262,26 @@ internal class StubBasedCfirTypeDeserializer(
      * 将可空 cone type 转为刚性类型，失败时附带类型附件报错。
      */
     private val ConeCangJieType?.asRigidType: ConeRigidType
-        get() = when (this) {
-            is ConeRigidType -> this
-            null -> errorWithAttachment("Unexpected cone type ${this?.let { it::class.simpleName }}") {
-                withConeTypeEntry("bound", this@asRigidType)
+        get() =
+            when (this) {
+                is ConeRigidType -> {
+                    this
+                }
+
+                null -> {
+                    errorWithAttachment("Unexpected cone type ${this?.let { it::class.simpleName }}") {
+                        withConeTypeEntry("bound", this@asRigidType)
+                    }
+                }
             }
-        }
 
     /**
      * 按类型元素种类反序列化带 [attributes] 的 cone type。
      */
-    private fun type(typeReference: CjTypeReference, attributes: ConeAttributes): ConeCangJieType {
+    private fun type(
+        typeReference: CjTypeReference,
+        attributes: ConeAttributes,
+    ): ConeCangJieType {
         val typeElement = typeReference.typeElement
         return when (typeElement) {
             is CjFunctionType -> deserializeFunctionType(typeReference, typeElement, attributes)
@@ -178,16 +294,20 @@ internal class StubBasedCfirTypeDeserializer(
     /**
      * 反序列化函数类型。
      */
-    private fun deserializeFunctionType(typeReference: CjTypeReference, type: CjFunctionType, attributes: ConeAttributes): ConeCangJieType {
-        return simpleTypeOrError(typeReference, attributes)
-    }
+    private fun deserializeFunctionType(
+        typeReference: CjTypeReference,
+        type: CjFunctionType,
+        attributes: ConeAttributes,
+    ): ConeCangJieType = simpleTypeOrError(typeReference, attributes)
 
     /**
      * 反序列化用户类型。
      */
-    private fun deserializeUserType(typeReference: CjTypeReference, type: CjUserType, attributes: ConeAttributes): ConeCangJieType {
-        return simpleTypeOrError(typeReference, attributes)
-    }
+    private fun deserializeUserType(
+        typeReference: CjTypeReference,
+        type: CjUserType,
+        attributes: ConeAttributes,
+    ): ConeCangJieType = simpleTypeOrError(typeReference, attributes)
 
     /**
      * 反序列化仓颉 option 类型。
@@ -197,10 +317,12 @@ internal class StubBasedCfirTypeDeserializer(
         type: CjOptionType,
         attributes: ConeAttributes,
     ): ConeCangJieType {
-        val innerTypeElement = type.getInnerType()
-            ?: return ConeErrorType(ConeSimpleDiagnostic("Malformed option type", DiagnosticKind.DeserializationError))
-        val innerTypeReference = psiFactory?.createTypeIfPossible(innerTypeElement.text)
-            ?: return ConeErrorType(ConeSimpleDiagnostic("Malformed option type", DiagnosticKind.DeserializationError))
+        val innerTypeElement =
+            type.getInnerType()
+                ?: return ConeErrorType(ConeSimpleDiagnostic("Malformed option type", DiagnosticKind.DeserializationError))
+        val innerTypeReference =
+            psiFactory?.createTypeIfPossible(innerTypeElement.text)
+                ?: return ConeErrorType(ConeSimpleDiagnostic("Malformed option type", DiagnosticKind.DeserializationError))
         val componentType = type(innerTypeReference, attributes)
         /*
          * `Option` 在 std.core 是 enum（官方 `Option<T>` 也按 enum 处理），不能建成 class-like：
@@ -231,7 +353,10 @@ internal class StubBasedCfirTypeDeserializer(
     /**
      * 尝试把 PSI 类型引用反序列化为简单刚性类型。
      */
-    private fun simpleType(typeReference: CjTypeReference, attributes: ConeAttributes): ConeRigidType? {
+    private fun simpleType(
+        typeReference: CjTypeReference,
+        attributes: ConeAttributes,
+    ): ConeRigidType? {
         /*
          * 基础类型在语法层是独立的 [CjBasicType] 节点，既不是 [CjUserType] 也没有
          * classId，需要按名称直接映射到对应 primitive。它必须先于 [typeSymbol] 处理：
@@ -251,38 +376,51 @@ internal class StubBasedCfirTypeDeserializer(
         if (constructor !is ConeClassLikeLookupTag) return null
 
         val typeElement = typeReference.typeElement
-        val arguments: List<ConeTypeProjection> = when (typeElement) {
-            is CjUserType -> buildList<ConeTypeProjection> {
-                var current: CjUserType? = typeElement
-                while (current != null) {
-                    current.typeArguments.forEach { projection ->
-                        projection.typeReference?.let { add(type(it)) }
+        val arguments: List<ConeTypeProjection> =
+            when (typeElement) {
+                is CjUserType -> {
+                    buildList<ConeTypeProjection> {
+                        var current: CjUserType? = typeElement
+                        while (current != null) {
+                            current.typeArguments.forEach { projection ->
+                                projection.typeReference?.let { add(type(it)) }
+                            }
+                            current = current.qualifier
+                        }
                     }
-                    current = current.qualifier
+                }
+
+                is CjFunctionType -> {
+                    buildList<ConeTypeProjection> {
+                        typeElement.parameters.mapTo(this) { parameter ->
+                            type(
+                                parameter.typeReference ?: errorWithAttachment("Function type parameter lacks type reference") {
+                                    withPsiEntry("parameter", parameter)
+                                },
+                            )
+                        }
+                        val returnTypeReference =
+                            typeElement.returnTypeReference
+                                ?: errorWithAttachment("Function type lacks return type reference") {
+                                    withPsiEntry("typeReference", typeReference)
+                                }
+                        add(type(returnTypeReference))
+                    }
+                }
+
+                else -> {
+                    errorWithAttachment("not supported ${typeElement?.let { it::class }}") {
+                        withPsiEntry("typeElement", typeElement)
+                    }
                 }
             }
-            is CjFunctionType -> buildList<ConeTypeProjection> {
-                typeElement.parameters.mapTo(this) { parameter ->
-                    type(parameter.typeReference ?: errorWithAttachment("Function type parameter lacks type reference") {
-                        withPsiEntry("parameter", parameter)
-                    })
-                }
-                val returnTypeReference = typeElement.returnTypeReference
-                    ?: errorWithAttachment("Function type lacks return type reference") {
-                        withPsiEntry("typeReference", typeReference)
-                    }
-                add(type(returnTypeReference))
-            }
-            else -> errorWithAttachment("not supported ${typeElement?.let { it::class }}") {
-                withPsiEntry("typeElement", typeElement)
-            }
-        }
 
         if (constructor.classId == StdlibClassIds.CPointer) {
-            val pointeeType = arguments.singleOrNull()?.type
-                ?: return ConeErrorType(
-                    ConeSimpleDiagnostic("Malformed CPointer type", DiagnosticKind.DeserializationError),
-                )
+            val pointeeType =
+                arguments.singleOrNull()?.type
+                    ?: return ConeErrorType(
+                        ConeSimpleDiagnostic("Malformed CPointer type", DiagnosticKind.DeserializationError),
+                    )
             return ConePointerType(pointeeType, attributes)
         }
 
@@ -308,12 +446,21 @@ internal class StubBasedCfirTypeDeserializer(
          */
         val isThisType = userTypeStub?.isThisType == true
         return when (userTypeStub?.classifierKind) {
-            CangJieStubClassifierKind.STRUCT -> ConeStructType(constructor, arguments, attributes)
-            CangJieStubClassifierKind.ENUM -> ConeEnumType(constructor, arguments, attributes)
-            CangJieStubClassifierKind.INTERFACE ->
-                ConeClassLikeType(constructor, arguments, attributes, isInterface = true, isThisType = isThisType)
+            CangJieStubClassifierKind.STRUCT -> {
+                ConeStructType(constructor, arguments, attributes)
+            }
 
-            else -> ConeClassLikeType(constructor, arguments, attributes, isThisType = isThisType)
+            CangJieStubClassifierKind.ENUM -> {
+                ConeEnumType(constructor, arguments, attributes)
+            }
+
+            CangJieStubClassifierKind.INTERFACE -> {
+                ConeClassLikeType(constructor, arguments, attributes, isInterface = true, isThisType = isThisType)
+            }
+
+            else -> {
+                ConeClassLikeType(constructor, arguments, attributes, isThisType = isThisType)
+            }
         }
     }
 
@@ -329,7 +476,10 @@ internal class StubBasedCfirTypeDeserializer(
     /**
      * 将 PSI 类型引用反序列化为简单类型，失败时返回错误类型。
      */
-    private fun simpleTypeOrError(typeReference: CjTypeReference, attributes: ConeAttributes): ConeRigidType =
+    private fun simpleTypeOrError(
+        typeReference: CjTypeReference,
+        attributes: ConeAttributes,
+    ): ConeRigidType =
         simpleType(typeReference, attributes) ?: ConeErrorType(ConeSimpleDiagnostic("?!id:0", DiagnosticKind.DeserializationError))
 
     /**
@@ -358,26 +508,27 @@ internal class StubBasedCfirTypeDeserializer(
  * [CjBasicType]（见 `CangJieParsing.parseBasicType`），因此这里返回 `null` 就意味着
  * 该基础类型名尚未接入类型系统，应由调用方按未知类型兜底而不是猜一个类型。
  */
-private fun basicTypeOf(name: String): ConePrimitiveType? = when (name) {
-    "Unit" -> ConePrimitiveType.UNIT
-    "Bool" -> ConePrimitiveType.BOOLEAN
-    "Int8" -> ConePrimitiveType.INT8
-    "Int16" -> ConePrimitiveType.INT16
-    "Int32" -> ConePrimitiveType.INT32
-    "Int64" -> ConePrimitiveType.INT64
-    "IntNative" -> ConePrimitiveType.INT_NATIVE
-    "UInt8" -> ConePrimitiveType.UINT8
-    "UInt16" -> ConePrimitiveType.UINT16
-    "UInt32" -> ConePrimitiveType.UINT32
-    "UInt64" -> ConePrimitiveType.UINT64
-    "UIntNative" -> ConePrimitiveType.UINT_NATIVE
-    "Float16" -> ConePrimitiveType.FLOAT16
-    "Float32" -> ConePrimitiveType.FLOAT32
-    "Float64" -> ConePrimitiveType.FLOAT64
-    "Rune" -> ConePrimitiveType.RUNE
-    "Nothing" -> ConePrimitiveType.NOTHING
-    else -> null
-}
+private fun basicTypeOf(name: String): ConePrimitiveType? =
+    when (name) {
+        "Unit" -> ConePrimitiveType.UNIT
+        "Bool" -> ConePrimitiveType.BOOLEAN
+        "Int8" -> ConePrimitiveType.INT8
+        "Int16" -> ConePrimitiveType.INT16
+        "Int32" -> ConePrimitiveType.INT32
+        "Int64" -> ConePrimitiveType.INT64
+        "IntNative" -> ConePrimitiveType.INT_NATIVE
+        "UInt8" -> ConePrimitiveType.UINT8
+        "UInt16" -> ConePrimitiveType.UINT16
+        "UInt32" -> ConePrimitiveType.UINT32
+        "UInt64" -> ConePrimitiveType.UINT64
+        "UIntNative" -> ConePrimitiveType.UINT_NATIVE
+        "Float16" -> ConePrimitiveType.FLOAT16
+        "Float32" -> ConePrimitiveType.FLOAT32
+        "Float64" -> ConePrimitiveType.FLOAT64
+        "Rune" -> ConePrimitiveType.RUNE
+        "Nothing" -> ConePrimitiveType.NOTHING
+        else -> null
+    }
 
 /**
  * Retrieves classId from [CjUserType] for compiled code only.
@@ -409,5 +560,3 @@ internal fun CjUserType.classId(): ClassId {
         FqName.fromSegments(classFragments),
     )
 }
-
-

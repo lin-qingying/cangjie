@@ -91,25 +91,26 @@ abstract class CaBaseCDocProvider<T : CaSession> : CaBaseSessionComponent<T>(), 
     }
 
     /**
-     * 从 PSI 声明自身直接读取 CDoc。
+     * 从 PSI 声明自身直接读取 CDoc；无自身注释的构造器回退到所属类型声明的 `@constructor` 段或默认段。
      */
     private fun CjElement.lookupOwnedCDoc(): CDocCommentDescriptor? {
-        val psiDeclaration = when (this) {
-            is CjPrimaryConstructor -> getContainingTypeStatement()
-            else -> this
+        if (this is CjConstructor<*>) {
+            val ownCDoc = docComment
+            if (ownCDoc != null) {
+                return CDocCommentDescriptorImpl(ownCDoc.getDefaultSection(), ownCDoc.getAllSections())
+            }
+            val ownerCDoc = getContainingTypeStatement().docComment ?: return null
+            val constructorSection = ownerCDoc.findSectionByTag(CDocKnownTag.CONSTRUCTOR)
+            if (constructorSection != null) {
+                val paramSections = ownerCDoc.findSectionsContainingTag(CDocKnownTag.PARAM)
+                return CDocCommentDescriptorImpl(constructorSection, paramSections)
+            }
+            return CDocCommentDescriptorImpl(ownerCDoc.getDefaultSection(), ownerCDoc.getAllSections())
         }
 
-        if (psiDeclaration is CjDeclaration) {
-            val cdoc = psiDeclaration.docComment
+        if (this is CjDeclaration) {
+            val cdoc = docComment
             if (cdoc != null) {
-                if (this is CjConstructor<*>) {
-                    val constructorSection = cdoc.findSectionByTag(CDocKnownTag.CONSTRUCTOR)
-                    if (constructorSection != null) {
-                        val paramSections = cdoc.findSectionsContainingTag(CDocKnownTag.PARAM)
-                        return CDocCommentDescriptorImpl(constructorSection, paramSections)
-                    }
-                }
-
                 return CDocCommentDescriptorImpl(cdoc.getDefaultSection(), cdoc.getAllSections())
             }
         }

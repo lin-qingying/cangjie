@@ -27,26 +27,51 @@ object TestGeneratorForCodegenParity {
     /**
      * 渲染生成测试类的 Kotlin 源码文本。
      */
-    private fun render(projectRoot: File, testDataRoot: File, rootRelativePath: String): String {
+    private fun render(
+        projectRoot: File,
+        testDataRoot: File,
+        rootRelativePath: String,
+    ): String {
         val methods = mutableListOf<String>()
         val usedNames = linkedSetOf<String>()
 
-        testDataRoot.walkTopDown()
+        testDataRoot
+            .walkTopDown()
             .filter { it.isFile && it.name.endsWith(".chir.json") }
-            .sortedBy { projectRoot.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
-            .forEach { file ->
-                val relativePath = projectRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/')
-                val stem = testDataRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/').removeSuffix(".chir.json")
-                val methodBase = "test" + stem
-                    .split(Regex("[^A-Za-z0-9]+"))
-                    .filter { it.isNotBlank() }
-                    .joinToString("") { it.replaceFirstChar { c -> c.uppercaseChar() } }
+            .sortedBy {
+                projectRoot
+                    .toPath()
+                    .relativize(it.toPath())
+                    .toString()
+                    .replace('\\', '/')
+            }.forEach { file ->
+                val relativePath =
+                    projectRoot
+                        .toPath()
+                        .relativize(file.toPath())
+                        .toString()
+                        .replace('\\', '/')
+                val stem =
+                    testDataRoot
+                        .toPath()
+                        .relativize(file.toPath())
+                        .toString()
+                        .replace('\\', '/')
+                        .removeSuffix(".chir.json")
+                val methodBase =
+                    "test" +
+                        stem
+                            .split(Regex("[^A-Za-z0-9]+"))
+                            .filter { it.isNotBlank() }
+                            .joinToString("") { it.replaceFirstChar { c -> c.uppercaseChar() } }
                 val methodName = uniqueMethodName(methodBase, usedNames)
-                methods += """
+                methods.add(
+                    """
                     fun $methodName() {
                         runTest("$relativePath")
                     }
-                """.trimIndent()
+                    """.trimIndent(),
+                )
             }
 
         return buildString {

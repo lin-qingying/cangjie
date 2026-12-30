@@ -74,6 +74,46 @@ class ScopedMacroFragmentParsingTest : CjParsingTestCase(
         assertParse("$first\n$second", nodes(), listOf(root(CjNodeTypes.FUNC, first), root(CjNodeTypes.FUNC, second)))
     }
 
+    /** 官方 @Test 的多声明输出形状：名义声明不能吞掉后续 interface/extend 的换行分隔。 */
+    @Test
+    fun nominalMacroRootsKeepNewlineSeparators() {
+        val first = "class DriverTest { public func run(): Unit {} }"
+        val second = "interface TestPackageExtension_DriverTest {}"
+        val third = "extend DriverTest <: TestPackageExtension_DriverTest {}"
+        for (separator in listOf("\n", "\r\n", "\n\n", ";\n")) {
+            assertParse(
+                "$first$separator$second$separator$third",
+                nodes(CjScopeKind.TOPLEVEL),
+                listOf(
+                    root(CjNodeTypes.CLASS, first),
+                    root(CjNodeTypes.INTERFACE, second),
+                    root(CjNodeTypes.EXTEND, third),
+                ),
+            )
+        }
+    }
+
+    /** 官方 @Test 展开的 class/interface/extend 根用真实嵌套测试体复刻，不能被内部表达式吞掉换行状态。 */
+    @Test
+    fun realUnittestMacroExpansionKeepsItsThreeDeclarationRoots() {
+        val text =
+            java.nio.file.Files
+                .readString(
+                    java.nio.file.Path
+                        .of("psi/testData/realUnittestMacroFragment.cj"),
+                ).trimEnd()
+        val interfaceStart = text.indexOf("interface TestPackageExtension_DriverTest")
+        val extendStart = text.indexOf("extend TestPackage <: TestPackageExtension_DriverTest")
+        truth(interfaceStart > 0 && extendStart > interfaceStart)
+        val expected =
+            listOf(
+                root(CjNodeTypes.CLASS, text.substring(0, interfaceStart).trimEnd()),
+                root(CjNodeTypes.INTERFACE, text.substring(interfaceStart, extendStart).trimEnd()),
+                root(CjNodeTypes.EXTEND, text.substring(extendStart)),
+            )
+        assertParse(text, nodes(CjScopeKind.TOPLEVEL), expected)
+    }
+
     @Test
     fun thisReturnUsesTheMacroEntryDeclarationScope() {
         val text = "func generated(): This { return this }"

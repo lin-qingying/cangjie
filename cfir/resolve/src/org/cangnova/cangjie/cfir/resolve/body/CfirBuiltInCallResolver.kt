@@ -86,6 +86,14 @@ internal class CfirBuiltInCallResolver(
         findClassifier: (CfirFunctionCall, Name) -> CfirClassLikeSymbol<*>?,
     ): CfirBuiltInCallResolution? {
         if (!hasNoCallableCandidates) return null
+        if (name != StandardNames.CPOINTER &&
+            name != StandardNames.CSTRING &&
+            name != StandardNames.ARRAY &&
+            name != StandardNames.VARRAY &&
+            name != StandardNames.CFUNC
+        ) {
+            return null
+        }
 
         val classifier = findClassifier(functionCall, name)
         if (name == StandardNames.CPOINTER && classifier.isBuiltin(CfirBuiltInTypeKind.CPOINTER)) {

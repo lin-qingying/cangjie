@@ -4391,6 +4391,22 @@ object CfirErrors : CjDiagnosticsContainer() {
             PsiElement::class,
             getRendererFactory(),
         )
+    val MACRO_ARTIFACT_UNAVAILABLE: CjDiagnosticFactory2<String, String> =
+        CjDiagnosticFactory2(
+            "CFIR_MACRO_ARTIFACT_UNAVAILABLE",
+            Severity.ERROR,
+            SourceElementPositioningStrategies.DEFAULT,
+            PsiElement::class,
+            getRendererFactory(),
+        )
+    val MACRO_SEMANTICS_INCOMPLETE: CjDiagnosticFactory2<String, String> =
+        CjDiagnosticFactory2(
+            "CFIR_MACRO_SEMANTICS_INCOMPLETE",
+            Severity.ERROR,
+            SourceElementPositioningStrategies.DEFAULT,
+            PsiElement::class,
+            getRendererFactory(),
+        )
     val MACRO_DEPENDENCY_COMPILE_FAILED: CjDiagnosticFactory3<String, String, String> =
         CjDiagnosticFactory3(
             "CFIR_MACRO_DEPENDENCY_COMPILE_FAILED",

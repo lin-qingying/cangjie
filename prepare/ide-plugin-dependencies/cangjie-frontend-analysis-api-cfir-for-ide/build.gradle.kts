@@ -2,7 +2,7 @@ plugins {
     kotlin("jvm")
 }
 
-description = "IDE 插件依赖：打包 :analysis:analysis-api-cfir、:analysis:low-level-api-cfir、:analysis:decompiled、:analysis:symbol-light-declarations。"
+description = "IDE 插件依赖：打包 CFIR Analysis API、反编译与完整的 light declarations 模型及实现。"
 
 publishCangjieJarsForIde(
     listOf(
@@ -15,7 +15,7 @@ publishCangjieJarsForIde(
         ":analysis:decompiled:decompiler-to-psi",
         ":analysis:decompiled:light-declarations-for-decompiled",
         ":analysis:stubs",
-
+        ":analysis:light-declarations",
         ":analysis:symbol-light-declarations",
     )
 )

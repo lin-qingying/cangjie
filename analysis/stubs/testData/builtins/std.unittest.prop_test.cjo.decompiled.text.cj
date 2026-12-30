@@ -651,7 +651,7 @@ public class RandomDataStrategyRange<T> <: std.core.Object & std.unittest.common
     private let max: T
 }
 
-public func randomInRange<T>(min!: std.core.Option<T>, max!: std.core.Option<T>): std.unittest.prop_test.RandomDataStrategyRange<T> { /* compiled code */ }
+public func randomInRange<T>(min!: std.core.Option<T> = COMPILED_CODE /* compiled code */, max!: std.core.Option<T> = COMPILED_CODE /* compiled code */): std.unittest.prop_test.RandomDataStrategyRange<T> { /* compiled code */ }
 
 public interface Shrink<T> {
     public open func shrink(): std.core.Iterable<T> { /* compiled code */ }

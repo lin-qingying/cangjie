@@ -1,30 +1,32 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir
 
+import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
-import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolvableSessionForTest
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.configurators.analysisApiCfirSourceTestConfigurator
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacadeForTest
+import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolvableSessionForTest
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.CjTestModule
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.cjTestModuleStructure
 import org.cangnova.cangjie.analysis.test.framework.services.expressionMarkerProvider
+import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.psi
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirUserTypeRef
-import org.cangnova.cangjie.cfir.types.ConeErrorType
-import org.cangnova.cangjie.cfir.types.ConeClassifierType
-import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeClassifierType
+import org.cangnova.cangjie.cfir.types.ConeErrorType
+import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.coneType
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
-import org.cangnova.cangjie.cfir.psi
-import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjTypeReference
+import org.cangnova.cangjie.psi.CjUserType
 import org.cangnova.cangjie.test.services.TestServices
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -140,7 +142,26 @@ class DecompiledLibraryTypeAliasResolveTest : AbstractAnalysisApiExecutionTest(
             assertEquals(ClassId.topLevel(FqName("sample.lib.ProcessInfo")), pointeeType.lookupTag.classId)
         }
 
-        assertProcessInfoPointer(function.valueParameters.single().returnTypeRef.coneType)
+        assertProcessInfoPointer(
+            function.valueParameters
+                .single()
+                .returnTypeRef.coneType,
+        )
         assertProcessInfoPointer(function.returnTypeRef.coneType)
+
+        val functionPsi = function.psi as CjNamedFunction
+        val parameterType = requireNotNull(functionPsi.valueParameters.single().typeReference)
+        val processInfo =
+            PsiTreeUtil
+                .findChildrenOfType(parameterType, CjUserType::class.java)
+                .single { it.referencedName == "ProcessInfo" }
+        val pointeeReference = requireNotNull(PsiTreeUtil.getParentOfType(processInfo, CjTypeReference::class.java))
+        val resolvedPointee =
+            requireNotNull(pointeeReference.getOrBuildCfir(mainFile.getResolutionFacadeForTest())) as CfirResolvedTypeRef
+        val pointer =
+            function.valueParameters
+                .single()
+                .returnTypeRef.coneType as ConePointerType
+        assertEquals(pointer.pointeeType, resolvedPointee.coneType, "CJO 的 CPointer 实参查询必须返回真实 pointee 类型")
     }
 }

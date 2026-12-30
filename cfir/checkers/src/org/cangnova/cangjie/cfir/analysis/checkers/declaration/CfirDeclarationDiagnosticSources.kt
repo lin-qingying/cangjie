@@ -37,6 +37,7 @@ import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
 import org.cangnova.cangjie.cfir.diagnostics.nameIdentifier
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingFile
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.OperatorNameConventions.asOperatorString
@@ -76,6 +77,7 @@ internal fun CheckerContext.forDiagnosticSourceOwner(
 internal fun CfirClassLikeDeclaration.classLikeNameDiagnosticSource(
     includeTypeParameters: Boolean = false,
 ): AbstractCjSourceElement? {
+    cjoDeclarationSourceElement?.let { return it.identifierSourceElementOrNull() }
     source?.psi?.let { psi ->
         val classLikePsi = when (psi) {
             is CjPsiClassLikeDeclaration -> psi
@@ -305,8 +307,11 @@ internal fun CfirFunction.typeParameterListDiagnosticSource(): AbstractCjSourceE
 }
 
 /** 返回命名函数 `func` 关键字后的函数名 source；非 PSI source 或找不到名节点时回退声明 source。 */
-internal fun CfirNamedFunction.functionNameDiagnosticSource(): AbstractCjSourceElement? =
-    source?.psi?.let { psi ->
+internal fun CfirNamedFunction.functionNameDiagnosticSource(): AbstractCjSourceElement? {
+    // 二进制名称位置属于 CJO wire 元数据。代换声明也沿原声明读取，不能为名称定位
+    // 展开反编译 PSI 正文，更不能从整个文件中的第一个函数借用名称位置。
+    unwrapSubstitutionOverrides().cjoDeclarationSourceElement?.let { return it.identifierSourceElementOrNull() }
+    return source?.psi?.let { psi ->
         val functionPsi = when (psi) {
             is CjNamedFunction -> psi
             else -> PsiTreeUtil.getParentOfType(psi, CjNamedFunction::class.java, false)
@@ -318,6 +323,7 @@ internal fun CfirNamedFunction.functionNameDiagnosticSource(): AbstractCjSourceE
     }
         ?: (source as? CjSourceElement)?.findFunctionNameSource(name)
         ?: source
+}
 
 /**
  * 构造以声明名称为锚点的相关说明；CJO 与源码声明在这里统一解析位置。
@@ -482,8 +488,9 @@ internal fun CfirConstructor.constructorNameDiagnosticSource(
 /**
  * 取得字段变量名称的诊断 source。
  */
-internal fun CfirFieldVariable.fieldVariableNameDiagnosticSource(): AbstractCjSourceElement? =
-    source?.psi?.let { psi ->
+internal fun CfirFieldVariable.fieldVariableNameDiagnosticSource(): AbstractCjSourceElement? {
+    unwrapSubstitutionOverrides().cjoDeclarationSourceElement?.let { return it.identifierSourceElementOrNull() }
+    return source?.psi?.let { psi ->
         val fieldPsi = when (psi) {
             is CjFieldVariable -> psi
             else -> PsiTreeUtil.getParentOfType(psi, CjFieldVariable::class.java, false)
@@ -493,12 +500,14 @@ internal fun CfirFieldVariable.fieldVariableNameDiagnosticSource(): AbstractCjSo
     }
         ?: (source as? CjSourceElement)?.findFieldVariableNameSource(name)
         ?: source
+}
 
 /**
  * 取得属性名称的诊断 source。
  */
-internal fun CfirProperty.propertyNameDiagnosticSource(): AbstractCjSourceElement? =
-    source?.psi?.let { psi ->
+internal fun CfirProperty.propertyNameDiagnosticSource(): AbstractCjSourceElement? {
+    unwrapSubstitutionOverrides().cjoDeclarationSourceElement?.let { return it.identifierSourceElementOrNull() }
+    return source?.psi?.let { psi ->
         val propertyPsi = when (psi) {
             is CjProperty -> psi
             else -> PsiTreeUtil.getParentOfType(psi, CjProperty::class.java, false)
@@ -508,6 +517,7 @@ internal fun CfirProperty.propertyNameDiagnosticSource(): AbstractCjSourceElemen
     }
         ?: (source as? CjSourceElement)?.findPropertyNameSource(name)
         ?: source
+}
 
 /**
  * 取得值参数名称的诊断 source。

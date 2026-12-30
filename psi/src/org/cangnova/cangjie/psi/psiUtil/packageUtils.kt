@@ -24,23 +24,14 @@
 
 package org.cangnova.cangjie.psi.psiUtil
 
-import org.cangnova.cangjie.psi.CjFile
-import com.intellij.openapi.roots.SingleFileSourcesTracker
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiFile
 import org.cangnova.cangjie.name.*
+import org.cangnova.cangjie.psi.CjFile
 
-/**
- * 检查文件的包名是否与目录结构匹配，或者隐式匹配
- *
- * 此函数旨在确保文件的包全名（packageFqName）与根据其所在目录计算得到的全名（getFqNameByDirectory()）一致
- * 或者与父目录的全名加上隐式前缀匹配（此逻辑在注释中被省略）
- * 这种检查有助于维护项目中文件组织的一致性和可预测性
- *
- * @return Boolean 表示包名是否匹配目录结构或隐式前缀
- */
+/** 检查文件的显式包名是否匹配当前支持的隐式包名。 */
 fun CjFile.packageMatchesDirectoryOrImplicit() =
-    packageFqName == getFqNameByDirectory() /*|| packageFqName == parent?.getFqNameWithImplicitPrefix()*/
+    packageFqName == getFqNameByDirectory() // || packageFqName == parent?.getFqNameWithImplicitPrefix()
 
 /**
  * 判断当前PsiFile是否是指定PsiDirectory的子文件
@@ -68,24 +59,8 @@ fun PsiFile.isChildOf(directory: PsiDirectory): Boolean {
 }
 
 /**
- * 获取当前文件的全限定名
- * 如果文件是单文件源，则使用SingleFileSourcesTracker获取包名
- * 否则，返回文件所在目录的全限定名，如果不存在，则返回根FqName
- * @return 当前文件的全限定名
+ * 获取当前文件用于目录匹配的全限定名。
+ *
+ * 当前仓颉项目模型未提供隐式目录包名前缀，因此返回根包。
  */
-fun PsiFile.getFqNameByDirectory(): FqName {
-    //    使用SingleFileSourcesTracker获取单文件源的包名
-    val singleFileSourcesTracker = SingleFileSourcesTracker.getInstance(project)
-    val singleFileSourcePackageName = singleFileSourcesTracker.getPackageNameForSingleFileSource(virtualFile)
-    singleFileSourcePackageName?.let { return FqName(it) }
-    //    如果上述方法未能获取包名，则尝试通过判断文件位置来确定FqName
-    //    判断该文件是否在src目录下
-//    val srcDirectory = Paths.get(project.basePath, "src")
-//    if (srcDirectory != null && this.parent?.virtualFile == srcDirectory.virtualFile) {
-//    }
-
-    //    如果文件不在src目录下，则返回文件所在目录的全限定名，如果不存在父目录，则返回根FqName
-    return /*parent?.getNonRootFqNameOrNull() ?:*/ FqName.ROOT
-//    return FqName.ROOT
-
-}
+fun PsiFile.getFqNameByDirectory(): FqName = FqName.ROOT

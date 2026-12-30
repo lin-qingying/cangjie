@@ -294,7 +294,7 @@ public abstract open class TypeInfo <: std.core.Object & std.core.Equatable<std.
 
     internal static func createGenericTypeInfo(typeInfoPointer: std.core.CPointer<Unit>, qualifiedName: std.core.String): std.reflect.TypeInfo { /* compiled code */ }
 
-    internal static func createConcreteTypeInfo(typeInfoPointer: std.core.CPointer<Unit>, qualifiedName: std.core.String, uuid!: std.core.Option<std.core.String>): std.reflect.TypeInfo { /* compiled code */ }
+    internal static func createConcreteTypeInfo(typeInfoPointer: std.core.CPointer<Unit>, qualifiedName: std.core.String, uuid!: std.core.Option<std.core.String> = COMPILED_CODE /* compiled code */): std.reflect.TypeInfo { /* compiled code */ }
 
     public prop name: std.core.String {
         get() { /* compiled code */ }

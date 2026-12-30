@@ -9,6 +9,19 @@ import org.junit.jupiter.api.Test
 /** 宏名称段和属性区间始终对应原始 UTF-16 源码。 */
 class MacroExpressionHeadScannerTest {
     @Test
+    fun `payload calls retain host offsets and exclude strings comments and escapes`() {
+        val payload = "@Outer(@Inner(1)) + \"@String(2)\" + \\@Escaped(3) /* @Comment(4) */ + @!pkg.`名字`[flag](5)"
+        val base = 80
+        val heads = MacroExpressionHeadScanner.scanPayload(payload, base)
+        assertEquals(listOf("Outer", "Inner", "pkg.`名字`"), heads.map { it.rawName })
+        for (head in heads) {
+            assertEquals(head.rawName, payload.substring(head.nameRange.startOffset - base, head.nameRange.endOffset - base))
+        }
+        assertEquals(base + payload.indexOf("@Inner"), heads[1].annotationStartOffset)
+        assertTrue(heads.all { it.hasParenthesizedInput })
+    }
+
+    @Test
     fun `unicode and quoted names retain exact token boundaries`() {
         val text = "prefix @!pkg.`e\u0301.x`.\uD807\uDF02Name[attr: [1], text: \"a]b\", /* ] */ n: 2] class Item {}"
         val head = requireNotNull(MacroExpressionHeadScanner.scan(text, text.indexOf('@')))

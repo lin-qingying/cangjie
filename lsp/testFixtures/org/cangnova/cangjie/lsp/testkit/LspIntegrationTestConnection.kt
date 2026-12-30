@@ -1,8 +1,11 @@
 package org.cangnova.cangjie.lsp.testkit
 
 import org.cangnova.cangjie.lsp.CangjieLspServerOptions
+import org.cangnova.cangjie.lsp.server.CangjieDiagnosticStatus
+import org.cangnova.cangjie.lsp.server.CangjieLanguageClient
 import org.cangnova.cangjie.lsp.server.CangjieLanguageServer
 import org.eclipse.lsp4j.*
+import org.eclipse.lsp4j.jsonrpc.Launcher
 import org.eclipse.lsp4j.jsonrpc.messages.Either
 import org.eclipse.lsp4j.jsonrpc.messages.Either3
 import org.eclipse.lsp4j.launch.LSPLauncher
@@ -63,7 +66,14 @@ class LspIntegrationTestConnection private constructor(
     /**
      * 服务端侧 LSP4J launcher。
      */
-    private val serverLauncher = LSPLauncher.createServerLauncher(server, serverInput, serverOutput)
+    private val serverLauncher =
+        Launcher
+            .Builder<CangjieLanguageClient>()
+            .setLocalService(server)
+            .setRemoteInterface(CangjieLanguageClient::class.java)
+            .setInput(serverInput)
+            .setOutput(serverOutput)
+            .create()
 
     /**
      * 客户端侧 LSP4J launcher。
@@ -425,6 +435,9 @@ class LspIntegrationTestConnection private constructor(
     /** 返回记录的 diagnostics 通知快照。 */
     fun publishedDiagnostics(): List<PublishDiagnosticsParams> = client.publishedDiagnostics.toList()
 
+    /** 真实 JSON-RPC 完成状态通知，不从诊断条目推断零错误报告。 */
+    fun diagnosticStatuses(): List<CangjieDiagnosticStatus> = client.diagnosticStatuses.toList()
+
     /** 等待 diagnostics 通知达到指定数量。 */
     fun awaitDiagnosticsCount(expectedCount: Int) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS)
@@ -483,14 +496,18 @@ class LspIntegrationTestConnection private constructor(
     /**
      * 等待异步 LSP 请求完成并返回结果。
      */
-    private fun <T> awaitFuture(future: CompletableFuture<T>): T {
-        return future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-    }
+    private fun <T> awaitFuture(future: CompletableFuture<T>): T = future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
     /**
      * 测试用语言客户端，记录服务端发出的通知。
      */
-    private class RecordingLanguageClient : LanguageClient {
+    private class RecordingLanguageClient : CangjieLanguageClient {
+        val diagnosticStatuses = CopyOnWriteArrayList<CangjieDiagnosticStatus>()
+
+        override fun diagnosticStatus(status: CangjieDiagnosticStatus) {
+            diagnosticStatuses += status
+        }
+
         /**
          * 已发布的 diagnostics 通知列表。
          */

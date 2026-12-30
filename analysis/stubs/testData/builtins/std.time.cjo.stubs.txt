@@ -1180,7 +1180,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=Frozen]
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1188,6 +1188,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1271,7 +1272,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1279,6 +1280,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1320,7 +1322,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1328,6 +1330,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE

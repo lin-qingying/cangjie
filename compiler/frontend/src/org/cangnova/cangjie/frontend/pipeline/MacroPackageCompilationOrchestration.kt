@@ -902,7 +902,7 @@ internal fun unresolvedMacroPackageCompilationDiagnostics(
         severity = MacroConstructionDiagnostic.Severity.ERROR,
         message = "Macro package `${request.packageFqName.asString()}` requires `--compile-macro` artifact, but no macro package compilation orchestrator is configured.",
         originSource = request.originSource,
-        kind = MacroConstructionDiagnostic.Kind.MACRO_DEPENDENCY_COMPILE_FAILED,
+        kind = MacroConstructionDiagnostic.Kind.MACRO_ARTIFACT_UNAVAILABLE,
         artifactPackage = request.packageFqName,
         diagnosticOrigin = MacroConstructionDiagnostic.Origin.ORCHESTRATION,
         compileInvocationId = request.compileInvocationId,

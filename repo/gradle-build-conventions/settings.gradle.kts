@@ -14,13 +14,7 @@ plugins {
     id("jvm-toolchain-provisioning")
 }
 
-dependencyResolutionManagement {
-    versionCatalogs {
-        create("libs") {
-            from(files("../../gradle/libs.versions.toml"))
-        }
-    }
-}
+apply(from = "../../gradle/intellij-platform-catalog.settings.gradle.kts")
 
 rootProject.name = "gradle-build-conventions"
 

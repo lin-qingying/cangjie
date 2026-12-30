@@ -41,9 +41,7 @@ fun interface CaModifierListRenderer {
                 .ifEmpty { return@CaModifierListRenderer }
 
             printer {
-                printCollection(modifiers, separator = " ") { modifier ->
-                    append(modifier)
-                }
+                printCollection(modifiers, separator = " ") { append(it) }
                 append(" ")
             }
         }

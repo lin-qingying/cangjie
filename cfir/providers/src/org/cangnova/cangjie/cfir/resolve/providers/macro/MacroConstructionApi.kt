@@ -1,29 +1,30 @@
 package org.cangnova.cangjie.cfir.resolve.providers.macro
 
+import com.intellij.openapi.progress.ProgressManager
+import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.declarations.CfirFile
-import org.cangnova.cangjie.cfir.declarations.parsingFileFacts
-import org.cangnova.cangjie.parsing.ParsingFileFacts
+import org.cangnova.cangjie.cfir.declarations.CfirImport
 import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
-import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.declarations.parsingDiagnosticPublication
+import org.cangnova.cangjie.cfir.declarations.parsingFileFacts
+import org.cangnova.cangjie.cfir.declarations.parsingSourceContext
+import org.cangnova.cangjie.cfir.declarations.publishParsingDiagnostics
 import org.cangnova.cangjie.cfir.resolve.providers.preloadCjmpCommonPartInputs
-import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirMacroDeclarationSymbol
 import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitor
+import org.cangnova.cangjie.messages.CjParsingDiagnosticPublication
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.parsing.CjParserSettings
+import org.cangnova.cangjie.parsing.CjParserSourceContext
+import org.cangnova.cangjie.parsing.ParsingFileFacts
 import org.cangnova.cangjie.source.AbstractCjSourceElement
 import org.cangnova.cangjie.source.CjOffsetsOnlySourceElement
 import org.cangnova.cangjie.source.CjSourceElement
 import java.util.Collections
 import java.util.IdentityHashMap
-import org.cangnova.cangjie.cfir.declarations.parsingDiagnosticPublication
-import org.cangnova.cangjie.cfir.declarations.parsingSourceContext
-import org.cangnova.cangjie.cfir.declarations.publishParsingDiagnostics
-import org.cangnova.cangjie.messages.CjParsingDiagnosticPublication
-import org.cangnova.cangjie.parsing.CjParserSettings
-import org.cangnova.cangjie.parsing.CjParserSourceContext
-import org.cangnova.cangjie.source.isInSameSourceTree
 
 /**
  * Raw CFIR 构建产物中、尚未注册到 source provider 的单个文件包装。
@@ -48,6 +49,7 @@ class PreMacroCfirFile(
     init {
         cfirFile.publishParsingDiagnostics(parsingDiagnosticPublication, parserSettings)
     }
+
     /** 当前文件是否声明为 `macro package`。 */
     val isMacroPackage: Boolean
         get() = cfirFile.packageDirective.isMacroPackage
@@ -97,7 +99,14 @@ public fun PreMacroCfirFile.withCfirFile(cfirFile: CfirFile): PreMacroCfirFile =
 
 /** 在 raw 裁剪 owner 中同步移除已删除声明对应的 macro surfaces。 */
 public fun PreMacroCfirFile.withSurfaces(predicate: (MacroSurface) -> Boolean): PreMacroCfirFile =
-    PreMacroCfirFile(cfirFile, surfaces.filter(predicate), annotationMetadata, parsingDiagnosticPublication, parserSettings, sourceFileIdentity)
+    PreMacroCfirFile(
+        cfirFile,
+        surfaces.filter(predicate),
+        annotationMetadata,
+        parsingDiagnosticPublication,
+        parserSettings,
+        sourceFileIdentity,
+    )
 
 /** construction 的最终文件保持输入顺序；封闭元数据不是另一次 raw 构建。 */
 private fun PreMacroRawBuildResult.sealAnnotationMetadata(finalFiles: List<CfirFile>): List<CfirAnnotationMetadataSnapshot> {
@@ -228,13 +237,17 @@ data class MacroConstructionDiagnostic(
     val relatedName: Name? = null,
     /** 结构化诊断目标，用于 alias conflict 等需要完整目标集合的诊断。 */
     val relatedTargets: List<FqName> = emptyList(),
+    /** 普通声明的宏调用错误仅属于带括号的调用；无括号 annotation 保留其独立分类。 */
+    val requiresParenthesizedCall: Boolean = false,
 ) {
     /** Macro construction 诊断严重级别。 */
     enum class Severity {
         /** 信息级诊断，不阻断 construction。 */
         INFO,
+
         /** 警告级诊断，不阻断 strict 模式但需要展示给用户。 */
         WARNING,
+
         /** 错误级诊断；strict 模式下会导致 construction 失败。 */
         ERROR,
     }
@@ -243,12 +256,16 @@ data class MacroConstructionDiagnostic(
     enum class Origin {
         /** 本地 construction 流水线直接产生的诊断。 */
         CONSTRUCTION,
+
         /** artifact resolver 发现的依赖、路径或元数据问题。 */
         ARTIFACT_RESOLVER,
+
         /** 外层 CLI / build orchestration 产生的诊断。 */
         ORCHESTRATION,
+
         /** executor 启动、通信或调用阶段产生的诊断。 */
         EXECUTOR,
+
         /** 宏库通过 diagReport 主动上报的用户诊断。 */
         DIAG_REPORT,
     }
@@ -257,66 +274,100 @@ data class MacroConstructionDiagnostic(
     enum class Kind {
         /** 未细分的通用诊断。 */
         GENERIC,
+
         /** macro 调用未被展开。 */
         MACRO_NOT_EXPANDED,
+
         /** macro 展开失败。 */
         MACRO_EXPANSION_FAILED,
+
         /** 宏重解析结果不符合声明槽位要求。 */
         MACRO_EXPECT_DECLARATION,
+
         /** macro package 未定义或不可见。 */
         MACRO_UNDEFINED_PACKAGE,
+
         /** macro 标识符未声明。 */
         MACRO_UNDECLARED_IDENTIFIER,
+
         /** 目标应为 macro 定义但实际不是。 */
         MACRO_EXPECT_MACRO_DEFINITION,
+
+        /** 已知宏需要的编译产物不可用；未实际执行编译，不能归为编译失败。 */
+        MACRO_ARTIFACT_UNAVAILABLE,
+
         /** macro 依赖源码编译失败。 */
         MACRO_DEPENDENCY_COMPILE_FAILED,
+
         /** import / lookup 得到多个候选，无法唯一匹配。 */
         MACRO_AMBIGUOUS_MATCH,
+
         /** 找不到依赖 BCHIR 产物。 */
         MACRO_CANNOT_FIND_DEPENDENCY_BCHIR,
+
         /** 调用点要求普通 macro，但目标形态不匹配。 */
         MACRO_EXPECT_PLAIN_MACRO,
+
         /** 调用点要求 attributed macro，但目标形态不匹配。 */
         MACRO_EXPECT_ATTRIBUTED_MACRO,
+
         /** 使用了 `@!` 强制展开但目标不支持。 */
         MACRO_EXPAND_ATEXCL,
+
         /** attr token 序列非法。 */
         MACRO_INVALID_ATTR_TOKENS,
+
         /** input token 序列非法。 */
         MACRO_INVALID_INPUT_TOKENS,
+
         /** macro payload 中存在非法转义。 */
         MACRO_INVALID_ESCAPE,
+
         /** 同包内定义与调用 macro，违反 construction 边界。 */
         MACRO_SAME_PACKAGE_DEF_CALL,
+
         /** macro import alias 发生冲突。 */
         MACRO_ALIAS_CONFLICT,
+
         /** 当前环境没有可用 executor。 */
         MACRO_EXECUTOR_UNAVAILABLE,
+
         /** 无法打开宏动态库。 */
         MACRO_CANNOT_OPEN_LIB,
+
         /** 动态库中找不到目标方法。 */
         MACRO_CANNOT_FIND_METHOD,
+
         /** executor evaluate 调用失败。 */
         MACRO_EVALUATE_FAILED,
+
         /** executor 返回展开失败。 */
         MACRO_EXPAND_FAILED,
+
         /** 展开结果不应继续包含 macro call。 */
         MACRO_EXPAND_CODE_SHOULD_NOT_HAVE_MACROCALL,
+
         /** 保存 macro 调用文件失败。 */
         MACRO_CALL_SAVE_FILE_FAILED,
+
         /** executor 协议错误。 */
         MACRO_EXECUTOR_PROTOCOL_ERROR,
+
         /** executor server 断开连接。 */
         MACRO_EXECUTOR_SERVER_DISCONNECTED,
+
         /** executor 调用超时。 */
         MACRO_EXECUTOR_TIMEOUT,
+
         /** executor server 崩溃。 */
         MACRO_EXECUTOR_SERVER_CRASH,
+
         /** 展开结果 re-evaluation 或 fragment reparse 失败。 */
         MACRO_REEVALUATION_FAILED,
+
         /** macro 调用无法解析。 */
         MACRO_UNRESOLVED,
+
         /** macro forest 展开检测到循环。 */
         MACRO_CYCLE,
     }
@@ -347,6 +398,7 @@ data class MacroGeneratedSourceOriginsSnapshot(
  * 候选，可通过 [org.cangnova.cangjie.cfir.session.CfirSession.register] 挂到 session 上；
  * 多模块 build 时每个 source session 各持一份。
  */
+
 /** 实际 parser 调用的完整报告；宿主输入、source map 与报告共同冻结，不随保留的 CFIR 文件原地换代。 */
 data class MacroParsingDiagnosticRecord(
     val originNode: MacroCallNode,
@@ -369,21 +421,82 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
         val publication: CjParsingDiagnosticPublication,
         val sourceContext: CjParserSourceContext,
     )
-    private data class CompletedParsingReport(val record: MacroParsingDiagnosticRecord, val constructionCommitted: Boolean)
-    private data class ParserDiagnosticOrigin(
-        val surfaceId: Long,
-        val sourceMap: MacroParserDiagnosticSourceMap,
-        val fallbackToSurface: Boolean,
+
+    private data class CompletedParsingReport(
+        val record: MacroParsingDiagnosticRecord,
+        val constructionCommitted: Boolean,
     )
 
-    private val parserDiagnosticOrigins = IdentityHashMap<AbstractCjSourceElement, MutableMap<Long, ParserDiagnosticOrigin>>()
+    private val parserDiagnosticOrigins = IdentityHashMap<AbstractCjSourceElement, MutableMap<Long, MacroParserDiagnosticOrigin>>()
+    private val sourceLookupLock = Any()
+
+    @Volatile private var sourceLookupRevision = 0L
+
+    @Volatile private var completedSourceLookup: MacroSourceLookupIndex? = null
+
+    /** 捕获注册表后在锁外构建完整索引；取消或并发新注册不能发表部分/过期产品。 */
+    private fun sourceLookup(): MacroSourceLookupIndex {
+        completedSourceLookup?.takeIf { it.revision == sourceLookupRevision }?.let { return it }
+        while (true) {
+            ProgressManager.checkCanceled()
+            val inputs =
+                synchronized(sourceLookupLock) {
+                    val generated = IdentityHashMap<AbstractCjSourceElement, Set<Long>>()
+                    _generatedSourceOriginsBySource.forEach { (source, origins) -> generated[source] = origins.toSet() }
+                    val parsers = IdentityHashMap<AbstractCjSourceElement, List<MacroParserDiagnosticOrigin>>()
+                    parserDiagnosticOrigins.forEach { (source, records) -> parsers[source] = records.values.toList() }
+                    val preserved =
+                        Collections
+                            .newSetFromMap(
+                                IdentityHashMap<AbstractCjSourceElement, Boolean>(),
+                            ).apply { addAll(_preservedSources) }
+                    SourceLookupInputs(sourceLookupRevision, generated, parsers, preserved)
+                }
+            val built = MacroSourceLookupIndex.build(inputs.revision, inputs.generated, inputs.parsers, inputs.preserved)
+            synchronized(sourceLookupLock) {
+                if (inputs.revision == sourceLookupRevision) {
+                    completedSourceLookup = built
+                    return built
+                }
+            }
+        }
+    }
+
+    private data class SourceLookupInputs(
+        val revision: Long,
+        val generated: Map<AbstractCjSourceElement, Set<Long>>,
+        val parsers: Map<AbstractCjSourceElement, List<MacroParserDiagnosticOrigin>>,
+        val preserved: Set<AbstractCjSourceElement>,
+    )
+
+    private fun registerPreservedSource(source: AbstractCjSourceElement) =
+        synchronized(sourceLookupLock) {
+            if (_preservedSources.add(source)) sourceLookupRevision++
+        }
+
+    private fun registerParserDiagnosticOrigin(
+        source: AbstractCjSourceElement,
+        origin: MacroParserDiagnosticOrigin,
+    ) = synchronized(sourceLookupLock) {
+        val records = parserDiagnosticOrigins.getOrPut(source, ::linkedMapOf)
+        val previous = records[origin.surfaceId]
+        if (previous == null || previous.fallbackToSurface != origin.fallbackToSurface ||
+            !previous.sourceMap.hasSameBinding(origin.sourceMap)
+        ) {
+            records[origin.surfaceId] = origin
+            sourceLookupRevision++
+        }
+    }
+
     private val diagnosticSourceProjectors = IdentityHashMap<Any, (CjSourceElement) -> CjSourceElement>()
 
     /** 按实际 reparse 树身份投影子 token，生成 token 继续保留自身的宏来源。 */
     fun projectDiagnosticSource(source: CjSourceElement): CjSourceElement =
         diagnosticSourceProjectors[source.macroSourceTreeIdentity()]?.invoke(source) ?: source
+
     /** construction 期间累积的宏诊断列表。 */
     private val _diagnostics: MutableList<MacroConstructionDiagnostic> = mutableListOf()
+
     /** 独立的 parser 错误通道，禁止 ordinary CFIR collector 将其映射为语义工厂。 */
     private val _parsingFailures: MutableList<MacroFragmentResult.SyntaxFailure> = mutableListOf()
     private val parsingInvocations = java.util.IdentityHashMap<MacroCallNode, ParsingInvocation>()
@@ -392,46 +505,67 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
     private val pendingParsingReports = linkedMapOf<Long, MacroParsingDiagnosticRecord>()
     private val completedParsingReports = linkedMapOf<Long, CompletedParsingReport>()
     private val _originFileBySurfaceId: MutableMap<Long, CfirFile> = mutableMapOf()
+
     /** 原始文件快照不变；依源码构造顺序更新每个文件的 parser 角色事务。 */
     private val _parsingFactsByFile: MutableMap<CfirFile, ParsingFileFacts> = java.util.IdentityHashMap()
+
     /** `surfaceId -> MacroSurface` 反查表。 */
     private val _originSurfaceById: MutableMap<Long, MacroSurface> = mutableMapOf()
+
     /** `fileIdentity -> 原始 macro surface 列表`。 */
     private val _originSurfacesByFileIdentity: MutableMap<String, MutableList<MacroSurface>> = linkedMapOf()
+
     /** `fileIdentity -> construction 阶段已消费的 macro 简单名集合`。 */
     private val _usedMacroNamesByFileIdentity: MutableMap<String, MutableSet<Name>> = linkedMapOf()
+
     /** `fileIdentity -> macro package -> construction 阶段已消费的 macro 简单名集合`。 */
     private val _usedMacroNamesByPackageByFileIdentity: MutableMap<String, MutableMap<FqName, MutableSet<Name>>> = linkedMapOf()
+
     /** `fileIdentity -> construction 阶段已消费的 macro package 集合`。 */
     private val _usedMacroPackagesByFileIdentity: MutableMap<String, MutableSet<FqName>> = linkedMapOf()
+
+    /** construction 的真实 import binding；导入是否解析成功与宏是否被调用分别保存。 */
+    private val resolvedMacroImports: MutableSet<CfirImport> =
+        Collections.newSetFromMap(IdentityHashMap<CfirImport, Boolean>())
+
     /** 编译单元内声明的 macro package 身份集合（官方语义：macro package import 是宏注册，永不报 unused）。 */
     private val _declaredMacroPackages: MutableSet<FqName> = linkedSetOf()
+
     /** degraded placeholder id 到原始 surface id 的映射。 */
     private val _placeholderOriginById: MutableMap<Long, Long> = mutableMapOf()
+
     /** 展开产物 source 到原始 surface id 的映射。 */
     private val _generatedSourceOriginById: MutableMap<AbstractCjSourceElement, Long> = IdentityHashMap()
+
     /** 所有生成 source 的身份集合；provenance 冲突不能让 IDE 丢失文件身份。 */
     private val _generatedSources: MutableSet<AbstractCjSourceElement> =
         Collections.newSetFromMap(IdentityHashMap<AbstractCjSourceElement, Boolean>())
+
     /** 宏实际输出 source 的身份集合，供非物理 PSI 发布；与语义生成分类分开。 */
     private val _macroExpansionSources: MutableSet<AbstractCjSourceElement> =
         Collections.newSetFromMap(IdentityHashMap<AbstractCjSourceElement, Boolean>())
+
     /** final source 到 raw factory 实际 reparse source 的关系，保留不同 fragment 的对象身份。 */
     private val _reparsedSourcesByCreated = IdentityHashMap<AbstractCjSourceElement, MutableList<CjSourceElement>>()
 
-    fun reparsedSourcesFor(source: AbstractCjSourceElement): List<CjSourceElement> =
-        _reparsedSourcesByCreated[source].orEmpty().toList()
+    fun reparsedSourcesFor(source: AbstractCjSourceElement): List<CjSourceElement> = _reparsedSourcesByCreated[source].orEmpty().toList()
+
     /** 由宏保留的原输入 source；不进入 generated source/调用点诊断映射。 */
     private val _preservedSources: MutableSet<AbstractCjSourceElement> =
         Collections.newSetFromMap(IdentityHashMap<AbstractCjSourceElement, Boolean>())
+
     /** 精确 source key 对应的全部 surface 来源；多来源 key 必须保持歧义而不能覆盖。 */
     private val _generatedSourceOriginsBySource: MutableMap<AbstractCjSourceElement, MutableSet<Long>> = IdentityHashMap()
+
     /** stable splice 实际应用的 raw declaration/parameter carrier 到其输出声明的精确身份关系。 */
     private val _appliedDeclarationReplacements: MutableList<MacroAppliedDeclarationReplacement> = mutableListOf()
+
     /** stable splice 实际应用的 raw expression carrier 到其输出表达式的精确身份关系。 */
     private val _appliedExpressionReplacements: MutableList<MacroAppliedExpressionReplacement> = mutableListOf()
+
     /** surface id 到 IDE / debug 展示文本的可选映射。 */
     private val _generatedDisplayText: MutableMap<Long, String> = mutableMapOf()
+
     /** file identity 到宏展开 cache key 的映射。 */
     private val _cacheKeys: MutableMap<String, MacroExpansionCacheKey> = linkedMapOf()
 
@@ -441,10 +575,12 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
 
     /** 是否存在错误级 construction 诊断。 */
     val hasErrors: Boolean
-        get() = _parsingFailures.any { it.diagnostics.any { diagnostic -> diagnostic.isError } } ||
-            _diagnostics.any { it.severity == MacroConstructionDiagnostic.Severity.ERROR }
+        get() =
+            _parsingFailures.any { it.diagnostics.any { diagnostic -> diagnostic.isError } } ||
+                _diagnostics.any { it.severity == MacroConstructionDiagnostic.Severity.ERROR }
 
     val parsingFailures: List<MacroFragmentResult.SyntaxFailure> get() = _parsingFailures.toList()
+
     /** metadata seal 后才存在可注册 CFIR 产品；失败单元的 parser 报告另由完整诊断时间线读取。 */
     val parsingReports: List<MacroParsingDiagnosticRecord>
         get() = completedParsingReports.values.filter { it.constructionCommitted }.map { it.record }
@@ -455,28 +591,40 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
 
     fun beginParsingInvocation(node: MacroCallNode) {
         val file = checkNotNull(originFileForSurface(node.surface.surfaceId)) { "A parser invocation requires its actual source owner" }
-        val publication = checkNotNull(file.parsingDiagnosticPublication) { "A parser invocation requires its frozen host diagnostic product" }
+        val publication =
+            checkNotNull(file.parsingDiagnosticPublication) { "A parser invocation requires its frozen host diagnostic product" }
         val sourceContext = checkNotNull(file.parsingSourceContext) { "A parser invocation requires its frozen host source input" }
         parsingInvocations[node] = ParsingInvocation(nextParsingInvocationSequence++, file, publication, sourceContext)
     }
 
     /** Splicer 正常返回后暂存实际接受的批次；同一 surface 的淘汰代次由新结果替换。 */
     fun stageParsingReports(slots: List<MacroReplaceSlot>) {
-        val records = slots.map { slot ->
-            val fragment = slot.fragment
-            val publication = fragment.diagnosticPublication
-            val sourceMap = when (fragment) {
-                is MacroFragmentResult.Success -> fragment.sourceMap
-                is MacroFragmentResult.CustomAnnotation -> fragment.sourceMap
-                else -> error("Only an accepted fragment can stage successful parser reports")
+        val records =
+            slots.map { slot ->
+                val fragment = slot.fragment
+                val publication = fragment.diagnosticPublication
+                val sourceMap =
+                    when (fragment) {
+                        is MacroFragmentResult.Success -> fragment.sourceMap
+                        is MacroFragmentResult.CustomAnnotation -> fragment.sourceMap
+                        else -> error("Only an accepted fragment can stage successful parser reports")
+                    }
+                val invocation =
+                    checkNotNull(parsingInvocations[fragment.originNode]) { "A successful parser report must retain its actual invocation" }
+                check(
+                    originFileForSurface(slot.origin.surfaceId) === invocation.file,
+                ) { "A staged parser report cannot change its invocation owner" }
+                slot.origin.surfaceId to
+                    MacroParsingDiagnosticRecord(
+                        fragment.originNode,
+                        invocation.file,
+                        invocation.publication,
+                        invocation.sourceContext,
+                        publication,
+                        sourceMap,
+                        invocation.sequence,
+                    )
             }
-            val invocation = checkNotNull(parsingInvocations[fragment.originNode]) { "A successful parser report must retain its actual invocation" }
-            check(originFileForSurface(slot.origin.surfaceId) === invocation.file) { "A staged parser report cannot change its invocation owner" }
-            slot.origin.surfaceId to MacroParsingDiagnosticRecord(
-                fragment.originNode, invocation.file, invocation.publication, invocation.sourceContext,
-                publication, sourceMap, invocation.sequence,
-            )
-        }
         records.forEach { (surface, record) -> pendingParsingReports[surface] = record }
     }
 
@@ -494,10 +642,17 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
     /** 保留原始 parser 输入和错误范围，CLI 与 IDE 使用同一份语法证据。 */
     fun addParsingFailure(failure: MacroFragmentResult.SyntaxFailure) {
         val invocation = checkNotNull(parsingInvocations[failure.originNode]) { "A failed parser report must retain its actual invocation" }
-        val record = MacroParsingDiagnosticRecord(
-            failure.originNode, invocation.file, invocation.publication, invocation.sourceContext,
-            failure.diagnosticPublication, failure.sourceMap, invocation.sequence, syntaxFailure = true,
-        )
+        val record =
+            MacroParsingDiagnosticRecord(
+                failure.originNode,
+                invocation.file,
+                invocation.publication,
+                invocation.sourceContext,
+                failure.diagnosticPublication,
+                failure.sourceMap,
+                invocation.sequence,
+                syntaxFailure = true,
+            )
         _parsingFailures += failure
         parsingFailureRecords += record
     }
@@ -506,11 +661,13 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
     fun originFileForSurface(surfaceId: Long): CfirFile? = _originFileBySurfaceId[surfaceId]
 
     /** 返回该宏所属原文件当前的文法事实，不从展开声明或文件名推断。 */
-    fun parsingFactsForSurface(surfaceId: Long): ParsingFileFacts? =
-        _originFileBySurfaceId[surfaceId]?.let { _parsingFactsByFile[it] }
+    fun parsingFactsForSurface(surfaceId: Long): ParsingFileFacts? = _originFileBySurfaceId[surfaceId]?.let { _parsingFactsByFile[it] }
 
     /** parser 在发现后续语法错误前也可能已改变文件角色；完成结果均需接入事务。 */
-    fun acceptParsingFacts(surfaceId: Long, facts: ParsingFileFacts) {
+    fun acceptParsingFacts(
+        surfaceId: Long,
+        facts: ParsingFileFacts,
+    ) {
         val file = checkNotNull(_originFileBySurfaceId[surfaceId]) { "Macro surface has no original file." }
         val previous = checkNotNull(_parsingFactsByFile[file]) { "Original file has no published parsing facts." }
         check(previous.sourceKind == facts.sourceKind) { "Macro reparse changed the original source kind." }
@@ -553,11 +710,12 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
 
     /** successful splice 产生的完整 source 集合，不因 provenance 冲突而丢失文件身份。 */
     val generatedSources: Set<AbstractCjSourceElement>
-        get() = Collections.unmodifiableSet(
-            Collections.newSetFromMap(IdentityHashMap<AbstractCjSourceElement, Boolean>()).also { snapshot ->
-                snapshot.addAll(_generatedSources)
-            },
-        )
+        get() =
+            Collections.unmodifiableSet(
+                Collections.newSetFromMap(IdentityHashMap<AbstractCjSourceElement, Boolean>()).also { snapshot ->
+                    snapshot.addAll(_generatedSources)
+                },
+            )
 
     /**
      * 直接查询 source 是否由宏展开生成，避免为单次语义解析复制完整 source 快照。
@@ -570,21 +728,24 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
     fun isPreservedSource(source: AbstractCjSourceElement): Boolean = source in _preservedSources
 
     /** retained graph 仅通过已登记对象身份传递来源，不重算 AST/PSI。 */
-    fun registeredSourceOrigin(source: AbstractCjSourceElement): MacroCfirSourceOrigin? = when {
-        source in _preservedSources -> MacroCfirSourceOrigin.PreservedInput
-        source in _generatedSources -> MacroCfirSourceOrigin.Generated(checkNotNull(_generatedSourceOriginsBySource[source]).toSet())
-        else -> null
-    }
+    fun registeredSourceOrigin(source: AbstractCjSourceElement): MacroCfirSourceOrigin? =
+        when {
+            source in _preservedSources -> MacroCfirSourceOrigin.PreservedInput
+            source in _generatedSources -> MacroCfirSourceOrigin.Generated(checkNotNull(_generatedSourceOriginsBySource[source]).toSet())
+            else -> null
+        }
 
     val macroExpansionSources: Set<AbstractCjSourceElement>
-        get() = Collections.unmodifiableSet(
-            Collections.newSetFromMap(IdentityHashMap<AbstractCjSourceElement, Boolean>()).also { it.addAll(_macroExpansionSources) },
-        )
+        get() =
+            Collections.unmodifiableSet(
+                Collections.newSetFromMap(IdentityHashMap<AbstractCjSourceElement, Boolean>()).also { it.addAll(_macroExpansionSources) },
+            )
 
     val preservedSources: Set<AbstractCjSourceElement>
-        get() = Collections.unmodifiableSet(
-            Collections.newSetFromMap(IdentityHashMap<AbstractCjSourceElement, Boolean>()).also { it.addAll(_preservedSources) },
-        )
+        get() =
+            Collections.unmodifiableSet(
+                Collections.newSetFromMap(IdentityHashMap<AbstractCjSourceElement, Boolean>()).also { it.addAll(_preservedSources) },
+            )
 
     /**
      * 生成 source 到全部 surface 来源的不可变快照。
@@ -593,13 +754,14 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
      * 反复线性扫描整张 registry，同时不把 PSI 身份引入 CFIR 数据结构。
      */
     val generatedSourceOriginsBySource: Map<AbstractCjSourceElement, Set<Long>>
-        get() = Collections.unmodifiableMap(
-            IdentityHashMap<AbstractCjSourceElement, Set<Long>>(_generatedSourceOriginsBySource.size).also { snapshot ->
-                _generatedSourceOriginsBySource.forEach { (source, origins) ->
-                    snapshot[source] = Collections.unmodifiableSet(LinkedHashSet(origins))
-                }
-            },
-        )
+        get() =
+            Collections.unmodifiableMap(
+                IdentityHashMap<AbstractCjSourceElement, Set<Long>>(_generatedSourceOriginsBySource.size).also { snapshot ->
+                    _generatedSourceOriginsBySource.forEach { (source, origins) ->
+                        snapshot[source] = Collections.unmodifiableSet(LinkedHashSet(origins))
+                    }
+                },
+            )
 
     /**
      * 以调用方提供的取消检查器捕获宏来源映射。
@@ -625,9 +787,10 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
 
     /** stable splice 实际应用的声明替换关系快照，输出列表保留官方 1→N / 1→0 语义。 */
     val appliedDeclarationReplacements: List<MacroAppliedDeclarationReplacement>
-        get() = _appliedDeclarationReplacements.map { replacement ->
-            replacement.copy(replacements = replacement.replacements.toList())
-        }
+        get() =
+            _appliedDeclarationReplacements.map { replacement ->
+                replacement.copy(replacements = replacement.replacements.toList())
+            }
 
     /** stable splice 实际应用的表达式替换关系快照。 */
     val appliedExpressionReplacements: List<MacroAppliedExpressionReplacement>
@@ -659,7 +822,10 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
      * CFIR 对应 owner 是 construction registry 中按源文件保存的 surface forest，
      * 不能从 final CFIR 的 declaration annotation 列表反推。
      */
-    fun registerFileSurfaces(file: CfirFile, surfaces: List<MacroSurface>) {
+    fun registerFileSurfaces(
+        file: CfirFile,
+        surfaces: List<MacroSurface>,
+    ) {
         if (surfaces.isEmpty()) return
         file.parsingFileFacts?.let { facts -> _parsingFactsByFile.putIfAbsent(file, facts) }
         for (surface in surfaces) {
@@ -694,7 +860,10 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
      * ordinary checker 看到的是展开后的 final CFIR，原始 macro 调用可能已经被 splice
      * 移除；unused-import 必须通过这份文件级事实恢复官方 `GetUsedMacroDecls(file)` 语义。
      */
-    fun registerUsedMacroSurface(file: CfirFile, surface: MacroSurface) {
+    fun registerUsedMacroSurface(
+        file: CfirFile,
+        surface: MacroSurface,
+    ) {
         val qualifiedName = surface.qualifiedName ?: return
         val name = qualifiedName.shortName()
         val packageFqName = qualifiedName.parent()
@@ -715,7 +884,10 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
      * 供 `import pkg.*` 的 unused-import 判定按官方 `usedMacroInFile[packageName]`
      * 语义识别 all-under macro import 使用。
      */
-    fun registerUsedMacroDefinition(file: CfirFile, entry: MacroDefinitionEntry) {
+    fun registerUsedMacroDefinition(
+        file: CfirFile,
+        entry: MacroDefinitionEntry,
+    ) {
         for (fileIdentity in file.macroExpansionFileIdentities()) {
             _usedMacroNamesByFileIdentity.getOrPut(fileIdentity) { linkedSetOf() } += entry.name
             _usedMacroNamesByPackageByFileIdentity
@@ -733,7 +905,10 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
      * 候选确认了该 package 是当前 surface 的 construction demand。该事实不能丢失，
      * 否则 final CFIR 中保留的 annotation surface 会让 imports checker 误报 unresolved。
      */
-    fun registerUsedMacroPackage(file: CfirFile, packageFqName: FqName) {
+    fun registerUsedMacroPackage(
+        file: CfirFile,
+        packageFqName: FqName,
+    ) {
         require(!packageFqName.isRoot) { "A used macro package must not be the root package." }
         for (fileIdentity in file.macroExpansionFileIdentities()) {
             _usedMacroPackagesByFileIdentity.getOrPut(fileIdentity) { linkedSetOf() } += packageFqName
@@ -743,29 +918,53 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
     /**
      * 查询某源文件 construction 阶段已消费的 macro 简单名集合。
      */
-    fun usedMacroNames(file: CfirFile): Set<Name> {
-        return file.macroExpansionFileIdentities()
+    fun usedMacroNames(file: CfirFile): Set<Name> =
+        file
+            .macroExpansionFileIdentities()
             .flatMap { identity -> _usedMacroNamesByFileIdentity[identity].orEmpty() }
             .toSet()
-    }
 
     /**
      * 查询某源文件 construction 阶段在指定 macro 包中已消费的 macro 简单名集合。
      */
-    fun usedMacroNames(file: CfirFile, packageFqName: FqName): Set<Name> {
-        return file.macroExpansionFileIdentities()
+    fun usedMacroNames(
+        file: CfirFile,
+        packageFqName: FqName,
+    ): Set<Name> =
+        file
+            .macroExpansionFileIdentities()
             .flatMap { identity ->
                 _usedMacroNamesByPackageByFileIdentity[identity]
                     ?.get(packageFqName)
                     .orEmpty()
-            }
-            .toSet()
-    }
+            }.toSet()
 
     /** 查询当前文件 construction 阶段确认使用过的 macro package。 */
-    fun usedMacroPackages(file: CfirFile): Set<FqName> = file.macroExpansionFileIdentities()
-        .flatMap { identity -> _usedMacroPackagesByFileIdentity[identity].orEmpty() }
-        .toSet()
+    fun usedMacroPackages(file: CfirFile): Set<FqName> =
+        file
+            .macroExpansionFileIdentities()
+            .flatMap { identity -> _usedMacroPackagesByFileIdentity[identity].orEmpty() }
+            .toSet()
+
+    /** 保留当前 construction 已绑定的宏导入，别名仍使用 import 的原始目标身份。 */
+    fun registerMacroImportBindings(
+        pre: PreMacroRawBuildResult,
+        context: MacroResolutionContext,
+    ) {
+        for (preFile in pre.files) {
+            val fileContext = context.forFile(preFile.cfirFile)
+            for (binding in fileContext.importBindings) {
+                if (binding.resolvedTargets.isNotEmpty() ||
+                    (!binding.isAllUnder && fileContext.symbolIndex.lookupByPackage(binding.importedFqName).isNotEmpty())
+                ) {
+                    resolvedMacroImports += binding.import
+                }
+            }
+        }
+    }
+
+    /** 查询实际 import 的 construction 绑定，不按同包其他宏的使用情况放行错误成员名。 */
+    fun isResolvedMacroImport(import: CfirImport): Boolean = import in resolvedMacroImports
 
     /** 注册编译单元内声明的 macro package 身份。 */
     fun registerDeclaredMacroPackage(fqName: FqName) {
@@ -778,22 +977,30 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
     fun isDeclaredMacroPackage(fqName: FqName): Boolean = fqName in _declaredMacroPackages
 
     /** 注册 degraded placeholder 与原始 surface 的对应关系。 */
-    fun registerPlaceholder(placeholderId: Long, originSurfaceId: Long) {
+    fun registerPlaceholder(
+        placeholderId: Long,
+        originSurfaceId: Long,
+    ) {
         _placeholderOriginById[placeholderId] = originSurfaceId
     }
 
     /** 注册展开产物 source 到原始 surface 的对应关系；source 为空时忽略。 */
-    fun registerGeneratedSource(source: AbstractCjSourceElement?, originSurfaceId: Long) {
+    fun registerGeneratedSource(
+        source: AbstractCjSourceElement?,
+        originSurfaceId: Long,
+    ) {
         if (source != null) {
-            check(source !in _preservedSources) { "Preserved input cannot be reclassified as macro-generated source." }
-            _macroExpansionSources += source
-            _generatedSources += source
-            val origins = _generatedSourceOriginsBySource.getOrPut(source) { linkedSetOf() }
-            origins += originSurfaceId
-            if (origins.size == 1) {
-                _generatedSourceOriginById[source] = originSurfaceId
-            } else {
-                _generatedSourceOriginById.remove(source)
+            synchronized(sourceLookupLock) {
+                check(source !in _preservedSources) { "Preserved input cannot be reclassified as macro-generated source." }
+                _macroExpansionSources += source
+                _generatedSources += source
+                val origins = _generatedSourceOriginsBySource.getOrPut(source) { linkedSetOf() }
+                if (origins.add(originSurfaceId)) sourceLookupRevision++
+                if (origins.size == 1) {
+                    _generatedSourceOriginById[source] = originSurfaceId
+                } else {
+                    _generatedSourceOriginById.remove(source)
+                }
             }
         }
     }
@@ -841,13 +1048,16 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
         val root = element
         root.accept(
             object : CfirDefaultVisitor<Unit, Unit>() {
-                override fun visitElement(element: CfirElement, data: Unit) {
+                override fun visitElement(
+                    element: CfirElement,
+                    data: Unit,
+                ) {
                     element.source?.let { source ->
                         val incoming = sourceMapping.originForSource(source)
                         val recorded = registeredSourceOrigin(source)
                         check(
                             !(incoming == MacroCfirSourceOrigin.PreservedInput && recorded is MacroCfirSourceOrigin.Generated) &&
-                                !(incoming is MacroCfirSourceOrigin.Generated && recorded == MacroCfirSourceOrigin.PreservedInput)
+                                !(incoming is MacroCfirSourceOrigin.Generated && recorded == MacroCfirSourceOrigin.PreservedInput),
                         ) { "A source cannot have conflicting preserved/generated origins." }
                         // 冲突裁决先于所有集合写入；未知来源不因 source 非空而变成 Generated。
                         _macroExpansionSources += source
@@ -857,10 +1067,17 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
                         }
                         val origin = incoming ?: recorded
                         when (origin) {
-                            MacroCfirSourceOrigin.PreservedInput -> _preservedSources += source
-                            is MacroCfirSourceOrigin.Generated ->
+                            MacroCfirSourceOrigin.PreservedInput -> {
+                                registerPreservedSource(source)
+                            }
+
+                            is MacroCfirSourceOrigin.Generated -> {
                                 origin.surfaceIds.forEach { registerGeneratedSource(source, it) }
-                            null -> Unit
+                            }
+
+                            null -> {
+                                Unit
+                            }
                         }
                         // 解析报告可保留缩小后的诊断位点。它不是 generated PSI 归属，
                         // 不能覆盖被保留的输入或另一个真实 macro producer 的来源。
@@ -868,10 +1085,13 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
                             origin != MacroCfirSourceOrigin.PreservedInput &&
                             (origin !is MacroCfirSourceOrigin.Generated || origin.surfaceIds.singleOrNull() == originSurfaceId)
                         ) {
-                            parserDiagnosticOrigins.getOrPut(source, ::linkedMapOf)[originSurfaceId] = ParserDiagnosticOrigin(
-                                originSurfaceId,
-                                fragmentSourceMap.bindToFragmentTree(source),
-                                fallbackToSurfaceOnUnmappedSource,
+                            registerParserDiagnosticOrigin(
+                                source,
+                                MacroParserDiagnosticOrigin(
+                                    originSurfaceId,
+                                    fragmentSourceMap.bindToFragmentTree(source),
+                                    fallbackToSurfaceOnUnmappedSource,
+                                ),
                             )
                         }
                     }
@@ -883,7 +1103,10 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
     }
 
     /** 记录 surface 展开后的展示文本，供 IDE / debug pass 使用。 */
-    fun registerGeneratedDisplayText(surfaceId: Long, text: String) {
+    fun registerGeneratedDisplayText(
+        surfaceId: Long,
+        text: String,
+    ) {
         _generatedDisplayText[surfaceId] = text
     }
 
@@ -893,7 +1116,10 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
      * key 由 [FrontendMacroConstructionService] 在 splice 完成后逐文件计算，
      * 上游 IDE / build cache 通过 [cacheKeys] 与 [moduleSignature] 决定何时失效。
      */
-    fun registerCacheKey(fileIdentity: String, key: MacroExpansionCacheKey) {
+    fun registerCacheKey(
+        fileIdentity: String,
+        key: MacroExpansionCacheKey,
+    ) {
         _cacheKeys[fileIdentity] = key
     }
 
@@ -909,10 +1135,12 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
      */
     fun moduleSignature(): String {
         if (_cacheKeys.isEmpty()) return EMPTY_MODULE_SIGNATURE
-        val parts = _cacheKeys.entries
-            .sortedBy { it.key }
-            .flatMap { (id, key) -> listOf(id, key.stableHash()) }
-        return org.cangnova.cangjie.utils.StableHash.sha256Of(parts)
+        val parts =
+            _cacheKeys.entries
+                .sortedBy { it.key }
+                .flatMap { (id, key) -> listOf(id, key.stableHash()) }
+        return org.cangnova.cangjie.utils.StableHash
+            .sha256Of(parts)
     }
 
     /** LSP / debug pass: 已知 placeholder id 反查原 surface。 */
@@ -924,65 +1152,32 @@ class MacroExpansionRegistry : org.cangnova.cangjie.cfir.session.CfirSessionComp
     /** 普通 checker 在 generated source 上报错时，反查原 macro 调用 source。 */
     fun originSourceForGeneratedSource(source: AbstractCjSourceElement): CjSourceElement? {
         val sourceAnchor = (source as? CjOffsetsOnlySourceElement)?.sourceAnchor ?: source
-        if (source in _preservedSources || sourceAnchor in _preservedSources) return null
-        val exactOrigins = _generatedSourceOriginsBySource[source] ?: _generatedSourceOriginsBySource[sourceAnchor]
+        val lookup = sourceLookup()
+        if (source in lookup.preservedSources || sourceAnchor in lookup.preservedSources) return null
+        val exactOrigins = lookup.generatedOrigins[source] ?: lookup.generatedOrigins[sourceAnchor]
         if (exactOrigins != null && exactOrigins.size != 1) return null
-        val recordedId = exactOrigins?.singleOrNull() ?: originSurfaceIdForGeneratedSource(sourceAnchor)
-        val exactDiagnostics = parserDiagnosticOrigins[source] ?: parserDiagnosticOrigins[sourceAnchor]
-        val candidates = exactDiagnostics?.values?.asSequence() ?: parserDiagnosticOrigins.values.asSequence()
-            .flatMap { it.values.asSequence() }
-            .filter { it.sourceMap.owns(sourceAnchor) }
+        val recordedId = exactOrigins?.singleOrNull() ?: lookup.originSurfaceId(sourceAnchor)
+        val exactDiagnostics = lookup.parserOrigins[source] ?: lookup.parserOrigins[sourceAnchor]
+        val candidates =
+            exactDiagnostics?.asSequence() ?: lookup
+                .parserCandidates(sourceAnchor)
+                .asSequence()
+                .filter { it.sourceMap.owns(sourceAnchor) }
         val matching = candidates.filter { recordedId == null || it.surfaceId == recordedId }.toList()
         val diagnosticIds = matching.mapTo(linkedSetOf()) { it.surfaceId }
         if (diagnosticIds.size > 1) return null
         if (matching.isNotEmpty()) {
-            val mapped = matching.mapNotNull {
-                it.sourceMap.mapRange(source.startOffset, source.endOffset)
-            }.distinct()
+            val mapped =
+                matching
+                    .mapNotNull {
+                        it.sourceMap.mapRange(source.startOffset, source.endOffset)
+                    }.distinct()
             if (mapped.size > 1) return null
             mapped.singleOrNull()?.let { return it }
             if (matching.none { it.fallbackToSurface }) return null
             return _originSurfaceById[diagnosticIds.single()]?.sourceRange?.source
         }
         return recordedId?.let(_originSurfaceById::get)?.sourceRange?.source
-    }
-
-    /**
-     * 解析 generated source 的 surface 身份。
-     *
-     * PSI / LightTree source 先按同一棵树中的最窄包含范围匹配。Offsets-only source 没有树身份，
-     * 因此只能在所有已登记生成树中检查包含范围；只有最窄候选唯一指向一个 surface 时才映射，
-     * 多个宏调用共享该区间时保留歧义，不把诊断误指向任意调用点。
-     */
-    private fun originSurfaceIdForGeneratedSource(source: AbstractCjSourceElement): Long? {
-        val exactOrigins = _generatedSourceOriginsBySource[source]
-        if (exactOrigins != null) return exactOrigins.singleOrNull()
-
-        val sourceElement = source as? CjSourceElement
-        if (sourceElement == null && source !is CjOffsetsOnlySourceElement) return null
-        val candidates = _generatedSourceOriginsBySource.entries.asSequence()
-            .mapNotNull { (registeredSource, origins) ->
-                val registeredElement = registeredSource as? CjSourceElement
-                    ?: registeredSource as? CjOffsetsOnlySourceElement
-                    ?: return@mapNotNull null
-                if (sourceElement != null) {
-                    val registeredTreeElement = registeredElement as? CjSourceElement ?: return@mapNotNull null
-                    if (!sourceElement.isInSameSourceTree(registeredTreeElement)) return@mapNotNull null
-                }
-                if (source.startOffset < registeredElement.startOffset ||
-                    source.endOffset > registeredElement.endOffset
-                ) {
-                    return@mapNotNull null
-                }
-                (registeredElement.endOffset - registeredElement.startOffset) to origins
-            }
-            .toList()
-        val mostSpecificWidth = candidates.minOfOrNull { it.first } ?: return null
-        val matchingOrigins = candidates.asSequence()
-            .filter { it.first == mostSpecificWidth }
-            .flatMap { it.second.asSequence() }
-            .toSet()
-        return matchingOrigins.singleOrNull()
     }
 
     /** Macro expansion registry 的共享常量。 */
@@ -1006,13 +1201,15 @@ fun MacroExpansionRegistry.registerConstructionSurfaceUsage(
     pre: PreMacroRawBuildResult,
     classification: MacroDemandClassification,
 ) {
-    val snapshotsBySurfaceId = classification.preArtifactSnapshot.decisions
-        .associateBy { it.surface.surfaceId }
-    val usedDecisionsBySurfaceId = classification.finalDecisions
-        .asSequence()
-        .filter { it.localConstruction }
-        .filterNot { it.surface.isMacroDefinitionSignatureSurfaceForUsage() }
-        .associateBy { it.surface.surfaceId }
+    val snapshotsBySurfaceId =
+        classification.preArtifactSnapshot.decisions
+            .associateBy { it.surface.surfaceId }
+    val usedDecisionsBySurfaceId =
+        classification.finalDecisions
+            .asSequence()
+            .filter { it.localConstruction }
+            .filterNot { it.surface.isMacroDefinitionSignatureSurfaceForUsage() }
+            .associateBy { it.surface.surfaceId }
     if (usedDecisionsBySurfaceId.isEmpty()) return
 
     for (preFile in pre.files) {
@@ -1057,11 +1254,12 @@ private fun MacroSurface.isMacroDefinitionSignatureSurfaceForUsage(): Boolean {
  * 同一源码文件在 PSI、LightTree 与 resolve 副本中可能只保留 path、source name 或 CFIR name
  * 的一部分；registry 同时写入这些稳定键，避免 checker 依赖某个入口的 source 表示细节。
  */
-private fun CfirFile.macroExpansionFileIdentities(): Set<String> = buildSet {
-    addMacroExpansionFileIdentity(sourceFile?.path)
-    addMacroExpansionFileIdentity(sourceFile?.name)
-    addMacroExpansionFileIdentity(name)
-}
+private fun CfirFile.macroExpansionFileIdentities(): Set<String> =
+    buildSet {
+        addMacroExpansionFileIdentity(sourceFile?.path)
+        addMacroExpansionFileIdentity(sourceFile?.name)
+        addMacroExpansionFileIdentity(name)
+    }
 
 /**
  * 记录 registry 查询使用的文件身份。
@@ -1116,7 +1314,8 @@ sealed class MacroConstructionResult {
         override val recordableFiles: RecordableRawCfirFiles,
         /** construction 过程信息与诊断 registry。 */
         override val registry: MacroExpansionRegistry,
-    ) : MacroConstructionResult(), Recordable
+    ) : MacroConstructionResult(),
+        Recordable
 
     /**
      * construction 降级成功，文件含 typed error placeholder，可供 IDE / analysis 继续工作。
@@ -1129,7 +1328,8 @@ sealed class MacroConstructionResult {
         override val recordableFiles: RecordableRawCfirFiles,
         /** construction 过程信息与诊断 registry。 */
         override val registry: MacroExpansionRegistry,
-    ) : MacroConstructionResult(), Recordable
+    ) : MacroConstructionResult(),
+        Recordable
 
     /**
      * construction 失败且没有可注册文件。
@@ -1200,7 +1400,9 @@ interface MacroConstructionService {
             fileCount = pre.size,
             surfaceCount = pre.allSurfaces.size,
         ) {
-            doExpand(pre, context, classification, mode, preConstructionDiagnostics)
+            doExpand(pre, context, classification, mode, preConstructionDiagnostics).also { result ->
+                result.registry.registerMacroImportBindings(pre, context)
+            }
         }
 
     /**
@@ -1233,7 +1435,7 @@ interface MacroConstructionService {
          * 主流程顺序、forest 推进策略、宏 token 源码重建、payload/delimiter 语义、
          * splice 语义、degraded placeholder 形态任一变更都必须递增；上游 cache 据此整体失效。
          */
-        const val ALGORITHM_VERSION: Int = 7
+        const val ALGORITHM_VERSION: Int = 8
 
         /**
          * 无宏 identity 实现：把 raw 文件原样打包为可注册输入，
@@ -1299,7 +1501,10 @@ interface MacroConstructionService {
         }
 
         /** 失败只终止 CFIR 元数据事务，全部实际解析报告仍交付编译单元的统一 LEX/PARSE 发布门。 */
-        fun failedOf(pre: PreMacroRawBuildResult, registry: MacroExpansionRegistry): MacroConstructionResult.Failed {
+        fun failedOf(
+            pre: PreMacroRawBuildResult,
+            registry: MacroExpansionRegistry,
+        ): MacroConstructionResult.Failed {
             pre.abortAnnotationMetadata()
             registry.completeParsingReports(constructionCommitted = false)
             return MacroConstructionResult.Failed(registry)
@@ -1337,17 +1542,19 @@ fun MacroConstructionService.expandWithDefaultContext(
     macroArtifactDefinitions: List<MacroDefinitionEntry> = emptyList(),
     defaultMacroImports: List<FqName> = emptyList(),
 ): MacroConstructionResult {
-    val symbolIndex = buildMacroSymbolIndex(
-        pre = pre,
-        libraryDefinitions = libraryDefinitions,
-        sharedBuiltinDefinitions = sharedBuiltinDefinitions,
-        macroArtifactDefinitions = macroArtifactDefinitions,
-    )
-    val context = bindMacroImports(
-        pre = pre,
-        symbolIndex = symbolIndex,
-        defaultMacroImports = defaultMacroImports,
-    )
+    val symbolIndex =
+        buildMacroSymbolIndex(
+            pre = pre,
+            libraryDefinitions = libraryDefinitions,
+            sharedBuiltinDefinitions = sharedBuiltinDefinitions,
+            macroArtifactDefinitions = macroArtifactDefinitions,
+        )
+    val context =
+        bindMacroImports(
+            pre = pre,
+            symbolIndex = symbolIndex,
+            defaultMacroImports = defaultMacroImports,
+        )
     val classification = MacroDemandClassification.create(pre, defaultMacroImports = defaultMacroImports)
     classification.freezeFinal(
         libraryDefinitions = libraryDefinitions,

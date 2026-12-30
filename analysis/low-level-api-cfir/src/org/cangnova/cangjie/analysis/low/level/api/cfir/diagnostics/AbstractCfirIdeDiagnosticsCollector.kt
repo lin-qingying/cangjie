@@ -10,6 +10,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
 import org.cangnova.cangjie.cfir.analysis.CheckersComponentInternal
 import org.cangnova.cangjie.cfir.analysis.checkers.*
 import org.cangnova.cangjie.cfir.analysis.checkers.declaration.ComposedDeclarationCheckers
+import org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirUnusedImportChecker
 import org.cangnova.cangjie.cfir.analysis.checkers.declaration.DeclarationCheckers
 import org.cangnova.cangjie.cfir.analysis.checkers.declaration.DeclarationCheckersDiagnosticComponent
 import org.cangnova.cangjie.cfir.analysis.checkers.expression.ComposedExpressionCheckers
@@ -63,6 +64,19 @@ private val CfirSession.checkersFactory: LLCheckersFactory by CfirSession.sessio
  * @see org.cangnova.cangjie.cfir.analysis.CheckersComponent
  */
 internal class LLCheckersFactory(val session: LLCfirSession) : CfirSessionComponent {
+    /** CLI 默认检查包含未使用导入；IDE 文件头查询保持惰性，完整引用图检查属于 EXTRA。 */
+    @OptIn(CheckersComponentInternal::class)
+    private val defaultIdeDeclarationCheckers =
+        ComposedDeclarationCheckers { it !== CfirUnusedImportChecker }.apply {
+            register(CommonDeclarationCheckers)
+        }
+
+    /** 文件级使用检查与语言默认检查共用同一个 checker，避免两套诊断语义。 */
+    private val fileUsageDeclarationCheckers =
+        object : DeclarationCheckers() {
+            override val fileCheckers = setOf(CfirUnusedImportChecker)
+        }
+
     /**
      * declaration checker 的按 filter 懒加载 provider。
      */
@@ -193,13 +207,14 @@ internal class LLCheckersFactory(val session: LLCfirSession) : CfirSessionCompon
         extensionCheckers: List<CfirAdditionalCheckersExtension>
     ) = createDeclarationCheckers(mppCheckerKind) {
         if (filter.runDefaultCheckers) {
-            add(CommonDeclarationCheckers)
+            add(defaultIdeDeclarationCheckers)
             add(CommonIdeOnlyDeclarationCheckers)
             addAll(extensionCheckers.map { it.declarationCheckers })
         }
 
         if (filter.runExtraCheckers) {
             add(ExtraDeclarationCheckers)
+            add(fileUsageDeclarationCheckers)
         }
     }
 

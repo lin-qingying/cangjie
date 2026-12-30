@@ -3,8 +3,13 @@ plugins {
 }
 
 val intellijVersion = property("intellijSdkVersion") as String
+val platformBuild = findProperty("cangjieIntellijPlatformBuild") as? IntellijPlatformBuild
 
 dependencies {
+    // SDK 拆分出的公共 API 模块由固定 profile 选择，保持取消/异常等语义在主仓依赖边界完整可见。
+    platformBuild?.coreApiModules?.forEach { module ->
+        api("com.jetbrains.intellij.platform:$module:$intellijVersion") { isTransitive = false }
+    }
     // SDK 公开签名使用 CoroutineScope；其 POM 的 runtime 依赖不会自动进入编译 API。
     api(libs.intellij.coroutines.core)
     api("com.jetbrains.intellij.platform:util-rt:$intellijVersion") { isTransitive = false }
@@ -14,10 +19,8 @@ dependencies {
     api("com.jetbrains.intellij.platform:util-xml-dom:$intellijVersion") { isTransitive = false }
     // 平台公共 API 的状态类型包含 org.jdom.Element，调用方编译需要同版本 JDOM。
     api("com.jetbrains.intellij.platform:util-jdom:$intellijVersion") { isTransitive = false }
-    // 253 起插件 XML 解析模型拆分到独立的 plugins-parser-impl。
-    // analysis-api-impl-base 的 headless 插件装配需要直接访问其中的 RawPluginDescriptor /
-    // PluginDescriptorReaderContext / PluginDescriptorBuilder 等类型。
-    api("com.jetbrains.intellij.platform:plugins-parser-impl:$intellijVersion") { isTransitive = false }
+    // 261 的插件描述符模型由 plugin-system-parser-impl 提供，显式进入 headless 装配的编译 API。
+    api("com.jetbrains.intellij.platform:plugin-system-parser-impl:$intellijVersion") { isTransitive = false }
     api("com.jetbrains.intellij.platform:core:$intellijVersion") { isTransitive = false }
     api("com.jetbrains.intellij.platform:core-impl:$intellijVersion") { isTransitive = false }
     // Required by AppUIExecutor/AsyncExecutionService in stub-backed PSI tests.

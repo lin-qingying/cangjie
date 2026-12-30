@@ -25,7 +25,9 @@
 package org.cangnova.cangjie.psi
 
 import com.intellij.openapi.application.ApplicationManager
-import org.cangnova.cangjie.macro.file.CjMacroCallFile
+import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.psi.PsiElement
+import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 
 /**
  * 定义 `CangJieDeclarationNavigationPolicy` 接口，约束仓颉 PSI节点或服务需要暴露的结构能力。
@@ -45,7 +47,16 @@ interface CangJieDeclarationNavigationPolicy {
 }
 
 internal fun CjElement.findMacroNavigationElement(): CjElement? {
-    if (!isValid || containingFile !is CjMacroCallFile) return null
+    // 生成片段可以有不同 PSI 文件外壳；是否为已发布生成声明由 policy 的 exact source 索引裁决。
+    if (!isValid) return null
     return ApplicationManager.getApplication().getService(CangJieDeclarationNavigationPolicy::class.java)
         ?.getMacroNavigationElement(this)
+}
+
+/** 编译器保持 target 对象；平台导航按本代完整对应返回真实来源，退休产品直接取消请求。 */
+internal fun CjElement.findCompilationNavigationElement(): PsiElement? {
+    val product = (containingFile as? CjFile)?.compilationParsingResultOrNull() ?: return null
+    if (!product.isCurrent()) throw ProcessCanceledException()
+    val original = product.originalElementOrNull(this) ?: return null
+    return original.takeUnless { it === this }?.navigationElement
 }

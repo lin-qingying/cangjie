@@ -42,6 +42,7 @@ import org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirInterfaceSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirMacroDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
@@ -56,6 +57,7 @@ import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.*
 import org.cangnova.cangjie.psi.stubs.impl.CangJieNamedFunctionStubImpl
+import org.cangnova.cangjie.psi.stubs.impl.CangJieMacroStubImpl
 import org.cangnova.cangjie.psi.stubs.impl.CangJiePropertyStubImpl
 import org.cangnova.cangjie.psi.stubs.elements.getAllPatternDeclarations
 import org.cangnova.cangjie.utils.ifNotEmpty
@@ -192,6 +194,9 @@ internal open class LLCangJieStubBasedLibrarySymbolProvider(
      * 顶层函数符号缓存。
      */
     private val functionCache = session.cfirCachesFactory.createCache(::loadFunctionsByCallableId)
+
+    /** 宏具有独立的声明类型；名称查询与已知 PSI 查询必须共用这份完整重载缓存。 */
+    private val macroCache = session.cfirCachesFactory.createCache(::loadMacrosByCallableId)
     /**
      * 顶层属性符号缓存。
      */
@@ -379,6 +384,34 @@ internal open class LLCangJieStubBasedLibrarySymbolProvider(
         }
     }
 
+    /** 已编译宏按实际 stub 的来源、参数、状态和类型反序列化，不转换为普通函数。 */
+    private fun loadMacrosByCallableId(
+        callableId: CallableId,
+        foundMacros: Collection<CjMacroDeclaration>?,
+    ): List<CfirMacroDeclarationSymbol> =
+        (foundMacros ?: declarationProvider.getTopLevelMacros(callableId)).map { macro ->
+            val macroStub: CangJieMacroStubImpl = macro.compiledStub
+            val macroOrigin = getDeclarationOriginFor(macro.containingCjFile)
+            val symbol = CfirMacroDeclarationSymbol(callableId)
+            val containerSource =
+                deserializedContainerSourceProvider.getFacadeContainerSource(
+                    file = macro.containingCjFile,
+                    stubOrigin = macroStub.origin,
+                    declarationOrigin = macroOrigin,
+                )
+            val rootContext =
+                StubBasedCfirDeserializationContext.createRootContext(
+                    session = session,
+                    moduleData = moduleData,
+                    callableId = callableId,
+                    parameterListOwner = macro,
+                    symbol = symbol,
+                    initialOrigin = macroOrigin,
+                    containerSource = containerSource,
+                )
+            rootContext.memberDeserializer.loadMacro(macro, symbol, session).symbol
+        }
+
     /**
      * 按 [callableId] 加载顶层属性符号列表。
      */
@@ -453,6 +486,7 @@ internal open class LLCangJieStubBasedLibrarySymbolProvider(
     override fun getTopLevelCallableSymbolsTo(destination: MutableList<CfirCallableSymbol<*>>, packageFqName: FqName, name: Name) {
         val callableId = CallableId(packageFqName, name)
         destination += functionCache.getCallablesWithoutContext(callableId)
+        destination += macroCache.getCallablesWithoutContext(callableId)
         destination += propertyCache.getCallablesWithoutContext(callableId)
         destination += patternBindingCache.getCallablesWithoutContext(callableId)
         destination += enumConstructorCache.getCallablesWithoutContext(callableId)
@@ -479,6 +513,10 @@ internal open class LLCangJieStubBasedLibrarySymbolProvider(
     ) {
         callables.filterIsInstance<CjNamedFunction>().ifNotEmpty {
             destination += functionCache.getValue(callableId, this)
+        }
+
+        callables.filterIsInstance<CjMacroDeclaration>().ifNotEmpty {
+            destination += macroCache.getValue(callableId, this)
         }
 
         callables.filterIsInstance<CjProperty>().ifNotEmpty {

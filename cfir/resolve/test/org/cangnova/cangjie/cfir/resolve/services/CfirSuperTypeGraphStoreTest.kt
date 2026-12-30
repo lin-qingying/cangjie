@@ -1,30 +1,70 @@
 package org.cangnova.cangjie.cfir.resolve.services
 
-import org.cangnova.cangjie.cfir.declarations.isInReferenceCycle
 import org.cangnova.cangjie.cfir.builder.buildQualifierPart
-import org.cangnova.cangjie.cfir.types.builder.buildUserTypeRef
+import org.cangnova.cangjie.cfir.declarations.isInReferenceCycle
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
 import org.cangnova.cangjie.cfir.resolve.ExtendTestFixtures
-import org.cangnova.cangjie.cfir.resolve.providers.CfirSuperTypeGraphEdge
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompletedSupertypeProduct
-import org.cangnova.cangjie.cfir.types.CfirTypeRef
-import org.cangnova.cangjie.source.CjBinarySourceElement
-import org.cangnova.cangjie.cfir.types.ConeErrorType
+import org.cangnova.cangjie.cfir.resolve.providers.CfirSuperTypeGraphEdge
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.ConeErrorType
+import org.cangnova.cangjie.cfir.types.builder.buildUserTypeRef
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.source.CjBinarySourceElement
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** 图的完成版本与错误替换合同，覆盖曾向成员查询暴露旧 extend 边的根因。 */
 class CfirSuperTypeGraphStoreTest {
+    /** 不同声明可并行懒解析，任一目标完成发布后，其产品不能被其它目标的快照覆盖。 */
+    @Test
+    fun `parallel declaration publications retain every completed product`() {
+        val (_, module) = ExtendTestFixtures.newSessionAndModule()
+        val owners =
+            List(256) { index ->
+                ExtendTestFixtures.newInterface(module, "Concurrent$index", classId("Concurrent$index"))
+            }
+        val store = CfirSuperTypeGraphStore()
+        val ready = CountDownLatch(4)
+        val start = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(4)
+        try {
+            val tasks =
+                owners.chunked(64).map { declarations ->
+                    executor.submit {
+                        ready.countDown()
+                        assertTrue(start.await(10, TimeUnit.SECONDS))
+                        for (owner in declarations) {
+                            store.recordDeclared(owner, emptyList(), emptyList())
+                            store.publishCompletedProducts()
+                            assertSame(owner.symbol, checkNotNull(store.getCompletedSupertypeProduct(owner.symbol)).ownerSymbol)
+                        }
+                    }
+                }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            start.countDown()
+            tasks.forEach { it.get(30, TimeUnit.SECONDS) }
+            owners.forEach { owner ->
+                assertSame(owner.symbol, checkNotNull(store.getCompletedSupertypeProduct(owner.symbol)).ownerSymbol)
+            }
+        } finally {
+            start.countDown()
+            executor.shutdownNow()
+        }
+    }
+
     @Test
     fun `same graph product does not advance revision but cycle membership does`() {
         val (_, module) = ExtendTestFixtures.newSessionAndModule()

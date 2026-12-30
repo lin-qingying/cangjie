@@ -19,6 +19,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
+import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
@@ -339,6 +340,18 @@ private class LLCfirStatusTargetResolver(
             } else {
                 performCustomResolveUnderLock(target) {
                     transformer.transformTypeAliasStatusWithoutPhaseGuard(target)
+                }
+
+                true
+            }
+        }
+
+        is CfirFieldVariable -> {
+            if (checkAnalysisReadiness(target, containingDeclarations, resolverPhase) && target.status is CfirResolvedDeclarationStatus) {
+                true
+            } else {
+                performCustomResolveUnderLock(target) {
+                    transformer.transformVariableStatusWithoutPhaseGuard(target)
                 }
 
                 true

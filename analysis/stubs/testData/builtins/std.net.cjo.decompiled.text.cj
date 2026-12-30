@@ -247,7 +247,7 @@ public struct SocketKeepAliveConfig <: std.core.ToString & std.core.Equatable<st
 
     public let count: UInt32
 
-    public init(idle!: std.core.Duration, interval!: std.core.Duration, count!: UInt32 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(idle!: std.core.Duration = COMPILED_CODE /* compiled code */, interval!: std.core.Duration = COMPILED_CODE /* compiled code */, count!: UInt32 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     public override func toString(): std.core.String { /* compiled code */ }
 
@@ -588,11 +588,11 @@ public class IPv6Address <: std.net.IPAddress & std.core.ToString & std.core.Equ
 
     internal let _scopeId: std.core.Option<UInt32>
 
-    internal init(bits: std.net.UInt128, scopeId!: std.core.Option<UInt32>) { /* compiled code */ }
+    internal init(bits: std.net.UInt128, scopeId!: std.core.Option<UInt32> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
-    public init(octets: std.core.Array<UInt8>, scopeId!: std.core.Option<UInt32>) { /* compiled code */ }
+    public init(octets: std.core.Array<UInt8>, scopeId!: std.core.Option<UInt32> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
-    public init(a: UInt16, b: UInt16, c: UInt16, d: UInt16, e: UInt16, f: UInt16, g: UInt16, h: UInt16, scopeId!: std.core.Option<UInt32>) { /* compiled code */ }
+    public init(a: UInt16, b: UInt16, c: UInt16, d: UInt16, e: UInt16, f: UInt16, g: UInt16, h: UInt16, scopeId!: std.core.Option<UInt32> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     public prop scopeId: std.core.Option<UInt32> {
         get() { /* compiled code */ }
@@ -1519,9 +1519,9 @@ public class RawSocket {
 
     public func listen(backlog: Int32): Unit { /* compiled code */ }
 
-    public func accept(timeout!: std.core.Option<std.core.Duration>): std.net.RawSocket { /* compiled code */ }
+    public func accept(timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): std.net.RawSocket { /* compiled code */ }
 
-    public func connect(addr: std.net.RawAddress, timeout!: std.core.Option<std.core.Duration>): Unit { /* compiled code */ }
+    public func connect(addr: std.net.RawAddress, timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
     public func close(): Unit { /* compiled code */ }
 
@@ -1784,7 +1784,7 @@ public class TcpSocket <: std.core.Object & std.net.StreamingSocket & std.core.E
 
     public override func write(payload: std.core.Array<UInt8>): Unit { /* compiled code */ }
 
-    public func connect(timeout!: std.core.Option<std.core.Duration>): Unit { /* compiled code */ }
+    public func connect(timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
     public func getSocketOption(level: Int32, option: Int32, value: std.core.CPointer<Unit>, valueLength: std.core.CPointer<UIntNative>): Unit { /* compiled code */ }
 
@@ -1966,9 +1966,9 @@ internal func checkUnixSocketAddress(address: std.net.SocketAddress, name: std.c
 public class UnixSocket <: std.core.Object & std.net.StreamingSocket {
     private let impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>
 
-    public init(path: std.core.String, localPath!: std.core.Option<std.core.String>) { /* compiled code */ }
+    public init(path: std.core.String, localPath!: std.core.Option<std.core.String> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
-    public init(address: std.net.SocketAddress, localAddress!: std.core.Option<std.net.SocketAddress>) { /* compiled code */ }
+    public init(address: std.net.SocketAddress, localAddress!: std.core.Option<std.net.SocketAddress> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     internal init(impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>) { /* compiled code */ }
 
@@ -2004,7 +2004,7 @@ public class UnixSocket <: std.core.Object & std.net.StreamingSocket {
 
     public override func write(buffer: std.core.Array<UInt8>): Unit { /* compiled code */ }
 
-    public func connect(timeout!: std.core.Option<std.core.Duration>): Unit { /* compiled code */ }
+    public func connect(timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
     public func getSocketOption(level: Int32, option: Int32, value: std.core.CPointer<Unit>, valueLength: std.core.CPointer<UIntNative>): Unit { /* compiled code */ }
 

@@ -1,3 +1,4 @@
+// FILE: main.cj
 package source_scope_harness
 
 interface Root<T> {
@@ -26,4 +27,11 @@ func instanceUse(x: LeafInt, v: Int64): Int64 {
 func staticUse(): Int64 {
     let x = LeafInt()
     x.value(1) + LeafInt.staticMarker()
+}
+
+// FILE: additional.cj
+package source_scope_additional
+
+extend UInt8 {
+    public func additionalValue(): Int64 { 23 }
 }

@@ -24,70 +24,111 @@
 
 package org.cangnova.cangjie.cfir.analysis.checkers.declaration
 
-import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
-
-import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
+import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.context.accessContext
+import org.cangnova.cangjie.cfir.analysis.checkers.modifierByToken
+import org.cangnova.cangjie.cfir.analysis.checkers.realSourceModifiers
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
-import org.cangnova.cangjie.cfir.scopes.CfirDeclarationInheritanceInput
-import org.cangnova.cangjie.cfir.scopes.CfirMappedInheritedMember
-import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
-import org.cangnova.cangjie.cfir.session.compileCjd
-import org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind
-import org.cangnova.cangjie.cfir.declarations.*
-import org.cangnova.cangjie.cfir.resolve.providers.createExtendDeclarationSubstitution
-import org.cangnova.cangjie.cfir.resolve.providers.createExtendDeclarationSubstitutionForConstraintDerivation
-import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
-import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessContext
-import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult
-import org.cangnova.cangjie.cfir.resolve.providers.CfirLookupOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirExtend
+import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+import org.cangnova.cangjie.cfir.declarations.CfirFunction
+import org.cangnova.cangjie.cfir.declarations.CfirInterface
+import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirStruct
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationSourceElement
+import org.cangnova.cangjie.cfir.declarations.identifierSourceElementOrNull
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
 import org.cangnova.cangjie.cfir.diagnostics.withRelatedInformation
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessContext
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult
+import org.cangnova.cangjie.cfir.resolve.providers.CfirLookupOrigin
+import org.cangnova.cangjie.cfir.resolve.providers.createExtendDeclarationSubstitution
+import org.cangnova.cangjie.cfir.resolve.providers.createExtendDeclarationSubstitutionForConstraintDerivation
 import org.cangnova.cangjie.cfir.resolve.providers.findExtendDeclarationSubstitution
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingExtend
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
-import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
+import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
 import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenance
-import org.cangnova.cangjie.cfir.analysis.checkers.realSourceModifiers
-import org.cangnova.cangjie.cfir.analysis.checkers.modifierByToken
+import org.cangnova.cangjie.cfir.scopes.CfirDeclarationInheritanceInput
+import org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind
+import org.cangnova.cangjie.cfir.scopes.CfirMappedInheritedMember
+import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
+import org.cangnova.cangjie.cfir.scopes.createCallableTypeParameterSubstitutorForOverride
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassMemberScopeKind
-import org.cangnova.cangjie.cfir.scopes.impl.CfirCompositeTypeScope
-import org.cangnova.cangjie.cfir.scopes.impl.CfirExtendMemberScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassSubstitutionScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassUseSiteMemberScope
+import org.cangnova.cangjie.cfir.scopes.impl.CfirCompositeTypeScope
+import org.cangnova.cangjie.cfir.scopes.impl.CfirExtendMemberScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirPropertyInheritanceScope
-import org.cangnova.cangjie.cfir.scopes.createCallableTypeParameterSubstitutorForOverride
 import org.cangnova.cangjie.cfir.scopes.overrideSignatureKey
 import org.cangnova.cangjie.cfir.scopes.processCallablesByNameWithLookupProvenance
+import org.cangnova.cangjie.cfir.session.CfirCjmpDeclarationRole
+import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.accessibilityChecker
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
+import org.cangnova.cangjie.cfir.session.cjmpFamilySnapshotFor
+import org.cangnova.cangjie.cfir.session.compileCjd
 import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.session.extendProvider
-import org.cangnova.cangjie.cfir.session.CfirCjmpDeclarationRole
-import org.cangnova.cangjie.cfir.session.cjmpFamilySnapshotFor
-import org.cangnova.cangjie.cfir.session.isCjmpMatchingCandidate
-import org.cangnova.cangjie.cfir.session.accessibilityChecker
 import org.cangnova.cangjie.cfir.session.extendRuleQueryServiceOrNull
+import org.cangnova.cangjie.cfir.session.isCjmpMatchingCandidate
 import org.cangnova.cangjie.cfir.session.services.CfirExtendRuleQueryService
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.session.typeAwareSupertypeProviderOrNull
-import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
-import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.symbols.toLookupTag
-import org.cangnova.cangjie.cfir.types.*
+import org.cangnova.cangjie.cfir.types.BuiltinPrimitiveOperators
+import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeClassLikeType
+import org.cangnova.cangjie.cfir.types.ConeEnumType
+import org.cangnova.cangjie.cfir.types.ConeErrorType
+import org.cangnova.cangjie.cfir.types.ConeFunctionType
+import org.cangnova.cangjie.cfir.types.ConeIntersectionType
+import org.cangnova.cangjie.cfir.types.ConeLookupTagBasedType
+import org.cangnova.cangjie.cfir.types.ConePointerType
+import org.cangnova.cangjie.cfir.types.ConeStructType
+import org.cangnova.cangjie.cfir.types.ConeTupleType
+import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
+import org.cangnova.cangjie.cfir.types.ConeUnionType
+import org.cangnova.cangjie.cfir.types.ConeVArrayType
+import org.cangnova.cangjie.cfir.types.StdlibClassIds
+import org.cangnova.cangjie.cfir.types.abbreviatedType
+import org.cangnova.cangjie.cfir.types.areFunctionParameterTypesIdentical
+import org.cangnova.cangjie.cfir.types.arrayElementType
+import org.cangnova.cangjie.cfir.types.classId
+import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
+import org.cangnova.cangjie.cfir.types.coneType
+import org.cangnova.cangjie.cfir.types.coneTypeOrNull
+import org.cangnova.cangjie.cfir.types.containsErrorType
+import org.cangnova.cangjie.cfir.types.expandedClassIdOrPrimitiveClassId
+import org.cangnova.cangjie.cfir.types.expandedExtendTargetKey
+import org.cangnova.cangjie.cfir.types.resolvedType
+import org.cangnova.cangjie.cfir.types.type
+import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.cfir.types.withReplacedSourceAndType
 import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.descriptors.Visibility
+import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.AbstractCjSourceElement
@@ -95,6 +136,7 @@ import org.cangnova.cangjie.source.CjFakeSourceElementKind
 import org.cangnova.cangjie.source.CjSourceElement
 import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.cangnova.cangjie.type.model.TypeConstructorMarker
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 
 /**
  * 继承深层检查器（InheritanceDeep 分组）
@@ -138,8 +180,9 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         // `RETURN_TYPE_INCOMPATIBLE` 可能由两条独立路径产生（own member × 接口、接口默认实现
         // 互比），官方只报一条（f4/extend_function_conflict_invalid_6）；共享去重集避免双报。
         val sharedReturnTypeDedup = mutableSetOf<String>()
-        val prepared = context.session.cangjieScopeProvider.getDeclarationInheritanceInput(declaration, context.session, context.scopeSession)
-            ?: return
+        val prepared =
+            context.session.cangjieScopeProvider.getDeclarationInheritanceInput(declaration, context.session, context.scopeSession)
+                ?: return
         checkPreparedExtendHeader(prepared)
         checkPreparedExtendExportDependence(prepared)
         checkInheritedMemberKindConsistency(
@@ -176,7 +219,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
 
     /** 消费清理前最终表；不可见 peer 不在此表，default/abstract 由真实归并结果决定。 */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkPreparedExtendFinalMembers(input: CfirDeclarationInheritanceInput, handledRequirements: Set<String>) {
+    private fun checkPreparedExtendFinalMembers(
+        input: CfirDeclarationInheritanceInput,
+        handledRequirements: Set<String>,
+    ) {
         if (context.session.compileCjd || input.owner.status.isForeign) return
         val unimplemented = ArrayList<CfirMappedInheritedMember>()
         for (member in input.finalMembers) {
@@ -185,13 +231,17 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             if (info.requirementDiagnosticKey() in handledRequirements) continue
             if (input.owner.builtinPrimitiveOperatorImplementation(info, context) != null) continue
             val declarationOwner = member.physicalOwner
-            val ownerStatus = when (declarationOwner) {
-                is CfirClassLikeDeclaration -> declarationOwner.status
-                is CfirExtend -> declarationOwner.status
-                else -> null
-            }
+            val ownerStatus =
+                when (declarationOwner) {
+                    is CfirClassLikeDeclaration -> declarationOwner.status
+                    is CfirExtend -> declarationOwner.status
+                    else -> null
+                }
             if (ownerStatus?.isForeign == true || member.flags.isAbstract &&
-                (ownerStatus?.isAbstract == true || !member.isInheritedInterface)) continue
+                (ownerStatus?.isAbstract == true || !member.isInheritedInterface)
+            ) {
+                continue
+            }
             when {
                 member.flags.isAbstract -> {
                     unimplemented += member
@@ -219,9 +269,12 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             }
         }
         if (unimplemented.isNotEmpty()) {
-            val notes = unimplemented.map { member ->
-                member.declaration.cfir.relatedInformationAtDeclarationBegin("unimplemented interface ${member.inheritanceInfo(context).kind} '${member.name.asString()}'")
-            }
+            val notes =
+                unimplemented.map { member ->
+                    member.declaration.cfir.relatedInformationAtDeclarationBegin(
+                        "unimplemented interface ${member.inheritanceInfo(context).kind} '${member.name.asString()}'",
+                    )
+                }
             reporter.reportOn(
                 input.owner.source?.firstCharacterDiagnosticSource(),
                 CfirErrors.NEED_MEMBER_IMPLEMENTATION,
@@ -251,24 +304,25 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 scopeKind = CfirClassMemberScopeKind.USE_SITE,
                 memberRequiredPhase = CfirResolvePhase.STATUS,
             )
-        val memberAccessContext = context.accessContext(CfirAccessKind.CALLABLE).copy(
-            receiverType = receiverType,
-            qualifierSymbol = declaration.symbol,
-            lookupOrigin = CfirLookupOrigin.MEMBER,
-        )
+        val memberAccessContext =
+            context.accessContext(CfirAccessKind.CALLABLE).copy(
+                receiverType = receiverType,
+                qualifierSymbol = declaration.symbol,
+                lookupOrigin = CfirLookupOrigin.MEMBER,
+            )
         val reported = mutableSetOf<String>()
 
         for (superTypeRef in declaration.superTypeRefs) {
             val superDecl = superTypeRef.resolvedClassLikeDeclaration() as? CfirInterface ?: continue
             for (superInfo in superTypeRef.collectInterfaceRequirementMemberInfos(superDecl)) {
-                val incompleteImplementations = receiverType
-                    .collectConstraintInapplicableEffectiveExtendMemberInfos(
-                        name = superInfo.name,
-                        context = context,
-                        includeReceiver = false,
-                        checkingReceiverType = receiverType,
-                    )
-                    .filter { implementation -> implementation.canImplement(superInfo) }
+                val incompleteImplementations =
+                    receiverType
+                        .collectConstraintInapplicableEffectiveExtendMemberInfos(
+                            name = superInfo.name,
+                            context = context,
+                            includeReceiver = false,
+                            checkingReceiverType = receiverType,
+                        ).filter { implementation -> implementation.canImplement(superInfo) }
                 if (incompleteImplementations.isEmpty()) continue
                 if (targetScope.hasApplicableConcreteImplementation(
                         superInfo = superInfo,
@@ -314,12 +368,13 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     ): Boolean {
         val receiverType = declaration.declarationSelfTypeOrNull() ?: return false
         val requirement = requirementSymbol.inheritedMemberInfoOrNull(context) ?: return false
-        return receiverType.collectConstraintInapplicableEffectiveExtendMemberInfos(
-            name = requirement.name,
-            context = context,
-            includeReceiver = false,
-            checkingReceiverType = receiverType,
-        ).any { implementation -> implementation.canImplement(requirement) }
+        return receiverType
+            .collectConstraintInapplicableEffectiveExtendMemberInfos(
+                name = requirement.name,
+                context = context,
+                includeReceiver = false,
+                checkingReceiverType = receiverType,
+            ).any { implementation -> implementation.canImplement(requirement) }
     }
 
     /**
@@ -348,19 +403,38 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 continue
             }
             // nominal 父链的不完整约束实现仍独立于本目标的 invisible peer 表。
-            val incomplete = receiverType.collectConstraintInapplicableEffectiveExtendMemberInfos(
-                name = info.name, context = context, includeReceiver = false, checkingReceiverType = receiverType,
-            ).any { it.canImplement(info) }
+            val incomplete =
+                receiverType
+                    .collectConstraintInapplicableEffectiveExtendMemberInfos(
+                        name = info.name,
+                        context = context,
+                        includeReceiver = false,
+                        checkingReceiverType = receiverType,
+                    ).any { it.canImplement(info) }
             if (!incomplete) continue
             if (info.isDefaultInterfaceMember(context)) {
-                if (handledRequirements.add(key)) reporter.reportOn(extend.extendedTypeRef.source,
-                    CfirErrors.CANNOT_OVERRIDE, info.kind, info.name)
+                if (handledRequirements.add(key)) {
+                    reporter.reportOn(
+                        extend.extendedTypeRef.source,
+                        CfirErrors.CANNOT_OVERRIDE,
+                        info.kind,
+                        info.name,
+                    )
+                }
             } else if (prepared.visibleImplementations.none {
                     val implementation = it.inheritanceInfo(context)
                     implementation.canImplement(info) && implementation.satisfiesExtendInterfaceRequirement(context)
-                }) {
-                if (handledRequirements.add(key)) reporter.reportOn(extend.extendedTypeRef.source,
-                    CfirErrors.INTERFACE_MEMBER_MUST_BE_IMPLEMENTED, info.kind, info.name, extend.targetDisplayName())
+                }
+            ) {
+                if (handledRequirements.add(key)) {
+                    reporter.reportOn(
+                        extend.extendedTypeRef.source,
+                        CfirErrors.INTERFACE_MEMBER_MUST_BE_IMPLEMENTED,
+                        info.kind,
+                        info.name,
+                        extend.targetDisplayName(),
+                    )
+                }
             }
         }
         return handledRequirements
@@ -378,16 +452,25 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 if (member.name != requirement.name || member.kind != requirement.kind) continue
                 val implementation = member.inheritanceInfo(context)
                 if (!implementation.canImplement(required)) continue
-                val source = member.function?.lookupProvenance?.sourceExtend
-                    ?: member.physicalOwner as? CfirExtend ?: continue
+                val source =
+                    member.function?.lookupProvenance?.sourceExtend
+                        ?: member.physicalOwner as? CfirExtend ?: continue
                 if (!context.session.accessibilityChecker.isExtendExported(source)) dependencies[requirement.name] = source
             }
         }
-        if (dependencies.isNotEmpty()) reporter.reportOn(input.owner.source,
-            CfirErrors.EXPORT_EXTEND_DEPEND_NON_EXPORT_EXTEND, dependencies.keys,
-            context = context.withRelatedInformation(dependencies.values.distinct().map {
-                it.relatedInformationAtDeclarationBegin("following extension cannot be exported")
-            }))
+        if (dependencies.isNotEmpty()) {
+            reporter.reportOn(
+                input.owner.source,
+                CfirErrors.EXPORT_EXTEND_DEPEND_NON_EXPORT_EXTEND,
+                dependencies.keys,
+                context =
+                    context.withRelatedInformation(
+                        dependencies.values.distinct().map {
+                            it.relatedInformationAtDeclarationBegin("following extension cannot be exported")
+                        },
+                    ),
+            )
+        }
     }
 
     /**
@@ -403,19 +486,22 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         importedContext: CfirImportedExtendCheckContext,
     ) {
         val receiverType = extend.extendedTypeRef.coneTypeOrNull ?: return
-        val targetScope = CfirClassUseSiteMemberScope.createForUseSiteType(
-            session = context.session,
-            scopeSession = context.scopeSession,
-            ownerType = receiverType,
-            excludingExtend = extend,
-            memberRequiredPhase = CfirResolvePhase.STATUS,
-        ) ?: return
-        val targetClassId = (extend.extendedTypeRef as? CfirResolvedTypeRef)
-            ?.coneType
-            ?.expandedClassIdOrPrimitiveClassId
-        val ownMemberInfosByName = extend.declarations
-            .mapNotNull { it.directMemberInfoOrNull(context) }
-            .groupBy { it.name }
+        val targetScope =
+            CfirClassUseSiteMemberScope.createForUseSiteType(
+                session = context.session,
+                scopeSession = context.scopeSession,
+                ownerType = receiverType,
+                excludingExtend = extend,
+                memberRequiredPhase = CfirResolvePhase.STATUS,
+            ) ?: return
+        val targetClassId =
+            (extend.extendedTypeRef as? CfirResolvedTypeRef)
+                ?.coneType
+                ?.expandedClassIdOrPrimitiveClassId
+        val ownMemberInfosByName =
+            extend.declarations
+                .mapNotNull { it.directMemberInfoOrNull(context) }
+                .groupBy { it.name }
         checkDefaultInterfaceMemberConflicts(
             extend = extend,
             targetScope = targetScope,
@@ -446,22 +532,23 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         val receiverType = (extend.extendedTypeRef as? CfirResolvedTypeRef)?.coneType ?: return
         val query = context.session.extendRuleQueryServiceOrNull ?: return
         val targetKey = query.targetKeyOf(extend) ?: return
-        val relatedExtends = context.session.extendProvider
-            .getExtendsForTarget(targetKey)
-            .filter { relatedExtend ->
-                (importedContext == null || relatedExtend in importedContext.participatingExtends) &&
-                    context.session.accessibilityChecker.checkExtend(
-                    relatedExtend,
-                    context.accessContext(CfirAccessKind.EXTEND),
-                ) is CfirAccessibilityResult.Accessible
-            }
+        val relatedExtends =
+            context.session.extendProvider
+                .getExtendsForTarget(targetKey)
+                .filter { relatedExtend ->
+                    (importedContext == null || relatedExtend in importedContext.participatingExtends) &&
+                        context.session.accessibilityChecker.checkExtend(
+                            relatedExtend,
+                            context.accessContext(CfirAccessKind.EXTEND),
+                        ) is CfirAccessibilityResult.Accessible
+                }
         if (relatedExtends.isEmpty()) return
 
-        val occurrencesBySignature = relatedExtends
-            .flatMap { relatedExtend ->
-                relatedExtend.collectDefaultInterfaceMemberOccurrencesAtReceiver(receiverType)
-            }
-            .groupBy { it.info.defaultImplementationConflictKey() }
+        val occurrencesBySignature =
+            relatedExtends
+                .flatMap { relatedExtend ->
+                    relatedExtend.collectDefaultInterfaceMemberOccurrencesAtReceiver(receiverType)
+                }.groupBy { it.info.defaultImplementationConflictKey() }
 
         for (occurrences in occurrencesBySignature.values) {
             val currentOccurrences = occurrences.filter { it.ownerExtend === extend }
@@ -481,9 +568,12 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 continue
             }
             reporter.reportOn(
-                source = if (importedContext != null) {
-                    importedContext.sourceForDeclaration(extend.extendKeywordDiagnosticSource())
-                } else extend.extendKeywordDiagnosticSource(),
+                source =
+                    if (importedContext != null) {
+                        importedContext.sourceForDeclaration(extend.extendKeywordDiagnosticSource())
+                    } else {
+                        extend.extendKeywordDiagnosticSource()
+                    },
                 factory = CfirErrors.INTERFACE_MEMBER_MUST_BE_IMPLEMENTED,
                 a = representative.kind,
                 b = representative.name,
@@ -505,8 +595,9 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     private fun CfirExtend.collectDefaultInterfaceMemberOccurrencesAtReceiver(
         receiverType: ConeCangJieType,
     ): List<DefaultInterfaceMemberOccurrence> {
-        val substitution = findExtendDeclarationSubstitution(context.session, this, receiverType)
-            ?: return emptyList()
+        val substitution =
+            findExtendDeclarationSubstitution(context.session, this, receiverType)
+                ?: return emptyList()
         return buildList {
             for (superTypeRef in superTypeRefs) {
                 val substitutedSuperTypeRef = superTypeRef.substituteForDefaultConflict(substitution.substitutor)
@@ -546,21 +637,24 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     ): Boolean {
         if (currentOccurrences.size > 1) return true
 
-        val hasGenericRelatedExtend = any { occurrence ->
-            occurrence.ownerExtend !== extend &&
-                occurrence.ownerExtend.extendedTypeUsesOwnTypeParameter()
-        }
+        val hasGenericRelatedExtend =
+            any { occurrence ->
+                occurrence.ownerExtend !== extend &&
+                    occurrence.ownerExtend.extendedTypeUsesOwnTypeParameter()
+            }
         if (hasGenericRelatedExtend && !extend.extendedTypeUsesOwnTypeParameter()) return true
 
-        val originalSymbols = mapNotNull { occurrence ->
-            occurrence.info.symbol?.unwrapSubstitutionOverrides()
-        }.toSet()
+        val originalSymbols =
+            mapNotNull { occurrence ->
+                occurrence.info.symbol?.unwrapSubstitutionOverrides()
+            }.toSet()
         if (originalSymbols.size <= 1) return false
 
-        val hasIndependentDefault = any { occurrence ->
-            occurrence.ownerExtend !== extend &&
-                !query.areExtendsInInheritRelation(extend, occurrence.ownerExtend)
-        }
+        val hasIndependentDefault =
+            any { occurrence ->
+                occurrence.ownerExtend !== extend &&
+                    !query.areExtendsInInheritRelation(extend, occurrence.ownerExtend)
+            }
         if (hasIndependentDefault) return true
         return false
     }
@@ -580,18 +674,23 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         importedContext: CfirImportedExtendCheckContext? = null,
     ): Boolean {
         var found = false
-        val accessContext = context.accessContext(CfirAccessKind.CALLABLE).copy(
-            receiverType = extend.extendedTypeRef.coneTypeOrNull,
-            lookupOrigin = CfirLookupOrigin.MEMBER,
-        )
+        val accessContext =
+            context.accessContext(CfirAccessKind.CALLABLE).copy(
+                receiverType = extend.extendedTypeRef.coneTypeOrNull,
+                lookupOrigin = CfirLookupOrigin.MEMBER,
+            )
         targetScope.processCallablesByNameWithLookupProvenance(superInfo.name) { candidate ->
             if (importedContext?.accepts(candidate.provenance.sourceExtend) == false) {
                 return@processCallablesByNameWithLookupProvenance
             }
             if (context.session.accessibilityChecker.checkCallable(
-                    candidate.symbol, accessContext, candidate.provenance,
+                    candidate.symbol,
+                    accessContext,
+                    candidate.provenance,
                 ) !is CfirAccessibilityResult.Accessible
-            ) return@processCallablesByNameWithLookupProvenance
+            ) {
+                return@processCallablesByNameWithLookupProvenance
+            }
             val info = candidate.symbol.inheritedMemberInfoOrNull(context) ?: return@processCallablesByNameWithLookupProvenance
             if (info.isConcreteImplementationOf(superInfo, context)) {
                 found = true
@@ -632,22 +731,58 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 在具体类型构造器及类型实参中递归查找指定类型参数。
      */
-    private fun ConeCangJieType.containsTypeParameterInConstructor(parameterName: String): Boolean = when (this) {
-        is ConeTypeParameterType -> lookupTag.name.asString() == parameterName
-        is ConeClassLikeType -> typeArguments.any { it.type.containsTypeParameter(parameterName) }
-        is ConeStructType -> typeArguments.any { it.type.containsTypeParameter(parameterName) }
-        is ConeEnumType -> typeArguments.any { it.type.containsTypeParameter(parameterName) }
-        is ConeTypeAliasType -> typeArguments.any { it.type.containsTypeParameter(parameterName) } ||
-            (expandedType?.containsTypeParameter(parameterName) == true)
-        is ConeFunctionType -> parameterTypes.any { it.containsTypeParameter(parameterName) } ||
-            returnType.containsTypeParameter(parameterName)
-        is ConeTupleType -> elementTypes.any { it.containsTypeParameter(parameterName) }
-        is ConeVArrayType -> elementType.containsTypeParameter(parameterName)
-        is ConePointerType -> pointeeType.containsTypeParameter(parameterName)
-        is ConeIntersectionType -> intersectedTypes.any { it.containsTypeParameter(parameterName) }
-        is ConeUnionType -> unionTypes.any { it.containsTypeParameter(parameterName) }
-        else -> arrayElementType?.containsTypeParameter(parameterName) == true
-    }
+    private fun ConeCangJieType.containsTypeParameterInConstructor(parameterName: String): Boolean =
+        when (this) {
+            is ConeTypeParameterType -> {
+                lookupTag.name.asString() == parameterName
+            }
+
+            is ConeClassLikeType -> {
+                typeArguments.any { it.type.containsTypeParameter(parameterName) }
+            }
+
+            is ConeStructType -> {
+                typeArguments.any { it.type.containsTypeParameter(parameterName) }
+            }
+
+            is ConeEnumType -> {
+                typeArguments.any { it.type.containsTypeParameter(parameterName) }
+            }
+
+            is ConeTypeAliasType -> {
+                typeArguments.any { it.type.containsTypeParameter(parameterName) } ||
+                    (expandedType?.containsTypeParameter(parameterName) == true)
+            }
+
+            is ConeFunctionType -> {
+                parameterTypes.any { it.containsTypeParameter(parameterName) } ||
+                    returnType.containsTypeParameter(parameterName)
+            }
+
+            is ConeTupleType -> {
+                elementTypes.any { it.containsTypeParameter(parameterName) }
+            }
+
+            is ConeVArrayType -> {
+                elementType.containsTypeParameter(parameterName)
+            }
+
+            is ConePointerType -> {
+                pointeeType.containsTypeParameter(parameterName)
+            }
+
+            is ConeIntersectionType -> {
+                intersectedTypes.any { it.containsTypeParameter(parameterName) }
+            }
+
+            is ConeUnionType -> {
+                unionTypes.any { it.containsTypeParameter(parameterName) }
+            }
+
+            else -> {
+                arrayElementType?.containsTypeParameter(parameterName) == true
+            }
+        }
 
     /**
      * 判断成员是否可以作为某个接口/父类型要求的具体实现。
@@ -655,17 +790,14 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     private fun InheritedMemberInfo.isConcreteImplementationOf(
         superInfo: InheritedMemberInfo,
         context: CheckerContext,
-    ): Boolean =
-        canImplement(superInfo) && !isAbstract && !isDefaultInterfaceMember(context)
+    ): Boolean = canImplement(superInfo) && !isAbstract && !isDefaultInterfaceMember(context)
 
     /**
      * 官方 `DiagnoseForUnimplementedInterfaces` 对 extend 声明跳过抽象类中已继承的
      * abstract 成员：它们虽然不是 concrete implementation，但已经在目标类型的
      * 抽象成员表中承担接口签名，不能要求 extend 块重新实现。
      */
-    private fun InheritedMemberInfo.satisfiesExtendInterfaceRequirement(
-        context: CheckerContext,
-    ): Boolean {
+    private fun InheritedMemberInfo.satisfiesExtendInterfaceRequirement(context: CheckerContext): Boolean {
         if (!isAbstract) return true
         val owner = symbol?.let { context.ownerClassSymbol(it)?.cfir }
         return owner is CfirClass && owner.status.isAbstract
@@ -674,8 +806,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 生成默认接口实现冲突的签名 key。
      */
-    private fun InheritedMemberInfo.defaultImplementationConflictKey(): String =
-        requirementDiagnosticKey()
+    private fun InheritedMemberInfo.defaultImplementationConflictKey(): String = requirementDiagnosticKey()
 
     /**
      * extend 实现接口时必须检查接口完整 use-site 成员表，而不仅是接口直接声明。
@@ -716,9 +847,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             val type = (superTypeRef as? CfirResolvedTypeRef)?.coneType ?: continue
             if (type is ConeErrorType) continue
             val classId = (type as? ConeClassLikeType)?.classId ?: continue
-            val superDecl = context.session.symbolProvider
-                .getClassLikeSymbolByClassId(classId)
-                ?.cfir as? CfirClassDeclaration ?: continue
+            val superDecl =
+                context.session.symbolProvider
+                    .getClassLikeSymbolByClassId(classId)
+                    ?.cfir as? CfirClassDeclaration ?: continue
             val superScope = context.createUseSiteMemberScope(superDecl)
             for (name in superScope.getCallableNames()) {
                 superScope.processCallablesByName(name) { symbol ->
@@ -761,11 +893,12 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                     val info = symbol.inheritedMemberInfoOrNull(context) ?: return@processCallablesByName
                     kindsByName.getOrPut(name) { mutableSetOf() }.add(info.kind)
                     if (info.kind == "function") {
-                        val signatureKey = buildString {
-                            append(name.asString())
-                            append(':')
-                            append(info.symbol?.overrideSignatureKey(info.ownerSubstitutor).orEmpty())
-                        }
+                        val signatureKey =
+                            buildString {
+                                append(name.asString())
+                                append(':')
+                                append(info.symbol?.overrideSignatureKey(info.ownerSubstitutor).orEmpty())
+                            }
                         functionsBySignature.getOrPut(signatureKey) { mutableListOf() } += info
                     }
                 }
@@ -793,19 +926,22 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             // the implementation/override checks.  The inherited-type inconsistency
             // diagnostic is for competing inherited requirements of the same kind.
             if (functions.any { it.isDefault } && functions.any { !it.isDefault }) continue
-            val returnTypes = functions.mapNotNull { info ->
-                (info.symbol as? CfirFunctionSymbol<*>)?.resolvedReturnTypeOrNull(context)
-            }.filterNot { it is ConeErrorType }
+            val returnTypes =
+                functions
+                    .mapNotNull { info ->
+                        (info.symbol as? CfirFunctionSymbol<*>)?.resolvedReturnTypeOrNull(context)
+                    }.filterNot { it is ConeErrorType }
             if (returnTypes.size < 2) continue
-            val hasInconsistentReturnTypes = returnTypes.indices.any { i ->
-                (i + 1 until returnTypes.size).any { j ->
-                    val left = returnTypes[i]
-                    val right = returnTypes[j]
-                    !AbstractTypeChecker.equalTypes(context.session.typeContext, left, right) &&
-                        !AbstractTypeChecker.isSubtypeOf(context.session.typeContext, left, right) &&
-                        !AbstractTypeChecker.isSubtypeOf(context.session.typeContext, right, left)
+            val hasInconsistentReturnTypes =
+                returnTypes.indices.any { i ->
+                    (i + 1 until returnTypes.size).any { j ->
+                        val left = returnTypes[i]
+                        val right = returnTypes[j]
+                        !AbstractTypeChecker.equalTypes(context.session.typeContext, left, right) &&
+                            !AbstractTypeChecker.isSubtypeOf(context.session.typeContext, left, right) &&
+                            !AbstractTypeChecker.isSubtypeOf(context.session.typeContext, right, left)
+                    }
                 }
-            }
             if (!hasInconsistentReturnTypes) continue
             reporter.reportOn(
                 source = subject.nameSource ?: subject.source,
@@ -818,8 +954,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
 
         for ((name, properties) in propertiesByName) {
             if (kindsByName[name].orEmpty().size > 1) continue
-            val propertyTypes = properties.mapNotNull { it.resolvedPropertyTypeOrNull(context) }
-                .filterNot { it is ConeErrorType }
+            val propertyTypes =
+                properties
+                    .mapNotNull { it.resolvedPropertyTypeOrNull(context) }
+                    .filterNot { it is ConeErrorType }
             val firstType = propertyTypes.firstOrNull() ?: continue
             if (propertyTypes.drop(1).any {
                     !AbstractTypeChecker.equalTypes(context.session.typeContext, firstType, it)
@@ -842,9 +980,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      * 优先读取已解析 type ref；当返回类型仍需懒计算时，通过当前 checker context
      * 的 return type calculator 计算，保持与其他 CFIR 检查器一致。
      */
-    private fun CfirFunctionSymbol<*>.resolvedReturnTypeOrNull(
-        context: CheckerContext,
-    ): ConeCangJieType? {
+    private fun CfirFunctionSymbol<*>.resolvedReturnTypeOrNull(context: CheckerContext): ConeCangJieType? {
         if (!isBound) return null
         (cfir.returnTypeRef as? CfirResolvedTypeRef)?.coneType?.let { return it }
         return context.returnTypeCalculator.tryCalculateReturnType(cfir).coneType
@@ -856,9 +992,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      * 属性继承类型比较必须读取 getter/property 的解析结果，而不能把属性候选
      * 的 scope 合并结果当作类型一致性的依据。
      */
-    private fun CfirPropertySymbol.resolvedPropertyTypeOrNull(
-        context: CheckerContext,
-    ): ConeCangJieType? {
+    private fun CfirPropertySymbol.resolvedPropertyTypeOrNull(context: CheckerContext): ConeCangJieType? {
         if (!isBound) return null
         return context.returnTypeCalculator.tryCalculateReturnType(cfir).coneType
     }
@@ -906,15 +1040,15 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
 
         val ownerClassId = (classDecl.symbol as? CfirClassLikeSymbol<*>)?.classId
         // class 声明自身只承担 declaration-site 继承义务；extend 引入的接口由 extend owner 报告。
-        val staticMembers = context.session.cangjieScopeProvider
-            .getDeclarationSiteMemberScope(classDecl, context.session, context.scopeSession)
-            .collectInheritedMemberInfos(context)
-            .filter { info ->
-                info.isStatic &&
-                    (info.kind == "function" || info.kind == "property") &&
-                    info.symbol?.isVisibleIn(classDecl, context) != false
-            }
-            .groupBy { it.requirementDiagnosticKey() }
+        val staticMembers =
+            context.session.cangjieScopeProvider
+                .getDeclarationSiteMemberScope(classDecl, context.session, context.scopeSession)
+                .collectInheritedMemberInfos(context)
+                .filter { info ->
+                    info.isStatic &&
+                        (info.kind == "function" || info.kind == "property") &&
+                        info.symbol?.isVisibleIn(classDecl, context) != false
+                }.groupBy { it.requirementDiagnosticKey() }
 
         val reported = mutableSetOf<String>()
         for ((_, members) in staticMembers) {
@@ -923,10 +1057,11 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 val sourceOwnerClassId = abstractMember.symbol?.ownerClassId(context)
                 if (!abstractMember.isAbstract || sourceOwnerClassId == ownerClassId) continue
 
-                val implemented = concreteImplementations.any { implementation ->
-                    implementation.canImplement(abstractMember) &&
-                        !implementation.hasWeakVisibilityComparedTo(abstractMember)
-                }
+                val implemented =
+                    concreteImplementations.any { implementation ->
+                        implementation.canImplement(abstractMember) &&
+                            !implementation.hasWeakVisibilityComparedTo(abstractMember)
+                    }
                 if (implemented) continue
 
                 val key = abstractMember.requirementDiagnosticKey()
@@ -955,22 +1090,30 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         val classIsAbstract = classDecl.status.isAbstract
         val classIsInheritable = classDecl.status.isOpen || classDecl.status.isAbstract
         for (member in classDecl.declarations) {
-            val memberInfo = when (member) {
-                is CfirNamedFunction -> InvalidVisibilityMemberInfo(
-                    visibility = member.status.visibility,
-                    modifier = member.invalidVisibilityModifier(classIsAbstract, classIsInheritable),
-                    kind = "function",
-                    source = member.functionNameDiagnosticSource(),
-                )
+            val memberInfo =
+                when (member) {
+                    is CfirNamedFunction -> {
+                        InvalidVisibilityMemberInfo(
+                            visibility = member.status.visibility,
+                            modifier = member.invalidVisibilityModifier(classIsAbstract, classIsInheritable),
+                            kind = "function",
+                            source = member.functionNameDiagnosticSource(),
+                        )
+                    }
 
-                is CfirProperty -> InvalidVisibilityMemberInfo(
-                    visibility = member.status.visibility,
-                    modifier = member.invalidVisibilityModifier(classIsAbstract, classIsInheritable),
-                    kind = "property",
-                    source = member.propertyNameDiagnosticSource(),
-                )
-                else -> continue
-            }
+                    is CfirProperty -> {
+                        InvalidVisibilityMemberInfo(
+                            visibility = member.status.visibility,
+                            modifier = member.invalidVisibilityModifier(classIsAbstract, classIsInheritable),
+                            kind = "property",
+                            source = member.propertyNameDiagnosticSource(),
+                        )
+                    }
+
+                    else -> {
+                        continue
+                    }
+                }
             if (memberInfo.modifier != null &&
                 memberInfo.visibility != Visibilities.Public &&
                 memberInfo.visibility != Visibilities.Protected
@@ -1046,62 +1189,76 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         sharedReturnTypeDedup: MutableSet<String> = mutableSetOf(),
         prepared: CfirDeclarationInheritanceInput? = null,
     ) {
-        val ownMembers = if (prepared != null) emptyMap() else subject.declarations.mapNotNull { member ->
-            when (member) {
-                is CfirNamedFunction -> InheritedMemberInfo(
-                    name = member.name,
-                    kind = "function",
-                    isStatic = member.status.isStatic,
-                    isOverride = member.status.isOverride,
-                    isRedef = member.status.isRedef,
-                    isConst = member.status.isConst,
-                    isMut = member.status.isMut,
-                    isDefault = member.status.isDefault,
-                    isAbstract = member.status.isAbstract,
-                    visibility = member.status.visibility,
-                    source = member.source,
-                    nameSource = member.functionNameDiagnosticSource(),
-                    ownerName = null,
-                    symbol = member.symbol,
-                )
+        val ownMembers =
+            if (prepared != null) {
+                emptyMap()
+            } else {
+                subject.declarations
+                    .mapNotNull { member ->
+                        when (member) {
+                            is CfirNamedFunction -> {
+                                InheritedMemberInfo(
+                                    name = member.name,
+                                    kind = "function",
+                                    isStatic = member.status.isStatic,
+                                    isOverride = member.status.isOverride,
+                                    isRedef = member.status.isRedef,
+                                    isConst = member.status.isConst,
+                                    isMut = member.status.isMut,
+                                    isDefault = member.status.isDefault,
+                                    isAbstract = member.status.isAbstract,
+                                    visibility = member.status.visibility,
+                                    source = member.source,
+                                    nameSource = member.functionNameDiagnosticSource(),
+                                    ownerName = null,
+                                    symbol = member.symbol,
+                                )
+                            }
 
-                is CfirProperty -> InheritedMemberInfo(
-                    name = member.name,
-                    kind = member.inheritanceMemberKind(),
-                    isStatic = member.status.isStatic,
-                    isOverride = member.status.isOverride,
-                    isRedef = member.status.isRedef,
-                    isConst = member.status.isConst,
-                    isMut = member.status.isMut,
-                    isDefault = member.status.isDefault,
-                    isAbstract = member.status.isAbstract,
-                    visibility = member.status.visibility,
-                    source = member.source,
-                    nameSource = member.propertyNameDiagnosticSource(),
-                    ownerName = null,
-                    symbol = member.symbol,
-                )
+                            is CfirProperty -> {
+                                InheritedMemberInfo(
+                                    name = member.name,
+                                    kind = member.inheritanceMemberKind(),
+                                    isStatic = member.status.isStatic,
+                                    isOverride = member.status.isOverride,
+                                    isRedef = member.status.isRedef,
+                                    isConst = member.status.isConst,
+                                    isMut = member.status.isMut,
+                                    isDefault = member.status.isDefault,
+                                    isAbstract = member.status.isAbstract,
+                                    visibility = member.status.visibility,
+                                    source = member.source,
+                                    nameSource = member.propertyNameDiagnosticSource(),
+                                    ownerName = null,
+                                    symbol = member.symbol,
+                                )
+                            }
 
-                is CfirFieldVariable -> InheritedMemberInfo(
-                    name = member.name,
-                    kind = "variable",
-                    isStatic = member.status.isStatic,
-                    isOverride = false,
-                    isRedef = false,
-                    isConst = false,
-                    isMut = false,
-                    isDefault = false,
-                    isAbstract = member.status.isAbstract,
-                    visibility = member.status.visibility,
-                    source = member.source,
-                    nameSource = member.fieldVariableNameDiagnosticSource(),
-                    ownerName = null,
-                    symbol = member.symbol,
-                )
+                            is CfirFieldVariable -> {
+                                InheritedMemberInfo(
+                                    name = member.name,
+                                    kind = "variable",
+                                    isStatic = member.status.isStatic,
+                                    isOverride = false,
+                                    isRedef = false,
+                                    isConst = false,
+                                    isMut = false,
+                                    isDefault = false,
+                                    isAbstract = member.status.isAbstract,
+                                    visibility = member.status.visibility,
+                                    source = member.source,
+                                    nameSource = member.fieldVariableNameDiagnosticSource(),
+                                    ownerName = null,
+                                    symbol = member.symbol,
+                                )
+                            }
 
-                else -> null
+                            else -> {
+                                null
+                            }
+                        }
+                    }.groupBy { it.name }
             }
-        }.groupBy { it.name }
 
         val reportedStaticConflicts = mutableSetOf<Name>()
         val reportedKindConflicts = mutableSetOf<Name>()
@@ -1170,15 +1327,32 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             val sameSignature = preparedPair && ownInfo.canImplement(superInfo)
             val childHeader = ownInfo.mapped
             val parentHeader = superInfo.mapped
-            val namedConflict = sameSignature && ownInfo.kind == "function" && childHeader != null && parentHeader != null &&
-                (childHeader.namedParameters != parentHeader.namedParameters || childHeader.namedParameters.indices.any { index ->
-                    childHeader.namedParameters[index] && childHeader.parameterNames[index] != parentHeader.parameterNames[index]
-                })
-            if (namedConflict && reportedNamedConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))) reporter.reportOn(ownInfo.nameSource ?: ownInfo.source ?: subject.source,
-                CfirErrors.PARAM_NAMED_MISMATCHED, ownInfo.name)
-            val thisConflict = sameSignature && !namedConflict && parentHeader?.returnType.let { it is ConeClassLikeType && it.isThisType } &&
-                childHeader?.returnType.let { it !is ConeClassLikeType || !it.isThisType }
-            if (thisConflict && reportedThisConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))) reporter.reportOn(ownInfo.nameSource ?: ownInfo.source ?: subject.source, CfirErrors.INHERIT_NOT_RETURN_THIS)
+            val namedConflict =
+                sameSignature && ownInfo.kind == "function" && childHeader != null && parentHeader != null &&
+                    (
+                        childHeader.namedParameters != parentHeader.namedParameters ||
+                            childHeader.namedParameters.indices.any { index ->
+                                childHeader.namedParameters[index] &&
+                                    childHeader.parameterNames[index] != parentHeader.parameterNames[index]
+                            }
+                    )
+            if (namedConflict &&
+                reportedNamedConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))
+            ) {
+                reporter.reportOn(
+                    ownInfo.nameSource ?: ownInfo.source ?: subject.source,
+                    CfirErrors.PARAM_NAMED_MISMATCHED,
+                    ownInfo.name,
+                )
+            }
+            val thisConflict =
+                sameSignature && !namedConflict && parentHeader?.returnType.let { it is ConeClassLikeType && it.isThisType } &&
+                    childHeader?.returnType.let { it !is ConeClassLikeType || !it.isThisType }
+            if (thisConflict &&
+                reportedThisConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))
+            ) {
+                reporter.reportOn(ownInfo.nameSource ?: ownInfo.source ?: subject.source, CfirErrors.INHERIT_NOT_RETURN_THIS)
+            }
 
             if ((!hasStaticConflict || preparedPair) && ownInfo.hasConstFunctionConflict(superInfo)) {
                 val key = ownInfo.overrideDiagnosticKey(superInfo)
@@ -1194,7 +1368,9 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 }
             }
 
-            if (!hasStaticConflict && (subject.classLikeDeclaration is CfirStruct || prepared?.owner?.hasStructTarget() == true) && ownInfo.hasMutFunctionConflict(superInfo)) {
+            if (!hasStaticConflict && (subject.classLikeDeclaration is CfirStruct || prepared?.owner?.hasStructTarget() == true) &&
+                ownInfo.hasMutFunctionConflict(superInfo)
+            ) {
                 val key = ownInfo.overrideDiagnosticKey(superInfo)
                 if (reportedMutConflicts.add(key)) {
                     reporter.reportOn(
@@ -1209,11 +1385,12 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 }
             }
 
-            val returnTypeConflict = if ((!hasStaticConflict || preparedPair) && !namedConflict && !thisConflict) {
-                ownInfo.functionReturnTypeConflict(superInfo, context)
-            } else {
-                null
-            }
+            val returnTypeConflict =
+                if ((!hasStaticConflict || preparedPair) && !namedConflict && !thisConflict) {
+                    ownInfo.functionReturnTypeConflict(superInfo, context)
+                } else {
+                    null
+                }
             if (returnTypeConflict != null) {
                 val key = ownInfo.overrideDiagnosticKey(superInfo)
                 if (reportedReturnTypeConflicts.add(key)) {
@@ -1248,28 +1425,58 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                         ownInfo.name,
                     )
                 }
-                if (childHeader.flags.isVar != parentHeader.flags.isVar && reportedPropertyMutabilityConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))) reporter.reportOn(ownInfo.source,
-                    if (parentHeader.flags.isVar) CfirErrors.PROPERTY_HAVE_SAME_DECLARATION_IN_INHERIT_MUT else CfirErrors.PROPERTY_HAVE_SAME_DECLARATION_IN_INHERIT_IMMUT,
-                    ownInfo.name)
+                if (childHeader.flags.isVar != parentHeader.flags.isVar &&
+                    reportedPropertyMutabilityConflicts.add(ownInfo.overrideDiagnosticKey(superInfo))
+                ) {
+                    reporter.reportOn(
+                        ownInfo.source,
+                        if (parentHeader.flags.isVar) {
+                            CfirErrors.PROPERTY_HAVE_SAME_DECLARATION_IN_INHERIT_MUT
+                        } else {
+                            CfirErrors.PROPERTY_HAVE_SAME_DECLARATION_IN_INHERIT_IMMUT
+                        },
+                        ownInfo.name,
+                    )
+                }
                 if ((parentHeader.flags.isDefault || parentHeader.flags.isAbstract) && parentHeader.flags.isVar && childHeader.flags.isVar &&
-                    (!childHeader.flags.hasGetter || !childHeader.flags.hasSetter)) reporter.reportOn(ownInfo.nameSource ?: ownInfo.source ?: subject.source,
-                    CfirErrors.PROPERTY_MUST_IMPLEMENT_BOTH, ownInfo.name)
+                    (!childHeader.flags.hasGetter || !childHeader.flags.hasSetter)
+                ) {
+                    reporter.reportOn(
+                        ownInfo.nameSource ?: ownInfo.source ?: subject.source,
+                        CfirErrors.PROPERTY_MUST_IMPLEMENT_BOTH,
+                        ownInfo.name,
+                    )
+                }
             }
             if (sameSignature && !namedConflict && !thisConflict && returnTypeConflict == null && !hasStaticConflict &&
-                childHeader != null && parentHeader != null && childHeader.typeParameters.size != parentHeader.typeParameters.size)
-                reporter.reportOn(ownInfo.nameSource ?: ownInfo.source ?: subject.source, CfirErrors.GENERIC_MEMBER_TYPE_ARGUMENT_DIFFERENT, ownInfo.name)
+                childHeader != null && parentHeader != null && childHeader.typeParameters.size != parentHeader.typeParameters.size
+            ) {
+                reporter.reportOn(
+                    ownInfo.nameSource ?: ownInfo.source ?: subject.source,
+                    CfirErrors.GENERIC_MEMBER_TYPE_ARGUMENT_DIFFERENT,
+                    ownInfo.name,
+                )
+            }
             if (sameSignature && !namedConflict && !thisConflict && returnTypeConflict == null && !hasStaticConflict &&
-                childHeader != null && parentHeader != null && childHeader.typeParameters.size == parentHeader.typeParameters.size) {
-                val mapping = parentHeader.typeParameters.zip(childHeader.typeParameters).associate { (origin, target) ->
-                    origin.toLookupTag() as TypeConstructorMarker to target.constructType()
-                }
+                childHeader != null && parentHeader != null && childHeader.typeParameters.size == parentHeader.typeParameters.size
+            ) {
+                val mapping =
+                    parentHeader.typeParameters.zip(childHeader.typeParameters).associate { (origin, target) ->
+                        origin.toLookupTag() as TypeConstructorMarker to target.constructType()
+                    }
                 val parameterMapping = createTypeSubstitutorByTypeConstructor(mapping, context.session.typeContext, false)
-                val incompatible = org.cangnova.cangjie.cfir.resolve.CfirGenericConstraintCompatibility.findIncompatiblePreparedBounds(
-                    childHeader.typeParameters.map { childHeader.upperBounds.getValue(it) },
-                    parentHeader.typeParameters.map { parentHeader.upperBounds.getValue(it).map(parameterMapping::substituteOrSelf) },
-                    context.session.typeContext)
-                for (index in incompatible) reporter.reportOn(childHeader.typeParameters[index].cfir.source ?: ownInfo.nameSource ?: subject.source,
-                    CfirErrors.GENERIC_CONSTRAINT_NOT_LOOSER)
+                val incompatible =
+                    org.cangnova.cangjie.cfir.resolve.CfirGenericConstraintCompatibility.findIncompatiblePreparedBounds(
+                        childHeader.typeParameters.map { childHeader.upperBounds.getValue(it) },
+                        parentHeader.typeParameters.map { parentHeader.upperBounds.getValue(it).map(parameterMapping::substituteOrSelf) },
+                        context.session.typeContext,
+                    )
+                for (index in incompatible) {
+                    reporter.reportOn(
+                        childHeader.typeParameters[index].cfir.source ?: ownInfo.nameSource ?: subject.source,
+                        CfirErrors.GENERIC_CONSTRAINT_NOT_LOOSER,
+                    )
+                }
             }
 
             if (subject.classLikeDeclaration != null && ownInfo.overridesExtendMember(superInfo, superType, context)) {
@@ -1285,9 +1492,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 return
             }
 
-            val cannotOverride = classDecl?.let {
-                ownInfo.canNotOverride(superInfo, it, context)
-            } == true
+            val cannotOverride =
+                classDecl?.let {
+                    ownInfo.canNotOverride(superInfo, it, context)
+                } == true
             if (subject.isExtendSubject &&
                 (inheritedSource.isExtendTarget || preparedPair) &&
                 returnTypeConflict == null &&
@@ -1391,12 +1599,20 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             for (requirement in prepared.interfaceRequirements) {
                 for (implementation in prepared.visibleImplementations) {
                     if (implementation.name != requirement.name) continue
-                    if (implementation.declaration === requirement.declaration && implementation.structType == requirement.structType) continue
+                    if (implementation.declaration === requirement.declaration &&
+                        implementation.structType == requirement.structType
+                    ) {
+                        continue
+                    }
                     // 引入接口时已有异种成员的 own 冲突由原声明负责；当前 extend 只保留未实现义务。
                     if (implementation.logicalOwner !== prepared.owner && implementation.kind != requirement.kind) continue
-                    diagnose(implementation.inheritanceInfo(context), requirement.inheritanceInfo(context),
+                    diagnose(
+                        implementation.inheritanceInfo(context),
+                        requirement.inheritanceInfo(context),
                         InheritedMemberSource(prepared.requirementSources.getValue(requirement), false, false),
-                        requirement.structType.classIdOrPrimitiveClassId, requirement.structType)
+                        requirement.structType.classIdOrPrimitiveClassId,
+                        requirement.structType,
+                    )
                 }
             }
             return
@@ -1408,41 +1624,44 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             val superClassId = (superType as? ConeClassLikeType)?.classId ?: continue
             val superSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(superClassId) ?: continue
             val superDecl = superSymbol.cfir as? CfirClassDeclaration ?: continue
-            val superScope = inheritedSource.typeRef.resolvedUseSiteMemberScope(excludingExtend)
-                ?: context.createUseSiteMemberScope(superDecl)
+            val superScope =
+                inheritedSource.typeRef.resolvedUseSiteMemberScope(excludingExtend)
+                    ?: context.createUseSiteMemberScope(superDecl)
 
             for (name in ownMembers.keys) {
-                val superInfos = buildList {
-                    superScope.processCallablesByName(name) { symbol ->
-                        symbol.inheritedMemberInfoOrNull(context)?.let(::add)
-                    }
-                    if (inheritedSource.includeDirectExtends) {
-                        addAll(
-                            collectEffectiveExtendMemberInfos(
-                                receiverType = superType,
-                                name = name,
-                                context = context,
-                                excludingExtend = excludingExtend,
+                val superInfos =
+                    buildList {
+                        superScope.processCallablesByName(name) { symbol ->
+                            symbol.inheritedMemberInfoOrNull(context)?.let(::add)
+                        }
+                        if (inheritedSource.includeDirectExtends) {
+                            addAll(
+                                collectEffectiveExtendMemberInfos(
+                                    receiverType = superType,
+                                    name = name,
+                                    context = context,
+                                    excludingExtend = excludingExtend,
+                                ),
                             )
-                        )
-                        val checkingReceiverType = subject.classLikeDeclaration?.declarationSelfTypeOrNull()
-                            ?: subject.inheritedSources
-                                .firstOrNull { source -> source.isExtendTarget }
-                                ?.typeRef
-                                ?.coneTypeOrNull
-                            ?: superType
-                        addAll(
-                            superType.collectConstraintInapplicableEffectiveExtendMemberInfos(
-                                name = name,
-                                context = context,
-                                includeReceiver = !(subject.isExtendSubject && inheritedSource.isExtendTarget),
-                                checkingReceiverType = checkingReceiverType,
-                                excludingExtend = excludingExtend,
+                            val checkingReceiverType =
+                                subject.classLikeDeclaration?.declarationSelfTypeOrNull()
+                                    ?: subject.inheritedSources
+                                        .firstOrNull { source -> source.isExtendTarget }
+                                        ?.typeRef
+                                        ?.coneTypeOrNull
+                                    ?: superType
+                            addAll(
+                                superType.collectConstraintInapplicableEffectiveExtendMemberInfos(
+                                    name = name,
+                                    context = context,
+                                    includeReceiver = !(subject.isExtendSubject && inheritedSource.isExtendTarget),
+                                    checkingReceiverType = checkingReceiverType,
+                                    excludingExtend = excludingExtend,
+                                ),
                             )
-                        )
-                        addAll(collectEffectiveExtendInterfaceMemberInfos(superType, name, context))
+                            addAll(collectEffectiveExtendInterfaceMemberInfos(superType, name, context))
+                        }
                     }
-                }
                 for (superInfo in superInfos) {
                     val classDecl = subject.classLikeDeclaration
                     if (classDecl != null && superInfo.symbol?.isVisibleIn(classDecl, context) == false) {
@@ -1474,34 +1693,61 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         if (kind != "function") return null
         val implementationSymbol = symbol as? CfirFunctionSymbol<*> ?: return null
         val baseSymbol = superInfo.symbol as? CfirFunctionSymbol<*> ?: return null
-        val implementationType = mapped?.returnType ?: implementationSymbol.resolvedReturnTypeOrNull(context)?.let(ownerSubstitutor::substituteOrSelf) ?: return null
-        val unsubstitutedBaseType = superInfo.mapped?.returnType ?: baseSymbol.resolvedReturnTypeOrNull(context)?.let(superInfo.ownerSubstitutor::substituteOrSelf) ?: return null
-        val typeParameterSubstitutor = if (mapped != null && superInfo.mapped != null) {
-            val child = mapped
-            val parent = superInfo.mapped
-            val values = if (child.typeParameters.size == parent.typeParameters.size) parent.typeParameters.zip(child.typeParameters)
-                .associate { (origin, target) -> origin.toLookupTag() as TypeConstructorMarker to target.constructType() } else emptyMap()
-            createTypeSubstitutorByTypeConstructor(values, context.session.typeContext, false)
-        } else createCallableTypeParameterSubstitutorForOverride(
-            overriding = implementationSymbol,
-            overridden = baseSymbol,
-            context = context.session.typeContext,
-        ) ?: return null
+        val implementationType =
+            mapped?.returnType ?: implementationSymbol.resolvedReturnTypeOrNull(context)?.let(ownerSubstitutor::substituteOrSelf)
+                ?: return null
+        val unsubstitutedBaseType =
+            superInfo.mapped?.returnType ?: baseSymbol.resolvedReturnTypeOrNull(context)?.let(superInfo.ownerSubstitutor::substituteOrSelf)
+                ?: return null
+        val typeParameterSubstitutor =
+            if (mapped != null && superInfo.mapped != null) {
+                val child = mapped
+                val parent = superInfo.mapped
+                val values =
+                    if (child.typeParameters.size == parent.typeParameters.size) {
+                        parent.typeParameters
+                            .zip(child.typeParameters)
+                            .associate { (origin, target) -> origin.toLookupTag() as TypeConstructorMarker to target.constructType() }
+                    } else {
+                        emptyMap()
+                    }
+                createTypeSubstitutorByTypeConstructor(values, context.session.typeContext, false)
+            } else {
+                createCallableTypeParameterSubstitutorForOverride(
+                    overriding = implementationSymbol,
+                    overridden = baseSymbol,
+                    context = context.session.typeContext,
+                ) ?: return null
+            }
         val baseType = typeParameterSubstitutor.substituteOrSelf(unsubstitutedBaseType)
         if (implementationType is ConeErrorType || baseType is ConeErrorType) return null
-        val inconsistentTypes = superInfo.mapped?.inconsistentTypes.orEmpty().map(typeParameterSubstitutor::substituteOrSelf)
-        val genericInvariant = mapped?.let { member ->
-            implementationType is ConeTypeParameterType &&
-                !AbstractTypeChecker.equalTypes(context.session.typeContext, implementationType, baseType) &&
-                member.returnUpperBounds.none { it !is ConeTypeParameterType && !it.isInterfaceType(context) }
-        } ?: implementationType.hasGenericReturnTypeInvarianceAgainst(baseType, context)
+        val inconsistentTypes =
+            superInfo.mapped
+                ?.inconsistentTypes
+                .orEmpty()
+                .map(typeParameterSubstitutor::substituteOrSelf)
+        val genericInvariant =
+            mapped?.let { member ->
+                implementationType is ConeTypeParameterType &&
+                    !AbstractTypeChecker.equalTypes(context.session.typeContext, implementationType, baseType) &&
+                    member.returnUpperBounds.none { it !is ConeTypeParameterType && !it.isInterfaceType(context) }
+            } ?: implementationType.hasGenericReturnTypeInvarianceAgainst(baseType, context)
         val extensionInvariant = implementationType.hasOfficialReturnTypeInvarianceAgainst(baseType, context)
-        val compatible = !genericInvariant && !extensionInvariant &&
-            (listOf(baseType) + inconsistentTypes).all { AbstractTypeChecker.isSubtypeOf(context.session.typeContext, implementationType, it) }
+        val compatible =
+            !genericInvariant && !extensionInvariant &&
+                (
+                    listOf(
+                        baseType,
+                    ) + inconsistentTypes
+                ).all { AbstractTypeChecker.isSubtypeOf(context.session.typeContext, implementationType, it) }
         if (compatible) return null
         if (genericInvariant || extensionInvariant) return FunctionReturnTypeConflict.Invariance(baseType, baseSymbol.cfir)
-        return FunctionReturnTypeConflict.Mismatch(implementationType, baseType, inconsistentTypes,
-            if (inconsistentTypes.isEmpty()) baseSymbol.cfir else implementationSymbol.cfir)
+        return FunctionReturnTypeConflict.Mismatch(
+            implementationType,
+            baseType,
+            inconsistentTypes,
+            if (inconsistentTypes.isEmpty()) baseSymbol.cfir else implementationSymbol.cfir,
+        )
     }
 
     /**
@@ -1556,18 +1802,25 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         val mapped = superInfo.mapped
         if (!(if (mapped == null) superFunction.status.isOperator else mapped.flags.isOperator)) return null
 
-        val receiverType = BuiltinPrimitiveOperators.normalizePrimitiveOperand(extendedTypeRef.coneTypeOrNull)
-            ?: return null
-        val parameters = if (mapped == null) superFunction.valueParameters.map { it.returnTypeRef.coneTypeOrNull }
-            else mapped.parameterTypes
-        val parameterTypes = parameters.map { parameter ->
-            BuiltinPrimitiveOperators.normalizePrimitiveOperand(parameter) ?: return null
-        }
-        val builtinMatch = BuiltinPrimitiveOperators.resolve(
-            name = superInfo.name,
-            receiverType = receiverType,
-            argumentTypes = parameterTypes,
-        ) ?: return null
+        val receiverType =
+            BuiltinPrimitiveOperators.normalizePrimitiveOperand(extendedTypeRef.coneTypeOrNull)
+                ?: return null
+        val parameters =
+            if (mapped == null) {
+                superFunction.valueParameters.map { it.returnTypeRef.coneTypeOrNull }
+            } else {
+                mapped.parameterTypes
+            }
+        val parameterTypes =
+            parameters.map { parameter ->
+                BuiltinPrimitiveOperators.normalizePrimitiveOperand(parameter) ?: return null
+            }
+        val builtinMatch =
+            BuiltinPrimitiveOperators.resolve(
+                name = superInfo.name,
+                receiverType = receiverType,
+                argumentTypes = parameterTypes,
+            ) ?: return null
         val interfaceReturnType = if (mapped == null) superSymbol.resolvedReturnTypeOrNull(context) ?: return null else mapped.returnType
         if (interfaceReturnType is ConeErrorType) return null
         return if (AbstractTypeChecker.equalTypes(context.session.typeContext, builtinMatch.returnType, interfaceReturnType)) {
@@ -1598,14 +1851,17 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                     extend,
                     context.accessContext(CfirAccessKind.EXTEND),
                 ) !is CfirAccessibilityResult.Accessible
-            ) continue
+            ) {
+                continue
+            }
             val targetPattern = extend.extendedTypeRef.coneTypeOrNull ?: continue
-            val substitution = createExtendDeclarationSubstitution(
-                session = context.session,
-                extend = extend,
-                targetPattern = targetPattern,
-                concreteReceiverType = this,
-            ) ?: continue
+            val substitution =
+                createExtendDeclarationSubstitution(
+                    session = context.session,
+                    extend = extend,
+                    targetPattern = targetPattern,
+                    concreteReceiverType = this,
+                ) ?: continue
             for (superTypeRef in extend.superTypeRefs) {
                 val superType = superTypeRef.coneTypeOrNull ?: continue
                 val substitutedSuperType = substitution.substitutor.substituteOrSelf(superType)
@@ -1665,9 +1921,8 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 将 callable symbol 转换为 inherited member 信息，并应用继承可见性过滤。
      */
-    private fun CfirCallableSymbol<*>.inheritedMemberInfoOrNull(context: CheckerContext): InheritedMemberInfo? {
-        return memberInfoOrNull(context, inheritOnly = true)
-    }
+    private fun CfirCallableSymbol<*>.inheritedMemberInfoOrNull(context: CheckerContext): InheritedMemberInfo? =
+        memberInfoOrNull(context, inheritOnly = true)
 
     /**
      * 抽取继承检查使用的统一成员模型。
@@ -1679,64 +1934,74 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         context: CheckerContext,
         inheritOnly: Boolean,
     ): InheritedMemberInfo? {
+        // 单次文件检查会聚合多组实例化的继承成员，不能只在整个 checker 前后检查取消。
+        ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
         if (!isBound) return null
         val declaration = cfir
         if (inheritOnly && !canBeInheritedMember()) return null
         val ownerDeclaration = context.ownerClassSymbol(this)?.cfir
         val ownerName = ownerClassId(context)?.shortClassName
         return when (declaration) {
-            is CfirNamedFunction -> InheritedMemberInfo(
-                name = declaration.name,
-                kind = "function",
-                isStatic = declaration.status.isStatic,
-                isOverride = declaration.status.isOverride,
-                isRedef = declaration.status.isRedef,
-                isConst = declaration.status.isConst,
-                isMut = declaration.status.isMut,
-                isDefault = declaration.status.isDefault,
-                isAbstract = declaration.requiresInterfaceImplementation(ownerDeclaration),
-                visibility = declaration.status.visibility,
-                source = declaration.source,
-                nameSource = declaration.functionNameDiagnosticSource(),
-                ownerName = ownerName,
-                symbol = this,
-            )
+            is CfirNamedFunction -> {
+                InheritedMemberInfo(
+                    name = declaration.name,
+                    kind = "function",
+                    isStatic = declaration.status.isStatic,
+                    isOverride = declaration.status.isOverride,
+                    isRedef = declaration.status.isRedef,
+                    isConst = declaration.status.isConst,
+                    isMut = declaration.status.isMut,
+                    isDefault = declaration.status.isDefault,
+                    isAbstract = declaration.requiresInterfaceImplementation(ownerDeclaration),
+                    visibility = declaration.status.visibility,
+                    source = declaration.source,
+                    nameSource = declaration.functionNameDiagnosticSource(),
+                    ownerName = ownerName,
+                    symbol = this,
+                )
+            }
 
-            is CfirProperty -> InheritedMemberInfo(
-                name = declaration.name,
-                kind = declaration.inheritanceMemberKind(),
-                isStatic = declaration.status.isStatic,
-                isOverride = declaration.status.isOverride,
-                isRedef = declaration.status.isRedef,
-                isConst = declaration.status.isConst,
-                isMut = declaration.status.isMut,
-                isDefault = declaration.status.isDefault,
-                isAbstract = declaration.requiresInterfaceImplementation(ownerDeclaration),
-                visibility = declaration.status.visibility,
-                source = declaration.source,
-                nameSource = declaration.propertyNameDiagnosticSource(),
-                ownerName = ownerName,
-                symbol = this,
-            )
+            is CfirProperty -> {
+                InheritedMemberInfo(
+                    name = declaration.name,
+                    kind = declaration.inheritanceMemberKind(),
+                    isStatic = declaration.status.isStatic,
+                    isOverride = declaration.status.isOverride,
+                    isRedef = declaration.status.isRedef,
+                    isConst = declaration.status.isConst,
+                    isMut = declaration.status.isMut,
+                    isDefault = declaration.status.isDefault,
+                    isAbstract = declaration.requiresInterfaceImplementation(ownerDeclaration),
+                    visibility = declaration.status.visibility,
+                    source = declaration.source,
+                    nameSource = declaration.propertyNameDiagnosticSource(),
+                    ownerName = ownerName,
+                    symbol = this,
+                )
+            }
 
-            is CfirFieldVariable -> InheritedMemberInfo(
-                name = declaration.name,
-                kind = "variable",
-                isStatic = declaration.status.isStatic,
-                isOverride = false,
-                isRedef = false,
-                isConst = false,
-                isMut = false,
-                isDefault = false,
-                isAbstract = declaration.status.isAbstract,
-                visibility = declaration.status.visibility,
-                source = declaration.source,
-                nameSource = declaration.fieldVariableNameDiagnosticSource(),
-                ownerName = ownerName,
-                symbol = this,
-            )
+            is CfirFieldVariable -> {
+                InheritedMemberInfo(
+                    name = declaration.name,
+                    kind = "variable",
+                    isStatic = declaration.status.isStatic,
+                    isOverride = false,
+                    isRedef = false,
+                    isConst = false,
+                    isMut = false,
+                    isDefault = false,
+                    isAbstract = declaration.status.isAbstract,
+                    visibility = declaration.status.visibility,
+                    source = declaration.source,
+                    nameSource = declaration.fieldVariableNameDiagnosticSource(),
+                    ownerName = ownerName,
+                    symbol = this,
+                )
+            }
 
-            else -> null
+            else -> {
+                null
+            }
         }
     }
 
@@ -1784,9 +2049,12 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                         extend,
                         context.accessContext(CfirAccessKind.EXTEND),
                     ) !is CfirAccessibilityResult.Accessible
-                ) continue
-                val substitution = findExtendDeclarationSubstitution(context.session, extend, receiverType)
-                    ?: continue
+                ) {
+                    continue
+                }
+                val substitution =
+                    findExtendDeclarationSubstitution(context.session, extend, receiverType)
+                        ?: continue
                 for (member in extend.declarations) {
                     if (member.symbol in nonExportedCommonMembers) continue
                     when (member) {
@@ -1804,7 +2072,9 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                             }
                         }
 
-                        else -> Unit
+                        else -> {
+                            Unit
+                        }
                     }
                 }
             }
@@ -1828,6 +2098,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     ): List<InheritedMemberInfo> {
         val visited = linkedSetOf<ConeCangJieType>()
         val orderedTypes = mutableListOf<ConeCangJieType>()
+
         fun collect(type: ConeCangJieType) {
             if (!visited.add(type)) return
             orderedTypes += type
@@ -1838,12 +2109,18 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         } else {
             for (supertype in declaredNonInterfaceSupertypes(context)) collect(supertype)
         }
-        val extendsByType = orderedTypes.associateWith { type ->
-            type.expandedExtendTargetKey?.let { targetKey ->
-                context.session.extendProvider.getExtendsForTarget(targetKey)
-            }.orEmpty()
-        }
-        val nonExportedCommonMembers = extendsByType.values.flatten().distinct().cjmpNonExportedCommonMembers(context)
+        val extendsByType =
+            orderedTypes.associateWith { type ->
+                type.expandedExtendTargetKey
+                    ?.let { targetKey ->
+                        context.session.extendProvider.getExtendsForTarget(targetKey)
+                    }.orEmpty()
+            }
+        val nonExportedCommonMembers =
+            extendsByType.values
+                .flatten()
+                .distinct()
+                .cjmpNonExportedCommonMembers(context)
         return buildList {
             for (type in orderedTypes) {
                 val targetKey = type.expandedExtendTargetKey
@@ -1861,17 +2138,19 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
 
                         val targetPattern = extend.extendedTypeRef.coneTypeOrNull ?: continue
                         val targetClassId = targetPattern.expandedClassIdOrPrimitiveClassId ?: continue
-                        val targetDeclaration = context.session.symbolProvider
-                            .getClassLikeSymbolByClassId(targetClassId)
-                            ?.cfir as? CfirClass ?: continue
+                        val targetDeclaration =
+                            context.session.symbolProvider
+                                .getClassLikeSymbolByClassId(targetClassId)
+                                ?.cfir as? CfirClass ?: continue
                         if (targetDeclaration.typeParameters.isEmpty()) continue
 
-                        val structuralSubstitution = createExtendDeclarationSubstitutionForConstraintDerivation(
-                            session = context.session,
-                            extend = extend,
-                            targetPattern = targetPattern,
-                            concreteReceiverType = type,
-                        ) ?: continue
+                        val structuralSubstitution =
+                            createExtendDeclarationSubstitutionForConstraintDerivation(
+                                session = context.session,
+                                extend = extend,
+                                targetPattern = targetPattern,
+                                concreteReceiverType = type,
+                            ) ?: continue
                         if (
                             findExtendDeclarationSubstitution(
                                 session = context.session,
@@ -1884,11 +2163,12 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
 
                         for (member in extend.declarations) {
                             if (member.symbol in nonExportedCommonMembers) continue
-                            val symbol = when (member) {
-                                is CfirNamedFunction -> member.symbol?.takeIf { member.name == name }
-                                is CfirProperty -> member.symbol.takeIf { member.name == name }
-                                else -> null
-                            } ?: continue
+                            val symbol =
+                                when (member) {
+                                    is CfirNamedFunction -> member.symbol?.takeIf { member.name == name }
+                                    is CfirProperty -> member.symbol.takeIf { member.name == name }
+                                    else -> null
+                                } ?: continue
                             symbol.inheritedMemberInfoOrNull(context)?.let { info ->
                                 add(info.copy(ownerSubstitutor = structuralSubstitution.substitutor))
                             }
@@ -1900,15 +2180,14 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     }
 
     /** 在完整 specific owner 集合上先派生 family 导出面，再过滤 common 成员。 */
-    private fun List<CfirExtend>.cjmpNonExportedCommonMembers(
-        context: CheckerContext,
-    ): Set<CfirBasedSymbol<*>> = buildSet {
-        for (specificExtend in this@cjmpNonExportedCommonMembers) {
-            if (!specificExtend.isCjmpMatchingCandidate(CfirCjmpDeclarationRole.SPECIFIC)) continue
-            val family = context.session.cjmpFamilySnapshotFor(specificExtend) ?: continue
-            addAll(family.doNotExport)
+    private fun List<CfirExtend>.cjmpNonExportedCommonMembers(context: CheckerContext): Set<CfirBasedSymbol<*>> =
+        buildSet {
+            for (specificExtend in this@cjmpNonExportedCommonMembers) {
+                if (!specificExtend.isCjmpMatchingCandidate(CfirCjmpDeclarationRole.SPECIFIC)) continue
+                val family = context.session.cjmpFamilySnapshotFor(specificExtend) ?: continue
+                addAll(family.doNotExport)
+            }
         }
-    }
 
     /**
      * 判断严格 use-site scope 中是否已有可见的 class/extend concrete 实现。
@@ -1927,8 +2206,9 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             name = superInfo.name,
             context = accessContext,
         ) { candidate ->
-            val info = candidate.symbol.inheritedMemberInfoOrNull(context)
-                ?: return@processAccessibleCallablesByName
+            val info =
+                candidate.symbol.inheritedMemberInfoOrNull(context)
+                    ?: return@processAccessibleCallablesByName
             if (
                 info.canImplement(superInfo) &&
                 !info.isAbstract &&
@@ -1946,8 +2226,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      * 继承诊断还需要在 use-site 处按派生类视角过滤 internal/package 可见性，
      * 该过滤在 [checkInheritedMemberKindConsistency] 拿到 subject 后完成。
      */
-    private fun CfirCallableSymbol<*>.canBeInheritedMember(): Boolean =
-        cfir.status.visibility != Visibilities.Private
+    private fun CfirCallableSymbol<*>.canBeInheritedMember(): Boolean = cfir.status.visibility != Visibilities.Private
 
     /**
      * 官方 CheckInheritanceAttributes 在同 kind 的函数/属性形成覆盖关系后检查父成员开放性。
@@ -2079,11 +2358,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     private fun ConeCangJieType.hasDirectExtendInterface(
         targetInterfaceClassId: ClassId,
         context: CheckerContext,
-    ): Boolean {
-        return collectDirectExtendInterfaceTypes(context).any {
+    ): Boolean =
+        collectDirectExtendInterfaceTypes(context).any {
             it.classIdOrPrimitiveClassId == targetInterfaceClassId
         }
-    }
 
     /**
      * 收集当前类型及其非接口父类链上的可见 extend 成员。
@@ -2140,9 +2418,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 收集当前类型及其非接口父类型链上所有有效 extend 接口类型。
      */
-    private fun ConeCangJieType.collectEffectiveExtendInterfaceTypes(
-        context: CheckerContext,
-    ): List<ConeCangJieType> {
+    private fun ConeCangJieType.collectEffectiveExtendInterfaceTypes(context: CheckerContext): List<ConeCangJieType> {
         val visited = linkedSetOf<ConeCangJieType>()
         val result = linkedSetOf<ConeCangJieType>()
 
@@ -2163,9 +2439,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      *
      * 泛型 extend 会先根据 receiver 类型创建声明替换，再判断替换后的父类型是否为接口。
      */
-    private fun ConeCangJieType.collectDirectExtendInterfaceTypes(
-        context: CheckerContext,
-    ): List<ConeCangJieType> {
+    private fun ConeCangJieType.collectDirectExtendInterfaceTypes(context: CheckerContext): List<ConeCangJieType> {
         val targetKey = expandedExtendTargetKey ?: return emptyList()
         val result = mutableListOf<ConeCangJieType>()
         for (extend in context.session.extendProvider.getExtendsForTarget(targetKey)) {
@@ -2174,14 +2448,17 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                     extend,
                     context.accessContext(CfirAccessKind.EXTEND),
                 ) !is CfirAccessibilityResult.Accessible
-            ) continue
+            ) {
+                continue
+            }
             val targetPattern = extend.extendedTypeRef.coneTypeOrNull ?: continue
-            val substitution = createExtendDeclarationSubstitution(
-                session = context.session,
-                extend = extend,
-                targetPattern = targetPattern,
-                concreteReceiverType = this,
-            ) ?: continue
+            val substitution =
+                createExtendDeclarationSubstitution(
+                    session = context.session,
+                    extend = extend,
+                    targetPattern = targetPattern,
+                    concreteReceiverType = this,
+                ) ?: continue
             for (superTypeRef in extend.superTypeRefs) {
                 val superType = superTypeRef.coneTypeOrNull ?: continue
                 val substitutedSuperType = substitution.substitutor.substituteOrSelf(superType)
@@ -2199,7 +2476,9 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     private fun ConeCangJieType.isInterfaceType(context: CheckerContext): Boolean {
         if ((this as? ConeClassLikeType)?.isInterface == true) return true
         val classId = classIdOrPrimitiveClassId ?: return false
-        return context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir is CfirInterface
+        return context.session.symbolProvider
+            .getClassLikeSymbolByClassId(classId)
+            ?.cfir is CfirInterface
     }
 
     /**
@@ -2225,7 +2504,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      */
     private fun ConeCangJieType.shouldPropagateExtendInterfaceRelation(context: CheckerContext): Boolean {
         val classId = classIdOrPrimitiveClassId ?: return false
-        val declaration = context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir ?: return false
+        val declaration =
+            context.session.symbolProvider
+                .getClassLikeSymbolByClassId(classId)
+                ?.cfir ?: return false
         return declaration !is CfirInterface
     }
 
@@ -2250,7 +2532,14 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             typeParameters.zip(type.typeArguments).associate { (typeParameter, argument) ->
                 typeParameter.symbol.toLookupTag() to argument.type
             }
-        return replacements.takeIf { it.isNotEmpty() }?.let { createTypeSubstitutorByTypeConstructor(it, moduleData.session.typeContext, false) } ?: ConeSubstitutor.Empty
+        return replacements.takeIf { it.isNotEmpty() }?.let {
+            createTypeSubstitutorByTypeConstructor(
+                it,
+                moduleData.session.typeContext,
+                false,
+            )
+        }
+            ?: ConeSubstitutor.Empty
     }
 
     /**
@@ -2265,11 +2554,22 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         val parent = superInfo.mapped
         if (child != null && parent != null) {
             val session = checkNotNull(comparisonSession)
-            val values = if (child.typeParameters.size == parent.typeParameters.size) parent.typeParameters.zip(child.typeParameters)
-                .associate { (origin, target) -> origin.toLookupTag() as TypeConstructorMarker to target.constructType() } else emptyMap()
+            val values =
+                if (child.typeParameters.size == parent.typeParameters.size) {
+                    parent.typeParameters
+                        .zip(child.typeParameters)
+                        .associate { (origin, target) -> origin.toLookupTag() as TypeConstructorMarker to target.constructType() }
+                } else {
+                    emptyMap()
+                }
             val substitutor = createTypeSubstitutorByTypeConstructor(values, session.typeContext, false)
-            return org.cangnova.cangjie.cfir.types.areFunctionParameterTypesIdentical(child.parameterTypes, parent.parameterTypes,
-                ConeSubstitutor.Empty, substitutor, session.typeContext)
+            return org.cangnova.cangjie.cfir.types.areFunctionParameterTypesIdentical(
+                child.parameterTypes,
+                parent.parameterTypes,
+                ConeSubstitutor.Empty,
+                substitutor,
+                session.typeContext,
+            )
         }
         val ownSymbol = symbol ?: return false
         val superSymbol = superInfo.symbol ?: return false
@@ -2317,18 +2617,31 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      * 判断属性实现与接口/父属性之间是否存在类型不一致。
      */
     context(context: CheckerContext)
-    private fun InheritedMemberInfo.propertyTypeMismatch(
-        superInfo: InheritedMemberInfo,
-    ): PropertyTypeMismatch? {
+    private fun InheritedMemberInfo.propertyTypeMismatch(superInfo: InheritedMemberInfo): PropertyTypeMismatch? {
         if (kind != "property" || superInfo.kind != "property") return null
         val implementationSymbol = symbol as? CfirPropertySymbol ?: return null
         val baseSymbol = superInfo.symbol as? CfirPropertySymbol ?: return null
         if (!implementationSymbol.isBound || !baseSymbol.isBound) return null
 
-        val implementationType = mapped?.returnType ?: ownerSubstitutor.substituteOrSelf(context.returnTypeCalculator.tryCalculateReturnType(implementationSymbol.cfir).coneType)
-        val baseType = superInfo.mapped?.returnType ?: superInfo.ownerSubstitutor.substituteOrSelf(context.returnTypeCalculator.tryCalculateReturnType(baseSymbol.cfir).coneType)
+        val implementationType =
+            mapped?.returnType
+                ?: ownerSubstitutor.substituteOrSelf(
+                    context.returnTypeCalculator.tryCalculateReturnType(implementationSymbol.cfir).coneType,
+                )
+        val baseType =
+            superInfo.mapped?.returnType
+                ?: superInfo.ownerSubstitutor.substituteOrSelf(
+                    context.returnTypeCalculator.tryCalculateReturnType(baseSymbol.cfir).coneType,
+                )
         if (implementationType is ConeErrorType || baseType is ConeErrorType) return null
-        if (superInfo.mapped?.inconsistentTypes.orEmpty().isEmpty() && AbstractTypeChecker.equalTypes(context.session.typeContext, implementationType, baseType)) return null
+        if (superInfo.mapped
+                ?.inconsistentTypes
+                .orEmpty()
+                .isEmpty() &&
+            AbstractTypeChecker.equalTypes(context.session.typeContext, implementationType, baseType)
+        ) {
+            return null
+        }
 
         return PropertyTypeMismatch(
             implementationType = implementationType,
@@ -2340,30 +2653,52 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         val member = declaration.cfir
         val binary = member.cjoDeclarationSourceElement
         val declarationSource = if (binary == null) member.source else binary
-        val nameSource = if (binary != null) binary.identifierSourceElementOrNull() else when (member) { is CfirNamedFunction -> member.functionNameDiagnosticSource()
-            is CfirProperty -> member.propertyNameDiagnosticSource()
-            is CfirFieldVariable -> member.fieldVariableNameDiagnosticSource()
-            else -> member.source }
-        return InheritedMemberInfo(name, when (kind) {
-            org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind.FUNCTION -> "function"
-            org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind.PROPERTY -> "property"
-            org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind.VARIABLE -> "variable"
-        }, flags.isStatic, flags.isOverride, flags.isRedef, flags.isConst, flags.isMut, flags.isDefault, flags.isAbstract,
-            flags.visibility, declarationSource, nameSource, null, declaration, ConeSubstitutor.Empty, this, context.session)
+        val nameSource =
+            if (binary !=
+                null
+            ) {
+                binary.identifierSourceElementOrNull()
+            } else {
+                when (member) {
+                    is CfirNamedFunction -> member.functionNameDiagnosticSource()
+                    is CfirProperty -> member.propertyNameDiagnosticSource()
+                    is CfirFieldVariable -> member.fieldVariableNameDiagnosticSource()
+                    else -> member.source
+                }
+            }
+        return InheritedMemberInfo(
+            name,
+            when (kind) {
+                org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind.FUNCTION -> "function"
+                org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind.PROPERTY -> "property"
+                org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind.VARIABLE -> "variable"
+            },
+            flags.isStatic,
+            flags.isOverride,
+            flags.isRedef,
+            flags.isConst,
+            flags.isMut,
+            flags.isDefault,
+            flags.isAbstract,
+            flags.visibility,
+            declarationSource,
+            nameSource,
+            null,
+            declaration,
+            ConeSubstitutor.Empty,
+            this,
+            context.session,
+        )
     }
 
     /**
      * 判断属性实现与接口/父属性之间是否存在 mut/immut 可变性冲突。
      */
-    private fun InheritedMemberInfo.propertyMutabilityConflict(
-        superInfo: InheritedMemberInfo,
-    ): PropertyMutabilityConflict? {
+    private fun InheritedMemberInfo.propertyMutabilityConflict(superInfo: InheritedMemberInfo): PropertyMutabilityConflict? {
         if (kind != "property" || superInfo.kind != "property") return null
         return when {
             superInfo.isMut && !isMut -> PropertyMutabilityConflict.MutExpected
-
             !superInfo.isMut && isMut -> PropertyMutabilityConflict.ImmutExpected
-
             else -> null
         }
     }
@@ -2392,8 +2727,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 官方只要求 struct 及 struct extend 在实现 interface mut 函数时保持 mut 一致。
      */
-    private fun CfirExtend.hasStructTarget(): Boolean =
-        (extendedTypeRef as? CfirResolvedTypeRef)?.coneType is ConeStructType
+    private fun CfirExtend.hasStructTarget(): Boolean = (extendedTypeRef as? CfirResolvedTypeRef)?.coneType is ConeStructType
 
     /**
      * 生成实现/覆盖类诊断的去重 key。
@@ -2424,9 +2758,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         }
 
     /** 冻结输入的去重键只读存储参数，不再解析活动符号 header。 */
-    private fun InheritedMemberInfo.storedSignatureKey(): String = mapped?.let { member ->
-        "${member.name}:${member.flags.isStatic}:${member.typeParameters.size}:${member.parameterTypes}"
-    } ?: symbol?.overrideSignatureKey(ownerSubstitutor).orEmpty()
+    private fun InheritedMemberInfo.storedSignatureKey(): String =
+        mapped?.let { member ->
+            "${member.name}:${member.flags.isStatic}:${member.typeParameters.size}:${member.parameterTypes}"
+        } ?: symbol?.overrideSignatureKey(ownerSubstitutor).orEmpty()
 
     /**
      * 判断成员是否为接口中的 default 成员。
@@ -2443,9 +2778,11 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      */
     context(context: CheckerContext)
     private fun CfirExtend.targetDisplayName(): String =
-        "extend " + ((extendedTypeRef as? CfirResolvedTypeRef)?.coneType?.let { type ->
-            type.classIdOrPrimitiveClassId?.shortClassName?.asString() ?: type.toString()
-        } ?: "<unknown>")
+        "extend " + (
+            (extendedTypeRef as? CfirResolvedTypeRef)?.coneType?.let { type ->
+                type.classIdOrPrimitiveClassId?.shortClassName?.asString() ?: type.toString()
+            } ?: "<unknown>"
+        )
 
     /**
      * 构造 extend 未实现成员诊断使用的目标类型名称。
@@ -2597,19 +2934,38 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
         when (this) {
             is FunctionReturnTypeConflict.Mismatch -> {
                 val renderer = org.cangnova.cangjie.cfir.analysis.diagnostics.CfirDiagnosticRenderers
-                val requiredTypes = if (inconsistentTypes.isEmpty()) "'${renderer.renderStoredType(baseType)}'"
-                    else renderer.renderStoredTypeConflictSet(inconsistentTypes, implementationType) { first, second ->
-                        AbstractTypeChecker.equalTypes(context.session.typeContext, first, second)
+                val requiredTypes =
+                    if (inconsistentTypes.isEmpty()) {
+                        "'${renderer.renderStoredType(baseType)}'"
+                    } else {
+                        renderer.renderStoredTypeConflictSet(inconsistentTypes, implementationType) { first, second ->
+                            AbstractTypeChecker.equalTypes(context.session.typeContext, first, second)
+                        }
                     }
-                val note = noteDeclaration.relatedInformation("'${renderer.renderStoredType(implementationType)}' is not a subtype of $requiredTypes")
-                reporter.reportOn(source, CfirErrors.RETURN_TYPE_INCOMPATIBLE, name,
-                    context = context.withRelatedInformation(listOf(note)))
+                val note =
+                    noteDeclaration.relatedInformation(
+                        "'${renderer.renderStoredType(implementationType)}' is not a subtype of $requiredTypes",
+                    )
+                reporter.reportOn(
+                    source,
+                    CfirErrors.RETURN_TYPE_INCOMPATIBLE,
+                    name,
+                    context = context.withRelatedInformation(listOf(note)),
+                )
             }
 
-            is FunctionReturnTypeConflict.Invariance -> reporter.reportOn(
-                source = source, factory = CfirErrors.RETURN_TYPE_INVARIANCE, a = name, b = interfaceType,
-                context = context.withRelatedInformation(listOf(noteDeclaration.relatedInformation("cannot override/implement the following function"))),
-            )
+            is FunctionReturnTypeConflict.Invariance -> {
+                reporter.reportOn(
+                    source = source,
+                    factory = CfirErrors.RETURN_TYPE_INVARIANCE,
+                    a = name,
+                    b = interfaceType,
+                    context =
+                        context.withRelatedInformation(
+                            listOf(noteDeclaration.relatedInformation("cannot override/implement the following function")),
+                        ),
+                )
+            }
         }
     }
 
@@ -2619,6 +2975,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     private enum class PropertyMutabilityConflict {
         /** 父属性要求 mut，实现方不是 mut。 */
         MutExpected,
+
         /** 父属性要求 immut，实现方声明为 mut。 */
         ImmutExpected,
     }
@@ -2627,8 +2984,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      * 主构造 `let/var` 参数在 CFIR 中复用 property 结构承载 getter/setter，
      * 但官方继承检查把它们作为 VAR_DECL 参与同名成员 shadow 规则。
      */
-    private fun CfirProperty.inheritanceMemberKind(): String =
-        "property"
+    private fun CfirProperty.inheritanceMemberKind(): String = "property"
 
     /**
      * 继承成员一致性检查的统一主体。
@@ -2678,9 +3034,10 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     private fun CfirClassDeclaration.memberInheritanceSubject(): MemberInheritanceSubject =
         MemberInheritanceSubject(
             declarations = declarations,
-            inheritedSources = superTypeRefs.map {
-                InheritedMemberSource(it, includeDirectExtends = true, isExtendTarget = false)
-            },
+            inheritedSources =
+                superTypeRefs.map {
+                    InheritedMemberSource(it, includeDirectExtends = true, isExtendTarget = false)
+                },
             source = source,
             nameSource = classLikeNameDiagnosticSource(),
             classLikeDeclaration = this,
@@ -2695,12 +3052,15 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     private fun CfirExtend.memberInheritanceSubject(): MemberInheritanceSubject =
         MemberInheritanceSubject(
             declarations = declarations,
-            inheritedSources = buildList {
-                add(InheritedMemberSource(extendedTypeRef, includeDirectExtends = true, isExtendTarget = true))
-                addAll(superTypeRefs.map {
-                    InheritedMemberSource(it, includeDirectExtends = false, isExtendTarget = false)
-                })
-            },
+            inheritedSources =
+                buildList {
+                    add(InheritedMemberSource(extendedTypeRef, includeDirectExtends = true, isExtendTarget = true))
+                    addAll(
+                        superTypeRefs.map {
+                            InheritedMemberSource(it, includeDirectExtends = false, isExtendTarget = false)
+                        },
+                    )
+                },
             source = source,
             nameSource = extendKeywordDiagnosticSource(),
             classLikeDeclaration = null,
@@ -2732,12 +3092,14 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      * 内建/非 class target 则由 extend member scope 与直接父类型 scope 组合而成。
      */
     context(context: CheckerContext)
-    private fun ConeCangJieType.resolvedUseSiteMemberScope(excludingExtend: CfirExtend? = null): CfirTypeScope? {
-        return context.session.cangjieScopeProvider.getDeclarationSiteMemberScopeForType(
-            context.session, context.scopeSession, this, excludingExtend, CfirResolvePhase.STATUS,
+    private fun ConeCangJieType.resolvedUseSiteMemberScope(excludingExtend: CfirExtend? = null): CfirTypeScope? =
+        context.session.cangjieScopeProvider.getDeclarationSiteMemberScopeForType(
+            context.session,
+            context.scopeSession,
+            this,
+            excludingExtend,
+            CfirResolvePhase.STATUS,
         )
-    }
-
 }
 
 /**

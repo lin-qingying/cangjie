@@ -2759,6 +2759,16 @@ object DIAGNOSTICS_LIST : DiagnosticList("CfirErrors") {
             parameter<String>("reason")
         }
 
+        val MACRO_ARTIFACT_UNAVAILABLE by error<PsiElement> {
+            parameter<String>("packageName")
+            parameter<String>("reason")
+        }
+
+        val MACRO_SEMANTICS_INCOMPLETE by error<PsiElement> {
+            parameter<String>("macroName")
+            parameter<String>("reason")
+        }
+
         val MACRO_DEPENDENCY_COMPILE_FAILED by error<PsiElement> {
             parameter<String>("packageName")
             parameter<String>("reason")

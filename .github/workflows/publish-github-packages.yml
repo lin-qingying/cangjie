@@ -6,12 +6,50 @@ on:
       version:
         required: true
         type: string
+      ideOnly:
+        description: "普通工件已完整发布时，仅恢复 IDE 平台发布"
+        type: boolean
+        default: false
+      idePlatformOnly:
+        description: "独立构建 IDE 平台集，不执行普通工件发布及恢复预检"
+        type: boolean
+        default: false
+      publishIde:
+        description: "验收通过后发布 IDE 平台集；false 只执行完整验收"
+        type: boolean
+        default: true
+      hostSource:
+        type: string
+        default: https://github.com/lin-qingying/intellij-cangjie.git
+      hostRef:
+        type: string
+        default: main
   workflow_dispatch:
     inputs:
       version:
         description: "发布版本号；留空则 tag 触发时取 tag 名，手动触发时取 gradle.properties 中的 cangjieVersion"
         required: false
         type: string
+      ideOnly:
+        description: "普通工件已完整发布时，仅恢复 IDE 平台发布"
+        type: boolean
+        default: false
+      idePlatformOnly:
+        description: "独立构建 IDE 平台集，不执行普通工件发布及恢复预检"
+        type: boolean
+        default: false
+      publishIde:
+        description: "验收通过后发布 IDE 平台集；false 只执行完整验收"
+        type: boolean
+        default: true
+      hostSource:
+        description: "包含平台消费改造的独立宿主仓库 Git 地址"
+        type: string
+        default: https://github.com/lin-qingying/intellij-cangjie.git
+      hostRef:
+        description: "匹配宿主验收的分支/tag/commit"
+        type: string
+        default: main
   push:
     tags:
       - "v*"
@@ -27,6 +65,8 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -45,12 +85,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Prepare verified flatc
+        if: ${{ !inputs.idePlatformOnly }}
         uses: ./.github/actions/prepare-flatc
 
       - name: Resolve publish version
         id: version
         shell: bash
         run: |
+          if [[ '${{ inputs.idePlatformOnly }}' == 'true' && '${{ inputs.ideOnly }}' == 'true' ]]; then
+            echo 'Independent IDE platform publication and public-artifact recovery cannot both be selected.' >&2
+            exit 1
+          fi
+          if [[ '${{ inputs.publishIde }}' == 'false' && '${{ inputs.idePlatformOnly }}' != 'true' ]]; then
+            echo 'Validation without publication requires independent IDE platform mode.' >&2
+            exit 1
+          fi
           input_version="${{ inputs.version }}"
           if [[ -n "$input_version" ]]; then
             version="$input_version"
@@ -68,6 +117,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Resolve public artifact ids
+        if: ${{ !inputs.idePlatformOnly }}
         id: artifacts
         shell: bash
         run: |
@@ -88,11 +138,13 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Check immutable package version
+        if: ${{ !inputs.idePlatformOnly }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE_OWNER: ${{ github.repository_owner }}
           PACKAGE_VERSION: ${{ steps.version.outputs.version }}
           ARTIFACT_IDS: ${{ steps.artifacts.outputs.artifact_ids }}
+          PUBLICATION_IDE_ONLY: ${{ inputs.ideOnly }}
         shell: bash
         run: |
           python - <<'PY'
@@ -105,6 +157,7 @@ jobs:
           token = os.environ["GITHUB_TOKEN"].strip()
           owner = os.environ["PACKAGE_OWNER"].strip()
           version = os.environ["PACKAGE_VERSION"].strip()
+          ide_only = os.environ["PUBLICATION_IDE_ONLY"].strip().lower() == "true"
           artifact_ids = [line.strip() for line in os.environ["ARTIFACT_IDS"].splitlines() if line.strip()]
 
           if not token:
@@ -112,6 +165,8 @@ jobs:
               sys.exit(1)
 
           if version == "dev-SNAPSHOT":
+              if ide_only:
+                  raise SystemExit("IDE-only recovery requires an immutable release version.")
               print(f"Allowing re-publication of Maven development channel {version}.")
               sys.exit(0)
 
@@ -149,6 +204,15 @@ jobs:
 
                   page += 1
 
+          if ide_only:
+              # 普通发布必须完整成功后才允许恢复 IDE 阶段，禁止重写已发布的不可变工件。
+              expected_packages = {f"org.cangnova.cangjie.{artifact_id}" for artifact_id in artifact_ids}
+              missing_packages = expected_packages - set(conflicts)
+              if missing_packages:
+                  raise SystemExit(f"IDE-only recovery requires all public artifacts at {version}; missing: {sorted(missing_packages)}")
+              print(f"All public artifacts at {version} are already published; resuming IDE publication only.")
+              sys.exit(0)
+
           if conflicts:
               print("Refusing to publish because GitHub Packages already contains this version for:", file=sys.stderr)
               for package_name in conflicts:
@@ -161,6 +225,7 @@ jobs:
           PY
 
       - name: Publish public artifacts to GitHub Packages
+        if: ${{ !inputs.ideOnly && !inputs.idePlatformOnly }}
         env:
           GITHUB_PACKAGES_URL: https://maven.pkg.github.com/${{ github.repository }}
           GITHUB_PACKAGES_USERNAME: ${{ github.actor }}
@@ -178,3 +243,14 @@ jobs:
             -Pcangjie.build.deploy-url="${GITHUB_PACKAGES_URL}" \
             -Pcangjie.build.deploy-username="${GITHUB_PACKAGES_USERNAME}" \
             -Pcangjie.build.deploy-password="${GITHUB_PACKAGES_TOKEN}"
+  publish-ide:
+    needs: publish
+    uses: ./.github/workflows/publish-ide-platforms.yml
+    with:
+      version: ${{ needs.publish.outputs.version }}
+      publish: ${{ inputs.publishIde != false || github.event_name == 'push' }}
+      hostSource: ${{ inputs.hostSource || 'https://github.com/lin-qingying/intellij-cangjie.git' }}
+      hostRef: ${{ inputs.hostRef || 'main' }}
+    permissions:
+      contents: read
+      packages: write

@@ -2,6 +2,7 @@ package org.cangnova.cangjie.codeinsight.hints
 
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.CaSession
@@ -42,7 +43,10 @@ internal object CjTypeHintsCollector {
         session: CaSession,
         options: CangJieInlayHintOptions,
     ): List<CangJieInlayHint> =
-        candidates(file, range, options).mapNotNull { candidate -> hintFor(file, candidate, session) }
+        candidates(file, range, options).mapNotNull { candidate ->
+            ProgressManager.checkCanceled()
+            hintFor(file, candidate, session)
+        }
 
     /**
      * 挑选所有「源码没写类型」的候选。
@@ -54,15 +58,15 @@ internal object CjTypeHintsCollector {
         range: TextRange?,
         options: CangJieInlayHintOptions,
     ): List<CjTypeHintCandidate> {
+        val wantVariables = options.showPropertyTypes || options.showLocalVariableTypes
+        val wantFunctions = options.showFunctionReturnTypes
+        if (!wantVariables && !wantFunctions) return emptyList()
         val candidates = ArrayList<CjTypeHintCandidate>()
-        if (options.showPropertyTypes || options.showLocalVariableTypes) {
-            file.collectDescendantsOfType<CjVariableDeclaration>().mapNotNullTo(candidates) { declaration ->
-                variableCandidate(declaration, range, options)
-            }
-        }
-        if (options.showFunctionReturnTypes) {
-            file.collectDescendantsOfType<CjNamedFunction>().mapNotNullTo(candidates) { function ->
-                functionCandidate(function, range)
+        CjInlayHintFilters.walkInRange(file, range) { element ->
+            if (wantVariables && element is CjVariableDeclaration) {
+                variableCandidate(element, range, options)?.let(candidates::add)
+            } else if (wantFunctions && element is CjNamedFunction) {
+                functionCandidate(element, range)?.let(candidates::add)
             }
         }
         return candidates

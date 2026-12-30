@@ -3,6 +3,7 @@ package org.cangnova.cangjie.ide.completion.impl.shared
 import com.intellij.openapi.progress.ProgressIndicator
 import org.cangnova.cangjie.ide.completion.api.CompletionRequest
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
+import org.cangnova.cangjie.ide.completion.api.CompletionResultSink
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors

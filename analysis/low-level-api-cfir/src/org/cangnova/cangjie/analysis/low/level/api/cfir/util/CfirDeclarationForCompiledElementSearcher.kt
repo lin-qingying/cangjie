@@ -1,7 +1,5 @@
 @file:OptIn(org.cangnova.cangjie.analysis.api.CaPlatformInterface::class)
 
-
-
 package org.cangnova.cangjie.analysis.low.level.api.cfir.util
 
 import com.intellij.psi.PsiElement
@@ -10,11 +8,13 @@ import org.cangnova.cangjie.analysis.api.platform.CaPlatformSettings
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.services.LLCfirElementByPsiElementChooser
 import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.containingDeclaration
+import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.findTypeRefAnchor
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
-import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLModuleWithDependenciesSymbolProvider
-import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLModuleSpecificSymbolProviderAccess
+import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.findNestedType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLExtendStructuralKeys
+import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLModuleSpecificSymbolProviderAccess
+import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLModuleWithDependenciesSymbolProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.getClassLikeSymbolByClassIdWithoutDependencies
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.getClassLikeSymbolByPsiWithoutDependencies
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbols.CfirResolution
@@ -23,20 +23,56 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.symbols.UnresolvedReason
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbols.flatMap
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbols.map
 import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirEnum
+import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirExtend
+import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+import org.cangnova.cangjie.cfir.declarations.CfirFunction
+import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
+import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
+import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRefsOwner
 import org.cangnova.cangjie.cfir.realPsi
-import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.session.extendProviderOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
-import org.cangnova.cangjie.psi.psiUtil.getStrictParentOfType
+import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
+import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.name.ClassId
-import org.cangnova.cangjie.psi.*
+import org.cangnova.cangjie.psi.CjCallableDeclaration
+import org.cangnova.cangjie.psi.CjClassLikeDeclaration
+import org.cangnova.cangjie.psi.CjConstructor
+import org.cangnova.cangjie.psi.CjDeclaration
+import org.cangnova.cangjie.psi.CjEnumConstructor
+import org.cangnova.cangjie.psi.CjExtend
+import org.cangnova.cangjie.psi.CjFieldVariable
+import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjNamedFunction
+import org.cangnova.cangjie.psi.CjNamedPattern
+import org.cangnova.cangjie.psi.CjParameter
+import org.cangnova.cangjie.psi.CjPatternVariable
+import org.cangnova.cangjie.psi.CjProperty
+import org.cangnova.cangjie.psi.CjPropertyAccessor
+import org.cangnova.cangjie.psi.CjSuperTypeListEntry
+import org.cangnova.cangjie.psi.CjTypeAlias
+import org.cangnova.cangjie.psi.CjTypeConstraint
+import org.cangnova.cangjie.psi.CjTypeParameter
+import org.cangnova.cangjie.psi.CjTypeReference
+import org.cangnova.cangjie.psi.CjTypeStatement
 import org.cangnova.cangjie.psi.psiUtil.containingTypeStatement
+import org.cangnova.cangjie.psi.psiUtil.getStrictParentOfType
+import org.cangnova.cangjie.psi.psiUtil.parentsWithSelf
+import org.cangnova.cangjie.source.CjRealPsiSourceElement
 
 /**
  * 根据反编译或 stub PSI 声明查找对应 CFIR 声明的工具。
@@ -46,7 +82,9 @@ import org.cangnova.cangjie.psi.psiUtil.containingTypeStatement
  * 因此除 genuinely 违反框架契约的情况外，所有入口都返回 [CfirResolution]，
  * 由调用方决定降级方式，而不是把环境状态编码成异常。
  */
-internal class CfirDeclarationForCompiledElementSearcher(private val session: LLCfirSession) {
+internal class CfirDeclarationForCompiledElementSearcher(
+    private val session: LLCfirSession,
+) {
     /**
      * 当前 low-level 会话所属工程。
      */
@@ -69,43 +107,114 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
     /**
      * 查找 [cjDeclaration] 对应的非局部 CFIR 声明。
      */
-    fun findNonLocalDeclaration(cjDeclaration: CjDeclaration): CfirResolution<CfirDeclaration> = when (cjDeclaration) {
-        is CjNamedPattern -> findNonLocalPatternBinding(cjDeclaration)
-        is CjPatternVariable -> {
-            val binding = checkNotNull(cjDeclaration.pattern as? CjNamedPattern) { "CJO pattern containers must have one named leaf" }
-            findNonLocalPatternBinding(binding).map { (it as CfirPatternBindingVariable).patternTreeOwner as CfirPatternVariable }
-        }
-        is CjFieldVariable -> findNonLocalField(cjDeclaration)
-        is CjEnumConstructor -> findNonLocalEnumConstructor(cjDeclaration)
-        is CjExtend -> findNonLocalExtendDeclaration(cjDeclaration)
-        is CjClassLikeDeclaration -> findNonLocalClassLikeDeclaration(cjDeclaration)
-        is CjConstructor<*> -> findConstructorOfNonLocalClass(cjDeclaration)
-        is CjNamedFunction -> findNonLocalFunction(cjDeclaration)
-        is CjProperty -> findNonLocalProperty(cjDeclaration)
-        is CjParameter -> findParameter(cjDeclaration)
-        is CjPropertyAccessor -> findNonLocalPropertyAccessor(cjDeclaration)
-        is CjTypeParameter -> findNonLocalTypeParameter(cjDeclaration)
+    fun findNonLocalDeclaration(cjDeclaration: CjDeclaration): CfirResolution<CfirDeclaration> =
+        when (cjDeclaration) {
+            is CjNamedPattern -> {
+                findNonLocalPatternBinding(cjDeclaration)
+            }
 
-        else -> unresolved(
-            reason = UnresolvedReason.UNHANDLED_DECLARATION_KIND,
-            message = "Unsupported compiled declaration of type ${cjDeclaration::class.simpleName}",
-            psi = cjDeclaration,
-        )
-    }
+            is CjPatternVariable -> {
+                val binding = checkNotNull(cjDeclaration.pattern as? CjNamedPattern) { "CJO pattern containers must have one named leaf" }
+                findNonLocalPatternBinding(binding).map { (it as CfirPatternBindingVariable).patternTreeOwner as CfirPatternVariable }
+            }
+
+            is CjFieldVariable -> {
+                findNonLocalField(cjDeclaration)
+            }
+
+            is CjEnumConstructor -> {
+                findNonLocalEnumConstructor(cjDeclaration)
+            }
+
+            is CjExtend -> {
+                findNonLocalExtendDeclaration(cjDeclaration)
+            }
+
+            is CjClassLikeDeclaration -> {
+                findNonLocalClassLikeDeclaration(cjDeclaration)
+            }
+
+            is CjConstructor<*> -> {
+                findConstructorOfNonLocalClass(cjDeclaration)
+            }
+
+            is CjNamedFunction -> {
+                findNonLocalFunction(cjDeclaration)
+            }
+
+            is CjProperty -> {
+                findNonLocalProperty(cjDeclaration)
+            }
+
+            is CjParameter -> {
+                findParameter(cjDeclaration)
+            }
+
+            is CjPropertyAccessor -> {
+                findNonLocalPropertyAccessor(cjDeclaration)
+            }
+
+            is CjTypeParameter -> {
+                findNonLocalTypeParameter(cjDeclaration)
+            }
+
+            else -> {
+                unresolved(
+                    reason = UnresolvedReason.UNHANDLED_DECLARATION_KIND,
+                    message = "Unsupported compiled declaration of type ${cjDeclaration::class.simpleName}",
+                    psi = cjDeclaration,
+                )
+            }
+        }
 
     fun findNonLocalPatternBinding(binding: CjNamedPattern): CfirResolution<CfirDeclaration> {
         val owner = checkNotNull(binding.getStrictParentOfType<CjPatternVariable>())
         check(owner.isTopLevel)
-        val name = org.cangnova.cangjie.name.Name.identifier(checkNotNull(binding.name))
-        val symbols = when (val provider = session.symbolProvider) {
-            is LLModuleWithDependenciesSymbolProvider -> provider.getTopLevelDeserializedCallableSymbolsWithoutDependencies(
-                owner.containingCjFile.packageFqName, name, owner,
-            )
-            else -> provider.getTopLevelCallableSymbols(owner.containingCjFile.packageFqName, name)
-        }
-        val symbol = symbols.filterIsInstance<CfirPatternBindingSymbol>().singleOrNull { it.cfir.realPsi === binding }
-            ?: return unresolved(UnresolvedReason.MISSING_DECLARATION, "No compiled pattern binding found", psi = binding)
+        val name =
+            org.cangnova.cangjie.name.Name
+                .identifier(checkNotNull(binding.name))
+        val symbols =
+            when (val provider = session.symbolProvider) {
+                is LLModuleWithDependenciesSymbolProvider -> {
+                    provider.getTopLevelDeserializedCallableSymbolsWithoutDependencies(
+                        owner.containingCjFile.packageFqName,
+                        name,
+                        owner,
+                    )
+                }
+
+                else -> {
+                    provider.getTopLevelCallableSymbols(owner.containingCjFile.packageFqName, name)
+                }
+            }
+        val symbol =
+            symbols.filterIsInstance<CfirPatternBindingSymbol>().singleOrNull { it.cfir.realPsi === binding }
+                ?: return unresolved(UnresolvedReason.MISSING_DECLARATION, "No compiled pattern binding found", psi = binding)
         return CfirResolution.Resolved(symbol.cfir)
+    }
+
+    /**
+     * 按真实声明签名恢复反序列化类型；嵌套类型沿原签名的实参结构定位，保留二进制类型参数身份。
+     * 注解等非签名类型没有声明锚点，不授予其源码解析入口。
+     */
+    fun findTypeReference(typeReference: CjTypeReference): CfirResolvedTypeRef? {
+        val signatureTypeReference = typeReference.parentsWithSelf.filterIsInstance<CjTypeReference>().last()
+        val owner =
+            when (val parent = signatureTypeReference.parent) {
+                is CjCallableDeclaration, is CjTypeParameter, is CjTypeAlias -> parent as CjDeclaration
+                is CjSuperTypeListEntry -> parent.getStrictParentOfType<CjTypeStatement>()
+                is CjTypeConstraint -> parent.getStrictParentOfType<CjDeclaration>()
+                else -> null
+            } ?: return null
+        val declaration = (findNonLocalDeclaration(owner) as? CfirResolution.Resolved)?.value ?: return null
+        val signatureTypeRef = declaration.findTypeRefAnchor(signatureTypeReference) as? CfirResolvedTypeRef ?: return null
+        if (signatureTypeReference === typeReference) return signatureTypeRef
+
+        val nestedType = signatureTypeRef.coneType.findNestedType(signatureTypeReference, typeReference) ?: return null
+        return buildResolvedTypeRef {
+            source = CjRealPsiSourceElement(typeReference)
+            coneType = nestedType
+        }
     }
 
     private fun findNonLocalField(field: CjFieldVariable): CfirResolution<CfirDeclaration> {
@@ -168,43 +277,54 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
 
             return CfirResolution.Resolved(
                 when (val symbolProvider = session.symbolProvider) {
-                    is LLModuleWithDependenciesSymbolProvider ->
+                    is LLModuleWithDependenciesSymbolProvider -> {
                         symbolProvider.getTopLevelDeserializedCallableSymbolsWithoutDependencies(
                             packageFqName,
                             shortName,
                             declaration,
                         )
+                    }
 
-                    else -> symbolProvider.getTopLevelCallableSymbols(packageFqName, shortName)
+                    else -> {
+                        symbolProvider.getTopLevelCallableSymbols(packageFqName, shortName)
+                    }
                 },
             )
         }
 
         // 非顶层 callable 必然有外层类型：这里为空说明调用方传入了局部声明，
         // 而上游 `findNonLocalDeclaration` 只接受非局部声明。属于编程错误，不降级。
-        val containingType = requireNotNull(declaration.containingTypeStatement) {
-            "Non-top-level callable must have a containing type statement: ${declaration::class.simpleName}"
-        }
+        val containingType =
+            requireNotNull(declaration.containingTypeStatement) {
+                "Non-top-level callable must have a containing type statement: ${declaration::class.simpleName}"
+            }
 
-        val ownerDeclarations = if (containingType is CjExtend) {
-            findNonLocalExtendDeclaration(containingType).map { it.declarations }
-        } else {
-            findNonLocalClassLikeDeclaration(containingType).map { (it as CfirClassDeclaration).declarations }
-        }
+        val ownerDeclarations =
+            if (containingType is CjExtend) {
+                findNonLocalExtendDeclaration(containingType).map { it.declarations }
+            } else {
+                findNonLocalClassLikeDeclaration(containingType).map { (it as CfirClassDeclaration).declarations }
+            }
 
         return ownerDeclarations.map { cfirDeclarations ->
             when (declaration) {
-                is CjProperty -> cfirDeclarations
-                    .filterIsInstance<CfirProperty>()
-                    .filter { it.name == shortName }
-                    .mapTo(mutableListOf<CfirCallableSymbol<*>>()) { it.symbol }
+                is CjProperty -> {
+                    cfirDeclarations
+                        .filterIsInstance<CfirProperty>()
+                        .filter { it.name == shortName }
+                        .mapTo(mutableListOf<CfirCallableSymbol<*>>()) { it.symbol }
+                }
 
-                is CjNamedFunction -> cfirDeclarations
-                    .filterIsInstance<CfirFunction>()
-                    .filter { it.symbol.name == shortName }
-                    .mapTo(mutableListOf<CfirCallableSymbol<*>>()) { it.symbol }
+                is CjNamedFunction -> {
+                    cfirDeclarations
+                        .filterIsInstance<CfirFunction>()
+                        .filter { it.symbol.name == shortName }
+                        .mapTo(mutableListOf<CfirCallableSymbol<*>>()) { it.symbol }
+                }
 
-                else -> error("Unexpected callable ${declaration::class.simpleName}")
+                else -> {
+                    error("Unexpected callable ${declaration::class.simpleName}")
+                }
             }
         }
     }
@@ -213,18 +333,20 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
     private fun findNonLocalExtendDeclaration(declaration: CjExtend): CfirResolution<CfirExtend> {
         val packageFqName = declaration.containingCjFile.packageFqName
         val structuralKey = LLExtendStructuralKeys.of(declaration)
-        val extend = session.extendProviderOrNull
-            ?.getExtendsInPackage(packageFqName)
-            ?.singleOrNull { candidate -> LLExtendStructuralKeys.of(candidate) == structuralKey }
-            ?: return unresolved(
-                reason = UnresolvedReason.MISSING_DECLARATION,
-                message = "We should be able to find a compiled extend declaration",
-                psi = declaration,
-                entries = listOf(
-                    "packageFqName" to packageFqName.asString(),
-                    "extendStructuralKey" to structuralKey,
-                ),
-            )
+        val extend =
+            session.extendProviderOrNull
+                ?.getExtendsInPackage(packageFqName)
+                ?.singleOrNull { candidate -> LLExtendStructuralKeys.of(candidate) == structuralKey }
+                ?: return unresolved(
+                    reason = UnresolvedReason.MISSING_DECLARATION,
+                    message = "We should be able to find a compiled extend declaration",
+                    psi = declaration,
+                    entries =
+                        listOf(
+                            "packageFqName" to packageFqName.asString(),
+                            "extendStructuralKey" to structuralKey,
+                        ),
+                )
 
         return CfirResolution.Resolved(extend)
     }
@@ -233,26 +355,29 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
      * 查找 compiled 类型参数 [param] 对应的 CFIR 类型参数声明。
      */
     private fun findNonLocalTypeParameter(param: CjTypeParameter): CfirResolution<CfirDeclaration> {
-        val owner = requireNotNull(param.containingDeclaration) {
-            "Type parameter must have a containing declaration"
-        }
+        val owner =
+            requireNotNull(param.containingDeclaration) {
+                "Type parameter must have a containing declaration"
+            }
 
         return findNonLocalDeclaration(owner).flatMap { ownerDeclaration ->
-            val typeParameterRefsOwner = ownerDeclaration as? CfirTypeParameterRefsOwner
-                ?: return@flatMap unresolved(
+            val typeParameterRefsOwner =
+                ownerDeclaration as? CfirTypeParameterRefsOwner
+                    ?: return@flatMap unresolved(
+                        reason = UnresolvedReason.MISSING_DECLARATION,
+                        message = "Declaration ${ownerDeclaration::class.simpleName} does not own type parameters",
+                        cfir = ownerDeclaration,
+                    )
+
+            val typeParameter =
+                typeParameterRefsOwner.typeParameters.firstOrNull { typeParameterRef ->
+                    cfirElementByPsiElementChooser.isMatchingTypeParameter(param, typeParameterRef.symbol.cfir)
+                } ?: return@flatMap unresolved(
                     reason = UnresolvedReason.MISSING_DECLARATION,
-                    message = "Declaration ${ownerDeclaration::class.simpleName} does not own type parameters",
+                    message = "No cfir type parameter found",
+                    psi = param,
                     cfir = ownerDeclaration,
                 )
-
-            val typeParameter = typeParameterRefsOwner.typeParameters.firstOrNull { typeParameterRef ->
-                cfirElementByPsiElementChooser.isMatchingTypeParameter(param, typeParameterRef.symbol.cfir)
-            } ?: return@flatMap unresolved(
-                reason = UnresolvedReason.MISSING_DECLARATION,
-                message = "No cfir type parameter found",
-                psi = param,
-                cfir = ownerDeclaration,
-            )
 
             CfirResolution.Resolved(typeParameter as CfirDeclaration)
         }
@@ -263,26 +388,29 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
      */
     private fun findParameter(param: CjParameter): CfirResolution<CfirDeclaration> {
         // 形参必然有 owner（函数或属性访问器）；为空说明 PSI 已破损，属于编程错误。
-        val ownerDeclaration = requireNotNull(param.ownerFunction) {
-            "Value parameter must have an owning function"
-        }
+        val ownerDeclaration =
+            requireNotNull(param.ownerFunction) {
+                "Value parameter must have an owning function"
+            }
 
         return findNonLocalDeclaration(ownerDeclaration).flatMap { cfirDeclaration ->
-            val cfirFunction = cfirDeclaration as? CfirFunction
-                ?: return@flatMap unresolved(
-                    reason = UnresolvedReason.MISSING_DECLARATION,
-                    message = "${CfirFunction::class.simpleName} expected but ${cfirDeclaration::class.simpleName} found",
-                    psi = ownerDeclaration,
-                    cfir = cfirDeclaration,
-                )
+            val cfirFunction =
+                cfirDeclaration as? CfirFunction
+                    ?: return@flatMap unresolved(
+                        reason = UnresolvedReason.MISSING_DECLARATION,
+                        message = "${CfirFunction::class.simpleName} expected but ${cfirDeclaration::class.simpleName} found",
+                        psi = ownerDeclaration,
+                        cfir = cfirDeclaration,
+                    )
 
-            val valueParameter = cfirFunction.valueParameters.firstOrNull { cfirElementByPsiElementChooser.isMatchingValueParameter(param, it) }
-                ?: return@flatMap unresolved(
-                    reason = UnresolvedReason.MISSING_DECLARATION,
-                    message = "No cfir value parameter found",
-                    psi = param,
-                    cfir = cfirFunction,
-                )
+            val valueParameter =
+                cfirFunction.valueParameters.firstOrNull { cfirElementByPsiElementChooser.isMatchingValueParameter(param, it) }
+                    ?: return@flatMap unresolved(
+                        reason = UnresolvedReason.MISSING_DECLARATION,
+                        message = "No cfir value parameter found",
+                        psi = param,
+                        cfir = cfirFunction,
+                    )
 
             CfirResolution.Resolved(valueParameter)
         }
@@ -294,18 +422,20 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
     private fun findNonLocalClassLikeDeclaration(declaration: CjClassLikeDeclaration): CfirResolution<CfirClassLikeDeclaration> {
         // 该搜索器只服务非局部声明，而非局部 class-like 必然有 ClassId。
         // 这里为空说明调用方传入了局部类，属于编程错误——不要把它混进「环境缺失」里。
-        val classId = requireNotNull(declaration.getClassId()) {
-            "Non-local class-like declaration must have a ClassId: ${declaration::class.simpleName}"
-        }
+        val classId =
+            requireNotNull(declaration.getClassId()) {
+                "Non-local class-like declaration must have a ClassId: ${declaration::class.simpleName}"
+            }
 
         // With the `BINARIES` origin, deserialized CFIR declarations don't have associated PSI elements. Hence, we cannot use `*ByPsi*`
         // functions, as they check the candidate's associated PSI.
         val origin = CaPlatformSettings.getInstance(project).deserializedDeclarationsOrigin
 
-        val classLikeSymbol: CfirClassLikeSymbol<*>? = when (origin) {
-            CaDeserializedDeclarationsOrigin.BINARIES -> findBinaryClassLikeSymbol(classId)
-            CaDeserializedDeclarationsOrigin.STUBS -> findStubClassLikeSymbol(classId, declaration)
-        }
+        val classLikeSymbol: CfirClassLikeSymbol<*>? =
+            when (origin) {
+                CaDeserializedDeclarationsOrigin.BINARIES -> findBinaryClassLikeSymbol(classId)
+                CaDeserializedDeclarationsOrigin.STUBS -> findStubClassLikeSymbol(classId, declaration)
+            }
 
         if (classLikeSymbol != null) {
             return CfirResolution.Resolved(classLikeSymbol.cfir)
@@ -315,10 +445,11 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
         // 所以 miss 是正常状态而非不变量破坏。
         // 非物理 PSI 说明反编译/stub 视图已失效（重建后会重新 physical），
         // 这是需要被看见的生命周期问题，不能与「索引暂未就绪」混为一类。
-        val reason = when {
-            !declaration.isPhysical -> UnresolvedReason.CORRUPTED_COMPILED_PSI
-            else -> UnresolvedReason.MISSING_DECLARATION
-        }
+        val reason =
+            when {
+                !declaration.isPhysical -> UnresolvedReason.CORRUPTED_COMPILED_PSI
+                else -> UnresolvedReason.MISSING_DECLARATION
+            }
 
         val contextualModule = session.llCfirModuleData.caModule
         val moduleForFile = projectStructureProvider.getModule(declaration, contextualModule)
@@ -327,12 +458,13 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
             reason = reason,
             message = "We should be able to find a symbol for class-like declaration",
             psi = declaration,
-            entries = buildList {
-                add("classId" to classId.asString())
-                add("caModule" to moduleForFile.moduleDescription)
-                add("deserializedDeclarationsOrigin" to origin.toString())
-                add("isDeclarationPhysical" to declaration.isPhysical.toString())
-            },
+            entries =
+                buildList {
+                    add("classId" to classId.asString())
+                    add("caModule" to moduleForFile.moduleDescription)
+                    add("deserializedDeclarationsOrigin" to origin.toString())
+                    add("isDeclarationPhysical" to declaration.isPhysical.toString())
+                },
         )
     }
 
@@ -349,17 +481,20 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
      * 符号提供器访问入口。
      */
     @OptIn(LLModuleSpecificSymbolProviderAccess::class)
-    private fun findStubClassLikeSymbol(classId: ClassId, declaration: CjClassLikeDeclaration): CfirClassLikeSymbol<*>? =
-        session.symbolProvider.getClassLikeSymbolByPsiWithoutDependencies(classId, declaration)
+    private fun findStubClassLikeSymbol(
+        classId: ClassId,
+        declaration: CjClassLikeDeclaration,
+    ): CfirClassLikeSymbol<*>? = session.symbolProvider.getClassLikeSymbolByPsiWithoutDependencies(classId, declaration)
 
     /**
      * 查找非局部 class 中 [declaration] 对应的构造器 CFIR 声明。
      */
     private fun findConstructorOfNonLocalClass(declaration: CjConstructor<*>): CfirResolution<CfirConstructor> {
         // 构造器必然有外层类型；为空说明 PSI 已破损，属于编程错误。
-        val containingClass = requireNotNull(declaration.containingTypeStatement) {
-            "Constructor must have a containing type statement"
-        }
+        val containingClass =
+            requireNotNull(declaration.containingTypeStatement) {
+                "Constructor must have a containing type statement"
+            }
 
         return findNonLocalClassLikeDeclaration(containingClass).flatMap { containingCfirClass ->
             val constructorCandidate =
@@ -385,13 +520,14 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
         require(!declaration.isLocal)
 
         return findFunctionCandidates(declaration).flatMap { candidates ->
-            val functionCandidate = candidates.firstOrNull { cfirElementByPsiElementChooser.isMatchingCallableDeclaration(declaration, it.cfir) }
-                ?: return@flatMap unresolved(
-                    reason = UnresolvedReason.MISSING_DECLARATION,
-                    message = "We should be able to find a symbol for function",
-                    psi = declaration,
-                    entries = candidates.toDiagnosticEntries(),
-                )
+            val functionCandidate =
+                candidates.firstOrNull { cfirElementByPsiElementChooser.isMatchingCallableDeclaration(declaration, it.cfir) }
+                    ?: return@flatMap unresolved(
+                        reason = UnresolvedReason.MISSING_DECLARATION,
+                        message = "We should be able to find a symbol for function",
+                        psi = declaration,
+                        entries = candidates.toDiagnosticEntries(),
+                    )
 
             CfirResolution.Resolved(functionCandidate.cfir)
         }
@@ -404,13 +540,14 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
         require(!declaration.isLocal)
 
         return findPropertyCandidates(declaration).flatMap { candidates ->
-            val propertyCandidate = candidates.firstOrNull { cfirElementByPsiElementChooser.isMatchingCallableDeclaration(declaration, it.cfir) }
-                ?: return@flatMap unresolved(
-                    reason = UnresolvedReason.MISSING_DECLARATION,
-                    message = "We should be able to find a symbol for property",
-                    psi = declaration,
-                    entries = candidates.toDiagnosticEntries(),
-                )
+            val propertyCandidate =
+                candidates.firstOrNull { cfirElementByPsiElementChooser.isMatchingCallableDeclaration(declaration, it.cfir) }
+                    ?: return@flatMap unresolved(
+                        reason = UnresolvedReason.MISSING_DECLARATION,
+                        message = "We should be able to find a symbol for property",
+                        psi = declaration,
+                        entries = candidates.toDiagnosticEntries(),
+                    )
 
             CfirResolution.Resolved(propertyCandidate.cfir)
         }
@@ -443,10 +580,11 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
         psi: PsiElement? = null,
         cfir: CfirElement? = null,
         entries: List<Pair<String, String>> = emptyList(),
-    ): CfirResolution.Unresolved = CfirResolution.Unresolved(
-        reason = reason,
-        diagnostics = ResolutionDiagnostics(message = message, psi = psi, cfir = cfir, extraEntries = entries),
-    )
+    ): CfirResolution.Unresolved =
+        CfirResolution.Unresolved(
+            reason = reason,
+            diagnostics = ResolutionDiagnostics(message = message, psi = psi, cfir = cfir, extraEntries = entries),
+        )
 }
 
 /**
@@ -455,9 +593,10 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
  * 只依赖 `toString()`：候选来自不同符号族，各自的名称/来源访问器层级不一致，
  * 在诊断路径上强转反而可能引入二次失败。
  */
-private fun List<CfirBasedSymbol<*>>.toDiagnosticEntries(): List<Pair<String, String>> = buildList {
-    add("candidatesCount" to size.toString())
-    forEachIndexed { index, candidate ->
-        add("candidate#$index" to "${candidate::class.simpleName}: $candidate")
+private fun List<CfirBasedSymbol<*>>.toDiagnosticEntries(): List<Pair<String, String>> =
+    buildList {
+        add("candidatesCount" to this@toDiagnosticEntries.size.toString())
+        this@toDiagnosticEntries.forEachIndexed { index, candidate ->
+            add("candidate#$index" to "${candidate::class.simpleName}: $candidate")
+        }
     }
-}

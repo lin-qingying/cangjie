@@ -98,10 +98,17 @@ class CfirDeclDeserializer private constructor(
     private val typeDeserializer: CfirTypeDeserializer,
     /** compiled-file stub 只需要声明签名，不物化字段初始化表达式。 */
     private var loadFieldVariableInitializers: Boolean,
+    /** 普通声明的默认表达式属于内容请求；compiled stub 只消费其声明式存在标记。 */
+    private val loadParameterDefaultExpressions: Boolean,
 ) {
     /** 为 CFIR 符号解析创建完整的声明反序列化器。 */
     constructor(context: CfirDeserializationContext, typeDeserializer: CfirTypeDeserializer) :
-        this(context, typeDeserializer, loadFieldVariableInitializers = context.mode == CjoDeserializationMode.FULL)
+        this(
+            context,
+            typeDeserializer,
+            loadFieldVariableInitializers = context.mode == CjoDeserializationMode.FULL,
+            loadParameterDefaultExpressions = true,
+        )
 
     private val context = context.canonical()
 
@@ -133,21 +140,34 @@ class CfirDeclDeserializer private constructor(
     internal fun <T> withSourceDeclarationHeaders(action: () -> T): T {
         val previous = loadFieldVariableInitializers
         loadFieldVariableInitializers = false
-        return try { action() } finally { loadFieldVariableInitializers = previous }
-    }
-    init {
-        context.registerInitializationRestorer { completedOwners ->
-            CfirDeclDeserializer(context, context.createTypeDeserializer(), loadFieldVariableInitializers = false)
-                .restorePackageInitializationDependencies(completedOwners)
+        return try {
+            action()
+        } finally {
+            loadFieldVariableInitializers = previous
         }
     }
+
+    init {
+        context.registerInitializationRestorer { completedOwners ->
+            CfirDeclDeserializer(
+                context,
+                context.createTypeDeserializer(),
+                loadFieldVariableInitializers = false,
+                loadParameterDefaultExpressions = true,
+            ).restorePackageInitializationDependencies(completedOwners)
+        }
+    }
+
     /** 当前调用栈正在反序列化的 `allDecls` 索引集合，用于避免声明递归重入。 */
     private val declsUnderDeserialization = HashSet<Int>()
     private val canonicalOwnersInProgress = HashSet<Int>()
+
     /** enum owner 栈，用于 enum constructor 和 enum 成员反序列化。 */
     private val enumOwnerStack = mutableListOf<EnumOwnerContext>()
+
     /** class-like owner 栈，用于构造器返回类型和成员 callableId 构造。 */
     private val classLikeOwnerStack = mutableListOf<ClassLikeOwnerContext>()
+
     /**
      * 记录“当前正在为哪个声明反序列化子声明”。
      *
@@ -337,12 +357,14 @@ class CfirDeclDeserializer private constructor(
                     "Required CJO parameter default has an invalid saved expression reference: $defaultReference"
                 }
             }
-            val needsDefault = declaration is CfirValueParameter && wire.infoType == DeclInfo.ParamInfo &&
-                (wire.info(ParamInfo()) as ParamInfo).defaultVal != 0u && declaration !in context.bodyState.defaults
-            val needsInitializer = includeInitializers && declaration is CfirVariable &&
-                declaration !is CfirValueParameter && wire.infoType == DeclInfo.VarInfo &&
-                (wire.info(VarInfo()) as VarInfo).initializer.isSavedInitializer() &&
-                declaration !in context.bodyState.initializers
+            val needsDefault =
+                loadParameterDefaultExpressions && declaration is CfirValueParameter && wire.infoType == DeclInfo.ParamInfo &&
+                    (wire.info(ParamInfo()) as ParamInfo).defaultVal != 0u && declaration !in context.bodyState.defaults
+            val needsInitializer =
+                includeInitializers && declaration is CfirVariable &&
+                    declaration !is CfirValueParameter && wire.infoType == DeclInfo.VarInfo &&
+                    (wire.info(VarInfo()) as VarInfo).initializer.isSavedInitializer() &&
+                    declaration !in context.bodyState.initializers
             val needsAnnotationMetadata =
                 declaration !in context.bodyState.annotationContents &&
                     declaration !in context.bodyState.annotationDrafts
@@ -361,7 +383,7 @@ class CfirDeclDeserializer private constructor(
                         if (needsAnnotationContent) add(CjoSourceContentRoot.DeclarationAnnotations(reference))
                     }
                 context.enqueueHeaderContents(declaration, needsInitializer, roots) { includeInitializers ->
-                    materializeSavedDeclarationContent(wire, declaration, includeInitializers)
+                    materializeSavedDeclarationContent(reference, wire, declaration, includeInitializers)
                     if (declaration !in context.bodyState.annotationContents && declaration !in context.bodyState.annotationDrafts) {
                         val annotationOwner = declaration.wireSymbol(index)
                         context.stageAnnotations(declaration, materializeAnnotations(wire, reference, annotationOwner))
@@ -700,7 +722,12 @@ class CfirDeclDeserializer private constructor(
     }
 
     /** 标准注解、sidecar及弃用/ABI派生信息共用绑定后的完成阶段，不发布半成品header。 */
-    private fun materializeSavedDeclarationContent(decl: Decl, result: CfirDeclaration, includeInitializers: Boolean) {
+    private fun materializeSavedDeclarationContent(
+        reference: UInt,
+        decl: Decl,
+        result: CfirDeclaration,
+        includeInitializers: Boolean,
+    ) {
         if (result is CfirVariable && result !is CfirValueParameter && decl.infoType == DeclInfo.VarInfo && includeInitializers) {
             val reference = (decl.info(VarInfo()) as VarInfo).initializer
             if (reference.isSavedInitializer()) bodyDeserializer.deserializeInitializer(result)
@@ -709,11 +736,20 @@ class CfirDeclDeserializer private constructor(
             if (decl.infoType == DeclInfo.NONE) return
             check(decl.infoType == DeclInfo.ParamInfo) { "FuncParam has an invalid additional-info role" }
             val defaultReference = (decl.info(ParamInfo()) as ParamInfo).defaultVal
-            if (defaultReference != 0u) bodyDeserializer.deserializeDefault(result)
+            // 同一共同事务可先由 stub 排队注解，再由普通 reader 追加默认值根。
+            // 执行资格取自合并后的原保存槽请求，不能依赖首次排队 reader 的策略。
+            if (defaultReference != 0u && CjoSourceContentRoot.ParameterDefault(reference) in
+                checkNotNull(context.currentSourceSelection).roots
+            ) {
+                bodyDeserializer.deserializeDefault(result)
+            }
         }
     }
 
-    private fun completeDeclarationMetadata(index: Int, result: CfirDeclaration) {
+    private fun completeDeclarationMetadata(
+        index: Int,
+        result: CfirDeclaration,
+    ) {
         val wireOwner = result.wireSymbol(index).cfir
         val additional = context.sidecar?.annotations(index, wireOwner).orEmpty()
         val annotations = appendSerializedAnnotationMarker(wireOwner, context.bodyState.annotationDrafts.getValue(result) + additional)
@@ -1325,25 +1361,36 @@ class CfirDeclDeserializer private constructor(
             typeDeserializer: CfirTypeDeserializer,
         ): CfirDeclDeserializer {
             val signatures = context.withMode(CjoDeserializationMode.SIGNATURE_ONLY)
-            return CfirDeclDeserializer(signatures, signatures.createTypeDeserializer(), loadFieldVariableInitializers = false)
+            return CfirDeclDeserializer(
+                signatures,
+                signatures.createTypeDeserializer(),
+                loadFieldVariableInitializers = false,
+                loadParameterDefaultExpressions = false,
+            )
         }
 
         internal fun forSourceGraph(context: CfirDeserializationContext): CfirDeclDeserializer =
-            CfirDeclDeserializer(context, context.createTypeDeserializer(), loadFieldVariableInitializers = false)
+            CfirDeclDeserializer(
+                context,
+                context.createTypeDeserializer(),
+                loadFieldVariableInitializers = false,
+                loadParameterDefaultExpressions = true,
+            )
 
-        private val supportedAnnotationKinds = setOf(
-            AnnoKind.Deprecated,
-            AnnoKind.TestRegistration,
-            AnnoKind.Frozen,
-            AnnoKind.Custom,
-            AnnoKind.JavaMirror,
-            AnnoKind.JavaImpl,
-            AnnoKind.ObjCMirror,
-            AnnoKind.ObjCImpl,
-            AnnoKind.ForeignName,
-            AnnoKind.JavaHasDefault,
-            AnnoKind.Annotation,
-        )
+        private val supportedAnnotationKinds =
+            setOf(
+                AnnoKind.Deprecated,
+                AnnoKind.TestRegistration,
+                AnnoKind.Frozen,
+                AnnoKind.Custom,
+                AnnoKind.JavaMirror,
+                AnnoKind.JavaImpl,
+                AnnoKind.ObjCMirror,
+                AnnoKind.ObjCImpl,
+                AnnoKind.ForeignName,
+                AnnoKind.JavaHasDefault,
+                AnnoKind.Annotation,
+            )
     }
 
     /**
@@ -2154,6 +2201,9 @@ class CfirDeclDeserializer private constructor(
         if (isEnumConstructorDecl(decl)) {
             return convertEnumConstructorFromFunctionDecl(decl)
         }
+        if (testAttr(decl, Attribute.MACRO_FUNC.ordinal)) {
+            return convertMacroDeclaration(decl)
+        }
 
         val status = buildStatus(decl)
         val name = normalizedLibraryFunctionName(decl, status)
@@ -2190,6 +2240,42 @@ class CfirDeclDeserializer private constructor(
         restorePrimitiveOperatorSignature(decl, cfirFunc)
         cfirFunc.markResolved()
         return cfirFunc
+    }
+
+    /** 携带 `MACRO_FUNC` 属性位的顶层 `FuncDecl` 还原为 `CfirMacroDeclaration`，保留宏命名空间身份。 */
+    private fun convertMacroDeclaration(decl: Decl): CfirMacroDeclaration {
+        val status = buildStatus(decl)
+        val name = normalizedLibraryFunctionName(decl, status)
+        val symbol = CfirMacroDeclarationSymbol(callableIdForCurrentOwner(name))
+        val typeParams =
+            withContainingDeclarationSymbol(symbol) {
+                deserializeTypeParameters(decl)
+            }
+        val returnTypeRef = buildFunctionReturnTypeRef(decl)
+        val valueParams = deserializeFunctionParameters(decl, symbol)
+        val cfirMacro =
+            CfirMacroDeclarationImpl(
+                source = null,
+                moduleData = context.moduleData,
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE,
+                contentSource = context.publishedContentSource,
+                annotations = MutableOrEmptyList.empty(),
+                origin = CfirDeclarationOrigin.Library,
+                attributes = CfirDeclarationAttributes.EMPTY,
+                isLocal = sourceDeclarationIsLocal,
+                returnTypeRef = returnTypeRef,
+                deprecationsProvider = UnresolvedDeprecationProvider,
+                dispatchReceiverType = dispatchReceiverTypeForCurrentOwner(status),
+                body = null,
+                status = status,
+                valueParameters = valueParams,
+                hasVariableLenArg = false,
+                typeParameters = typeParams,
+                symbol = symbol,
+                name = name,
+            )
+        cfirMacro.markResolved()
+        return cfirMacro
     }
 
     /**

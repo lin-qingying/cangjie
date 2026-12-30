@@ -113,6 +113,8 @@ internal fun CfirElement.findPsi(preferredProject: Project? = null): PsiElement?
 internal fun PsiElement.restoreCurrentCompiledPsi(preferredProject: Project? = null): PsiElement? {
     // 编译器保留target对象；公开导航按当前产品的一对一来源关系回到真实编辑PSI。
     val product = (containingFile as? CjFile)?.compilationParsingResultOrNull()
+    // 退休产品已经失去公开源码资格；不能向导航、高亮或提示发布旧代 PSI。
+    if (product != null && !product.isCurrent()) return null
     val sourceElement = if (product != null) product.originalElementOrNull(this) ?: return null else this
     val cjElement = sourceElement as? CjElement ?: return sourceElement
     return cjElement.restoreCurrentCjElement(preferredProject)
@@ -440,66 +442,101 @@ private fun findLibraryCallablePsi(
 }
 
 /** 在声明容器内按名字取 callable 声明。 */
-private fun findDeclaredCallable(container: CjDeclarationContainer, name: String): PsiElement? =
-    container.declarations.firstOrNull { declaration -> isCallableNamed(declaration, name) }
+private fun findDeclaredCallable(
+    container: CjDeclarationContainer,
+    name: String,
+): PsiElement? = container.declarations.firstOrNull { declaration -> isCallableNamed(declaration, name) }
 
 /** 判断声明是否为目标名字的 callable。 */
-private fun isCallableNamed(declaration: CjDeclaration, name: String): Boolean = when (declaration) {
-    is CjNamedFunction -> declaration.name == name
-    is CjProperty -> declaration.name == name
-    is org.cangnova.cangjie.psi.CjFieldVariable -> declaration.name == name
-    else -> false
-}
+private fun isCallableNamed(
+    declaration: CjDeclaration,
+    name: String,
+): Boolean =
+    when (declaration) {
+        is CjNamedFunction -> declaration.name == name
+        is CjProperty -> declaration.name == name
+        is org.cangnova.cangjie.psi.CjFieldVariable -> declaration.name == name
+        else -> false
+    }
 
 /** 把接收者类型渲染成与 `CjExtend` 接收者文本一致的最短名字。 */
-private fun libraryReceiverTypeName(type: ConeSimpleCangJieType): String? = when (type) {
-    is ConePrimitiveType -> type.kind.typeName
-    is ConeClassLikeType -> type.lookupTag.classId.relativeClassName.shortName().asString()
-    else -> null
-}
+private fun libraryReceiverTypeName(type: ConeSimpleCangJieType): String? =
+    when (type) {
+        is ConePrimitiveType -> {
+            type.kind.typeName
+        }
+
+        is ConeClassLikeType -> {
+            type.lookupTag.classId.relativeClassName
+                .shortName()
+                .asString()
+        }
+
+        else -> {
+            null
+        }
+    }
 
 /**
  * 从 CFIR 符号恢复当前作用域可见的 PSI。
  *
  * callable 会先剥离 fake override 或 delegated 包装，再限制结果必须落在给定搜索范围内。
  */
-fun CfirBasedSymbol<*>.findPsi(scope: GlobalSearchScope, preferredProject: Project? = null): PsiElement? {
-    val psi = (if (this is CfirCallableSymbol<*>) {
-        cfir.unwrapFakeOverridesOrDelegated().findPsi(preferredProject)
-    } else {
-        cfir.findPsi(preferredProject)
-    }) ?: return null
+fun CfirBasedSymbol<*>.findPsi(
+    scope: GlobalSearchScope,
+    preferredProject: Project? = null,
+): PsiElement? {
+    val psi =
+        (
+            if (this is CfirCallableSymbol<*>) {
+                cfir.unwrapFakeOverridesOrDelegated().findPsi(preferredProject)
+            } else {
+                cfir.findPsi(preferredProject)
+            }
+        ) ?: return null
 
     // 宏生成或 fake 声明的 PSI 锚点可能没有 containing file；这种 PSI 不属于项目搜索范围，不能传给 contains。
     val virtualFile = psi.containingFile?.virtualFile ?: return null
     return psi.takeIf { scope.contains(virtualFile) }
 }
 
-
 /**
  * 为引用导航恢复 CFIR 声明的 PSI。当前 macro snapshot 识别出的宏生成声明或表面映射，仅在能唯一定位到宏表面源码，且恢复出的 PSI 有效、物理并位于搜索范围内时才返回映射结果。
  * 其他声明中，callable 会先解包 fake override / delegated 包装，再恢复其声明 PSI。
  */
-internal fun CfirDeclaration.findReferencePsi(scope: GlobalSearchScope, preferredProject: Project? = null): PsiElement? {
+internal fun CfirDeclaration.findReferencePsi(
+    scope: GlobalSearchScope,
+    preferredProject: Project? = null,
+): PsiElement? {
     val declarationSource = source
     val cfirSession = moduleData.session
     val macroSnapshot = (cfirSession as? LLCfirResolvableModuleSession)?.macroSemanticSnapshot
     val macroSurfaceIds = macroSnapshot?.macroSurfaceIdsForDeclaration(this)
     val isGeneratedSource = declarationSource != null && macroSnapshot?.isGeneratedSource(declarationSource) == true
     if (macroSurfaceIds != null || isGeneratedSource) {
-        return macroSnapshot?.findPhysicalMacroOrigin(this, preferredProject)
+        return macroSnapshot
+            ?.findPhysicalMacroOrigin(this, preferredProject)
             ?.takeIf { psi -> psi.containingFile?.virtualFile?.let(scope::contains) == true }
     }
 
     if (this is org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable) {
-        return getAllowedPsi(preferredProject)
+        // catch/command 绑定的诊断 source 是名字叶，公开符号和引用统一投影到真实宿主。
+        val anchor =
+            when (val owner = patternTreeOwner) {
+                is org.cangnova.cangjie.cfir.expressions.CfirCatch -> owner.pattern
+                is org.cangnova.cangjie.cfir.expressions.CfirHandleClause -> owner.commandPattern
+                else -> this
+            }
+        return anchor.getAllowedPsi(preferredProject)
     }
 
-    return (if (this is CfirCallableDeclaration) {
-        unwrapFakeOverridesOrDelegated().psi
-    } else {
-        psi
-    })?.restoreCurrentCompiledPsi(preferredProject)
+    return (
+        if (this is CfirCallableDeclaration) {
+            unwrapFakeOverridesOrDelegated().psi
+        } else {
+            psi
+        }
+    )?.restoreCurrentCompiledPsi(preferredProject)
 }
 
 private fun LLCfirMacroSemanticSnapshot.findPhysicalMacroOrigin(
@@ -516,7 +553,14 @@ private fun LLCfirMacroSemanticSnapshot.findPhysicalMacroOrigin(
 @OptIn(CaExperimentalApi::class)
 @CaImplementationDetail
 fun CjElement.findPublishedMacroNavigationElement(): CjElement? {
-    val snapshot = containingCjFile.contextModule?.getPublishedMacroSemanticSnapshot() ?: return null
+    // 片段按真实创建上下文归属到来源模块；isPhysical 和 contextModule user data 不能代替模块协议。
+    var module =
+        org.cangnova.cangjie.analysis.api.projectStructure.CaModuleProvider
+            .getModule(project, this, useSiteModule = null)
+    while (module is org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileModule) {
+        module = module.contextModule
+    }
+    val snapshot = module.getPublishedMacroSemanticSnapshot() ?: return null
     val declaration = snapshot.generatedDeclarationForPsi(this) ?: return null
     val origin = snapshot.findPhysicalMacroOrigin(declaration, project) as? CjElement ?: return null
     val originFile = snapshot.fileForSource(origin.containingCjFile) ?: return null

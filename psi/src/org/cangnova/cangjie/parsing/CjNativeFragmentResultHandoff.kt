@@ -96,12 +96,14 @@ internal object CjNativeFragmentResultHandoff {
             } else {
                 root.findChildByType(CjNodeTypes.PACKAGE_DIRECTIVE)?.getCopyableUserData(PARSED_FILE_RESULT_KEY)
             }
-            file.invalidatePsiSourceView()
             if (result != null && result !== file.getCopyableUserData(PUBLISHED_FILE_RESULT_KEY)) {
+                file.invalidatePsiSourceView()
                 result.sourceContext.requireInput(root.chars)
                 check(root.chars.toString() == result.sourceText)
                 file.publishParsedFileResult(result)
-            } else {
+            } else if (change.changedElements.isNotEmpty()) {
+                // 无新 producer 的空事务没有修改 AST；真实子树替换（包括同文本替换）仍撤销旧依据。
+                file.invalidatePsiSourceView()
                 file.parsedRoleSnapshot = null
                 file.parsedRoleRegion = null
                 file.parsedFileFacts = null

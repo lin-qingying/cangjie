@@ -302,6 +302,12 @@ fun CjFile.parsingDiagnosticScopeOrNull(): CjParsingDiagnosticScope? =
 
 /** 初次建树成功或实际 AST 修改后发布；构建候选 diff 不得更新原文件。 */
 internal fun CjFile.publishParsedFileResult(result: CjParsedFileResult) {
+    // 同一 producer 在仍有效的实际代次内重投保持幂等，不能更换 ROOT seed 或撤销已有产品。
+    if (getCopyableUserData(PUBLISHED_FILE_RESULT_KEY) === result &&
+        hasCurrentPsiSourceView(result.sourceContext, checkNotNull(result.roleRegion).lexicalInput)
+    ) {
+        return
+    }
     putCopyableUserData(PUBLISHED_FILE_RESULT_KEY, result)
     putCopyableUserData(PARSER_SOURCE_SNAPSHOT_KEY, result.sourceContext.snapshot)
     val actualInput = result.actualInput

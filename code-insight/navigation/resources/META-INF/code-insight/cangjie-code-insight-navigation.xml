@@ -1,0 +1,7 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <projectService
+            serviceInterface="org.cangnova.cangjie.codeinsight.api.navigation.CangJieHierarchyNavigationService"
+            serviceImplementation="org.cangnova.cangjie.codeinsight.navigation.CangJieHierarchyNavigationServiceImpl"/>
+    </extensions>
+</idea-plugin>

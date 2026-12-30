@@ -25,7 +25,7 @@
 package org.cangnova.cangjie.formatter
 
 import com.intellij.configurationStore.Property
-import com.intellij.ide.plugins.PluginManagerCore.isUnitTestMode
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Comparing
 import com.intellij.openapi.util.InvalidDataException
 import com.intellij.openapi.util.WriteExternalException
@@ -137,12 +137,20 @@ class CangJieCodeStyleSettings(
     /** 触发普通 star import 的名称数量阈值。 */
     @JvmField
     public var NAME_COUNT_TO_USE_STAR_IMPORT =
-        if (isUnitTestMode) Integer.MAX_VALUE else DEFAULT_NAME_COUNT_TO_USE_STAR_IMPORT
+        if (ApplicationManager.getApplication().isUnitTestMode) {
+            Integer.MAX_VALUE
+        } else {
+            DEFAULT_NAME_COUNT_TO_USE_STAR_IMPORT
+        }
 
     /** 触发成员 star import 的名称数量阈值。 */
     @JvmField
     public var NAME_COUNT_TO_USE_STAR_IMPORT_FOR_MEMBERS =
-        if (isUnitTestMode) Integer.MAX_VALUE else DEFAULT_NAME_COUNT_TO_USE_STAR_IMPORT_FOR_MEMBERS
+        if (ApplicationManager.getApplication().isUnitTestMode) {
+            Integer.MAX_VALUE
+        } else {
+            DEFAULT_NAME_COUNT_TO_USE_STAR_IMPORT_FOR_MEMBERS
+        }
 
     /** import 时是否允许嵌套类参与导入。 */
     @JvmField

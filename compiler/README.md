@@ -8,13 +8,13 @@
 
 | 子模块 | 职责 |
 |---|---|
-| `config` | `CompilerConfiguration` / Content Roots / 环境模型 |
+| `config` | `CompilerConfiguration` / Content Roots / 编译输入模型 |
 | `phaser` | 阶段管理框架（`CompilerPhase` / `PhaseSet` / `PhaserState`） |
 | `arguments` | 命令行参数定义 |
 | `frontend-arguments-generator` | 参数代码生成器 |
-| `cli` | 编译器 CLI 执行层（`CangJieCLICompiler` / `CangJieFrontendCLICompiler`，详见 `cli/README.md`） |
-| `cli/cli-base` | CLI 参数解析基础层（`parseCommandLineArguments`，详见 `cli/cli-base/README.md`） |
-| `frontend` | 前端基础设施与编译管线协调（详见 `frontend/README.md`） |
+| `cli` | 编译器 CLI 与完整 CFIR/CJO/JVM 管线（详见 `cli/README.md`） |
+| `cli/cli-base` | CLI 参数解析与 Core/headless 环境（详见 `cli/cli-base/README.md`） |
+| `frontend` | 共享前端、源码收集与宏语义构造（详见 `frontend/README.md`） |
 | `plugin` | 编译器插件加载占位（阶段 1 LOAD_PLUGINS） |
 
 ### 可选后端
@@ -27,7 +27,7 @@
 
 ## 与管线对应
 
-前端管线核心阶段（阶段 1 ~ 10）以 `:compiler:frontend` 为编排入口，配合 `:psi`、`:cfir:*`、`:macro:*`、`:resolution.common` 等模块完成。可选后端通过 `:chir:cfir2chir` + `:chir:chir-tree` + `:compiler:codegen` 接入 LLVM 后端。
+完整编译器管线由 `:compiler:cli` 编排，配合 `:compiler:frontend`、`:psi`、`:cfir:*`、`:macro:*`、`:resolution.common` 完成。Core 环境在 `:compiler:cli:cli-base`，共享前端不反向依赖 CLI，因此 IDE 可只打包共享语义能力。可选后端通过 `:chir:cfir2chir` + `:chir:chir-tree` + `:compiler:codegen` 接入 LLVM 后端。
 
 ## 相关文档
 

@@ -6,6 +6,8 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvabl
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSessionCache
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaBuiltinsModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
 
 /**
  * 根据 analysis module 提供 low-level CFIR session 的查询入口。
@@ -50,10 +52,10 @@ class LLSessionProvider(
     /**
      * 按 [preferBinary] 策略取得 [module] 对应 session。
      *
-     * use-site module 始终返回强引用保存的 [useSiteSession]。
+     * 可解析查询保留 use-site session；实际二进制库查询即使位于 use-site 也使用其静态声明 session。
      */
     private fun getSession(module: CaModule, preferBinary: Boolean): LLCfirSession {
-        if (module == useSiteModule) {
+        if (module == useSiteModule && !(preferBinary && (module is CaBuiltinsModule || module is CaLibraryModule))) {
             return useSiteSession
         }
 

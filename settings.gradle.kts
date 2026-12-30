@@ -17,6 +17,8 @@ plugins {
 
 rootProject.name = "cangjie"
 
+apply(from = "gradle/intellij-platform-catalog.settings.gradle.kts")
+
 // 基础设施
 include(":common")
 include(":generators")
@@ -61,6 +63,7 @@ include(":prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-s
 
 include(":util")
 include(":gradle-queue-cli") // 跨进程 gradle 调用排队器，零内部依赖
+include(":agent")
 include(":lsp")
 // PSI 模块
 include(":psi")
@@ -80,6 +83,7 @@ include(":code-insight:highlighting")
 include(":code-insight:completion")
 include(":code-insight:code-actions")
 include(":code-insight:hints")
+include(":code-insight:navigation")
 include(":code-insight:refactoring")
 
 

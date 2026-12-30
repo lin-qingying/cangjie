@@ -1,12 +1,28 @@
 Tower Data Context:
     Element 0
+        Scope: CfirExplicitStarImportingScope
+            Opaque scope
+    Element 1
+        Scope: CfirPackageMemberScope
+    Element 2
+        Scope: CfirFileDeclaredTopLevelScope
+            Classifiers:
+                CfirClassSymbol internal? class Counter {
+    internal? mut prop state: R|Int64|
+    init() {
+    }
+}
+    Element 3
+        Scope: CfirBuiltinPrimitiveScope
+            Opaque scope
+    Element 4
         Scope: CfirClassStaticScope
         Static scope owner symbol: CfirClassSymbol public? open? class Object <: R|Any| {
     init()
 }
-    Element 1
+    Element 5
         Scope: CfirClassStaticScope
-    Element 2
+    Element 6
         Implicit receiver:
             CfirClassSymbol internal? class Counter <: R|Object| {
     internal? mut prop state: R|Int64|
@@ -14,11 +30,11 @@ Tower Data Context:
     }
 }
             Type: sample/lowlevel/contextcollector/generated/Counter.This
-    Element 3
+    Element 7
         Scope: CfirLocalScope
             Variables:
                 CfirValueParameterSymbol value: R|Int64|
-    Element 4
+    Element 8
         Scope: CfirLocalScope
 
 FILE: propertyAccessor.cj

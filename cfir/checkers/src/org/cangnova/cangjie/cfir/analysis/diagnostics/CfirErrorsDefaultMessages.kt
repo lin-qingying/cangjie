@@ -1355,6 +1355,8 @@ object CfirErrorsDefaultMessages : BaseDiagnosticRendererFactory() {
         map.put(CfirErrors.MACRO_UNDEFINED_PACKAGE, "macro package ''{0}'' is undefined: {1}", RENDER_STRING, RENDER_STRING)
         map.put(CfirErrors.MACRO_UNDECLARED_IDENTIFIER, "macro identifier ''{0}'' is undeclared: {1}", RENDER_NAME, RENDER_STRING)
         map.put(CfirErrors.MACRO_EXPECT_MACRO_DEFINITION, "expected macro definition for ''{0}'': {1}", RENDER_STRING, RENDER_STRING)
+        map.put(CfirErrors.MACRO_ARTIFACT_UNAVAILABLE, "macro package ''{0}'' needs compiled artifacts: {1}", RENDER_STRING, RENDER_STRING)
+        map.put(CfirErrors.MACRO_SEMANTICS_INCOMPLETE, "semantic lookup depends on macro ''{0}'': {1}", RENDER_STRING, RENDER_STRING)
         map.put(CfirErrors.MACRO_DEPENDENCY_COMPILE_FAILED, "macro dependency ''{0}'' failed to compile: {1} {2}", RENDER_STRING, RENDER_STRING, RENDER_STRING)
         map.put(CfirErrors.MACRO_AMBIGUOUS_MATCH, "macro ''{0}'' is ambiguous among: {1}", RENDER_STRING, COLLECTION(RENDER_NULLABLE_FQNAME))
         map.put(CfirErrors.MACRO_CANNOT_FIND_DEPENDENCY_BCHIR, "cannot find BCHIR for macro dependency ''{0}'' at ''{1}''", RENDER_STRING, RENDER_STRING)

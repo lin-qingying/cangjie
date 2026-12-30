@@ -5,6 +5,7 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProvider
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProvider
+import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.LLCfirSymbolGeneration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
@@ -15,6 +16,7 @@ import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.name.CallableId
+import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CjCallableDeclaration
 import org.cangnova.cangjie.psi.CjClassLikeDeclaration
 import org.cangnova.cangjie.psi.CjNamedFunction
@@ -41,6 +43,9 @@ internal abstract class LLCangJieSymbolProvider(session: CfirSession) :
      */
     abstract val declarationProvider: CangJieDeclarationProvider
 
+    /** 库声明在 session 内固定；源码提供器以实际宏快照发布版本标识其声明代次。 */
+    internal open val sourceDeclarationGeneration: LLCfirSymbolGeneration get() = LLCfirSymbolGeneration()
+
     /**
      * 当前符号提供器使用的平台包索引。
      *
@@ -54,7 +59,10 @@ internal abstract class LLCangJieSymbolProvider(session: CfirSession) :
         return object : CfirImportNamespace by direct {
             override fun hasPackage(includeSubpackages: Boolean): Boolean {
                 val organization = context.organizationName
-                if (organization == null) return direct.hasPackage(includeSubpackages)
+                if (organization == null) {
+                    if (direct.hasPackage(includeSubpackages)) return true
+                    return includeSubpackages && packageProvider.getSubpackageNames(context.packageFqName).isNotEmpty()
+                }
                 if (organization != null && context.packageFqName.asString().endsWith("@${organization.asString()}")) {
                     return direct.hasPackage(includeSubpackages)
                 }
@@ -64,11 +72,11 @@ internal abstract class LLCangJieSymbolProvider(session: CfirSession) :
     }
 
     /**
-     * 物化当前提供器需要额外公开的顶层扩展文件。
+     * 物化当前提供器需要额外公开的顶层扩展文件；指定包只授予该包的原始文件生产。
      *
      * 大部分源码符号提供器不需要额外物化文件，因此默认返回空列表；需要把扩展声明作为独立 CFIR 文件暴露的实现会覆写该方法。
      */
-    internal open fun materializeTopLevelExtendFiles(): List<CfirFile> = emptyList()
+    internal open fun materializeTopLevelExtendFiles(packageFqName: FqName? = null): List<CfirFile> = emptyList()
 
     /**
      * 将已知 [callables] 对应的 [callableId] 顶层可调用符号追加到 [destination]。

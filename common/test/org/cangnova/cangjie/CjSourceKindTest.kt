@@ -73,4 +73,16 @@ class CjSourceKindTest {
         assertFalse(CjSourceKind.SOURCE.isDeclaration)
         assertFalse(CjSourceKind.MACRO_CALL.isDeclaration)
     }
+
+    /** 宏展开调试输出文件（`.cj.macrocall` / `.macrocall`）由统一谓词识别，绝不混入普通源码。 */
+    @Test
+    fun macroCallOutputFileNamesAreRecognized() {
+        assertTrue(CjSourceKind.isMacroCallOutputFileName("tls_common.cj.macrocall"))
+        assertTrue(CjSourceKind.isMacroCallOutputFileName("demo.macrocall"))
+        assertTrue(CjSourceKind.isMacroCallOutputFileName("demo.CJ.MACROCALL"))
+        assertFalse(CjSourceKind.isMacroCallOutputFileName(".macrocall"))
+        assertFalse(CjSourceKind.isMacroCallOutputFileName("tls_common.cj"))
+        assertFalse(CjSourceKind.isMacroCallOutputFileName("api.cj.d"))
+        assertFalse(CjSourceKind.isMacroCallOutputFileName("std.core.cjo"))
+    }
 }

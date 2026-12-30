@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.codeinsight.hints
 
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.TextRange
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.psi.CjFile
@@ -27,6 +28,7 @@ internal object CjRangeValueHintsCollector {
         session: CaSession,
     ): List<CangJieInlayHint> =
         candidates(file, range).flatMap { candidate ->
+            ProgressManager.checkCanceled()
             hintsFor(file, candidate, session)
         }
 
@@ -38,10 +40,15 @@ internal object CjRangeValueHintsCollector {
     fun candidates(
         file: CjFile,
         range: TextRange?,
-    ): List<CjRangeValueHintCandidate> =
-        file.collectDescendantsOfType<CjRangeExpressionBase>().mapNotNull { expression ->
-            candidate(expression, range)
+    ): List<CjRangeValueHintCandidate> {
+        val result = ArrayList<CjRangeValueHintCandidate>()
+        CjInlayHintFilters.walkInRange(file, range) { element ->
+            if (element is CjRangeExpressionBase) {
+                candidate(element, range)?.let(result::add)
+            }
         }
+        return result
+    }
 
     /**
      * 单个表达式的候选判定。

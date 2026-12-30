@@ -7,21 +7,18 @@ import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirFunction
-import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
-import org.cangnova.cangjie.cfir.expressions.CfirExpression
-import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
-import org.cangnova.cangjie.cfir.source.CfirSourceGraph
-import org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader
-import org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader
-import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentRoot
-import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirExtend
+import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirPrimitiveTypeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals
@@ -33,11 +30,16 @@ import org.cangnova.cangjie.cfir.serialization.cjo.importedMemberName
 import org.cangnova.cangjie.cfir.serialization.cjo.importedPackageFqName
 import org.cangnova.cangjie.cfir.serialization.cjo.isPublicExportImport
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
+import org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentRoot
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.source.CfirSourceGraph
+import org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
@@ -214,7 +216,9 @@ abstract class AbstractCfirDeserializedSymbolProvider(
                     val indices = packageDeserializers.header.topLevelExtendIndices
                     val reader = packageDeserializers.createDeclDeserializer()
                     session.cjoDeserializationTimingObserverOrNull.measureCjoDeclaration(indices.size) {
-                        indices.mapNotNull { reader.deserializeDecl(it) as? CfirExtend }
+                        // 原始顶层 extend 槽已组成同一查询域，共享实际元数据闭包和事务发布。
+                        // 逐条入口会对每个新 extend 重做同包类型图，不增加任何内容请求权限。
+                        reader.deserializeDecls(indices).filterIsInstance<CfirExtend>()
                     }
                 }
 
@@ -500,46 +504,81 @@ abstract class AbstractCfirDeserializedSymbolProvider(
         }
     }
 
-    /** 顶层 callable 只读取选定来源的索引，避免整个包物化。 */
-    private fun loadDirectTopLevelCallableSymbols(context: CfirDeserializationContext, name: Name): List<CfirCallableSymbol<*>> {
+    /**
+     * 顶层 callable 只读取选定来源的索引，避免整个包物化。
+     *
+     * `.cjo` 反序列化的顶层 `VarDecl` / `VarWithPatternDecl` 在声明树上以 `CfirPatternVariable` 为容器，
+     * 其外层 `CfirPatternVariableSymbol` 仅承载占位容器身份，真正参与包级名称查找与公开 Analysis API
+     * `CaCallableSymbol` 映射的是内层具名绑定 `CfirPatternBindingSymbol`（与源码侧、Stub 侧保持同一契约）。
+     */
+    private fun loadDirectTopLevelCallableSymbols(
+        context: CfirDeserializationContext,
+        name: Name,
+    ): List<CfirCallableSymbol<*>> {
         val indices = context.header.topLevelCallableNameToIndices[name.asString()].orEmpty()
         val reader = context.createDeclDeserializer()
         return session.cjoDeserializationTimingObserverOrNull.measureCjoDeclaration(indices.size) {
-            indices.mapNotNull { reader.deserializeSymbol(it) as? CfirCallableSymbol<*> }
+            indices.flatMap { index ->
+                when (val symbol = reader.deserializeSymbol(index)) {
+                    is CfirPatternVariableSymbol -> {
+                        symbol.cfir.pattern
+                            .bindingVariables()
+                            .filter { binding -> binding.name == name }
+                            .map { binding -> binding.symbol }
+                    }
+
+                    is CfirCallableSymbol<*> -> {
+                        listOf(symbol)
+                    }
+
+                    else -> {
+                        emptyList()
+                    }
+                }
+            }
         }
     }
 
     /** 枚举构造器来自实际 wire 索引；没有名称匹配时不物化 enum header。 */
-    private fun getPromotedTopLevelEnumConstructors(context: CfirDeserializationContext, name: Name): List<CfirCallableSymbol<*>> {
+    private fun getPromotedTopLevelEnumConstructors(
+        context: CfirDeserializationContext,
+        name: Name,
+    ): List<CfirCallableSymbol<*>> {
         val cacheKey = CallableContextKey(context, CallableId(FqName(context.header.fullPkgName), name))
         promotedEnumCallableCache[cacheKey]?.let { return it }
         val indices = context.header.promotedEnumConstructorNameToIndices[name.asString()].orEmpty()
         val reader = context.createDeclDeserializer()
-        val symbols = indices.map { index ->
-            val symbol = reader.deserializeSymbol(index)
-            check(symbol is CfirEnumConstructorSymbol) { "Indexed enum constructor has the wrong wire family" }
-            symbol
-        }.distinct()
+        val symbols =
+            indices
+                .map { index ->
+                    val symbol = reader.deserializeSymbol(index)
+                    check(symbol is CfirEnumConstructorSymbol) { "Indexed enum constructor has the wrong wire family" }
+                    symbol
+                }.distinct()
         publishSymbolCache(promotedEnumCallableCache, cacheKey, symbols)
         return symbols
     }
 
     /** 重导出只沿真实 import 目标；不能扩大 named provider 的 own 包暴露面。 */
-    private fun exportedContext(context: CfirDeserializationContext, packageName: FqName): CfirDeserializationContext =
+    private fun exportedContext(
+        context: CfirDeserializationContext,
+        packageName: FqName,
+    ): CfirDeserializationContext =
         checkNotNull(context.packageContextOrNull(packageName.asString())) {
             "Cannot load CJO public import target " + packageName
         }
 
     /** 提取 class-like 声明对应的源码级名称文本。 */
-    private fun declSymbolName(declaration: CfirClassLikeDeclaration): String = when (declaration) {
-        is CfirClass -> declaration.name.asString()
-        is CfirPrimitiveTypeDeclaration -> declaration.name.asString()
-        is CfirBuiltInDeclaration -> declaration.name.asString()
-        is CfirInterface -> declaration.name.asString()
-        is CfirStruct -> declaration.name.asString()
-        is CfirEnum -> declaration.name.asString()
-        is CfirTypeAlias -> declaration.name.asString()
-    }
+    private fun declSymbolName(declaration: CfirClassLikeDeclaration): String =
+        when (declaration) {
+            is CfirClass -> declaration.name.asString()
+            is CfirPrimitiveTypeDeclaration -> declaration.name.asString()
+            is CfirBuiltInDeclaration -> declaration.name.asString()
+            is CfirInterface -> declaration.name.asString()
+            is CfirStruct -> declaration.name.asString()
+            is CfirEnum -> declaration.name.asString()
+            is CfirTypeAlias -> declaration.name.asString()
+        }
 
     /**
      * 单个包的反序列化入口持有对象。

@@ -2,7 +2,6 @@ package org.cangnova.cangjie.lsp.server
 
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.state.LspTextDocument
-import org.cangnova.cangjie.lsp.testkit.KNOWN_DEFECT_TAG
 import org.cangnova.cangjie.lsp.testkit.LspEditApplicator
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixture
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
@@ -41,7 +40,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -61,10 +59,10 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
     override val autoCreateDefaultSession: Boolean = false
 
     /**
-     * 导航必须指向声明的真实位置，而不是「返回了非空位置列表」。
+     * definition 必须指向声明的真实位置，而不是「返回了非空位置列表」。
      */
     @Test
-    fun `navigation resolves to the real declaration sites`() {
+    fun `definition resolves to the real declaration site`() {
         semanticWorkspace().use { fixture ->
             createSession(fixture.initializeParams()).use { session ->
                 val modelUri = fixture.uri(MODEL)
@@ -73,21 +71,50 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
                 session.openDocument(useUri, fixture.text(USE))
 
                 val twiceCall = positionOf(fixture, USE, "twice(", delta = 1)
-                val squareUse = positionOf(fixture, USE, "square.area", delta = 0)
-                val shapeDecl = positionOf(fixture, MODEL, "interface Shape", delta = 10)
-
                 val definition = locations(session.definition(DefinitionParams(TextDocumentIdentifier(useUri), twiceCall)))
                 assertTrue(
                     definition.any { it.uri == modelUri && it.range.start.line == lineOf(fixture, MODEL, "func twice") },
                     "definition 应指向 model.cj 的 func twice，实际 $definition",
                 )
+            }
+        }
+    }
 
+    /**
+     * declaration 必须与 definition 一样落到真实声明位置。
+     */
+    @Test
+    fun `declaration resolves to the real declaration site`() {
+        semanticWorkspace().use { fixture ->
+            createSession(fixture.initializeParams()).use { session ->
+                val modelUri = fixture.uri(MODEL)
+                val useUri = fixture.uri(USE)
+                session.openDocument(modelUri, fixture.text(MODEL))
+                session.openDocument(useUri, fixture.text(USE))
+
+                val twiceCall = positionOf(fixture, USE, "twice(", delta = 1)
                 val declaration = locations(session.declaration(DeclarationParams(TextDocumentIdentifier(useUri), twiceCall)))
                 assertTrue(
                     declaration.any { it.uri == modelUri && it.range.start.line == lineOf(fixture, MODEL, "func twice") },
                     "declaration 应指向 model.cj 的 func twice，实际 $declaration",
                 )
+            }
+        }
+    }
 
+    /**
+     * typeDefinition 必须指向接收者的类型声明。
+     */
+    @Test
+    fun `type definition resolves to the real class`() {
+        semanticWorkspace().use { fixture ->
+            createSession(fixture.initializeParams()).use { session ->
+                val modelUri = fixture.uri(MODEL)
+                val useUri = fixture.uri(USE)
+                session.openDocument(modelUri, fixture.text(MODEL))
+                session.openDocument(useUri, fixture.text(USE))
+
+                val squareUse = positionOf(fixture, USE, "square.area", delta = 0)
                 val typeDefinition = locations(
                     session.typeDefinition(TypeDefinitionParams(TextDocumentIdentifier(useUri), squareUse)),
                 )
@@ -95,7 +122,21 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
                     typeDefinition.any { it.uri == modelUri && it.range.start.line == lineOf(fixture, MODEL, "class Square") },
                     "typeDefinition 应指向 class Square，实际 $typeDefinition",
                 )
+            }
+        }
+    }
 
+    /**
+     * implementation 必须指向接口的落地实现，而不是接口自身。
+     */
+    @Test
+    fun `implementation resolves to the concrete implementation`() {
+        semanticWorkspace().use { fixture ->
+            createSession(fixture.initializeParams()).use { session ->
+                val modelUri = fixture.uri(MODEL)
+                session.openDocument(modelUri, fixture.text(MODEL))
+
+                val shapeDecl = positionOf(fixture, MODEL, "interface Shape", delta = 10)
                 val implementation = locations(
                     session.implementation(ImplementationParams(TextDocumentIdentifier(modelUri), shapeDecl)),
                 )
@@ -116,10 +157,10 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
     }
 
     /**
-     * 编辑辅助必须给出与符号一致的内容，而不是空壳。
+     * hover 必须给出与光标下符号一致的内容，而不是空壳。
      */
     @Test
-    fun `editor assist content matches the symbol under the cursor`() {
+    fun `hover describes the symbol under the cursor`() {
         semanticWorkspace().use { fixture ->
             createSession(fixture.initializeParams()).use { session ->
                 val uri = fixture.uri(USE)
@@ -129,7 +170,21 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
                 val hoverText = hoverText(hover)
                 assertTrue(hoverText.contains("twice"), "hover 必须描述被悬停的符号 twice，实际：$hoverText")
                 assertTrue(hoverText.contains("Int64"), "hover 必须给出返回类型 Int64，实际：$hoverText")
+            }
+        }
+    }
 
+    /**
+     * 签名帮助必须来自真实声明，而不是只有空签名表。
+     */
+    @Test
+    fun `signature help comes from the real declaration`() {
+        semanticWorkspace().use { fixture ->
+            createSession(fixture.initializeParams()).use { session ->
+                val uri = fixture.uri(USE)
+                session.openDocument(uri, fixture.text(USE))
+
+                // caret 必须在 `(` 之后，否则不会触发调用参数上下文。
                 val callCharacter = positionOf(fixture, USE, "twice(", delta = 6)
                 val signature = session.signatureHelp(SignatureHelpParams(TextDocumentIdentifier(uri), callCharacter))
                 assertTrue(signature.signatures.isNotEmpty(), "调用括号内必须给出签名帮助")
@@ -138,8 +193,6 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
                     signatureLabel.contains("twice") && signatureLabel.contains("Int64"),
                     "签名必须来自真实声明 twice(value: Int64)，实际：$signatureLabel",
                 )
-
-                // caret 必须在 `.` **之后**：在点上取补全只会得到局部变量。
             }
         }
     }
@@ -151,7 +204,6 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
      * 只测前缀补全会让成员补全路径完全没有覆盖。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `member completion after a dot lists the members`() {
         semanticWorkspace().use { fixture ->
             createSession(fixture.initializeParams()).use { session ->
@@ -177,10 +229,10 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
     }
 
     /**
-     * 符号与高亮必须覆盖真实声明，且位置落在本文件内。
+     * documentSymbol 必须覆盖真实声明，符号名与范围都来自源码。
      */
     @Test
-    fun `symbols and highlights describe the real declarations`() {
+    fun `document symbols describe the real declarations`() {
         semanticWorkspace().use { fixture ->
             createSession(fixture.initializeParams()).use { session ->
                 val modelUri = fixture.uri(MODEL)
@@ -202,6 +254,19 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
                     areaSymbol.kind == SymbolKind.Method || areaSymbol.kind == SymbolKind.Function,
                     "area 应映射为方法/函数，实际 ${areaSymbol.kind}",
                 )
+            }
+        }
+    }
+
+    /**
+     * 文档高亮必须覆盖字段声明与使用点，且落在声明所在类型内。
+     */
+    @Test
+    fun `document highlights cover a field and its uses`() {
+        semanticWorkspace().use { fixture ->
+            createSession(fixture.initializeParams()).use { session ->
+                val modelUri = fixture.uri(MODEL)
+                session.openDocument(modelUri, fixture.text(MODEL))
 
                 val sideHighlights = session.documentHighlight(
                     DocumentHighlightParams(
@@ -217,6 +282,19 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
                     sideHighlights.all { it.range.start.line >= lineOf(fixture, MODEL, "class Square") },
                     "side 的高亮必须落在 Square 内，实际 ${sideHighlights.map { it.range }}",
                 )
+            }
+        }
+    }
+
+    /**
+     * workspace/symbol 必须能按名字检索到工作区声明。
+     */
+    @Test
+    fun `workspace symbols find declarations by name`() {
+        semanticWorkspace().use { fixture ->
+            createSession(fixture.initializeParams()).use { session ->
+                val modelUri = fixture.uri(MODEL)
+                session.openDocument(modelUri, fixture.text(MODEL))
 
                 val workspaceSymbols = session.workspaceSymbol(WorkspaceSymbolParams("Square"))
                 val workspaceNames = when {
@@ -253,9 +331,8 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
                 assertTokenType(decoded, "Square", lineOf(fixture, MODEL, "class Square"), "class")
                 assertTokenType(decoded, "twice", lineOf(fixture, MODEL, "func twice"), "function")
                 assertTokenType(decoded, "Shape", lineOf(fixture, MODEL, "interface Shape"), "interface")
-                // 成员方法声明当前被着色为 function；是否该用 method 见
-                // `member function declarations are coloured as methods`（独立红灯）。
-                assertTokenLike(decoded, "area", lineOf(fixture, MODEL, "func area"), setOf("method", "function"))
+                // 成员方法声明的精确类型由 `member function declarations are coloured as methods` 锁定。
+                assertTokenLike(decoded, "area", lineOf(fixture, MODEL, "func area"), setOf("method"))
 
                 decoded.forEach { token ->
                     assertTrue(token.length > 0, "token 长度必须为正：$token")
@@ -332,10 +409,10 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
     }
 
     /**
-     * 折叠与选择范围必须有真实结构（而不是空壳）。
+     * 折叠区域必须有真实结构（而不是空壳）。
      */
     @Test
-    fun `folding and selection ranges have real structure`() {
+    fun `folding ranges describe the real structure`() {
         semanticWorkspace().use { fixture ->
             createSession(fixture.initializeParams()).use { session ->
                 val uri = fixture.uri(MODEL)
@@ -351,6 +428,19 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
                     folding.any { it.startLine <= lineOf(fixture, MODEL, "class Square") && it.endLine >= lineOf(fixture, MODEL, "func area") },
                     "必须存在覆盖 Square 类体的折叠区域，实际 ${folding.map { it.startLine to it.endLine }}",
                 )
+            }
+        }
+    }
+
+    /**
+     * 选择范围必须是一条逐级包含的最小范围链。
+     */
+    @Test
+    fun `selection ranges form a nested chain`() {
+        semanticWorkspace().use { fixture ->
+            createSession(fixture.initializeParams()).use { session ->
+                val uri = fixture.uri(MODEL)
+                session.openDocument(uri, fixture.text(MODEL))
 
                 val position = positionOf(fixture, MODEL, "return side", delta = 8)
                 val chain = session.selectionRange(
@@ -675,12 +765,10 @@ class CangjieRealSemanticsCapabilityTest : AbstractLspIntegrationTest() {
     /**
      * 成员方法声明应按 LSP legend 着色为 `method`。
      *
-     * 规范里 `method` 明确用于「方法声明或调用」；当前实现把**所有**函数声明统一映射成
-     * `function`，成员的 `method` 只出现在调用点。这是着色保真度缺口（不影响功能），
-     * 单独立一条红灯，避免它掩盖其它 token 断言。
+     * 规范里 `method` 明确用于「方法声明或调用」；成员声明与顶层函数必须区分，
+     * 否则客户端难以按类别着色成员方法。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `member function declarations are coloured as methods`() {
         semanticWorkspace().use { fixture ->
             createSession(fixture.initializeParams()).use { session ->

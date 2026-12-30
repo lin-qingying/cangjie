@@ -1,19 +1,22 @@
 package org.cangnova.cangjie.cfir.scopes.impl
 
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-
+import org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLookupOrigin
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLookupOriginScope
+import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.importPackageFqNameCandidates
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportBinding
 import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportTarget
 import org.cangnova.cangjie.cfir.resolve.services.resolveSymbols
-import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirImportScope
+import org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirVariableSymbol
+import org.cangnova.cangjie.cfir.types.ConeDiagnostic
 import org.cangnova.cangjie.name.Name
 
 /**
@@ -28,7 +31,23 @@ class CfirExplicitSimpleImportingScope(
     resolvedImports: List<CfirResolvedImportBinding>,
     /** 当前查找使用的 provider；文件 binding 本身只保存结构身份。 */
     private val symbolProvider: CfirSymbolProvider,
-) : CfirImportScope(), CfirLookupOriginScope {
+) : CfirImportScope(),
+    CfirLookupOriginScope,
+    CfirLookupCompletenessScope {
+    override val lookupIncompleteDiagnostics: List<ConeDiagnostic> get() =
+        resolvedImportsByName.keys.flatMap(::lookupIncompleteDiagnostics).distinct()
+
+    /** 未完成的精确导入只阻挡它实际绑定的短名/别名，不影响其它词法名称。 */
+    override fun lookupIncompleteDiagnostics(name: Name): List<ConeDiagnostic> =
+        resolvedImportsByName[name].orEmpty().flatMap { binding ->
+            val import = binding.importDirective
+            val target = import.importedFqName ?: return@flatMap emptyList()
+            importPackageFqNameCandidates(target.parent(), import.organizationName).flatMap { packageName ->
+                symbolProvider
+                    .getImportNamespace(CfirImportNamespaceContext(packageName, import.organizationName))
+                    .incompleteDiagnostics(target.shortName())
+            }
+        }
 
     /** 当前 simple import scope 的结构性来源。 */
     override val lookupOrigin: CfirLookupOrigin = resolvedImports.singleImportLookupOrigin()

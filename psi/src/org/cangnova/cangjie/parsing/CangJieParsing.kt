@@ -1370,7 +1370,8 @@ class CangJieParsing private constructor(
             }
         }
 
-        builder.enableNewlines()
+        // Attribute 参数结束时恢复调用方的换行状态，不能叠加一个新状态污染后续声明根。
+        builder.restoreNewlinesState()
         attr.done(ANNTATION_ATTR_ATTRIBUTE)
         expect(RBRACKET, CangJieParsingBundle.message("parsing.error.expecting.symbol", "]"))
 
@@ -3139,7 +3140,7 @@ class CangJieParsing private constructor(
             error(CangJieParsingBundle.message("parsing.error.expecting.string.literal"))
         }
 
-        builder.enableNewlines()
+        builder.restoreNewlinesState()
 
         expect(RBRACKET, CangJieParsingBundle.message("parsing.error.expecting.symbol", "]"))
 
@@ -3229,7 +3230,7 @@ class CangJieParsing private constructor(
                 error(CangJieParsingBundle.message("parsing.error.expecting.overflow.strategy"))
             }
 
-            builder.enableNewlines()
+            builder.restoreNewlinesState()
             overflow.done(ANNOTATION_OVERFLOW_STRATEGY)
             expect(RBRACKET, CangJieParsingBundle.message("parsing.error.expecting.symbol", "]"))
         }

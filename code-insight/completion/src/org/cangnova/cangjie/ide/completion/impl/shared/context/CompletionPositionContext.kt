@@ -202,6 +202,11 @@ private fun PsiElement.codeFragmentKindOrNull(): CompletionPositionKind? {
         var current: PsiElement = this
         while (true) {
             val parent = current.parent as? PsiElement ?: return null
+            // 平台传入 identifier 叶子；先定位真实选择器，不能把成员访问误判成函数体位置。
+            if (parent is org.cangnova.cangjie.psi.CjSimpleNameExpression) {
+                current = parent
+                continue
+            }
             if (parent is CjContainerNode) {
                 current = parent
                 continue

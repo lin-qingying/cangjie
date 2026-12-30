@@ -13,6 +13,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassDeclaredMemberScope
 import org.cangnova.cangjie.cfir.session.extendIndexStore
+import org.cangnova.cangjie.cfir.session.extendProviderOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirAnonymousFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
@@ -129,13 +130,31 @@ internal fun CaCfirSession.restoreExtendMemberCallablePublicSymbol(
 internal fun CaCfirSession.restoreExtendPublicSymbol(
     extendIdentity: CaCfirExtendSymbolIdentity,
 ): org.cangnova.cangjie.analysis.api.symbols.CaExtendSymbol? {
-    val extendDeclaration =
+    val sourceExtend =
         cfirSession.extendIndexStore
             .modelsInPackage(extendIdentity.packageFqName)
             .firstOrNull { model -> model.toPublicSymbolIdentity() == extendIdentity }
             ?.declaration
+    if (sourceExtend != null) {
+        return cfirSymbolBuilder.buildExtendSymbol(sourceExtend.symbol)
+    }
+
+    val packageExtends =
+        cfirSession.extendProviderOrNull
+            ?.getExtendsInPackage(extendIdentity.packageFqName)
             ?: return null
-    return cfirSymbolBuilder.buildExtendSymbol(extendDeclaration.symbol)
+    val indexedCandidate =
+        extendIdentity.declarationIndexInFile
+            .takeIf { it >= 0 }
+            ?.let { packageExtends.getOrNull(it) }
+    if (indexedCandidate != null && resolveExtendIdentity(indexedCandidate.symbol).stableIdentity == extendIdentity) {
+        return cfirSymbolBuilder.buildExtendSymbol(indexedCandidate.symbol)
+    }
+    val matchedExtend =
+        packageExtends.firstOrNull { candidate ->
+            resolveExtendIdentity(candidate.symbol).stableIdentity == extendIdentity
+        } ?: return null
+    return cfirSymbolBuilder.buildExtendSymbol(matchedExtend.symbol)
 }
 
 /**

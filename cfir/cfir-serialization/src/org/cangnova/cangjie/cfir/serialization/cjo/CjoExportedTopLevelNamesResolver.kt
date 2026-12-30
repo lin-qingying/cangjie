@@ -14,6 +14,10 @@ data class CjoExportedTopLevelTarget(
     val packageFqName: FqName,
     /** 真实声明名称。 */
     val name: Name,
+    /** 来自真实函数声明的 MACRO_FUNC 属性；public import 只改可见名，不改此身份。 */
+    val isMacro: Boolean = false,
+    /** 真实目标的物理宏签名，重导出时保持原声明身份与参数形态。 */
+    val macroSignatures: List<CjoMacroSignature> = emptyList(),
 )
 
 /**
@@ -136,7 +140,15 @@ class CjoExportedTopLevelNamesResolver(
             callableNames += header.topLevelCallableNames
             classifierNames += header.topLevelClassNames
             for (name in header.topLevelCallableNames) {
-                callableTargets.putIfAbsent(name, CjoExportedTopLevelTarget(packageFqName, name))
+                callableTargets.putIfAbsent(
+                    name,
+                    CjoExportedTopLevelTarget(
+                        packageFqName,
+                        name,
+                        name in header.topLevelMacroNames,
+                        header.topLevelMacroSignatures[name].orEmpty(),
+                    ),
+                )
             }
             for (name in header.topLevelClassNames) {
                 classifierTargets.putIfAbsent(name, CjoExportedTopLevelTarget(packageFqName, name))

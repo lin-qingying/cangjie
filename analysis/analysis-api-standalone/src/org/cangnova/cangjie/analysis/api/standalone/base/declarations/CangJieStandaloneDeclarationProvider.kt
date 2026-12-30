@@ -20,10 +20,12 @@ import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclaratio
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProviderMerger
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieEmptyDeclarationProvider
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieFileBasedDeclarationProvider
+import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTracker
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleProvider
 import org.cangnova.cangjie.analysis.api.projectStructure.CaBuiltinsModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaSourceModule
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
@@ -67,8 +69,11 @@ class CangJieStandaloneDeclarationProviderFactory(
     /**
      * 为指定搜索作用域创建 declaration provider。
      */
-    override fun createDeclarationProvider(scope: GlobalSearchScope, contextualModule: CaModule?): CangJieDeclarationProvider {
-        return when (contextualModule) {
+    override fun createDeclarationProvider(
+        scope: GlobalSearchScope,
+        contextualModule: CaModule?,
+    ): CangJieDeclarationProvider =
+        when (contextualModule) {
             is CaBuiltinsModule -> {
                 createBuiltinsDeclarationProvider(contextualModule, scope)
             }
@@ -77,9 +82,48 @@ class CangJieStandaloneDeclarationProviderFactory(
                 createLibraryDeclarationProvider(contextualModule, scope)
             }
 
+            is CaSourceModule -> {
+                createSourceDeclarationProvider(contextualModule, scope)
+            }
+
             else -> {
                 val providers = fileCollector.collect(scope).map(::CangJieFileBasedDeclarationProvider)
                 if (providers.isEmpty()) CangJieEmptyDeclarationProvider else CangJieCompositeDeclarationProvider.create(providers)
+            }
+        }
+
+    /**
+     * 与 Kotlin standalone 的按包声明索引一致，源码查找只访问实际包中的文件。
+     * 文件输入代次由平台模块追踪器提供；变化后重新收集当前 roots，不保存解析符号或旧 PSI 声明。
+     */
+    private fun createSourceDeclarationProvider(
+        module: CaSourceModule,
+        scope: GlobalSearchScope,
+    ): CangJieDeclarationProvider {
+        val tracker =
+            checkNotNull(
+                CaModificationTracker.getInstance(project),
+            ) { "Source declaration indexing requires the platform module input tracker" }
+        var cached: Pair<Long, StandaloneDeclarationProviderIndex>? = null
+        val lock = Any()
+        return StandalonePackageBucketedDeclarationProvider {
+            synchronized(lock) {
+                val version = tracker.getModuleModificationCount(module)
+                val previous = cached
+                if (previous != null && previous.first == version) {
+                    previous.second
+                } else {
+                    val byPackage = LinkedHashMap<FqName, MutableList<CangJieDeclarationProvider>>()
+                    val providers =
+                        fileCollector.collect(scope).map { file ->
+                            val provider = CangJieFileBasedDeclarationProvider(file)
+                            // 分桶只需要源文件头；不能为这一事实触发包含局部模式的整树 stub 构建。
+                            byPackage.getOrPut(file.packageFqNameByTree) { ArrayList() }.add(provider)
+                            provider
+                        }
+                    StandaloneDeclarationProviderIndex(byPackage.mapValues { it.value.toList() }, emptyList(), providers)
+                        .also { cached = version to it }
+                }
             }
         }
     }
@@ -94,8 +138,10 @@ class CangJieStandaloneDeclarationProviderFactory(
         builtinsModule: CaBuiltinsModule,
         scope: GlobalSearchScope,
     ): CangJieDeclarationProvider {
-        val packageFiles = CaDecompiledBinaryIndex.getInstance(project)
-            .getBuiltinsPackages(builtinsModule, scope)
+        val packageFiles =
+            CaDecompiledBinaryIndex
+                .getInstance(project)
+                .getBuiltinsPackages(builtinsModule, scope)
         val compiledByPackage = LinkedHashMap<FqName, MutableList<CangJieDeclarationProvider>>(packageFiles.size)
         val allProviders = ArrayList<CangJieDeclarationProvider>(packageFiles.size)
         for ((packageFqName, binaryFile) in packageFiles) {
@@ -197,13 +243,29 @@ class CangJieStandaloneDeclarationProviderFactory(
  *
  * 避免 builtins / library 跨包名称查找每次线性遍历几十个 `.cjo` provider。
  */
+private data class StandaloneDeclarationProviderIndex(
+    val indexedByPackage: Map<FqName, List<CangJieDeclarationProvider>>,
+    val dynamicSourceProviders: List<CangJieDeclarationProvider>,
+    val allProviders: List<CangJieDeclarationProvider>,
+)
+
 private class StandalonePackageBucketedDeclarationProvider(
-    private val compiledByPackage: Map<FqName, List<CangJieDeclarationProvider>>,
-    private val dynamicSourceProviders: List<CangJieDeclarationProvider>,
-    private val allProviders: List<CangJieDeclarationProvider>,
+    private val index: () -> StandaloneDeclarationProviderIndex,
 ) : CangJieDeclarationProvider {
+    constructor(
+        compiledByPackage: Map<FqName, List<CangJieDeclarationProvider>>,
+        dynamicSourceProviders: List<CangJieDeclarationProvider>,
+        allProviders: List<CangJieDeclarationProvider>,
+    ) : this(StandaloneDeclarationProviderIndex(compiledByPackage, dynamicSourceProviders, allProviders))
+
+    private constructor(index: StandaloneDeclarationProviderIndex) : this({ index })
+
+    private val indexedByPackage get() = index().indexedByPackage
+    private val dynamicSourceProviders get() = index().dynamicSourceProviders
+    private val allProviders get() = index().allProviders
+
     private fun providersForPackage(packageFqName: FqName): List<CangJieDeclarationProvider> {
-        val compiled = compiledByPackage[packageFqName]
+        val compiled = indexedByPackage[packageFqName]
         if (compiled.isNullOrEmpty()) return dynamicSourceProviders
         if (dynamicSourceProviders.isEmpty()) return compiled
         return ArrayList<CangJieDeclarationProvider>(dynamicSourceProviders.size + compiled.size).apply {
@@ -269,7 +331,7 @@ private class StandalonePackageBucketedDeclarationProvider(
             } else {
                 ArrayList<CangJieDeclarationProvider>(dynamicSourceProviders.size + 8).apply {
                     addAll(dynamicSourceProviders)
-                    for ((pkg, providers) in compiledByPackage) {
+                    for ((pkg, providers) in indexedByPackage) {
                         if (pkg == packageFqName || pkg.startsWith(packageFqName)) {
                             addAll(providers)
                         }
@@ -302,9 +364,8 @@ class CangJieStandaloneDeclarationProviderMerger : CangJieDeclarationProviderMer
     /**
      * 将多个 declaration provider 合并为组合 provider。
      */
-    override fun merge(providers: List<CangJieDeclarationProvider>): CangJieDeclarationProvider {
-        return CangJieCompositeDeclarationProvider.create(providers)
-    }
+    override fun merge(providers: List<CangJieDeclarationProvider>): CangJieDeclarationProvider =
+        CangJieCompositeDeclarationProvider.create(providers)
 }
 
 /**
@@ -316,9 +377,8 @@ class CangJieStandaloneAnnotationsResolverFactory : CangJieAnnotationsResolverFa
     /**
      * 返回 standalone 平台当前使用的空注解索引解析器。
      */
-    override fun createAnnotationResolver(searchScope: GlobalSearchScope): CangJieAnnotationsResolver {
-        return CangJieStandaloneEmptyAnnotationsResolver
-    }
+    override fun createAnnotationResolver(searchScope: GlobalSearchScope): CangJieAnnotationsResolver =
+        CangJieStandaloneEmptyAnnotationsResolver
 }
 
 /**
@@ -359,9 +419,7 @@ internal class CangJieStandaloneSourceFileCollector(
     /**
      * 从当前模块图全部 source files 中收集位于 [scope] 内的仓颉文件。
      */
-    fun collect(scope: GlobalSearchScope): List<CjFile> {
-        return collectFromRoots(moduleProvider.allSourceFiles, scope)
-    }
+    fun collect(scope: GlobalSearchScope): List<CjFile> = collectFromRoots(moduleProvider.allSourceFiles, scope)
 
     /**
      * 为 standalone source roots 与 stub-origin library roots 提供同一套 PSI 文件收集规则。
@@ -369,13 +427,12 @@ internal class CangJieStandaloneSourceFileCollector(
     fun collectFromRoots(
         roots: Iterable<PsiFileSystemItem>,
         scope: GlobalSearchScope,
-    ): List<CjFile> {
-        return buildList {
+    ): List<CjFile> =
+        buildList {
             roots.forEach { sourceRoot ->
                 collectFromSourceRoot(sourceRoot, scope, this)
             }
         }.distinctBy { file -> file.virtualFile ?: file }
-    }
 
     /**
      * 从单个 source root 收集仓颉文件。
@@ -400,18 +457,21 @@ internal class CangJieStandaloneSourceFileCollector(
         scope: GlobalSearchScope,
         destination: MutableList<CjFile>,
     ) {
-        VfsUtilCore.visitChildrenRecursively(directory.virtualFile, object : VirtualFileVisitor<Void>() {
-            override fun visitFile(file: VirtualFile): Boolean {
-                if (file.isDirectory || !file.isCangJieFileType()) {
+        VfsUtilCore.visitChildrenRecursively(
+            directory.virtualFile,
+            object : VirtualFileVisitor<Void>() {
+                override fun visitFile(file: VirtualFile): Boolean {
+                    if (file.isDirectory || !file.isCangJieFileType()) {
+                        return true
+                    }
+                    if (!scope.contains(file)) {
+                        return true
+                    }
+                    (psiManager.findFile(file) as? CjFile)?.let(destination::add)
                     return true
                 }
-                if (!scope.contains(file)) {
-                    return true
-                }
-                (psiManager.findFile(file) as? CjFile)?.let(destination::add)
-                return true
-            }
-        })
+            },
+        )
     }
 
     /**

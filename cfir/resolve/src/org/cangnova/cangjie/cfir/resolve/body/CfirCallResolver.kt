@@ -265,6 +265,9 @@ class CfirCallResolver(
         functionCall: CfirFunctionCall,
         resolutionMode: ResolutionMode,
     ): CallArgumentPrecheckFailure? {
+        if (functionCall.origin == CfirFunctionCallOrigin.Operator) return null
+        val originalCallee = functionCall.calleeReference as? CfirNamedReference ?: return null
+        if (!mightHaveCallArgumentPrecheckFailure(functionCall, originalCallee)) return null
         val probe = buildFunctionCallCopy(functionCall) {}
         transformer.context.implicitTypeComputationScope?.registerDerivedElement(functionCall, probe)
         val callee = probe.calleeReference as? CfirNamedReference ?: return null
@@ -309,6 +312,120 @@ class CfirCallResolver(
             components.resolutionStageRunner.fullyProcessCandidate(candidate, transformer.resolutionContext)
         }
         return CallArgumentPrecheckFailure.NamedArguments(writeFunctionCallResolution(probe, callee, collected), failures)
+    }
+
+    /**
+     * 廉价预筛：只有存在错误变量/属性 callee，或在含位置实参时存在具名形参/分类器/可调用值候选，
+     * 才需要复制调用节点并执行 ARGUMENT_SHAPE 探测；普通函数与方法调用直接跳过首次候选收集。
+     */
+    private fun mightHaveCallArgumentPrecheckFailure(
+        functionCall: CfirFunctionCall,
+        callee: CfirNamedReference,
+    ): Boolean {
+        val hasPositionalArguments = functionCall.argumentList.arguments.any { it !is CfirNamedArgumentExpression }
+        val name = callee.name
+        val explicitReceiver = functionCall.explicitReceiver
+        if (explicitReceiver == null) {
+            if (hasPositionalArguments && (
+                    name == org.cangnova.cangjie.builtins.StandardNames.CPOINTER ||
+                        name == org.cangnova.cangjie.builtins.StandardNames.CSTRING ||
+                        name == org.cangnova.cangjie.builtins.StandardNames.ARRAY ||
+                        name == org.cangnova.cangjie.builtins.StandardNames.VARRAY ||
+                        name == org.cangnova.cangjie.builtins.StandardNames.CFUNC
+                )
+            ) {
+                return true
+            }
+            val elements = components.towerDataContext.towerDataElements
+            for (index in elements.lastIndex downTo 0) {
+                for (scope in elements[index].getAvailableScopes()) {
+                    if (scopeMayNeedPrecheck(scope, name, hasPositionalArguments, checkClassifiers = hasPositionalArguments)) {
+                        return true
+                    }
+                }
+            }
+            return false
+        }
+
+        val unwrapped = explicitReceiver.unwrapSmartcastExpression()
+        val packageScope = unwrapped.importedPackageQualifierScopeOrNull(components.file, session)
+        val qualifierScope = unwrapped.qualifierScopeOrNull(session, components.scopeSession)
+        if (packageScope != null || qualifierScope != null) {
+            if (packageScope != null &&
+                scopeMayNeedPrecheck(packageScope, name, hasPositionalArguments, checkClassifiers = hasPositionalArguments)
+            ) {
+                return true
+            }
+            if (qualifierScope != null &&
+                scopeMayNeedPrecheck(qualifierScope, name, hasPositionalArguments, checkClassifiers = hasPositionalArguments)
+            ) {
+                return true
+            }
+            return false
+        }
+
+        val receiverType = explicitReceiver.coneTypeOrNull ?: return true
+        if (receiverType !is ConeClassLikeType &&
+            receiverType !is ConeStructType &&
+            receiverType !is ConeEnumType &&
+            receiverType !is ConePrimitiveType
+        ) {
+            return true
+        }
+        val memberScope =
+            org.cangnova.cangjie.cfir.calls
+                .ExpressionReceiverValue(explicitReceiver)
+                .scope(components) ?: return true
+        return scopeMayNeedPrecheck(memberScope, name, hasPositionalArguments, checkClassifiers = false)
+    }
+
+    private fun scopeMayNeedPrecheck(
+        scope: CfirScope,
+        name: Name,
+        hasPositionalArguments: Boolean,
+        checkClassifiers: Boolean,
+    ): Boolean {
+        if (!scope.mayContainName(name)) return false
+        var needsProbe = false
+
+        fun inspectCallable(symbol: CfirCallableSymbol<*>) {
+            if (needsProbe) return
+            when (symbol) {
+                is CfirVariableSymbol<*>, is CfirPropertySymbol -> {
+                    if (hasPositionalArguments) {
+                        needsProbe = true
+                        return
+                    }
+                    val returnRef = (symbol.takeIf { it.isBound }?.cfir as? CfirCallableDeclaration)?.returnTypeRef
+                    if (returnRef !is CfirResolvedTypeRef || returnRef.coneType is ConeErrorType) {
+                        needsProbe = true
+                    }
+                }
+
+                is CfirFunctionSymbol<*> -> {
+                    if (hasPositionalArguments && symbol.isBound && symbol.cfir.valueParameters.any { it.isNamed }) {
+                        needsProbe = true
+                    }
+                }
+
+                else -> {
+                    Unit
+                }
+            }
+        }
+        scope.processCallablesByName(name, ::inspectCallable)
+        if (needsProbe) return true
+        scope.processFunctionsByName(name, ::inspectCallable)
+        if (needsProbe) return true
+        scope.processPropertiesByName(name, ::inspectCallable)
+        if (needsProbe) return true
+        scope.processVariablesByName(name, ::inspectCallable)
+        if (needsProbe) return true
+        if (checkClassifiers) {
+            scope.processClassifiersByName(name) { needsProbe = true }
+            if (needsProbe) return true
+        }
+        return false
     }
 
     /** 普通调用与参数形态探测共享名字查找、调用种类选择和候选收集。 */
@@ -357,30 +474,35 @@ class CfirCallResolver(
         }
         if (
             !classLikeCallResolved &&
+            functionCall.origin != CfirFunctionCallOrigin.Operator &&
             result.candidates.isNotEmpty() &&
             !result.hasExcludedCallableLookup &&
             !isCollectionLiteralCall
         ) {
-            val classifier = findClassifierForCall(functionCall, callee.name)
-            val classifierAtCurrentTowerPriority = classifier?.takeIf { matchedClassifier ->
-                functionCall.explicitReceiver != null || towerResolver.classifierLookupHasPriorityOver(
-                    name = callee.name,
-                    target = matchedClassifier,
-                    candidates = result.candidates,
-                )
-            }
-            val constructorResult = classifierAtCurrentTowerPriority?.let { matchedClassifier ->
-                builtinCallResolver.tryResolveClassConstructor(
-                    functionCall = functionCall,
-                    classifier = matchedClassifier,
-                    resolutionMode = resolutionMode,
-                )?.toResolutionResult(functionCall)
-                    ?: collectClassConstructorCandidates(
-                        functionCall = functionCall,
-                        classifier = matchedClassifier,
-                        resolutionMode = resolutionMode,
+            val explicitReceiver = functionCall.explicitReceiver
+            val classifierAtCurrentTowerPriority =
+                if (explicitReceiver != null) {
+                    findClassifierInQualifierScope(explicitReceiver, callee.name)
+                } else {
+                    towerResolver.findClassifierWithPriorityOver(
+                        name = callee.name,
+                        candidates = result.candidates,
                     )
-            }
+                }
+            val constructorResult =
+                classifierAtCurrentTowerPriority?.let { matchedClassifier ->
+                    builtinCallResolver
+                        .tryResolveClassConstructor(
+                            functionCall = functionCall,
+                            classifier = matchedClassifier,
+                            resolutionMode = resolutionMode,
+                        )?.toResolutionResult(functionCall)
+                        ?: collectClassConstructorCandidates(
+                            functionCall = functionCall,
+                            classifier = matchedClassifier,
+                            resolutionMode = resolutionMode,
+                        )
+                }
             if (constructorResult != null && constructorResult.candidates.isNotEmpty()) {
                 // 同一 Tower scope 中的 class/function 非法重名仍按仓颉 class-constructor 解析；
                 // 来自更内层 scope 的普通 callable 则已由优先级比较保留。
@@ -1124,7 +1246,7 @@ class CfirCallResolver(
             )
         }
 
-        if (isUsedAsReceiver) {
+        if (isUsedAsReceiver && transformedAccess.explicitReceiver == null) {
             val importedPackageQualifier = components.file.resolveImportedPackageQualifier(callee.name, session)
             if (importedPackageQualifier != null) {
                 return resolveImportedPackageQualifier(transformedAccess, importedPackageQualifier)
@@ -1258,11 +1380,15 @@ class CfirCallResolver(
         }
 
         val reducedCandidates = result.candidates
-        transformedAccess.resolveEnumConstructorAsImplicitInvokeReceiver(
-            callee = callee,
-            candidates = reducedCandidates,
-            purpose = purpose,
-        )?.let { return it }
+        if (isUsedAsReceiver && reducedCandidates.isEmpty()) {
+            tryResolveUnimportedPackageQualifier(transformedAccess, callee)?.let { return it }
+        }
+        transformedAccess
+            .resolveEnumConstructorAsImplicitInvokeReceiver(
+                callee = callee,
+                candidates = reducedCandidates,
+                purpose = purpose,
+            )?.let { return it }
         if (!acceptCandidates(reducedCandidates)) return transformedAccess
 
         // 具有后续函数类型上下文的命名函数值只完成发现阶段；多候选尚不是最终歧义。
@@ -1303,6 +1429,69 @@ class CfirCallResolver(
         }
         transformer.storeTypeFromCallee(transformedAccess)
         return transformedAccess
+    }
+
+    /**
+     * 对表达式接收者位置上未导入的裸包限定符链（如 `std.core.println`）做恢复解析。
+     *
+     * 对齐类型位置的 `CfirTypeResolver` 裸包恢复策略：
+     * - 仓颉语言要求先 `import std.core` 再使用 `core.xxx`，直接写 `std.core.xxx` 时首段 `std`
+     *   必须报告官方口径的 `UNRESOLVED_REFERENCE`（通过 `nonFatalDiagnostics` 挂在根限定符上）；
+     * - 同时将后续包段恢复为 `CfirResolvedQualifier`，保留 `std.core` 与其成员的解析结果，
+     *   供 IDE 高亮、跳转、快速文档与补全正常消费；若成员也不存在，则抑制级联 `NOT_MEMBER_OF`。
+     */
+    private fun isKnownTopLevelPackageNamespace(name: Name): Boolean {
+        val packageFqName =
+            org.cangnova.cangjie.name.FqName
+                .topLevel(name)
+        return session.symbolProvider
+            .getImportNamespace(
+                org.cangnova.cangjie.cfir.resolve.providers
+                    .CfirImportNamespaceContext(packageFqName, organizationName = null),
+            ).hasPackage(includeSubpackages = true)
+    }
+
+    private fun tryResolveUnimportedPackageQualifier(
+        qualifiedAccess: CfirQualifiedAccessExpression,
+        callee: CfirNamedReference,
+    ): CfirResolvedQualifier? {
+        val explicitReceiver = qualifiedAccess.explicitReceiver
+        if (explicitReceiver == null) {
+            if (components.file.hasExplicitSimpleImportBinding(callee.name, session)) return null
+            if (!isKnownTopLevelPackageNamespace(callee.name)) return null
+            val packageFqName =
+                org.cangnova.cangjie.name.FqName
+                    .topLevel(callee.name)
+            return buildResolvedQualifier {
+                source = qualifiedAccess.source
+                this.packageFqName = packageFqName
+                organizationName = null
+                referenceName = callee.name
+                explicitParent = null
+                nonFatalDiagnostics.add(ConeUnresolvedNameError(callee.name))
+                coneTypeOrNull = session.builtinTypes.unitType
+            }
+        }
+
+        val parentQualifier = explicitReceiver as? CfirResolvedQualifier ?: return null
+        if (parentQualifier.qualifierSymbol != null || !parentQualifier.hasUnimportedPackageRoot()) return null
+        val childPackageFqName = parentQualifier.packageFqName.child(callee.name)
+        val namespace =
+            session.symbolProvider.getImportNamespace(
+                org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext(
+                    childPackageFqName,
+                    organizationName = parentQualifier.organizationName,
+                ),
+            )
+        if (!namespace.hasPackage(includeSubpackages = true)) return null
+        return buildResolvedQualifier {
+            source = qualifiedAccess.source
+            packageFqName = childPackageFqName
+            organizationName = parentQualifier.organizationName
+            referenceName = callee.name
+            explicitParent = parentQualifier
+            coneTypeOrNull = session.builtinTypes.unitType
+        }
     }
 
     /**
@@ -3088,227 +3277,308 @@ class CfirCallResolver(
             operatorToken == null &&
                 candidates.none { it.isSuccessful } &&
                 explicitReceiver?.coneTypeOrNull?.isTypeParameterWithInvalidDeclaredUpperBounds(session) == true
-        val memberLookupDominatingDiagnostic = if (candidates.isEmpty()) {
-            explicitReceiver?.receiverErrorRootDiagnosticOrNull()
-                ?: forwardedDiagnostics.memberLookupDominatingDiagnostic(callInfo, source)
-        } else {
-            null
-        }
+        val memberLookupDominatingDiagnostic =
+            if (candidates.isEmpty()) {
+                explicitReceiver?.receiverErrorRootDiagnosticOrNull()
+                    ?: forwardedDiagnostics.memberLookupDominatingDiagnostic(callInfo, source)
+            } else {
+                null
+            }
         val functionReferenceTargetDiagnostic = functionReferenceTargetDiagnostic(callInfo, candidates)
-        val allExcludedCallablesAreConstructors = callableLookupOutcomes.isNotEmpty() &&
+        val allExcludedCallablesAreConstructors =
+            callableLookupOutcomes.isNotEmpty() &&
                 callableLookupOutcomes.all { outcome ->
                     outcome.symbol.takeIf { it.isBound }?.cfir is CfirConstructor
                 }
         // 根据期望的调用种类生成诊断
-        val diagnostic = when {
-            hasInvalidTypeParameterUpperBoundReceiver ->
-                ConeUnreportedDuplicateDiagnostic(ConeSimpleDiagnostic("type parameter upper bound is already invalid"))
-
-            memberLookupDominatingDiagnostic != null ->
-                ConeUnreportedDuplicateDiagnostic(memberLookupDominatingDiagnostic)
-
-            functionReferenceTargetDiagnostic != null -> functionReferenceTargetDiagnostic
-            callInfo.isStandaloneGenericFunctionValueSet(candidates) ->
-                ConeGenericFunctionReferenceWithoutTypeArgumentsError(name)
-
-            expectedCallKind != null -> when (expectedCallKind) {
-                CallKind.Function,
-                CallKind.DelegatingConstructorCall,
-                    -> {
-                    val hasValueParameters = candidates.any {
-                        (it.symbol as? CfirFunctionSymbol<*>)?.valueParameterSymbols?.isNotEmpty() == true
-                    }
-                    ConeFunctionCallExpectedError(
-                        name,
-                        hasValueParameters,
-                        candidates as Collection<AbstractCallCandidate<*>>
-                    )
+        val diagnostic =
+            when {
+                hasInvalidTypeParameterUpperBoundReceiver -> {
+                    ConeUnreportedDuplicateDiagnostic(ConeSimpleDiagnostic("type parameter upper bound is already invalid"))
                 }
 
-                else -> {
-                    val singleExpectedCandidate = expectedCandidates?.singleOrNull()
-                    var symbol = singleExpectedCandidate?.symbol
-                    if (symbol is CfirTypeAliasSymbol) {
-                        symbol = symbol.fullyExpandedClass(session) ?: symbol
-                    }
+                memberLookupDominatingDiagnostic != null -> {
+                    ConeUnreportedDuplicateDiagnostic(memberLookupDominatingDiagnostic)
+                }
 
-                    when (symbol) {
-                        is CfirClassLikeSymbol<*> -> {
-                            ConeResolutionToClassifierError(singleExpectedCandidate!!, symbol)
+                functionReferenceTargetDiagnostic != null -> {
+                    functionReferenceTargetDiagnostic
+                }
+
+                candidates.isEmpty() && forwardedDiagnostics.any { it is org.cangnova.cangjie.cfir.diagnostic.MacroLookupIncomplete } -> {
+                    forwardedDiagnostics.filterIsInstance<org.cangnova.cangjie.cfir.diagnostic.MacroLookupIncomplete>().first().diagnostic
+                }
+
+                callInfo.isStandaloneGenericFunctionValueSet(candidates) -> {
+                    ConeGenericFunctionReferenceWithoutTypeArgumentsError(name)
+                }
+
+                expectedCallKind != null -> {
+                    when (expectedCallKind) {
+                        CallKind.Function,
+                        CallKind.DelegatingConstructorCall,
+                        -> {
+                            val hasValueParameters =
+                                candidates.any {
+                                    (it.symbol as? CfirFunctionSymbol<*>)?.valueParameterSymbols?.isNotEmpty() == true
+                                }
+                            ConeFunctionCallExpectedError(
+                                name,
+                                hasValueParameters,
+                                candidates as Collection<AbstractCallCandidate<*>>,
+                            )
                         }
 
                         else -> {
-                            val receiverType = explicitReceiver?.coneTypeOrNull
-                            val declarationErrorType = (symbol?.takeIf { it.isBound }?.cfir
-                                ?.takeIf { it is CfirVariable || it is CfirProperty } as? CfirCallableDeclaration)
-                                ?.returnTypeRef
-                                ?.coneTypeOrNull as? ConeErrorType
-                            when {
-                                declarationErrorType != null -> ConeUnreportedDuplicateDiagnostic(declarationErrorType.diagnostic)
-                                // receiver 本身是错误类型（如类型名未声明）时，根诊断已在
-                                // receiver 上报告（官方口径 undeclared identifier），
-                                // 成员访问不应再叠加 called object is not a function。
-                                receiverType is ConeErrorType ->
-                                    ConeUnreportedDuplicateDiagnostic(receiverType.diagnostic.unwrapUnreportedDuplicateDiagnostic())
-                                receiverType != null && !receiverType.isUnit -> {
-                                    val declarationType = (symbol as? CfirCallableSymbol<*>)?.let {
-                                        components.returnTypeCalculator.tryCalculateReturnType(it.cfir).coneType
-                                    }
+                            val singleExpectedCandidate = expectedCandidates?.singleOrNull()
+                            var symbol = singleExpectedCandidate?.symbol
+                            if (symbol is CfirTypeAliasSymbol) {
+                                symbol = symbol.fullyExpandedClass(session) ?: symbol
+                            }
 
-                                    if (singleExpectedCandidate?.isSuccessful == false && declarationType is ConeFunctionType) {
-                                        createConeDiagnosticForCandidateWithError(
-                                            singleExpectedCandidate.lowestApplicability,
-                                            singleExpectedCandidate,
-                                        )
-                                    } else {
-                                        ConeFunctionExpectedError(
-                                            name.asString(),
-                                            declarationType ?: receiverType,
-                                        )
-                                    }
+                            when (symbol) {
+                                is CfirClassLikeSymbol<*> -> {
+                                    ConeResolutionToClassifierError(singleExpectedCandidate!!, symbol)
                                 }
 
-                                singleExpectedCandidate != null && !singleExpectedCandidate.isSuccessful -> {
-                                    createConeDiagnosticForCandidateWithError(
-                                        singleExpectedCandidate.lowestApplicability,
-                                        singleExpectedCandidate,
-                                    )
-                                }
+                                else -> {
+                                    val receiverType = explicitReceiver?.coneTypeOrNull
+                                    val declarationErrorType =
+                                        (
+                                            symbol
+                                                ?.takeIf { it.isBound }
+                                                ?.cfir
+                                                ?.takeIf { it is CfirVariable || it is CfirProperty } as? CfirCallableDeclaration
+                                        )?.returnTypeRef
+                                            ?.coneTypeOrNull as? ConeErrorType
+                                    when {
+                                        declarationErrorType != null -> {
+                                            ConeUnreportedDuplicateDiagnostic(declarationErrorType.diagnostic)
+                                        }
 
-                                else -> ConeUnresolvedNameError(name, operatorToken, argumentTypes = argumentTypes)
+                                        // receiver 本身是错误类型（如类型名未声明）时，根诊断已在
+                                        // receiver 上报告（官方口径 undeclared identifier），
+                                        // 成员访问不应再叠加 called object is not a function。
+                                        receiverType is ConeErrorType -> {
+                                            ConeUnreportedDuplicateDiagnostic(receiverType.diagnostic.unwrapUnreportedDuplicateDiagnostic())
+                                        }
+
+                                        receiverType != null && !receiverType.isUnit -> {
+                                            val declarationType =
+                                                (symbol as? CfirCallableSymbol<*>)?.let {
+                                                    components.returnTypeCalculator.tryCalculateReturnType(it.cfir).coneType
+                                                }
+
+                                            if (singleExpectedCandidate?.isSuccessful == false && declarationType is ConeFunctionType) {
+                                                createConeDiagnosticForCandidateWithError(
+                                                    singleExpectedCandidate.lowestApplicability,
+                                                    singleExpectedCandidate,
+                                                )
+                                            } else {
+                                                ConeFunctionExpectedError(
+                                                    name.asString(),
+                                                    declarationType ?: receiverType,
+                                                )
+                                            }
+                                        }
+
+                                        singleExpectedCandidate != null && !singleExpectedCandidate.isSuccessful -> {
+                                            createConeDiagnosticForCandidateWithError(
+                                                singleExpectedCandidate.lowestApplicability,
+                                                singleExpectedCandidate,
+                                            )
+                                        }
+
+                                        else -> {
+                                            ConeUnresolvedNameError(name, operatorToken, argumentTypes = argumentTypes)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            candidates.isEmpty() -> {
-                val enumConstructorOnValueReceiver = explicitReceiver?.let { receiver ->
-                    receiver.enumConstructorMemberOnValueReceiver(name)
-                }
-                when {
-                    allExcludedCallablesAreConstructors && callInfo.callKind == CallKind.Function ->
-                        ConeNoConstructorError
+                candidates.isEmpty() -> {
+                    val enumConstructorOnValueReceiver =
+                        explicitReceiver?.let { receiver ->
+                            receiver.enumConstructorMemberOnValueReceiver(name)
+                        }
+                    when {
+                        allExcludedCallablesAreConstructors && callInfo.callKind == CallKind.Function -> {
+                            ConeNoConstructorError
+                        }
 
-                    callableLookupOutcomes.isNotEmpty() && operatorToken == null ->
-                        ConeNoMatchingFunctionCallError(name)
+                        callableLookupOutcomes.isNotEmpty() && operatorToken == null -> {
+                            ConeNoMatchingFunctionCallError(name)
+                        }
 
-                    callableLookupOutcomes.isNotEmpty() ->
-                        ConeUnresolvedNameError(
-                            name = name,
-                            operator = operatorToken,
-                            receiverType = explicitReceiver?.coneTypeOrNull,
-                            argumentTypes = argumentTypes,
-                        )
-
-                    enumConstructorOnValueReceiver != null -> {
-                        val receiverType = explicitReceiver.coneTypeOrNull
-                            ?.fullyExpandedType(session)
-                        if (receiverType == null) {
-                            ConeUnresolvedNameError(name, operatorToken, argumentTypes = argumentTypes)
-                        } else if (callInfo.callKind == CallKind.Function &&
-                            enumConstructorOnValueReceiver.valueParameters.isEmpty()
-                        ) {
-                            ConeNoMatchingInvokeOperatorError(name, receiverType)
-                        } else {
-                            ConeNotMemberOfError(
-                                memberName = name,
-                                kind = if (callInfo.callKind == CallKind.Function) "method" else "member",
-                                typeName = receiverType.classIdOrPrimitiveClassId?.shortClassName ?: name,
+                        callableLookupOutcomes.isNotEmpty() -> {
+                            ConeUnresolvedNameError(
+                                name = name,
+                                operator = operatorToken,
+                                receiverType = explicitReceiver?.coneTypeOrNull,
+                                argumentTypes = argumentTypes,
                             )
                         }
-                    }
 
-                    callInfo.callKind == CallKind.DelegatingConstructorCall -> ConeNoConstructorError
-                    explicitReceiver?.importedPackageQualifierOrNull(components.file, session)?.packageFqName != null ->
-                        ConeNotMemberOfError(
-                            memberName = name,
-                            kind = if (callInfo.callKind == CallKind.Function) "method" else "member",
-                            typeName = explicitReceiver.importedPackageQualifierNameOrNull() ?: name,
-                        )
+                        enumConstructorOnValueReceiver != null -> {
+                            val receiverType =
+                                explicitReceiver.coneTypeOrNull
+                                    ?.fullyExpandedType(session)
+                            if (receiverType == null) {
+                                ConeUnresolvedNameError(name, operatorToken, argumentTypes = argumentTypes)
+                            } else if (callInfo.callKind == CallKind.Function &&
+                                enumConstructorOnValueReceiver.valueParameters.isEmpty()
+                            ) {
+                                ConeNoMatchingInvokeOperatorError(name, receiverType)
+                            } else {
+                                ConeNotMemberOfError(
+                                    memberName = name,
+                                    kind = "enum",
+                                    typeName = receiverType.classIdOrPrimitiveClassId?.shortClassName ?: name,
+                                )
+                            }
+                        }
 
-                    explicitReceiver?.diagnosticFromCalleeReference() != null ->
-                        ConeUnreportedDuplicateDiagnostic(explicitReceiver.diagnosticFromCalleeReference()!!)
+                        callInfo.callKind == CallKind.DelegatingConstructorCall -> {
+                            ConeNoConstructorError
+                        }
 
-                    matchedClassifier != null && callInfo.callKind == CallKind.Function -> {
-                        val typeAliasExpandedType = (matchedClassifier as? CfirTypeAliasSymbol)
-                            ?.takeIf { it.isBound }
-                            ?.cfir
-                            ?.expandedTypeRef
-                            ?.coneTypeOrNull
-                            ?.fullyExpandedType(session)
-                        val actualClassifier = (matchedClassifier as? CfirTypeAliasSymbol)?.fullyExpandedClass(session)
-                            ?: matchedClassifier
-                        val actualDeclaration = actualClassifier.cfir as? CfirClassLikeDeclaration
-                        when {
-                            typeAliasExpandedType is ConeFunctionType ->
-                                ConeFunctionExpectedError(name.asString(), typeAliasExpandedType)
+                        explicitReceiver is CfirResolvedQualifier && explicitReceiver.hasUnimportedPackageRoot() -> {
+                            ConeUnreportedDuplicateDiagnostic(
+                                explicitReceiver.rootNonFatalDiagnosticOrNull()
+                                    ?: ConeUnresolvedNameError(explicitReceiver.referenceName),
+                            )
+                        }
 
-                            actualDeclaration is CfirEnum ->
-                                ConeNoMatchOperatorFunctionCallError
+                        explicitReceiver?.importedPackageQualifierOrNull(components.file, session)?.packageFqName != null -> {
+                            val packageFqName =
+                                explicitReceiver
+                                    .importedPackageQualifierOrNull(components.file, session)!!
+                                    .packageFqName!!
+                            ConeNotMemberOfError(
+                                memberName = name,
+                                kind = "package",
+                                typeName = Name.identifier(packageFqName.asString()),
+                            )
+                        }
 
-                            else -> ConeNoConstructorError
+                        explicitReceiver?.diagnosticFromCalleeReference() != null -> {
+                            ConeUnreportedDuplicateDiagnostic(explicitReceiver.diagnosticFromCalleeReference()!!)
+                        }
+
+                        matchedClassifier != null && callInfo.callKind == CallKind.Function -> {
+                            val typeAliasExpandedType =
+                                (matchedClassifier as? CfirTypeAliasSymbol)
+                                    ?.takeIf { it.isBound }
+                                    ?.cfir
+                                    ?.expandedTypeRef
+                                    ?.coneTypeOrNull
+                                    ?.fullyExpandedType(session)
+                            val actualClassifier =
+                                (matchedClassifier as? CfirTypeAliasSymbol)?.fullyExpandedClass(session)
+                                    ?: matchedClassifier
+                            val actualDeclaration = actualClassifier.cfir as? CfirClassLikeDeclaration
+                            when {
+                                typeAliasExpandedType is ConeFunctionType -> {
+                                    ConeFunctionExpectedError(name.asString(), typeAliasExpandedType)
+                                }
+
+                                actualDeclaration is CfirEnum -> {
+                                    ConeNoMatchOperatorFunctionCallError
+                                }
+
+                                else -> {
+                                    ConeNoConstructorError
+                                }
+                            }
+                        }
+
+                        name == OperatorNameConventions.INVOKE && explicitReceiver is CfirLiteralExpression -> {
+                            ConeNoMatchOperatorFunctionCallError
+                        }
+
+                        else -> {
+                            val receiverType = explicitReceiver?.coneTypeOrNull
+                            val importedPackageFqName =
+                                if (explicitReceiver == null) {
+                                    components.file.resolveImportedPackageQualifier(name, session)?.packageFqName
+                                } else {
+                                    null
+                                }
+                            when {
+                                receiverType is ConeClassLikeType && receiverType.isInterface -> {
+                                    ConeNoConstructorError
+                                }
+
+                                // 只有当前文件的 simple import 将裸名唯一绑定到包时，
+                                // 才能归类为“不能独立引用包名”。星号导入只把成员加入当前
+                                // 查找作用域，不会把包的父级名称（例如 `std`）绑定为裸名。
+                                importedPackageFqName != null -> {
+                                    ConeCannotRefToPackageNameError(importedPackageFqName)
+                                }
+
+                                // 保留 unresolved 兜底分类；macro/finalizer 等 function-like 声明
+                                // 的局部可见性由 BODY_RESOLVE 入口建立作用域，这里不再为其做补丁判定。
+                                else -> {
+                                    ConeUnresolvedNameError(name, operatorToken, receiverType, argumentTypes)
+                                }
+                            }
                         }
                     }
+                }
 
-                    name == OperatorNameConventions.INVOKE && explicitReceiver is CfirLiteralExpression ->
-                        ConeNoMatchOperatorFunctionCallError
+                candidates.size > 1 -> {
+                    val dominatedNestedDiagnostics = dominatedNestedAmbiguities(candidates, callInfo.arguments)
+                    val candidatesWithErrors =
+                        candidates.associateWith {
+                            runIf(!it.isSuccessful) { createConeDiagnosticForCandidateWithError(it.applicability, it) }
+                        }
+                    ConeAmbiguityError(
+                        name,
+                        applicability,
+                        candidatesWithErrors as Map<AbstractCandidate, ConeDiagnostic?>,
+                        isCallLike =
+                            callInfo.callKind == CallKind.Function ||
+                                callInfo.callKind == CallKind.DelegatingConstructorCall ||
+                                callInfo.callKind == CallKind.EnumConstructorCall,
+                        dominatedNestedDiagnostics = dominatedNestedDiagnostics,
+                        isErrorArgumentCascade = candidates.isErrorArgumentCascade(callInfo.arguments),
+                    )
+                }
 
-                    else -> {
-                        val receiverType = explicitReceiver?.coneTypeOrNull
-                        val importedPackageFqName = if (explicitReceiver == null) {
-                            components.file.resolveImportedPackageQualifier(name, session)?.packageFqName
-                        } else {
+                else -> {
+                    val candidate = candidates.single()
+                    val enumConstructorValueReceiverDiagnostic = candidate.enumConstructorValueReceiverDiagnostic()
+                    val genericTypeInconsistentError = candidate.staticQualifierGenericTypeInconsistentError()
+                    when {
+                        enumConstructorValueReceiverDiagnostic != null -> {
+                            enumConstructorValueReceiverDiagnostic
+                        }
+
+                        genericTypeInconsistentError != null -> {
+                            genericTypeInconsistentError
+                        }
+
+                        candidate.isGenericFunctionReferenceWithoutTypeArguments() -> {
+                            ConeGenericFunctionReferenceWithoutTypeArgumentsError(name)
+                        }
+
+                        candidate.hasUninferableBareStaticGenericQualifier() -> {
+                            ConeUnableToInferGenericFuncError()
+                        }
+
+                        !candidate.isSuccessful -> {
+                            createConeDiagnosticForCandidateWithError(applicability, candidate)
+                        }
+
+                        else -> {
                             null
                         }
-                        when {
-                            receiverType is ConeClassLikeType && receiverType.isInterface -> ConeNoConstructorError
-                            // 只有当前文件的 simple import 将裸名唯一绑定到包时，
-                            // 才能归类为“不能独立引用包名”。星号导入只把成员加入当前
-                            // 查找作用域，不会把包的父级名称（例如 `std`）绑定为裸名。
-                            importedPackageFqName != null -> ConeCannotRefToPackageNameError(importedPackageFqName)
-                            // 保留 unresolved 兜底分类；macro/finalizer 等 function-like 声明
-                            // 的局部可见性由 BODY_RESOLVE 入口建立作用域，这里不再为其做补丁判定。
-                            else ->
-                                ConeUnresolvedNameError(name, operatorToken, receiverType, argumentTypes)
-                        }
                     }
                 }
             }
-
-            candidates.size > 1 -> {
-                val dominatedNestedDiagnostics = dominatedNestedAmbiguities(candidates, callInfo.arguments)
-                val candidatesWithErrors = candidates.associateWith {
-                    runIf(!it.isSuccessful) { createConeDiagnosticForCandidateWithError(it.applicability, it) }
-                }
-                ConeAmbiguityError(
-                    name,
-                    applicability,
-                    candidatesWithErrors as Map<AbstractCandidate, ConeDiagnostic?>,
-                    isCallLike = callInfo.callKind == CallKind.Function ||
-                            callInfo.callKind == CallKind.DelegatingConstructorCall ||
-                            callInfo.callKind == CallKind.EnumConstructorCall,
-                    dominatedNestedDiagnostics = dominatedNestedDiagnostics,
-                    isErrorArgumentCascade = candidates.isErrorArgumentCascade(callInfo.arguments),
-                )
-            }
-
-            else -> {
-                val candidate = candidates.single()
-                val enumConstructorValueReceiverDiagnostic = candidate.enumConstructorValueReceiverDiagnostic()
-                val genericTypeInconsistentError = candidate.staticQualifierGenericTypeInconsistentError()
-                when {
-                    enumConstructorValueReceiverDiagnostic != null -> enumConstructorValueReceiverDiagnostic
-                    genericTypeInconsistentError != null -> genericTypeInconsistentError
-                    candidate.isGenericFunctionReferenceWithoutTypeArguments() ->
-                        ConeGenericFunctionReferenceWithoutTypeArgumentsError(name)
-
-                    candidate.hasUninferableBareStaticGenericQualifier() -> ConeUnableToInferGenericFuncError()
-                    !candidate.isSuccessful -> createConeDiagnosticForCandidateWithError(applicability, candidate)
-                    else -> null
-                }
-            }
-        }
 
         /*
          * 名字已发现、但所有目标都在候选创建前被访问控制排除时，诊断归属由官方成员发现阶段
@@ -4180,9 +4450,18 @@ class CfirCallResolver(
 
         if (components.file.resolveImportedPackageQualifier(name, session) != null) return false
         if (towerResolver.findTypeParameters(name).isNotEmpty()) return false
-        if (towerResolver.findClassifiers(name)
+        if (towerResolver
+                .findClassifiers(name)
                 .any { it.isValidClassifierExpression(isUsedAsReceiver = true) }
-        ) return false
+        ) {
+            return false
+        }
+        if (!components.file.hasExplicitSimpleImportBinding(name, session) &&
+            isKnownTopLevelPackageNamespace(name) &&
+            collectEnumConstructorsForBareNamePattern(name, access.source).isEmpty()
+        ) {
+            return false
+        }
         return true
     }
 

@@ -9,6 +9,11 @@ import org.cangnova.cangjie.test.directives.model.SimpleDirectivesContainer
  * `macro package` 源码、已编译 artifact、SDK std 宏包或 production executor。
  */
 object MacroConstructionDirectives : SimpleDirectivesContainer() {
+    /** 验证真正阻断构造的诊断；不得为这类负向用例注册 raw 文件或继续 ordinary resolve。 */
+    val EXPECT_MACRO_CONSTRUCTION_FAILURE by directive(
+        description = "要求宏构造返回 Failed、无前端输出，并逐位置核验 registry 中的全部诊断。",
+    )
+
     /**
      * 保存 `DISABLE_BACKGROUND_AUTO_COMPILE_MACRO_PACKAGES`，供测试指令在测试执行期间读取或传递。
      */

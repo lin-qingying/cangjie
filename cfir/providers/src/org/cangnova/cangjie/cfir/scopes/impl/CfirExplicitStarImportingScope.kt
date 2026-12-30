@@ -29,7 +29,18 @@ class CfirExplicitStarImportingScope(
      * 用于在星号导入包内查询 symbol 的 provider。
      */
     private val symbolProvider: CfirSymbolProvider,
-) : CfirImportScope(), CfirLookupOriginScope {
+) : CfirImportScope(),
+    CfirLookupOriginScope,
+    org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope {
+    override val lookupIncompleteDiagnostics: List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> get() =
+        starImportPackages.flatMap {
+            symbolProvider.getImportNamespace(CfirImportNamespaceContext(it.fqName, it.organizationName)).incompleteDiagnostics()
+        }
+
+    override fun lookupIncompleteDiagnostics(name: Name): List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> =
+        starImportPackages.flatMap {
+            symbolProvider.getImportNamespace(CfirImportNamespaceContext(it.fqName, it.organizationName)).incompleteDiagnostics(name)
+        }
 
     /** 当前 star import scope 的结构性来源。 */
     override val lookupOrigin: CfirLookupOrigin = resolvedImports.singleImportLookupOrigin()

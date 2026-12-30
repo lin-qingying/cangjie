@@ -52,7 +52,8 @@ object CaLightDeclarationRenderer {
      * 渲染一组 light declarations 的树形文本。
      */
     fun renderTree(declarations: Collection<CaLightDeclaration>): String {
-        return declarations.joinToString(separator = System.lineSeparator()) { declaration ->
+        // 导出文本在各宿主上保持同一换行协议；子树的 appendLine 同样写入 LF。
+        return declarations.joinToString(separator = "\n") { declaration ->
             renderNode(declaration, 0)
         }
     }

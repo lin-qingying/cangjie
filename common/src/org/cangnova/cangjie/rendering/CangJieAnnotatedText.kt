@@ -19,11 +19,12 @@ enum class CangJieSemanticKind {
     PACKAGE_VARIABLE,
 }
 
-/** 使用 UTF-16 半开区间表示的语义标注。 */
+/** 使用 UTF-16 半开区间表示的语义标注；[targetFqName] 可选携带类型/符号的规范限定名供文档超链接使用。 */
 data class CangJieTextAnnotation(
     val startOffset: Int,
     val endOffset: Int,
     val kind: CangJieSemanticKind,
+    val targetFqName: String? = null,
 ) {
     init {
         require(startOffset >= 0) { "Text annotation start must be non-negative" }

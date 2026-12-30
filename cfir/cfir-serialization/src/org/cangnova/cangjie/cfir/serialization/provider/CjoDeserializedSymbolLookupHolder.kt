@@ -93,9 +93,12 @@ class CjoDeserializedSymbolLookupHolder(private val cjoManager: CjoManager) {
                 context.sourcePath,
                 context.mode,
             )
+        // 同一个已登记对象刚完成全部 authority 校验，不再进入 compute 重验自身。
+        // 不同 reader 仍在原子发布域中核验原 producer、header 和配置身份。
+        if (contexts[key] === context) return context
         return checkNotNull(contexts.compute(key) { _, previous ->
             if (previous == null) context else {
-                previous.requireAuthority()
+                if (previous !== context) previous.requireAuthority()
                 require(previous.header === context.header && previous.packageContextProvider === context.packageContextProvider &&
                     previous.implicitSystemAnnotations == context.implicitSystemAnnotations) {
                     "CJO canonical contexts have different original services or headers"

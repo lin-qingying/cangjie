@@ -90,6 +90,18 @@ data class SeeAlsoSection(val entries: List<LinkEntry>) : DocumentationSection
 
 data class SamplesSection(val entries: List<SampleEntry>) : DocumentationSection
 
+/** 包快速文档中的顶层声明清单，超出展示上限时通过 [overflowCount] 提示剩余条目数。 */
+data class DeclarationsSection(
+    val entries: List<LinkEntry>,
+    val overflowCount: Int = 0,
+) : DocumentationSection
+
+/** 包快速文档中的直接子包清单，超出展示上限时通过 [overflowCount] 提示剩余条目数。 */
+data class SubpackagesSection(
+    val entries: List<LinkEntry>,
+    val overflowCount: Int = 0,
+) : DocumentationSection
+
 /** `@param`、`@property`、`@throws` 等标签中的名称与说明。 */
 data class NamedEntry(
     val name: String,
@@ -110,9 +122,23 @@ data class SampleEntry(
     val link: DocumentationLink?,
 )
 
+/** 文档链接的来源语义，指导宿主选择准确的解析路径。 */
+enum class DocumentationLinkKind {
+    /** 来自 CDoc 文本的自由引用（如 `[Foo]`、`@see`），需在声明上下文中做词法/import 解析。 */
+    CDOC_REFERENCE,
+
+    /** 已知归属指定包的全限定顶层声明链接（如包文档的声明列表）。 */
+    PACKAGE_DECLARATION,
+
+    /** 已知为包全限定名的包/子包链接（如包文档的子包列表或容器包链接）。 */
+    PACKAGE,
+}
+
 /** 文档链接的纯文本身份，不持有 PSI 或平台对象。 */
 data class DocumentationLink(
     val label: String,
     /** 限定名；单段名没有足够上下文时为 null。 */
     val fqName: String?,
+    /** 链接来源语义，默认为普通 CDoc 引用。 */
+    val kind: DocumentationLinkKind = DocumentationLinkKind.CDOC_REFERENCE,
 )

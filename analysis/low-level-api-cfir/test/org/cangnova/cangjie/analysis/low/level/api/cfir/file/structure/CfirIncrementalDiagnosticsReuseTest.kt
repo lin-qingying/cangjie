@@ -11,6 +11,7 @@ import org.cangnova.cangjie.analysis.api.platform.modification.CaSourceModificat
 import org.cangnova.cangjie.analysis.api.standalone.projectStructure.AnalysisApiServiceRegistrar
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.collectDiagnosticsForFile
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getDiagnostics
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.resolveToCfirSymbol
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.BeforeElementDiagnosticCollectionHandler
@@ -29,6 +30,7 @@ import org.cangnova.cangjie.cfir.analysis.collectors.DiagnosticCollectionPhase
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticFactoryN
 import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
@@ -63,6 +65,49 @@ class CfirIncrementalDiagnosticsReuseTest :
 
     override val additionalServiceRegistrars: List<AnalysisApiServiceRegistrar<TestServices>>
         get() = super.additionalServiceRegistrars + DiagnosticCounterRegistrar
+
+    /**
+     * 回归锁：查询单个函数内元素的直接诊断时，`RootStructureElement` / `ClassDiagnosticRetriever` /
+     * `ExtendDiagnosticRetriever` 的 `forceBodyResolve` 必须跳过独立子声明，不得把同文件其他顶层函数、
+     * 类成员或 `extend` 成员提前拉进 `BODY_RESOLVE`。
+     */
+    @Test
+    fun singleElementDiagnosticsDoNotForceSiblingBodyResolve(mainFile: CjFile) {
+        val facade = mainFile.getResolutionFacadeForTest()
+        val cfirFile = mainFile.getOrBuildCfirFile(facade)
+        val firstCfir = cfirFile.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "first" }
+        val secondCfir = cfirFile.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "second" }
+        val boxCfir =
+            cfirFile.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirClass>().single {
+                it.name.asString() ==
+                    "Box"
+            }
+        val boxMemberCfir = boxCfir.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "member" }
+        val extendCfir = cfirFile.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirExtend>().single()
+        val extendMemberCfir = extendCfir.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "extMember" }
+
+        val firstPsi = mainFile.declarations.filterIsInstance<CjNamedFunction>().single { it.name == "first" }
+        val badLiteral = PsiTreeUtil.findChildrenOfType(firstPsi, org.cangnova.cangjie.psi.CjStringTemplateExpression::class.java).single()
+
+        val diagnostics = badLiteral.getDiagnostics(facade, DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS)
+        assertTrue(
+            diagnostics.any { it.factoryName == CfirErrors.TYPE_MISMATCH.name },
+            "单元素查询必须返回 `first` 内的 TYPE_MISMATCH，实际为: ${diagnostics.map { it.factoryName }}",
+        )
+        assertEquals(CfirResolvePhase.BODY_RESOLVE, firstCfir.resolvePhase)
+        assertTrue(
+            secondCfir.resolvePhase < CfirResolvePhase.BODY_RESOLVE,
+            "查询 `first` 不得触发兄弟函数 `second` 的 BODY_RESOLVE，实际 phase=${secondCfir.resolvePhase}",
+        )
+        assertTrue(
+            boxMemberCfir.resolvePhase < CfirResolvePhase.BODY_RESOLVE,
+            "查询 `first` 不得触发类成员 `Box.member` 的 BODY_RESOLVE，实际 phase=${boxMemberCfir.resolvePhase}",
+        )
+        assertTrue(
+            extendMemberCfir.resolvePhase < CfirResolvePhase.BODY_RESOLVE,
+            "查询 `first` 不得触发 extend 成员 `Box.extMember` 的 BODY_RESOLVE，实际 phase=${extendMemberCfir.resolvePhase}",
+        )
+    }
 
     /** 连续两次增长前方正文，后方类型错误保留原始 PSI 与新范围，只有修改函数重跑常规 checker。 */
     @Test

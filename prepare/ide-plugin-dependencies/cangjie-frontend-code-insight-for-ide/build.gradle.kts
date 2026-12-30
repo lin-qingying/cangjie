@@ -12,6 +12,7 @@ publishCangjieJarsForIde(
         ":code-insight:completion",
         ":code-insight:code-actions",
         ":code-insight:hints",
+        ":code-insight:navigation",
         ":code-insight:refactoring",
         ":psi",
         ":common",

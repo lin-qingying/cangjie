@@ -4,10 +4,10 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.sessions
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.ModificationTracker
-import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
-import org.cangnova.cangjie.analysis.api.projectStructure.contextModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.analysis.api.projectStructure.contextModule
+import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.macro.LLCfirMacroSemanticSnapshot
 import org.cangnova.cangjie.analysis.low.level.api.cfir.macro.MacroSemanticSnapshotContract
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
@@ -16,12 +16,13 @@ import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroRawBuildResult
-import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.session.ensureAnnotationMetadataRegistry
 import org.cangnova.cangjie.cfir.session.ensureRawMacroSurfaceUsageStore
 import org.cangnova.cangjie.cfir.session.extendIndexStoreOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.cfir.symbols.invalidateLookupTagBindings
+import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.source.psiOrNull
 
 /**
@@ -62,7 +63,11 @@ abstract class LLCfirResolvableModuleSession(
      * 新 session 使用自己的 CFIR 快照，避免继续解析旧 session 的声明树。
      */
     fun invalidateMacroSemanticSnapshot() {
+        check(ApplicationManager.getApplication().isWriteAccessAllowed) {
+            "A macro snapshot and its dependent semantic products must retire under the publication barrier."
+        }
         moduleComponents.macroSemanticSnapshotStore.invalidate()
+        invalidateMacroSemanticAnalysis()
     }
 
     /**
@@ -132,14 +137,16 @@ abstract class LLCfirResolvableModuleSession(
         if (sourceFiles.indices.any { index ->
                 preparedSnapshot.fileForSource(sourceFiles[index]) !== result.recordableFiles.files[index]
             }
-        ) return false
+        ) {
+            return false
+        }
 
         // 宏 fragment PSI 保存在非物理 CjMacroCallFile 中。为它们设置源模块上下文，
         // 使后续 reference resolve 与已发布快照使用同一模块语义，而不是落入无上下文 dangling session。
-        result.registry.macroExpansionSources
-            .mapNotNull { generatedSource -> generatedSource.psiOrNull?.containingFile as? CjFile }
-            .distinct()
-            .filterNot { it.isPhysical }
+        preparedSnapshot
+            .generatedPsiFiles()
+            // Code fragment 的模块身份由创建时的 context 决定，公共协议禁止写入 contextModule。
+            .filterNot { it is org.cangnova.cangjie.psi.CjCodeFragment }
             .forEach { generatedFile ->
                 check(generatedFile.contextModule == null || generatedFile.contextModule == caModule) {
                     "A macro-generated PSI file cannot belong to multiple Analysis API modules."
@@ -185,11 +192,23 @@ abstract class LLCfirResolvableModuleSession(
             // checker 阶段消费的是快照文件；同步刷新其 extend owner/package 索引，避免索引仍指向旧 raw 声明。
             extendIndexStoreOrNull?.recordDeclarationSources(preparedSnapshot.files)
             // 写访问屏障阻止分析读者跨过此视图切换；释放屏障前同时淘汰所有旧语义缓存。
-            moduleComponents.cache.invalidateRawCfirFiles()
-            moduleComponents.fileStructureCache.clear()
-            LLCfirSessionInvalidationService.getInstance(project).invalidateDependentsAfterMacroPublication(caModule)
+            invalidateMacroSemanticAnalysis()
         }
         return published
+    }
+
+    /**
+     * 宏名称空间的可用性变化也是语义版本切换。调用方必须在同一写屏障内提交产品和撤销
+     * 已解析 IR、结构诊断及依赖会话；仅清空诊断列表不能撤销函数体中的旧 error type。
+     */
+    fun invalidateMacroSemanticAnalysis() {
+        check(ApplicationManager.getApplication().isWriteAccessAllowed) {
+            "Macro semantic availability must change under an IntelliJ write action."
+        }
+        invalidateLookupTagBindings()
+        moduleComponents.cache.invalidateRawCfirFiles()
+        moduleComponents.fileStructureCache.clear()
+        LLCfirSessionInvalidationService.getInstance(project).invalidateDependentsAfterMacroPublication(caModule)
     }
 
     /** 保留已有 Success 调用方的 JVM 方法签名，同时复用通用的完整批次路径。 */

@@ -6,11 +6,18 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder
 
 import com.google.common.collect.MapMaker
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
+import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
+import org.cangnova.cangjie.analysis.api.CaPlatformInterface
+import org.cangnova.cangjie.analysis.api.platform.modification.publishModuleOutOfBlockModificationEvent
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.statistics.LLStatisticsOnlyApi
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
@@ -25,6 +32,8 @@ import org.cangnova.cangjie.source.AbstractCjSourceElement
 import org.cangnova.cangjie.source.psi
 import org.cangnova.cangjie.utils.ThreadSafe
 import java.util.concurrent.ConcurrentMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Caches the [CjFile] to [CfirFile] mapping of a [CaModule][org.cangnova.cangjie.analysis.api.projectStructure.CaModule].
@@ -36,11 +45,20 @@ internal abstract class ModuleFileCache {
      */
     abstract val moduleComponents: LLCfirModuleResolveComponents
 
+    /** RAW 表整体清空的代次，符号缓存不能只按宏发布代次判断声明仍然有效。 */
+    abstract val rawInvalidationCount: Long
+
     /** 文件集合及宏语义视图的版本；查询派生索引不需要为缓存命中枚举全部源树。 */
     abstract fun getFileSetVersion(): ModuleFileCacheVersion
 
-    /** 同一次读取捕获文件视图及其版本，避免宏软快照回收时混用展开与源视图。 */
+    /** 同一次读取捕获文件视图及其版本，避免混用宏发布前后的展开与源视图。 */
     abstract fun getFileSetSnapshot(): ModuleFileCacheSnapshot
+
+    /** 扩展索引的实际输入版本；无扩展的文件首次加载不改变已经完成的目标或包查询。 */
+    abstract fun getExtendSourcesVersion(): ModuleExtendSourcesVersion
+
+    /** 同一次捕获真实扩展文件清单与其版本，保留宏发布视图和所有原声明身份。 */
+    abstract fun getExtendSourcesSnapshot(): ModuleExtendSourcesSnapshot
 
     /**
      * @return [CfirFile] by [file] if it was previously built or runs [createValue] otherwise
@@ -91,7 +109,7 @@ internal abstract class ModuleFileCache {
 
 /**
  * 派生索引消费的文件集合版本。
- * 宏快照软引用回收不会改变 store 版本，必须同时区分展开视图与物理源视图。
+ * 宏发布或显式失效改变语义视图，必须同时区分展开视图与物理源视图。
  */
 internal data class ModuleFileCacheVersion(
     val rawFiles: Long,
@@ -105,6 +123,19 @@ internal data class ModuleFileCacheSnapshot(
     val files: Collection<CfirFile>,
 )
 
+/** 扩展来源增长、来源替换和宏语义发布独立于普通 raw 文件加载。 */
+internal data class ModuleExtendSourcesVersion(
+    val rawExtendSources: Long,
+    val macroPublication: Long,
+    val hasMacroSnapshot: Boolean,
+)
+
+/** 只裁剪不含扩展的文件；每个保留文件仍是原完整 CFIR 产品。 */
+internal data class ModuleExtendSourcesSnapshot(
+    val version: ModuleExtendSourcesVersion,
+    val files: Collection<CfirFile>,
+)
+
 /**
  * 基于弱 key map 的模块文件 cache 实现。
  */
@@ -114,101 +145,226 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
      */
     private val cjFileToSource: ConcurrentMap<CjFile, LLCfirFileSourceGeneration> = MapMaker().weakKeys().makeMap()
 
-    private var rawFilesVersion = 0L
+    /** 按物理源文件隔离构建锁，避免解析文件 A 时阻塞其他文件的构建与全部缓存读路径。 */
+    private val fileCreationLocks: ConcurrentMap<CjFile, Any> = MapMaker().weakKeys().makeMap()
 
-    override fun getFileSetVersion(): ModuleFileCacheVersion =
-        synchronized(moduleComponents.session) {
-            val macroStore = moduleComponents.macroSemanticSnapshotStore
-            ModuleFileCacheVersion(rawFilesVersion, macroStore.modificationCount, macroStore.snapshot != null)
+    /** 仅保护表发布 / 替换 / 全局清空的叶子锁（不持有时调用任何外部回调或 session 锁）。 */
+    private val cacheWriteLock = Any()
+
+    private val rawFilesVersion = AtomicLong(0L)
+    private val rawExtendSourcesVersion = AtomicLong(0L)
+
+    /** 每次 `invalidateRawCfirFiles` 递增，防止并发构建将失效前的旧结果写回已清空的表。 */
+    private val invalidateEpoch = AtomicLong(0L)
+
+    override val rawInvalidationCount: Long get() = invalidateEpoch.get()
+
+    /** 防止同一失活 session 在并发读请求里重复调度写动作失效。 */
+    private val staleSessionInvalidationScheduled = AtomicBoolean(false)
+
+    override fun getFileSetVersion(): ModuleFileCacheVersion {
+        val macroStore = moduleComponents.macroSemanticSnapshotStore
+        val publication = macroStore.publicationState()
+        return ModuleFileCacheVersion(rawFilesVersion.get(), publication.modificationCount, publication.snapshot != null)
+    }
+
+    override fun getExtendSourcesVersion(): ModuleExtendSourcesVersion =
+        synchronized(cacheWriteLock) {
+            val publication = moduleComponents.macroSemanticSnapshotStore.publicationState()
+            ModuleExtendSourcesVersion(rawExtendSourcesVersion.get(), publication.modificationCount, publication.snapshot != null)
         }
 
-    override fun getFileSetSnapshot(): ModuleFileCacheSnapshot =
-        synchronized(moduleComponents.session) {
-            val macroStore = moduleComponents.macroSemanticSnapshotStore
-            val macroSnapshot = macroStore.snapshot
-            val version = ModuleFileCacheVersion(rawFilesVersion, macroStore.modificationCount, macroSnapshot != null)
-            val files =
-                macroSnapshot?.files ?: cjFileToSource.values.distinct().map { source ->
-                    source.requireConsistentInput(moduleComponents.session)
-                    source.cfirFile
-                }
-            ModuleFileCacheSnapshot(version, files)
-        }
+    override fun getExtendSourcesSnapshot(): ModuleExtendSourcesSnapshot {
+        // 发布锁只捕获表与计数；一致性验证和声明读取在锁外完成，不能在叶子锁内调用解析器。
+        val (publication, rawSnapshot) =
+            synchronized(cacheWriteLock) {
+                moduleComponents.macroSemanticSnapshotStore.publicationState() to
+                    (rawExtendSourcesVersion.get() to cjFileToSource.values.distinct())
+            }
+        val files =
+            publication.snapshot?.files ?: rawSnapshot.second.map { source ->
+                requireConsistentOrInvalidateStaleSession(source)
+                source.cfirFile
+            }
+        return ModuleExtendSourcesSnapshot(
+            ModuleExtendSourcesVersion(rawSnapshot.first, publication.modificationCount, publication.snapshot != null),
+            files.filter { it.hasTopLevelExtends() },
+        )
+    }
+
+    override fun getFileSetSnapshot(): ModuleFileCacheSnapshot {
+        val macroStore = moduleComponents.macroSemanticSnapshotStore
+        val publication = macroStore.publicationState()
+        val macroSnapshot = publication.snapshot
+        val version = ModuleFileCacheVersion(rawFilesVersion.get(), publication.modificationCount, macroSnapshot != null)
+        val files =
+            macroSnapshot?.files ?: cjFileToSource.values.distinct().map { source ->
+                requireConsistentOrInvalidateStaleSession(source)
+                source.cfirFile
+            }
+        return ModuleFileCacheSnapshot(version, files)
+    }
 
     /**
-     * 返回物理 PSI 对应的 raw CFIR 文件，缺失时原子创建并缓存。
+     * 返回物理 PSI 对应的 raw CFIR 文件，缺失时按源文件粒度加锁原子创建并缓存。
      *
      * 宏语义快照属于 provider 的 expanded 视图，不能替换这份按 PSI 身份映射的源树。
      */
-    override fun fileCached(file: CjFile, createValue: () -> LLCfirFileSourceGeneration): CfirFile = synchronized(moduleComponents.session) {
+    override fun fileCached(
+        file: CjFile,
+        createValue: () -> LLCfirFileSourceGeneration,
+    ): CfirFile {
         val suppliedProduct = file.compilationParsingResultOrNull()
+        // 目标树的请求只属于该产品；已经退休的目标不能以 origin 身份命中新一代缓存。
+        if (suppliedProduct != null && !suppliedProduct.isCurrent()) throw LLCfirSourcePsiInvalidatedException()
         val origin = suppliedProduct?.originFile ?: file
-        val entry = cjFileToSource[origin] ?: createValue().also {
-            check(it.product.originFile === origin)
-            it.requireConsistentInput(moduleComponents.session)
-            it.registerDeclarationOwners()
-            cjFileToSource[origin] = it
-            cjFileToSource[it.product.file] = it
-            rawFilesVersion++
+
+        // 命中快路径完全无锁：避免所有并发读线程在 session 监视器上排队。
+        cjFileToSource[origin]?.let { existing ->
+            return validateAndExtractCfirFile(existing, suppliedProduct)
         }
-        check(suppliedProduct == null || suppliedProduct === entry.product) { "A retired target PSI product cannot re-enter the file cache." }
-        entry.requireConsistentInput(moduleComponents.session)
-        entry.cfirFile
+
+        val fileLock = fileCreationLocks.computeIfAbsent(origin) { Any() }
+        val entry =
+            synchronized(fileLock) {
+                cjFileToSource[origin]?.let { return@synchronized it }
+                val epochBefore = invalidateEpoch.get()
+                val created = createValue()
+                check(created.product.originFile === origin)
+                created.requireConsistentInput(moduleComponents.session)
+                created.registerDeclarationOwners()
+                synchronized(cacheWriteLock) {
+                    if (invalidateEpoch.get() != epochBefore) {
+                        // 构建期间发生了全局 raw 失效，不污染已清空的表；直接返回当前最新或本次构建结果。
+                        cjFileToSource[origin] ?: created
+                    } else {
+                        // 先写 product.file 再写 origin，保证无锁读路径看到 origin 时 product.file 已可见。
+                        cjFileToSource[created.product.file] = created
+                        cjFileToSource[origin] = created
+                        rawFilesVersion.incrementAndGet()
+                        if (created.cfirFile.hasTopLevelExtends()) rawExtendSourcesVersion.incrementAndGet()
+                        created
+                    }
+                }
+            }
+        return validateAndExtractCfirFile(entry, suppliedProduct)
     }
 
-    override fun compilationElement(element: PsiElement): PsiElement? = synchronized(moduleComponents.session) {
-        val psiFile = element.containingFile as? CjFile ?: return@synchronized null
+    private fun validateAndExtractCfirFile(
+        entry: LLCfirFileSourceGeneration,
+        suppliedProduct: org.cangnova.cangjie.parsing.ParsedCangJiePsiFile?,
+    ): CfirFile {
+        if (suppliedProduct != null && suppliedProduct !== entry.product) throw LLCfirSourcePsiInvalidatedException()
+        if (suppliedProduct == null) {
+            requireConsistentOrInvalidateStaleSession(entry)
+        } else {
+            entry.requireConsistentInput(moduleComponents.session)
+        }
+        return entry.cfirFile
+    }
+
+    /**
+     * 校验缓存代次；当物理源文件的文档已提交而缓存代次仍被外部事件（如索引期间的 `onContentReload`）
+     * 永久撤销时，调度一次模块级 out-of-block 失效，打破 Daemon 在旧 session 上反复抛出 PCE 的死循环。
+     */
+    @OptIn(CaPlatformInterface::class)
+    private fun requireConsistentOrInvalidateStaleSession(entry: LLCfirFileSourceGeneration) {
+        try {
+            entry.requireConsistentInput(moduleComponents.session)
+        } catch (invalidated: LLCfirSourcePsiInvalidatedException) {
+            scheduleStaleSessionInvalidationIfCommitted(entry.product.originFile)
+            throw invalidated
+        }
+    }
+
+    @OptIn(CaPlatformInterface::class)
+    private fun scheduleStaleSessionInvalidationIfCommitted(originFile: CjFile) {
+        val session = moduleComponents.session
+        val project = session.project
+        if (project.isDisposed || !session.isValid) return
+        // 未提交的文档编辑属于正常短暂不一致，等待 commitDocument 走常规修改通道，不提前触发 OOBM。
+        if (originFile.isValid) {
+            val documentManager = PsiDocumentManager.getInstance(project)
+            val cachedDocument = documentManager.getCachedDocument(originFile)
+            if (cachedDocument != null && documentManager.isUncommited(cachedDocument)) return
+        }
+        if (!staleSessionInvalidationScheduled.compareAndSet(false, true)) return
+        val application = ApplicationManager.getApplication() ?: return
+        application.invokeLater(
+            {
+                if (project.isDisposed || !session.isValid) return@invokeLater
+                application.runWriteAction {
+                    if (!project.isDisposed && session.isValid) {
+                        session.caModule.publishModuleOutOfBlockModificationEvent()
+                    }
+                }
+            },
+            ModalityState.nonModal(),
+        )
+    }
+
+    override fun compilationElement(element: PsiElement): PsiElement? {
+        val psiFile = element.containingFile as? CjFile ?: return null
         val snapshot = moduleComponents.macroSemanticSnapshotStore.snapshot
         if (snapshot != null && (snapshot.fileForSource(psiFile) != null || snapshot.ownsReparsedPsi(element))) {
-            return@synchronized snapshot.compilationElement(element)
+            return snapshot.compilationElement(element)
         }
-        cjFileToSource[psiFile]?.compilationElement(element, moduleComponents.session)
+        return cjFileToSource[psiFile]?.compilationElement(element, moduleComponents.session)
     }
 
-    override fun getFileSourceForModification(originFile: CjFile): LLCfirFileSourceGeneration? = synchronized(moduleComponents.session) {
-        cjFileToSource[originFile]?.also {
-            check(it.product.originFile === originFile)
-            it.requireConsistentConfiguration(moduleComponents.session)
+    override fun getFileSourceForModification(originFile: CjFile): LLCfirFileSourceGeneration? =
+        synchronized(cacheWriteLock) {
+            cjFileToSource[originFile]?.also {
+                check(it.product.originFile === originFile)
+                it.requireConsistentConfiguration(moduleComponents.session)
+            }
         }
-    }
 
-    override fun replaceFileSource(previous: LLCfirFileSourceGeneration, next: LLCfirFileSourceGeneration): Unit =
-        synchronized(moduleComponents.session) {
+    override fun replaceFileSource(
+        previous: LLCfirFileSourceGeneration,
+        next: LLCfirFileSourceGeneration,
+    ): Unit =
+        synchronized(cacheWriteLock) {
             check(previous.cfirFile === next.cfirFile && previous.product.originFile === next.product.originFile)
             check(cjFileToSource[previous.product.originFile] === previous && cjFileToSource[previous.product.file] === previous)
             next.requireConsistentInput(moduleComponents.session)
-            cjFileToSource.remove(previous.product.file)
-            cjFileToSource[next.product.originFile] = next
+            if (previous.cfirFile.hasTopLevelExtends() || next.cfirFile.hasTopLevelExtends()) rawExtendSourcesVersion.incrementAndGet()
             cjFileToSource[next.product.file] = next
+            cjFileToSource[next.product.originFile] = next
+            if (previous.product.file !== next.product.file && previous.product.file !== next.product.originFile) {
+                cjFileToSource.remove(previous.product.file)
+            }
         }
 
-    override fun originalSource(source: AbstractCjSourceElement): AbstractCjSourceElement? = synchronized(moduleComponents.session) {
-        val syntax = when (source) {
-            is org.cangnova.cangjie.source.CjSourceElement -> source
-            is org.cangnova.cangjie.source.CjOffsetsOnlySourceElement -> source.sourceAnchor ?: return@synchronized null
-        }
-        val file = syntax.psi?.containingFile as? CjFile ?: return@synchronized null
+    override fun originalSource(source: AbstractCjSourceElement): AbstractCjSourceElement? {
+        val syntax =
+            when (source) {
+                is org.cangnova.cangjie.source.CjSourceElement -> source
+                is org.cangnova.cangjie.source.CjOffsetsOnlySourceElement -> source.sourceAnchor ?: return null
+            }
+        val file = syntax.psi?.containingFile as? CjFile ?: return null
         val snapshot = moduleComponents.macroSemanticSnapshotStore.snapshot
         if (snapshot?.fileForSource(file) != null) {
-            return@synchronized mapPsiSource(syntax, snapshot::originalElement)
+            return mapPsiSource(syntax, snapshot::originalElement)
         }
-        cjFileToSource[file]?.originalSource(source, moduleComponents.session)
+        return cjFileToSource[file]?.originalSource(source, moduleComponents.session)
     }
 
     /**
      * 从弱 key cache 中查询已构建 raw CFIR 文件。
      */
-    override fun getCachedCfirFile(cjFile: CjFile): CfirFile? = synchronized(moduleComponents.session) {
+    override fun getCachedCfirFile(cjFile: CjFile): CfirFile? =
         cjFileToSource[cjFile]?.also { it.requireConsistentInput(moduleComponents.session) }?.cfirFile
-    }
 
     /**
      * 快照发布改变了 raw CFIR 后续解析所依赖的符号视图，旧树的已解析引用必须整体退役。
      */
     override fun invalidateRawCfirFiles(): Unit =
-        synchronized(moduleComponents.session) {
+        synchronized(cacheWriteLock) {
+            invalidateEpoch.incrementAndGet()
             cjFileToSource.clear()
-            rawFilesVersion += 1
+            rawFilesVersion.incrementAndGet()
+            rawExtendSourcesVersion.incrementAndGet()
         }
 
     /**
@@ -238,24 +394,33 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
     }
 
     private fun CfirFile.containsDeclarationInSkeleton(declaration: CfirDeclaration): Boolean {
+        val targetPsi = declaration.psi ?: return false
         var found = false
-        accept(object : CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                if (found) return
-                if (element === declaration) {
-                    found = true
-                    return
+        accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (found) return
+                    if (element === declaration) {
+                        found = true
+                        return
+                    }
+                    // 只访问目标声明的源码祖先路径，避免扫描兄弟声明正在解析的可变正文。
+                    if (element is CfirDeclaration && element !== this@containsDeclarationInSkeleton) {
+                        val sourcePsi = element.psi
+                        if (sourcePsi != null && !PsiTreeUtil.isAncestor(sourcePsi, targetPsi, false)) return
+                    }
+                    if (element is CfirBlock || element is CfirLazyBlock || element is CfirExpression || element is CfirLazyExpression) {
+                        return
+                    }
+                    element.acceptChildren(this)
                 }
-                if (element is CfirBlock || element is CfirLazyBlock || element is CfirExpression || element is CfirLazyExpression) {
-                    return
-                }
-                element.acceptChildren(this)
-            }
-        })
+            },
+        )
         return found
     }
 
     private fun CfirFile.containsDeclarationInBodies(declaration: CfirDeclaration): Boolean {
+        val targetPsi = declaration.psi ?: return false
         repeat(8) {
             try {
                 var found = false
@@ -266,6 +431,10 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
                             if (element === declaration) {
                                 found = true
                                 return
+                            }
+                            if (element is CfirDeclaration && element !== this@containsDeclarationInBodies) {
+                                val sourcePsi = element.psi
+                                if (sourcePsi != null && !PsiTreeUtil.isAncestor(sourcePsi, targetPsi, false)) return
                             }
                             if (element is CfirLazyBlock || element is CfirLazyExpression) {
                                 return
@@ -290,4 +459,6 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
      */
     override fun getAllCachedCfirFilesForResolution(): Collection<CfirFile> =
         getFileSetSnapshot().files
+
+    private fun CfirFile.hasTopLevelExtends(): Boolean = declarations.any { it is CfirExtend }
 }

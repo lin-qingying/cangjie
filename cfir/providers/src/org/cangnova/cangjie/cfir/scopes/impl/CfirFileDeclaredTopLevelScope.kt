@@ -143,6 +143,8 @@ class CfirFileDeclaredTopLevelScope(
      */
     override fun getClassifierNames(): Set<Name> = classifiersByName.keys
 
+    override fun mayContainName(name: Name): Boolean = name in callablesByName || name in classifiersByName
+
     /**
      * 按名称处理当前文件顶层 classifier。
      */

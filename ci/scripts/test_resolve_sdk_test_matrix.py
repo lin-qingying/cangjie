@@ -2,6 +2,8 @@
 """Unit checks for PR SDK boundary selection without installing SDK archives."""
 
 import unittest
+from pathlib import PureWindowsPath
+from unittest.mock import patch
 
 import resolve_sdk_test_matrix as resolver
 
@@ -21,6 +23,14 @@ class SdkVersionBoundarySelectionTest(unittest.TestCase):
     def selected_versions(self, rule):
         selected = resolver.select_pr_versions(candidates(), [rule], "cjo-binary")
         return {sdk["version"] for sdk in selected}
+
+    def test_windows_fixture_identity_uses_canonical_separators(self):
+        root = PureWindowsPath("D:/build/worktree")
+        fixture = root / "cfir/analysis-tests/testData/versioned.cj"
+        with patch.object(resolver, "ROOT", root):
+            for expression in (">=1.1.0", "[1.0.0,1.2.0]"):
+                rule = resolver.parse_rule(expression, "SDK_VERSION", fixture)
+                self.assertEqual("cfir/analysis-tests/testData/versioned.cj", rule.file)
 
     def test_cjc_axis_selects_by_mapped_compiler_version(self):
         rule = resolver.Rule("CJC_VERSION", ">=", "1.1.0", None, False, "fixture.cj")

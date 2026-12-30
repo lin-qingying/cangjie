@@ -53,7 +53,7 @@ class CangjieWorkspaceOverlayIntegrationTest : AbstractLspIntegrationTest() {
                 val mainUri = (workspaceRoot / "src" / "main.cj").toUri().toString()
                 testSession.clearPublishedDiagnostics()
                 testSession.openDocument(mainUri, Files.readString(workspaceRoot / "src" / "main.cj"))
-                testSession.awaitDiagnosticsCount(1)
+                testSession.awaitPublishedDiagnostics(mainUri) { it.version == 1 && it.diagnostics.isEmpty() }
 
                 val diagnostics = diagnosticsFor(testSession, mainUri)
                 assertTrue(
@@ -92,11 +92,12 @@ class CangjieWorkspaceOverlayIntegrationTest : AbstractLspIntegrationTest() {
                 val dependencyUri = (workspaceRoot / "src" / "a" / "a.cj").toUri().toString()
 
                 testSession.openDocument(mainUri, Files.readString(workspaceRoot / "src" / "main.cj"))
-                testSession.awaitDiagnosticsCount(1)
+                testSession.awaitPublishedDiagnostics(mainUri) { it.version == 1 && it.diagnostics.isEmpty() }
 
                 testSession.clearPublishedDiagnostics()
                 testSession.openDocument(dependencyUri, Files.readString(workspaceRoot / "src" / "a" / "a.cj"))
-                testSession.awaitDiagnosticsCount(2)
+                testSession.awaitPublishedDiagnostics(mainUri) { it.version == 1 && it.diagnostics.isEmpty() }
+                testSession.awaitPublishedDiagnostics(dependencyUri) { it.version == 1 && it.diagnostics.isEmpty() }
                 assertTrue(
                     diagnosticsFor(testSession, mainUri).isEmpty(),
                     "打开依赖文件后主文件不应退化为 unresolved。actual=${diagnosticsFor(testSession, mainUri).map(::renderDiagnostic)}",
@@ -118,7 +119,9 @@ class CangjieWorkspaceOverlayIntegrationTest : AbstractLspIntegrationTest() {
                         }
                     """.trimIndent(),
                 )
-                testSession.awaitDiagnosticsCount(2)
+                testSession.awaitPublishedDiagnostics(mainUri) { report ->
+                    report.version == 1 && report.diagnostics.any { it.message.left?.contains("Unresolved reference") == true }
+                }
                 assertTrue(
                     diagnosticsFor(testSession, mainUri).any { diagnostic ->
                         diagnostic.message.left?.contains("Unresolved reference") == true
@@ -128,7 +131,8 @@ class CangjieWorkspaceOverlayIntegrationTest : AbstractLspIntegrationTest() {
 
                 testSession.clearPublishedDiagnostics()
                 testSession.closeDocument(dependencyUri)
-                testSession.awaitDiagnosticsCount(2)
+                testSession.awaitPublishedDiagnostics(dependencyUri) { it.version == 2 && it.diagnostics.isEmpty() }
+                testSession.awaitPublishedDiagnostics(mainUri) { it.version == 1 && it.diagnostics.isEmpty() }
                 assertTrue(
                     diagnosticsFor(testSession, dependencyUri).isEmpty(),
                     "关闭 overlay 文件后，客户端必须先收到该文件的清空诊断。actual=${diagnosticsFor(testSession, dependencyUri).map(::renderDiagnostic)}",
@@ -166,7 +170,7 @@ class CangjieWorkspaceOverlayIntegrationTest : AbstractLspIntegrationTest() {
                 val mainUri = (workspaceRoot / "src" / "main.cj").toUri().toString()
                 testSession.clearPublishedDiagnostics()
                 testSession.openDocument(mainUri, Files.readString(workspaceRoot / "src" / "main.cj"))
-                testSession.awaitDiagnosticsCount(1)
+                testSession.awaitPublishedDiagnostics(mainUri) { it.version == 1 && it.diagnostics.isEmpty() }
 
                 val diagnostics = diagnosticsFor(testSession, mainUri)
                 assertTrue(
@@ -215,6 +219,8 @@ class CangjieWorkspaceOverlayIntegrationTest : AbstractLspIntegrationTest() {
 
         return InitializeParams().apply {
             this.rootUri = workspaceUri
+            // 精确等待诊断版本需要在真实 initialize 中声明客户端的 versionSupport。
+            capabilities = fullFeaturedCapabilities()
             workspaceFolders = listOf(WorkspaceFolder(workspaceUri, workspaceName))
             initializationOptions = mapOf(
                 "stdLibPathOption" to stdlibRoot.toString(),
@@ -247,10 +253,7 @@ class CangjieWorkspaceOverlayIntegrationTest : AbstractLspIntegrationTest() {
         session: org.cangnova.cangjie.lsp.framework.LspIntegrationTestSession,
         documentUri: String,
     ): List<Diagnostic> {
-        return session.publishedDiagnostics()
-            .lastOrNull { published -> published.uri == documentUri }
-            ?.diagnostics
-            .orEmpty()
+        return session.awaitPublishedDiagnostics(documentUri).diagnostics
     }
 
     /**

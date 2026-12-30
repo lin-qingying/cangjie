@@ -22,6 +22,7 @@ import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTra
 import org.cangnova.cangjie.analysis.api.platform.modification.CaSessionInvalidationService
 import org.cangnova.cangjie.analysis.api.platform.modification.KotlinModuleStateModificationEvent
 import org.cangnova.cangjie.analysis.api.platform.modification.KotlinModuleStateModificationKind
+import org.cangnova.cangjie.analysis.api.platform.modification.publishModificationEvent
 import org.cangnova.cangjie.analysis.api.platform.permissions.CaAnalysisPermissionChecker
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleBase
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleProvider
@@ -40,7 +41,6 @@ import org.cangnova.cangjie.analysis.api.session.CaSessionProvider
 import org.cangnova.cangjie.analysis.decompiled.psi.BuiltinsVirtualFileProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirInternals
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.LLCfirBuiltinsSessionFactory
-import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSessionInvalidationService
 import org.cangnova.cangjie.lsp.state.LspTextDocument
 import org.cangnova.cangjie.lsp.state.LspWorkspaceModuleDefinition
 import org.cangnova.cangjie.lsp.state.LspWorkspaceState
@@ -123,6 +123,8 @@ class AnalysisApiLspProjectStructureState(
          * 该模块包含的仓颉 PSI 源文件。
          */
         val sourceFiles: List<CjFile>,
+        /** 捕获本轮文件输入代次；同一磁盘 PSI 的内容更新也必须使其实际 owner 失效。 */
+        val sourceModificationStamps: List<Long>,
         /**
          * 与 [sourceFiles] 顺序对应的文档 URI。
          */
@@ -135,6 +137,13 @@ class AnalysisApiLspProjectStructureState(
          * 该模块中由打开文档 overlay 覆盖的 URI 集合。
          */
         val documentUris: Set<String>,
+    )
+
+    /** 已在候选图中验证并映射到稳定身份的源码依赖，提交时保留三种边的独立语义。 */
+    private data class SourceModuleDependencies(
+        val regular: List<CaModule>,
+        val dependsOn: List<CaModule>,
+        val friends: List<CaModule>,
     )
 
     /**
@@ -168,6 +177,12 @@ class AnalysisApiLspProjectStructureState(
      * 全局项目结构修改计数。
      */
     private val globalModificationCount = AtomicLong(0)
+
+    /** 实际模块定义、源码根与 binary roots 图的代次，独立于普通文档内容修改。 */
+    private val rootsModificationCount = AtomicLong(0)
+
+    internal val projectRootsModificationCount: Long
+        get() = rootsModificationCount.get()
 
     /**
      * 按模块维护的修改计数。
@@ -277,21 +292,32 @@ class AnalysisApiLspProjectStructureState(
         get() = globalModificationCount.get()
 
     /**
-     * 根据当前工作区定义和打开文档状态重建工作区模块图。
+     * 根据当前工作区定义和打开文档状态提交模块图与文件输入。
      *
      * 打开文档对应的磁盘文件会从工作区源码枚举中显式排除，由 snapshot 模块承载；
      * 这样同一份源码在任一时刻只会有一个真实 use-site 入口，不会同时混入磁盘旧文本和内存快照。
      */
-    internal fun configure(workspaceState: LspWorkspaceState) {
+    internal fun configure(
+        workspaceState: LspWorkspaceState,
+        changedFileUris: Collection<String> = emptyList(),
+    ) {
         // 模块图替换、计数更新与 LL/API 退役共用写动作，读者不能观察中间映射。
         ApplicationManager.getApplication().runWriteAction {
+            val previousEntries = workspaceModulesByName.values.toList()
+            val previousLibraries = libraryModulesByRoot.toMap()
+            val previousDanglingEntries = danglingSnapshotsByUri.toMap()
             val previousModules =
-                buildSet {
+                buildSet<CaModule> {
                     addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
                     addAll(libraryModulesByRoot.values)
                     addAll(danglingSnapshotsByUri.values.map(DanglingSnapshotEntry::module))
                 }
-            val newEntries =
+            // 在复用模块重绑定依赖之前保存旧图，移除依赖和模块同样需要退休原来的消费者。
+            val previousDependencies = dependencyEdges(previousModules)
+            val changedPaths = changedFileUris.mapNotNull(String::uriToPathOrNull).map(Path::normalize).distinct()
+            changedPaths.forEach(::refreshChangedFileTree)
+            // 所有可失败的根、refinement 与库图准备均使用未发布的候选模块。
+            val candidateEntries =
                 buildWorkspaceModuleEntries(
                     definitions = workspaceState.projectConfiguration().workspaceModules,
                     openSnapshots = openSnapshotsByUri.values.toList(),
@@ -299,11 +325,106 @@ class AnalysisApiLspProjectStructureState(
             val configuration = workspaceState.projectConfiguration()
             val libraryEntries =
                 buildLibraryModules(
-                    newEntries,
+                    candidateEntries,
                     configuration.librarySearchPaths,
                 )
+            val newEntries =
+                candidateEntries.map { candidate ->
+                    val previous = workspaceModulesByName[candidate.definition.name]
+                    if (previous?.definition == candidate.definition && previous.sourceRootPaths == candidate.sourceRootPaths) {
+                        candidate.copy(module = previous.module)
+                    } else {
+                        candidate
+                    }
+                }
+            val canonicalModules =
+                buildMap<CaModule, CaModule> {
+                    candidateEntries.zip(newEntries).forEach { (candidate, current) -> put(candidate.module, current.module) }
+                    libraryEntries.values.forEach { put(it, it) }
+                }
+            val sourceDependencies =
+                candidateEntries.associate { candidate ->
+                    canonicalModules.getValue(candidate.module) to
+                        SourceModuleDependencies(
+                            candidate.module.directRegularDependencies.map(canonicalModules::getValue),
+                            candidate.module.directDependsOnDependencies.map(canonicalModules::getValue),
+                            candidate.module.directFriendDependencies.map(canonicalModules::getValue),
+                        )
+                }
             val workspaceDocumentUris = newEntries.flatMapTo(linkedSetOf()) { it.documentUris }
+            val rootsChanged =
+                previousEntries.map(WorkspaceModuleEntry::definition) != newEntries.map(WorkspaceModuleEntry::definition) ||
+                    previousLibraries.keys != libraryEntries.keys ||
+                    libraryEntries.any { (root, module) -> previousLibraries[root] !== module }
 
+            val danglingEntries =
+                buildDanglingSnapshotEntries(
+                    openSnapshots =
+                        openSnapshotsByUri.values
+                            .filterNot { snapshot -> snapshot.document.uri in workspaceDocumentUris }
+                            .sortedBy { snapshot -> snapshot.document.uri },
+                    previousEntries = previousDanglingEntries,
+                    workspaceEntries = newEntries,
+                )
+            val currentModules =
+                buildSet<CaModule> {
+                    addAll(newEntries.map(WorkspaceModuleEntry::module))
+                    addAll(libraryEntries.values)
+                    addAll(danglingEntries.map(DanglingSnapshotEntry::module))
+                }
+            val changedModules = (previousModules - currentModules + (currentModules - previousModules)).toMutableSet()
+            val previousEntriesByName = previousEntries.associateBy { it.definition.name }
+            newEntries.forEach { entry ->
+                val previous = previousEntriesByName[entry.definition.name]
+                if (previous == null || previous.sourceFiles != entry.sourceFiles ||
+                    previous.sourceModificationStamps != entry.sourceModificationStamps
+                ) {
+                    changedModules.add(entry.module)
+                }
+                if (changedPaths.any { path -> entry.sourceRootPaths.any { root -> isUnder(root, path) || isUnder(path, root) } }) {
+                    changedModules.add(entry.module)
+                }
+            }
+            (previousLibraries.entries + libraryEntries.entries).forEach { (root, module) ->
+                if (changedPaths.any { path -> isUnder(root, path) || isUnder(path, root) }) changedModules.add(module)
+            }
+            val currentDependencies =
+                buildMap<CaModule, Set<CaModule>> {
+                    sourceDependencies.forEach { (module, inputs) ->
+                        put(module, (inputs.regular + inputs.dependsOn + inputs.friends).toSet())
+                    }
+                    libraryEntries.values.forEach { put(it, emptySet()) }
+                    danglingEntries.forEach { put(it.module, setOf(it.module.contextModule)) }
+                }
+            currentDependencies.forEach { (module, dependencies) ->
+                if (previousDependencies[module] != dependencies) changedModules.add(module)
+            }
+            val dependencies =
+                (previousDependencies.keys + currentDependencies.keys).associateWith { module ->
+                    previousDependencies[module].orEmpty() + currentDependencies[module].orEmpty()
+                }
+            val affected = affectedModules(changedModules, dependencies)
+
+            // ModuleState 事件按平台合同在修改前发布，旧会话只能观察已发布的旧依赖图。
+            invalidate(affected)
+
+            // 准备与校验已全部完成，从这里开始整体提交稳定模块、映射、代次和会话退役。
+            newEntries.forEach { entry ->
+                val inputs = sourceDependencies.getValue(entry.module)
+                entry.module.replacePsiRoots(entry.sourceFiles)
+                entry.module.directRegularDependencies.apply {
+                    clear()
+                    addAll(inputs.regular)
+                }
+                entry.module.directDependsOnDependencies.apply {
+                    clear()
+                    addAll(inputs.dependsOn)
+                }
+                entry.module.directFriendDependencies.apply {
+                    clear()
+                    addAll(inputs.friends)
+                }
+            }
             libraryModulesByRoot.clear()
             libraryModulesByRoot.putAll(libraryEntries)
             workspaceModulesByName.clear()
@@ -311,39 +432,18 @@ class AnalysisApiLspProjectStructureState(
             danglingSnapshotsByUri.clear()
             documentUriByPsiFile.clear()
             modulesByPsiFile.clear()
-
             newEntries.forEach { entry ->
                 workspaceModulesByName[entry.definition.name] = entry
-                entry.sourceFiles.forEach { psiFile ->
-                    modulesByPsiFile[psiFile] = entry.module
-                }
-                entry.sourceFiles.zip(entry.sourceDocumentUris).forEach { (psiFile, documentUri) ->
-                    documentUriByPsiFile[psiFile] = documentUri
-                }
-                entry.documentUris.forEach { documentUri ->
-                    workspaceModuleByDocumentUri[documentUri] = entry.module
-                }
+                entry.sourceFiles.forEach { modulesByPsiFile[it] = entry.module }
+                entry.sourceFiles.zip(entry.sourceDocumentUris).forEach { (file, uri) -> documentUriByPsiFile[file] = uri }
+                entry.documentUris.forEach { workspaceModuleByDocumentUri[it] = entry.module }
             }
-            val danglingEntries =
-                buildDanglingSnapshotEntries(
-                    openSnapshots =
-                        openSnapshotsByUri.values
-                            .filterNot { snapshot -> snapshot.document.uri in workspaceDocumentUris }
-                            .sortedBy { snapshot -> snapshot.document.uri },
-                )
             danglingEntries.forEach { entry ->
                 danglingSnapshotsByUri[entry.document.uri] = entry
                 modulesByPsiFile[entry.psiFile] = entry.module
                 documentUriByPsiFile[entry.psiFile] = entry.document.uri
             }
-
-            val currentModules =
-                buildSet {
-                    addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
-                    addAll(libraryModulesByRoot.values)
-                    addAll(danglingEntries.map(DanglingSnapshotEntry::module))
-                }
-            invalidate(previousModules + currentModules)
+            if (rootsChanged) rootsModificationCount.incrementAndGet()
         }
     }
 
@@ -366,9 +466,9 @@ class AnalysisApiLspProjectStructureState(
     }
 
     /**
-     * 返回指定模块的修改计数（单调递增，始终叠加全局计数）。
+     * 返回指定模块及其实际依赖输入的修改计数；无关模块的内容修改不改变此代次。
      */
-    internal fun getModuleModificationCount(module: CaModule): Long = modificationCount + (moduleModificationCounts[module]?.get() ?: 0L)
+    internal fun getModuleModificationCount(module: CaModule): Long = moduleModificationCounts[module]?.get() ?: 0L
 
     /**
      * 根据稳定模块名查找当前项目结构中的模块。
@@ -484,20 +584,47 @@ class AnalysisApiLspProjectStructureState(
 
         // revision、真实 LL session 退役和 API cache 逐出必须在同一次写动作内提交。
         ApplicationManager.getApplication().runWriteAction {
+            val affected = affectedModules(modules, dependencyEdges(allModules))
             globalModificationCount.incrementAndGet()
-            modules.forEach { module ->
+            affected.forEach { module ->
                 moduleModificationCounts.computeIfAbsent(module) { AtomicLong(0) }.incrementAndGet()
             }
 
-            val invalidationService = LLCfirSessionInvalidationService.getInstance(project)
-            modules.forEach { module ->
-                invalidationService.invalidate(KotlinModuleStateModificationEvent(module, KotlinModuleStateModificationKind.UPDATE))
+            affected.forEach { module ->
+                // 所有平台观察者共享正式事件；稳定 library 身份的二进制索引也必须收到输入换代。
+                project.publishModificationEvent(KotlinModuleStateModificationEvent(module, KotlinModuleStateModificationKind.UPDATE))
             }
             val delegatedInvalidationService = project.getService(CaSessionProvider::class.java) as? CaSessionInvalidationService
             if (delegatedInvalidationService != null) {
-                delegatedInvalidationService.invalidate(modules)
+                delegatedInvalidationService.invalidate(affected)
             }
         }
+    }
+
+    /** regular、refinement、friend 和 dangling context 都是会话输入边，失效只沿反向依赖传播。 */
+    private fun dependencyEdges(modules: Collection<CaModule>): Map<CaModule, Set<CaModule>> =
+        modules.associateWith { module ->
+            buildSet {
+                addAll(module.directRegularDependencies)
+                addAll(module.directDependsOnDependencies)
+                addAll(module.directFriendDependencies)
+                if (module is CaDanglingFileModule) add(module.contextModule)
+            }
+        }
+
+    private fun affectedModules(
+        changed: Collection<CaModule>,
+        dependencies: Map<CaModule, Set<CaModule>>,
+    ): Set<CaModule> {
+        val affected = changed.toMutableSet()
+        val pending = ArrayDeque(changed)
+        while (pending.isNotEmpty()) {
+            val dependency = pending.removeFirst()
+            dependencies.forEach { (module, inputs) ->
+                if (dependency in inputs && affected.add(module)) pending.addLast(module)
+            }
+        }
+        return affected
     }
 
     /**
@@ -540,6 +667,7 @@ class AnalysisApiLspProjectStructureState(
                     definition = definition,
                     module = module,
                     sourceFiles = sourceFiles,
+                    sourceModificationStamps = sourceFiles.map { it.modificationStamp },
                     sourceDocumentUris =
                         sourceFileEntries.map { fileEntry ->
                             fileEntry.documentUri ?: fileEntry.path.toUri().toString()
@@ -603,7 +731,8 @@ class AnalysisApiLspProjectStructureState(
                 val platform = consumers.map { it.module.targetPlatform }.distinct().single()
                 val virtualRoot = checkNotNull(findLocalVirtualFile(root)) { "CJO root has no VFS view: $root" }
                 val psiRoot = checkNotNull(psiManager.findDirectory(virtualRoot)) { "CJO root has no PSI view: $root" }
-                CaLspLibraryModule(project, root, listOf(psiRoot), platform)
+                libraryModulesByRoot[root]?.takeIf { it.targetPlatform == platform && it.binaryRoots == listOf(psiRoot) }
+                    ?: CaLspLibraryModule(project, root, listOf(psiRoot), platform)
             }
         for ((sourceEntry, dependencies) in rootsBySource) {
             sourceEntry.module.directRegularDependencies.addAll(dependencies.map(libraries::getValue))
@@ -614,11 +743,18 @@ class AnalysisApiLspProjectStructureState(
     /**
      * 为工作区外的打开文档构建 dangling module 条目。
      */
-    private fun buildDanglingSnapshotEntries(openSnapshots: List<OpenDocumentSnapshotEntry>): List<DanglingSnapshotEntry> {
+    private fun buildDanglingSnapshotEntries(
+        openSnapshots: List<OpenDocumentSnapshotEntry>,
+        previousEntries: Map<String, DanglingSnapshotEntry>,
+        workspaceEntries: List<WorkspaceModuleEntry>,
+    ): List<DanglingSnapshotEntry> {
         return openSnapshots.mapNotNull { snapshot ->
             val contextModule =
-                snapshot.normalizedPath?.let(::findWorkspaceModuleForPath)
+                snapshot.normalizedPath?.let { findWorkspaceModuleForPath(it, workspaceEntries) }
                     ?: return@mapNotNull null
+            previousEntries[snapshot.document.uri]
+                ?.takeIf { it.psiFile === snapshot.psiFile && it.module.contextModule === contextModule }
+                ?.let { return@mapNotNull it.copy(document = snapshot.document) }
             DanglingSnapshotEntry(
                 document = snapshot.document,
                 module =
@@ -706,8 +842,11 @@ class AnalysisApiLspProjectStructureState(
     /**
      * 根据本地路径查找最精确的工作区源码模块。
      */
-    private fun findWorkspaceModuleForPath(targetPath: Path): CaLspSourceModule? =
-        workspaceModulesByName.values
+    private fun findWorkspaceModuleForPath(
+        targetPath: Path,
+        entries: Collection<WorkspaceModuleEntry> = workspaceModulesByName.values,
+    ): CaLspSourceModule? =
+        entries
             .sortedByDescending { entry -> entry.sourceRootPaths.maxOfOrNull { root -> root.toString().length } ?: 0 }
             .firstOrNull { entry -> entry.sourceRootPaths.any { root -> isUnder(root, targetPath) } }
             ?.module
@@ -773,6 +912,21 @@ class AnalysisApiLspProjectStructureState(
         val localFileSystem = StandardFileSystems.local()
         return localFileSystem.findFileByPath(path.toString())
             ?: localFileSystem.refreshAndFindFileByPath(path.toString())
+    }
+
+    /** 创建和删除可能没有叶子 VFS 节点，必须刷新实际存在的父目录以更新目录与二进制视图。 */
+    private fun refreshChangedFileTree(path: Path) {
+        var directory = if (Files.isDirectory(path)) path else path.parent
+        while (directory != null && !Files.isDirectory(directory)) directory = directory.parent
+        if (directory != null) {
+            StandardFileSystems.local().refreshAndFindFileByPath(directory.toString())?.refresh(false, true)
+        }
+        // Headless VFS 刷新不保证触发完整的 IDE PSI 重载，物理源码输入需明确重新读取磁盘。
+        if (path.isCangjieSourceFilePath() && Files.isRegularFile(path)) {
+            StandardFileSystems.local().findFileByPath(path.toString())?.let { file ->
+                psiManager.findFile(file)?.let(psiManager::reloadFromDisk)
+            }
+        }
     }
 
     /**
@@ -846,7 +1000,17 @@ internal class CaLspSourceModule(
      * 注意：LSP 的 `psiRoots` 是**源码文件**集合（供 content scope/符号提供者按文件消费），
      * 与 IDE 返回源码根目录不同；需要目录语义的调用方应使用 [sourceRoots]。
      */
-    override val psiRoots: List<PsiFileSystemItem> = psiRoots.toList()
+    @Volatile
+    private var currentPsiRoots: List<PsiFileSystemItem> = psiRoots.toList()
+
+    override val psiRoots: List<PsiFileSystemItem>
+        get() = currentPsiRoots
+
+    /** 文件输入换代保持实际模块身份；与项目结构映射、会话失效一起在写动作内提交。 */
+    internal fun replacePsiRoots(roots: List<PsiFileSystemItem>) {
+        check(ApplicationManager.getApplication().isWriteAccessAllowed)
+        currentPsiRoots = roots.toList()
+    }
 
     /**
      * 该源码模块的规范化源码根目录路径。

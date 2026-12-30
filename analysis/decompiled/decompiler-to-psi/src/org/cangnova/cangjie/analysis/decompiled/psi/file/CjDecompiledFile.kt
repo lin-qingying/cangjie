@@ -26,6 +26,7 @@ import org.cangnova.cangjie.psi.stubs.CangJieCompiledFileErrors
 import org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubImpl
 import org.cangnova.cangjie.psi.stubs.impl.deepCopy
 import org.cangnova.cangjie.utils.concurrent.block.LockedClearableLazyValue
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * 从 `.cjo` compiled stub 暴露出的仓颉反编译 PSI 文件。
@@ -43,13 +44,13 @@ abstract class CjDecompiledFile(
     CjCompiledTopLevelSummaryProvider {
     /** 仅从 `.cjo` 文件头提取包名与顶层名称摘要，避免查询包名或顶层名称时触发整包反序列化与 stub 构建。 */
     private val binaryHeaderFacts =
-        LockedClearableLazyValue(Any()) {
+        LockedClearableLazyValue(ReentrantLock()) {
             java.util.Optional.ofNullable(CjoBinaryFileReader.readDecompiledHeaderFacts(provider.virtualFile))
         }
 
     /** binary stub 是反编译文本与声明 PSI 的共同数据源。 */
     private val compiledFileStub =
-        LockedClearableLazyValue(Any()) {
+        LockedClearableLazyValue(ReentrantLock()) {
             CompiledStubBuilder.readOrBuildCompiledStub(this)
         }
 
@@ -79,7 +80,7 @@ abstract class CjDecompiledFile(
      * 第一次访问时读取或构建 compiled stub，再通过 decompiled text builder 渲染成可展示源码。
      */
     private val decompiledText =
-        LockedClearableLazyValue(Any()) {
+        LockedClearableLazyValue(ReentrantLock()) {
             buildDecompiledText(compiledFileStub.get())
         }
 

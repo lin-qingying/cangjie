@@ -46,7 +46,15 @@ object QuickFixTestSupport {
     ): List<PresentedQuickFix> {
         val diagnostic =
             diagnostics.filterIsInstance<D>().firstOrNull()
-                ?: error("夹具必须产出 ${D::class.simpleName} 诊断")
+                ?: error(
+                    "夹具必须产出 ${D::class.simpleName} 诊断；实际诊断：\n" +
+                        diagnostics.joinToString("\n") { actual ->
+                            "class=${actual.javaClass.name}, diagnosticClass=${actual.diagnosticClass.qualifiedName}, " +
+                                "factory=${actual.factoryName}, severity=${actual.severity}, " +
+                                "psiClass=${actual.psi.javaClass.name}, psi=${actual.psi.text}, " +
+                                "ranges=${actual.textRanges}, message=${actual.defaultMessage}"
+                        },
+                )
 
         val target = diagnostic.psi
         val file = target.containingFile ?: error("诊断 PSI 必须属于文件")

@@ -186,9 +186,14 @@ package org.cangnova.cangjie.analysis.api.components
 public enum class CaDiagnosticCheckerFilter
 ## org/cangnova/cangjie/analysis/api/components/CaDiagnosticProvider.kt
 package org.cangnova.cangjie.analysis.api.components
+public enum class CaDiagnosticCompleteness
+public class CaDiagnosticCollection( diagnostics: Collection<CaDiagnosticWithPsi<*>>, val completeness: CaDiagnosticCompleteness, val dependencyToken: Long?, )
+CaDiagnosticCollection.public val diagnostics: Collection<CaDiagnosticWithPsi<*>>
 public interface CaDiagnosticProvider : CaLifetimeOwner
 CaDiagnosticProvider.public fun CjElement.diagnostics(filter: CaDiagnosticCheckerFilter): Collection<CaDiagnosticWithPsi<*>>
 CaDiagnosticProvider.public fun CjFile.collectDiagnostics(filter: CaDiagnosticCheckerFilter): Collection<CaDiagnosticWithPsi<*>>
+CaDiagnosticProvider.public fun CjFile.collectDiagnosticsWithCompleteness(filter: CaDiagnosticCheckerFilter): CaDiagnosticCollection
+CaDiagnosticProvider.public fun CjFile.collectMacroConstructionDiagnostics(): Collection<CaDiagnosticWithPsi<*>>
 ## org/cangnova/cangjie/analysis/api/components/CaEvaluator.kt
 package org.cangnova.cangjie.analysis.api.components
 public interface CaEvaluator : CaLifetimeOwner
@@ -196,6 +201,7 @@ CaEvaluator.public fun CjExpression.evaluate(): CaCompileTimeValue?
 ## org/cangnova/cangjie/analysis/api/components/CaExpressionInformationProvider.kt
 package org.cangnova.cangjie.analysis.api.components
 public interface CaExpressionInformationProvider : CaLifetimeOwner
+CaExpressionInformationProvider.public val CjExpression.returnTargetSymbol: CaCallableSymbol?
 CaExpressionInformationProvider.public val CjExpression.isStatementLike: Boolean
 CaExpressionInformationProvider.public val CjExpression.isCompileTimeConstant: Boolean
 ## org/cangnova/cangjie/analysis/api/components/CaExpressionTypeProvider.kt
@@ -389,6 +395,7 @@ CaTypeInformationProvider.public val CaType.classLikeSymbol: CaClassLikeSymbol?
 ## org/cangnova/cangjie/analysis/api/components/CaTypeProvider.kt
 package org.cangnova.cangjie.analysis.api.components
 public interface CaTypeProvider : CaLifetimeOwner
+CaTypeProvider.public fun commonSupertype(types: Iterable<CaType>): CaType?
 CaTypeProvider.public val CaClassLikeSymbol.defaultType: CaType
 CaTypeProvider.public val CaValueParameterSymbol.varargArrayType: CaType?
 CaTypeProvider.public val CjTypeReference.type: CaType

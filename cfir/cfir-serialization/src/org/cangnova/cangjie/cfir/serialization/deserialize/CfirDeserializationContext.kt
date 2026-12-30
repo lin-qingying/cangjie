@@ -1,47 +1,30 @@
 package org.cangnova.cangjie.cfir.serialization.deserialize
 
 import PackageFormat.Package
-import kotlin.concurrent.withLock
 import PackageFormat.Position
 import org.cangnova.cangjie.LanguageVersionSettings
+import org.cangnova.cangjie.builtins.StandardNames
+import org.cangnova.cangjie.cfir.CfirEvaluatorResult
 import org.cangnova.cangjie.cfir.common.CfirModuleData
+import org.cangnova.cangjie.cfir.declarations.CfirBuiltInTypeKind
+import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
-import org.cangnova.cangjie.cfir.declarations.replaceResolvePhase
-import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
-import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
-import org.cangnova.cangjie.cfir.declarations.cjoDeclarationIndex
-import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
-import org.cangnova.cangjie.cfir.source.CfirSourceCallableSignature
-import org.cangnova.cangjie.cfir.source.CfirImportedDeclarationHeaderSource
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirBuiltInTypeKind
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationIndex
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.replaceResolvePhase
 import org.cangnova.cangjie.cfir.declarations.utils.evaluatedInitializer
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValueExpression
-import org.cangnova.cangjie.cfir.CfirEvaluatorResult
-import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
-import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
-import org.cangnova.cangjie.cfir.types.CfirTypeRef
-import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirClassSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirInterfaceSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirStructSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirBuiltInTypeSymbol
-import org.cangnova.cangjie.builtins.StandardNames
 import org.cangnova.cangjie.cfir.resolve.providers.CfirPrimitiveDeclarationFactory
-import org.cangnova.cangjie.cfir.symbols.CfirPrimitiveTypeSymbol
-import org.cangnova.cangjie.cfir.types.PrimitiveTypeKind
-import org.cangnova.cangjie.cfir.types.isExposedBuiltinClassifier
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoConstantRootSlot
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
-import org.cangnova.cangjie.cfir.serialization.cjo.CjoConstantRootSlot
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedConstantRoot
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedConstantStorage
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourcePosition
@@ -49,14 +32,30 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceExportSnapshot
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolver
 import org.cangnova.cangjie.cfir.serialization.provider.CfirClassLikeSymbolLookup
 import org.cangnova.cangjie.cfir.serialization.provider.CjoPackageContextProvider
+import org.cangnova.cangjie.cfir.session.implicitSystemAnnotations
+import org.cangnova.cangjie.cfir.session.languageVersionSettings
+import org.cangnova.cangjie.cfir.source.CfirImportedDeclarationHeaderSource
+import org.cangnova.cangjie.cfir.source.CfirSourceCallableSignature
 import org.cangnova.cangjie.cfir.source.CfirSourceImportedPosition
 import org.cangnova.cangjie.cfir.source.CfirSourcePositionIdentity
 import org.cangnova.cangjie.cfir.source.patterns
-import org.cangnova.cangjie.cfir.session.implicitSystemAnnotations
-import org.cangnova.cangjie.cfir.session.languageVersionSettings
+import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirBuiltInTypeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirInterfaceSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirPrimitiveTypeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirStructSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
+import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
+import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
-import org.cangnova.cangjie.utils.exceptions.shouldIjPlatformExceptionBeRethrown
+import org.cangnova.cangjie.cfir.types.PrimitiveTypeKind
+import org.cangnova.cangjie.cfir.types.isExposedBuiltinClassifier
 import org.cangnova.cangjie.source.CjSourceLocation
+import org.cangnova.cangjie.utils.exceptions.shouldIjPlatformExceptionBeRethrown
 import java.util.concurrent.ConcurrentHashMap
 
 /** loaded Generic 的原分组与最终 GenericTyInfo 上界分开，重复/位置/派生标记完整保留。 */
@@ -100,11 +99,13 @@ class CfirDeserializationContext(
 ) {
     /** 来源键在入口规范化一次；authority 检查继续验证实际 snapshot、owner 与发行 pool。 */
     val sourcePath: java.nio.file.Path? = sourcePath?.toAbsolutePath()?.normalize()
+
     /** 仅事务内可见的真实参数壳；完成上界和元数据后才进入公开声明缓存。 */
     internal val reservedTypeParameters = HashMap<Int, CfirTypeParameter>()
     internal val genericTypes = HashMap<CfirTypeParameterSymbol, ConeTypeParameterType>()
     internal val genericBounds = HashMap<CfirTypeParameterSymbol, List<CfirTypeRef>>()
     internal val genericBoundsInProgress = HashSet<CfirTypeParameterSymbol>()
+
     /** 名义身份先于 self/header；仅本次事务可见，不写入旧 Cone/tag 或公开 classifier cache。 */
     internal val reservedClassLikeSymbols = HashMap<Int, CfirClassLikeSymbol<*>>()
     internal val classLikeHeadersInProgress = HashSet<Int>()
@@ -118,16 +119,23 @@ class CfirDeserializationContext(
         pendingGenericTypes.add(index)
         pendingGenericSelections.putIfAbsent(index, selection)
     }
+
     internal fun finishGenericType(index: Int) {
         pendingGenericTypes.remove(index)
         pendingGenericSelections.remove(index)
     }
 
     internal fun isGenericTypePending(index: Int): Boolean = index in pendingGenericTypes
+
     private val poolAuthority = pkg
+
     /** actual 输入只授权已发布 wire pool；根视图由该 snapshot 提供，不能由 caller 另指 bb_pos。 */
-    val pkg: Package = if (snapshotIdentity is org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage)
-        snapshotIdentity.pkg else pkg
+    val pkg: Package =
+        if (snapshotIdentity is org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage) {
+            snapshotIdentity.pkg
+        } else {
+            pkg
+        }
 
     private val lookupAuthority = classSymbolLookup
     private val sourceManager = cjoManager
@@ -140,14 +148,24 @@ class CfirDeserializationContext(
 
     /** 保留原完整位置参数构造入口；装配仍必须来自原 metadata 服务。 */
     constructor(
-        pkg: Package, header: CjoPackageHeader, moduleData: CfirModuleData,
-        cjoManager: CjoManager, classSymbolLookup: CfirClassLikeSymbolLookup,
-        sourcePath: java.nio.file.Path?, implicitSystemAnnotations: Set<org.cangnova.cangjie.name.FqName>,
-        mode: CjoDeserializationMode, legacyPackageContextProvider: CjoPackageContextProvider,
+        pkg: Package,
+        header: CjoPackageHeader,
+        moduleData: CfirModuleData,
+        cjoManager: CjoManager,
+        classSymbolLookup: CfirClassLikeSymbolLookup,
+        sourcePath: java.nio.file.Path?,
+        implicitSystemAnnotations: Set<org.cangnova.cangjie.name.FqName>,
+        mode: CjoDeserializationMode,
+        legacyPackageContextProvider: CjoPackageContextProvider,
     ) : this(
-        pkg = pkg, header = header, moduleData = moduleData, cjoManager = cjoManager,
-        classSymbolLookup = classSymbolLookup, sourcePath = sourcePath,
-        implicitSystemAnnotations = implicitSystemAnnotations, mode = mode,
+        pkg = pkg,
+        header = header,
+        moduleData = moduleData,
+        cjoManager = cjoManager,
+        classSymbolLookup = classSymbolLookup,
+        sourcePath = sourcePath,
+        implicitSystemAnnotations = implicitSystemAnnotations,
+        mode = mode,
         packageContextProvider = legacyPackageContextProvider,
     )
 
@@ -161,18 +179,21 @@ class CfirDeserializationContext(
     internal fun requireAuthority() {
         binding.requireSessionAuthority(moduleData)
         require(moduleData in binding.moduleDataProvider.allModuleData)
-        require(packageContextProvider === binding && cjoManager === binding.dependencyManager &&
-            implicitSystemAnnotations == binding.implicitSystemAnnotations &&
-            classSymbolLookup is CjoSnapshotClassSymbolLookup && classSymbolLookup.owns(this)) {
+        require(
+            packageContextProvider === binding && cjoManager === binding.dependencyManager &&
+                implicitSystemAnnotations == binding.implicitSystemAnnotations &&
+                classSymbolLookup is CjoSnapshotClassSymbolLookup && classSymbolLookup.owns(this),
+        ) {
             "CJO context services differ from their original producer"
         }
         if (sourcePath != null) {
             require(binding.moduleDataProvider.getModuleData(sourcePath) === moduleData) {
                 "CJO context source has another module owner"
             }
-            val snapshot = checkNotNull(binding.publishedSnapshot(header, sourcePath)) {
-                "CJO actual context has no published source snapshot"
-            }
+            val snapshot =
+                checkNotNull(binding.publishedSnapshot(header, sourcePath)) {
+                    "CJO actual context has no published source snapshot"
+                }
             require(snapshotIdentity === snapshot) { "CJO actual context has another snapshot identity" }
             require(binding.ownsPublishedPool(snapshot, poolAuthority) && binding.ownsPublishedPool(snapshot, pkg)) {
                 "CJO actual context does not contain its published wire pool"
@@ -180,8 +201,10 @@ class CfirDeserializationContext(
         } else {
             require(snapshotIdentity === pkg) { "CJO memory context must retain its explicit Package identity" }
         }
-        require(header.fullPkgName == poolAuthority.fullPkgName && header.moduleName == poolAuthority.moduleName.orEmpty() &&
-            header.fullPkgName == pkg.fullPkgName && header.moduleName == pkg.moduleName.orEmpty()) {
+        require(
+            header.fullPkgName == poolAuthority.fullPkgName && header.moduleName == poolAuthority.moduleName.orEmpty() &&
+                header.fullPkgName == pkg.fullPkgName && header.moduleName == pkg.moduleName.orEmpty(),
+        ) {
             "CJO context header does not describe its actual Package"
         }
     }
@@ -216,15 +239,19 @@ class CfirDeserializationContext(
 
     /** 在首次声明物化前完成快照与匹配计划；整代 context/provider/session 重建才会重新读取。 */
     val sidecar: org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationOverlay? by lazy {
-        sourcePath?.let { org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationOverlay.load(this, it) }
+        sourcePath?.let {
+            org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationOverlay
+                .load(this, it)
+        }
     }
+
     private data class CompletedGraph(
         val types: Map<Int, ConeCangJieType>,
         val declarations: Map<Int, CfirDeclaration>,
         val constraints: Map<CfirBasedSymbol<*>, List<CfirDeserializedGenericConstraint>>,
         val source: CfirDeserializedSourceGraph?,
         val headerSource: CfirDeserializedSourceGraph?,
-        val sourceHeaders: Map<org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration, org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader>,
+        val sourceHeaders: Map<CfirCallableDeclaration, org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader>,
         val sourceFunctions: Map<CjoSourceFunctionIdentity, org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration>,
         val constantValues: Map<UInt, CfirConstantValue>,
         val constantRoots: Map<CjoConstantRootSlot, CjoSavedConstantRoot>,
@@ -234,9 +261,14 @@ class CfirDeserializationContext(
         val initializationOwners: Set<Int>,
         val bodies: CfirBodyDeserializationSnapshot,
         val sourceRegistry: CjoSourceOwnershipPlan? = null,
-        val sourceGraphPublications: Map<org.cangnova.cangjie.cfir.source.CfirSourceGraph, org.cangnova.cangjie.cfir.source.CfirSourceGraph> = emptyMap(),
+        val sourceGraphPublications:
+            Map<org.cangnova.cangjie.cfir.source.CfirSourceGraph, org.cangnova.cangjie.cfir.source.CfirSourceGraph> =
+            emptyMap(),
         val definitionScopes: Map<Any, DefinitionScope> = emptyMap(),
-        val positionFileBindings: Map<org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference, org.cangnova.cangjie.cfir.serialization.cjo.CjoPositionFileBinding> = emptyMap(),
+        val positionFileBindings: Map<
+            org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference,
+            org.cangnova.cangjie.cfir.serialization.cjo.CjoPositionFileBinding,
+        > = emptyMap(),
         val metadataSnapshots: CjoSourceMetadataSnapshots = CjoSourceMetadataSnapshots(),
         val metadataGeneration: Long = 0,
     ) {
@@ -253,9 +285,25 @@ class CfirDeserializationContext(
             }
         }
     }
+
     @Volatile
-    private var publishedGraph = CompletedGraph(emptyMap(), emptyMap(), emptyMap(), null, null, emptyMap(), emptyMap(), emptyMap(),
-        emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptySet(), CfirBodyDeserializationSnapshot())
+    private var publishedGraph =
+        CompletedGraph(
+            emptyMap(),
+            emptyMap(),
+            emptyMap(),
+            null,
+            null,
+            emptyMap(),
+            emptyMap(),
+            emptyMap(),
+            emptyMap(),
+            emptyMap(),
+            emptyMap(),
+            emptyMap(),
+            emptySet(),
+            CfirBodyDeserializationSnapshot(),
+        )
 
     /** 固定点后形成的不可变图，等待共同事务发布；工作表不通过此字段暴露。 */
     private var pendingGraph: CompletedGraph? = null
@@ -426,18 +474,7 @@ class CfirDeserializationContext(
                 }
             }
         }
-        materialization.completeMetadataRoot(this, root) {
-            val demand = metadataDemand(root)
-            if (!hasCompletedPublishedMetadata(demand)) {
-                materialize {
-                    registerSourceSelection(demand)
-                    withSourceSelection(demand) {
-                        CfirSourceGraphLoader(this).prepareMetadataHeaders(demand)
-                    }
-                }
-            }
-            rememberCompletedMetadataDemand(root, demand)
-        }
+        materialization.completeMetadataRoot(this, root)
         if (inMaterialization) {
             checkNotNull(activeRootCompletion).deferredMetadataDemands += (root to selection)
             return
@@ -464,23 +501,31 @@ class CfirDeserializationContext(
         if (roots.isEmpty()) return
         check(!inMaterialization)
         check(selection.registeredHeaders.ownerPackage === pkg)
-        roots.forEach { root ->
+        val batchRoots = roots.toList()
+        check(selection.roots == batchRoots)
+        batchRoots.forEach { root ->
             check(root is CjoSourceContentRoot.DeclarationHeader || root is CjoSourceContentRoot.TypeMetadata)
-            materialization.completeMetadataRoot(this, root) {
-                val demand = metadataDemand(root)
-                if (!hasCompletedPublishedMetadata(demand)) {
-                    materialize {
-                        registerSourceSelection(demand)
-                        withSourceSelection(demand) {
-                            CfirSourceGraphLoader(this).prepareMetadataHeaders(demand)
-                        }
-                    }
-                }
-                rememberCompletedMetadataDemand(root, demand)
-            }
         }
+        materialization.completeMetadataRoots(this, batchRoots)
         if (selection.registeredHeaders !== sourceHeaderRegistry) return
-        finalizeCompletedMetadataRoots(roots, selection)
+        finalizeCompletedMetadataRoots(batchRoots, selection)
+    }
+
+    /** 同包共同工作只消费实际已选 metadata 根全集；目录增长重新闭合，不增加内容授权。 */
+    internal fun completeMetadataDemands(roots: List<CjoSourceContentRoot>) {
+        check(!inMaterialization)
+        roots.forEach { check(it is CjoSourceContentRoot.DeclarationHeader || it is CjoSourceContentRoot.TypeMetadata) }
+        var demand: CjoSourceContentSelection
+        do {
+            demand = CjoSourceOwnershipPlan.request(sourceHeaderRegistry, roots)
+            materialize {
+                registerSourceSelection(demand)
+                withSourceSelection(demand) {
+                    CfirSourceGraphLoader(this).prepareMetadataHeaders(demand)
+                }
+            }
+        } while (demand.registeredHeaders !== sourceHeaderRegistry)
+        finalizeCompletedMetadataRoots(roots, demand)
     }
 
     private fun finalizeCompletedMetadataRoots(
@@ -670,36 +715,54 @@ class CfirDeserializationContext(
 
     /** 实际 Package 的唯一被动数据源；读取只捕获已发布快照，不进入 materialize。 */
     private val readOnlyContentDepth = ThreadLocal.withInitial { 0 }
-    internal val publishedContentSource: CfirImportedDeclarationHeaderSource = object : CfirImportedDeclarationHeaderSource,
-        org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceGraphPublicationOwner {
-        override fun snapshot(): org.cangnova.cangjie.cfir.CfirPublishedContentSnapshot = publishedGraph.bodies
-        override val binderIdentity: Any get() = sourceExportBinderIdentity
-        override fun completedSnapshotOf(original: org.cangnova.cangjie.cfir.source.CfirSourceGraph): CjoSourceExportSnapshot = completedGraphSnapshotOf(original)
-        override fun currentPublicationIdentity(): Any = materialization.lock.withLock {
-            check(transactionDepth == 0) { "SOURCE export cannot observe a running materialization transaction" }
-            publishedGraph
-        }
-        override fun requirePublicationUnchanged(publicationIdentity: Any) = materialization.lock.withLock {
-            check(transactionDepth == 0 && publishedGraph === publicationIdentity) { "SOURCE export publication changed after final preparation" }
-        }
+    internal val publishedContentSource: CfirImportedDeclarationHeaderSource =
+        object :
+            CfirImportedDeclarationHeaderSource,
+            org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceGraphPublicationOwner {
+            override fun snapshot(): org.cangnova.cangjie.cfir.CfirPublishedContentSnapshot = publishedGraph.bodies
 
-        override fun completeHeader(declaration: CfirDeclaration) {
-            check(declaration.symbol.isBound && declaration.symbol.cfir === declaration && declaration.contentSource === this) {
-                "Imported header completion requires its original bound declaration and content owner"
+            override val binderIdentity: Any get() = sourceExportBinderIdentity
+
+            override fun completedSnapshotOf(original: org.cangnova.cangjie.cfir.source.CfirSourceGraph): CjoSourceExportSnapshot =
+                completedGraphSnapshotOf(original)
+
+            override fun currentPublicationIdentity(): Any =
+                materialization.withLock {
+                    check(transactionDepth == 0) { "SOURCE export cannot observe a running materialization transaction" }
+                    publishedGraph
+                }
+
+            override fun requirePublicationUnchanged(publicationIdentity: Any) =
+                materialization.withLock {
+                    check(
+                        transactionDepth == 0 && publishedGraph === publicationIdentity,
+                    ) { "SOURCE export publication changed after final preparation" }
+                }
+
+            override fun completeHeader(declaration: CfirDeclaration) {
+                check(declaration.symbol.isBound && declaration.symbol.cfir === declaration && declaration.contentSource === this) {
+                    "Imported header completion requires its original bound declaration and content owner"
+                }
+                val root = checkNotNull(publishedDeclarationRoot(declaration))
+                createDeclDeserializer().deserializeHeaderContents(root)
             }
-            val root = checkNotNull(publishedDeclarationRoot(declaration))
-            createDeclDeserializer().deserializeHeaderContents(root)
-        }
 
-        override fun <T> withReadOnlyContent(action: () -> T): T {
-            val previous = readOnlyContentDepth.get()
-            readOnlyContentDepth.set(previous + 1)
-            return try { action() } finally { readOnlyContentDepth.set(previous) }
+            override fun <T> withReadOnlyContent(action: () -> T): T {
+                val previous = readOnlyContentDepth.get()
+                readOnlyContentDepth.set(previous + 1)
+                return try {
+                    action()
+                } finally {
+                    readOnlyContentDepth.set(previous)
+                }
+            }
         }
-    }
 
     /** 仅向根事务工作集登记正文；所有真实节点的 getter 仍观察上一完成代。 */
-    internal fun publishFunctionBody(function: CfirCallableDeclaration, body: org.cangnova.cangjie.cfir.expressions.CfirBlock) {
+    internal fun publishFunctionBody(
+        function: CfirCallableDeclaration,
+        body: org.cangnova.cangjie.cfir.expressions.CfirBlock,
+    ) {
         check(transactionDepth != 0 && function is org.cangnova.cangjie.cfir.CfirFunctionBodyOwner)
         check(function.symbol.isBound && function.symbol.cfir === function)
         check(function.contentSource === publishedContentSource) { "The F owner must use its actual package content source" }
@@ -709,7 +772,10 @@ class CfirDeserializationContext(
     }
 
     /** initializer 与正文同代发布；新声明及旧声明均不得直接写普通字段。 */
-    internal fun publishInitializer(variable: org.cangnova.cangjie.cfir.declarations.CfirVariable, initializer: org.cangnova.cangjie.cfir.expressions.CfirExpression) {
+    internal fun publishInitializer(
+        variable: org.cangnova.cangjie.cfir.declarations.CfirVariable,
+        initializer: org.cangnova.cangjie.cfir.expressions.CfirExpression,
+    ) {
         check(transactionDepth != 0 && variable.symbol.isBound && variable.symbol.cfir === variable)
         check(variable.contentSource === publishedContentSource) { "The initializer owner must use its actual package content source" }
         check(bodyState.initializers.putIfAbsent(variable, initializer).let { it == null || it === initializer }) {
@@ -718,21 +784,34 @@ class CfirDeserializationContext(
     }
 
     /** 默认值只归原参数；身份与普通正文/注解在同一个根完成代可见。 */
-    internal fun publishDefaultValue(parameter: CfirValueParameter, expression: org.cangnova.cangjie.cfir.expressions.CfirExpression) {
+    internal fun publishDefaultValue(
+        parameter: CfirValueParameter,
+        expression: org.cangnova.cangjie.cfir.expressions.CfirExpression,
+    ) {
         check(transactionDepth != 0 && parameter.symbol.isBound && parameter.symbol.cfir === parameter)
         check(parameter.contentSource === publishedContentSource)
-        check(bodyState.defaults.putIfAbsent(parameter, expression).let { it == null || it === expression }) { "A canonical parameter cannot acquire another completed default" }
+        check(
+            bodyState.defaults.putIfAbsent(parameter, expression).let {
+                it == null || it === expression
+            },
+        ) { "A canonical parameter cannot acquire another completed default" }
     }
 
     /** inline AnnoArgument的named wrapper没有独立e槽，其来源必须指向同一真实argument e。 */
-    internal fun registerSourceOrigin(element: org.cangnova.cangjie.cfir.CfirElement, reference: UInt) {
+    internal fun registerSourceOrigin(
+        element: org.cangnova.cangjie.cfir.CfirElement,
+        reference: UInt,
+    ) {
         check(transactionDepth != 0 && reference in bodyState.records)
         val identity = bodyState.identities.getValue(reference)
         check(bodyState.additionalOrigins.putIfAbsent(element, identity).let { it == null || it === identity })
     }
 
     /** 注解工作只写未发布列表；已有完成声明的注解节点不得被后续事务改写。 */
-    internal fun stageAnnotations(declaration: CfirDeclaration, annotations: List<org.cangnova.cangjie.cfir.expressions.CfirAnnotation>) {
+    internal fun stageAnnotations(
+        declaration: CfirDeclaration,
+        annotations: List<org.cangnova.cangjie.cfir.expressions.CfirAnnotation>,
+    ) {
         check(transactionDepth != 0 && declaration.symbol.isBound && declaration.contentSource === publishedContentSource)
         check(declaration !in bodyState.annotationContents) { "Completed annotation nodes cannot be rebound or replaced" }
         check(bodyState.annotationDrafts.putIfAbsent(declaration, annotations).let { it == null || it === annotations })
@@ -755,12 +834,17 @@ class CfirDeserializationContext(
             check(bodyState.annotationContents.putIfAbsent(wireOwner, product) == null)
         }
     }
+
     private var initializationOwners = linkedSetOf<Int>()
     private var initializationRestorer: ((Set<Int>) -> Set<Int>)? = null
+
     /** 每个新header都会产生依赖完成工作，包括依赖向量为空的新owner。 */
     private var initializationWorkPending = false
     private val initializationSelections = ArrayDeque<CjoSourceContentSelection>()
-    private val queuedInitializationSelections = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CjoSourceContentSelection, Boolean>())
+    private val queuedInitializationSelections =
+        java.util.Collections.newSetFromMap(
+            java.util.IdentityHashMap<CjoSourceContentSelection, Boolean>(),
+        )
 
     /** metadata header的真实依赖也在第一次根提交前完成，不等normal注解升级才改旧字段。 */
     internal fun enqueueHeaderDependencies() {
@@ -774,10 +858,14 @@ class CfirDeserializationContext(
     internal fun registerInitializationRestorer(restore: (Set<Int>) -> Set<Int>) {
         if (initializationRestorer == null) initializationRestorer = restore
     }
+
     private var callableSignatures = java.util.IdentityHashMap<CfirCallableDeclaration, CfirSourceCallableSignature>()
 
     /** 正式 binder 一次捕获语义签名；header/decoder 只查询该产品，不再读取活动 returnTypeRef。 */
-    internal fun registerCallableSignature(function: CfirCallableDeclaration, signature: CfirSourceCallableSignature) {
+    internal fun registerCallableSignature(
+        function: CfirCallableDeclaration,
+        signature: CfirSourceCallableSignature,
+    ) {
         check(transactionDepth != 0 && function.symbol.isBound)
         check(callableSignatures.putIfAbsent(function, signature).let { it == null || it == signature }) {
             "A canonical callable cannot acquire a different semantic signature"
@@ -789,13 +877,20 @@ class CfirDeserializationContext(
         if (working && !inMaterialization) check(function in completedWorkDeclarations)
         return (if (working) callableSignatures else completedGraph.callableSignatures).getValue(function)
     }
+
     internal var constantValues = HashMap<UInt, CfirConstantValue>()
     internal val constantValuesInProgress = HashSet<UInt>()
     internal var constantRoots = HashMap<CjoConstantRootSlot, CjoSavedConstantRoot>()
     internal var constantStorage = java.util.IdentityHashMap<CfirConstantValue, CjoSavedConstantStorage>()
     private var sourcePositions = java.util.IdentityHashMap<CfirSourcePositionIdentity, CjoSavedSourcePosition>()
-    private class ConstantCompletion(val selection: CjoSourceContentSelection, val complete: () -> Unit)
+
+    private class ConstantCompletion(
+        val selection: CjoSourceContentSelection,
+        val complete: () -> Unit,
+    )
+
     private val pendingConstantInitializers = ArrayDeque<ConstantCompletion>()
+
     /** 声明身份/header先完成，注解及其派生产品在同一根事务的后置完成阶段装配。 */
     private class DeclarationCompletion(
         val declaration: CfirDeclaration,
@@ -803,15 +898,18 @@ class CfirDeserializationContext(
         val complete: () -> Unit,
         val headerContentRequest: HeaderContentRequest? = null,
     )
+
     private val pendingDeclarationCompletions = ArrayDeque<DeclarationCompletion>()
     private val pendingAnnotationBindings = ArrayDeque<DeclarationCompletion>()
     private val pendingDeclarationMetadata = ArrayDeque<DeclarationCompletion>()
-    private val queuedDeclarationCompletions = java.util.Collections.newSetFromMap(
-        java.util.IdentityHashMap<CfirDeclaration, Boolean>(),
-    )
-    private val declarationCompletionsInProgress = java.util.Collections.newSetFromMap(
-        java.util.IdentityHashMap<CfirDeclaration, Boolean>(),
-    )
+    private val queuedDeclarationCompletions =
+        java.util.Collections.newSetFromMap(
+            java.util.IdentityHashMap<CfirDeclaration, Boolean>(),
+        )
+    private val declarationCompletionsInProgress =
+        java.util.Collections.newSetFromMap(
+            java.util.IdentityHashMap<CfirDeclaration, Boolean>(),
+        )
 
     /** 排队时只保存真实保存槽需求；闭包属于执行期，不属于长期工作项。 */
     private class HeaderContentRequest(
@@ -867,7 +965,10 @@ class CfirDeserializationContext(
         }
     }
 
-    internal fun enqueueDeclarationCompletion(declaration: CfirDeclaration, complete: () -> Unit) {
+    internal fun enqueueDeclarationCompletion(
+        declaration: CfirDeclaration,
+        complete: () -> Unit,
+    ) {
         check(transactionDepth != 0 && declaration.symbol.isBound && queuedDeclarationCompletions.add(declaration)) {
             "A declaration header must be bound exactly once before its completion is queued"
         }
@@ -875,12 +976,18 @@ class CfirDeserializationContext(
         pendingDeclarationCompletions.addLast(DeclarationCompletion(declaration, currentSourceSelection, complete))
     }
 
-    internal fun enqueueAnnotationBinding(owner: CfirDeclaration, bind: () -> Unit) {
+    internal fun enqueueAnnotationBinding(
+        owner: CfirDeclaration,
+        bind: () -> Unit,
+    ) {
         check(transactionDepth != 0 && owner.symbol.isBound)
         pendingAnnotationBindings.addLast(DeclarationCompletion(owner, currentSourceSelection, bind))
     }
 
-    internal fun enqueueDeclarationMetadata(declaration: CfirDeclaration, complete: () -> Unit) {
+    internal fun enqueueDeclarationMetadata(
+        declaration: CfirDeclaration,
+        complete: () -> Unit,
+    ) {
         check(transactionDepth != 0 && declaration.symbol.isBound)
         pendingDeclarationMetadata.addLast(DeclarationCompletion(declaration, currentSourceSelection, complete))
     }
@@ -897,11 +1004,15 @@ class CfirDeserializationContext(
     /** 同一轮待处理的显式 header 内容共享一次闭包请求，避免每个成员/注解重复做整包 BFS。 */
     private fun runBatchedHeaderContentCompletions(batch: List<DeclarationCompletion>) {
         var activeSelection: CjoSourceContentSelection? = null
+        var activeRoots: Set<CjoSourceContentRoot> = emptySet()
         var index = 0
         while (index < batch.size) {
             val pending = batch[index]
             val request = checkNotNull(pending.headerContentRequest)
-            if (activeSelection == null || activeSelection.registeredHeaders !== sourceHeaderRegistry) {
+            // 前一项回调可向尚未启动的后续项追加合法内容根；目录身份不变也要重建实际需求闭包。
+            if (activeSelection == null || activeSelection.registeredHeaders !== sourceHeaderRegistry ||
+                !activeRoots.containsAll(request.roots)
+            ) {
                 val combinedRoots = LinkedHashSet<CjoSourceContentRoot>()
                 for (i in index until batch.size) {
                     combinedRoots.addAll(checkNotNull(batch[i].headerContentRequest).roots)
@@ -910,6 +1021,7 @@ class CfirDeserializationContext(
                     CjoSourceOwnershipPlan
                         .request(sourceHeaderRegistry, combinedRoots.toList())
                         .also(::registerSourceSelection)
+                activeRoots = combinedRoots
             }
             check(declarationCompletionsInProgress.add(pending.declaration))
             try {
@@ -924,8 +1036,9 @@ class CfirDeserializationContext(
         }
     }
 
-    private fun hasHeaderWork(): Boolean = pendingDeclarationCompletions.isNotEmpty() ||
-        pendingClassLikeHeaders.isNotEmpty() || pendingGenericTypes.isNotEmpty() || initializationWorkPending
+    private fun hasHeaderWork(): Boolean =
+        pendingDeclarationCompletions.isNotEmpty() ||
+            pendingClassLikeHeaders.isNotEmpty() || pendingGenericTypes.isNotEmpty() || initializationWorkPending
 
     /** 类型、声明与owner依赖互相产生新工作；下游阶段只能消费同一个完整header闭包。 */
     private fun completeHeaderWork() {
@@ -992,7 +1105,7 @@ class CfirDeserializationContext(
     internal fun completedSourceHeader(
         function: CfirCallableDeclaration,
     ): org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader? =
-        materialization.lock.withLock {
+        materialization.withLock {
             if (workspaceCreated) completedWorkHeaders[function] else completedGraph.sourceHeaders[function]
         }
 
@@ -1039,14 +1152,22 @@ class CfirDeserializationContext(
         java.util.Collections.newSetFromMap(
             java.util.IdentityHashMap<org.cangnova.cangjie.cfir.source.CfirSourceGraph, Boolean>(),
         )
+
     private class DefinitionScope(
         val request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest,
-        val roots: List<CjoSourceContentRoot>, val declarations: List<UInt>,
-        val functions: Set<CjoSourceFunctionIdentity>, val patterns: Set<Int>,
+        val roots: List<CjoSourceContentRoot>,
+        val declarations: List<UInt>,
+        val functions: Set<CjoSourceFunctionIdentity>,
+        val patterns: Set<Int>,
         val positionFiles: Set<org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference>,
     )
+
     private var definitionScopes = java.util.IdentityHashMap<Any, DefinitionScope>()
-    private var positionFileBindings = HashMap<org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference, org.cangnova.cangjie.cfir.serialization.cjo.CjoPositionFileBinding>()
+    private var positionFileBindings =
+        HashMap<
+            org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference,
+            org.cangnova.cangjie.cfir.serialization.cjo.CjoPositionFileBinding,
+        >()
 
     /** 同一 context 在共同 WORK 中仅 fork 一次；固定点前保留工作表，不构造伪完成图。 */
     private fun beginWorkspace() {
@@ -1395,21 +1516,33 @@ class CfirDeserializationContext(
      * 声明 header 的 identity/字段先完成，再填保存的值；类自身 static const 不可重入未完成类。
      * 新值及 evaluatedInitializer 在同一根事务完成后发布，不改写此前完成的值或字段集合。
      */
-    internal fun enqueueConstantInitializer(variable: CfirVariable, info: PackageFormat.VarInfo, typeReference: UInt, hostPosition: Int) {
+    internal fun enqueueConstantInitializer(
+        variable: CfirVariable,
+        info: PackageFormat.VarInfo,
+        typeReference: UInt,
+        hostPosition: Int,
+    ) {
         check(transactionDepth != 0 && queuedConstantVariables.add(variable))
-        pendingConstantInitializers.addLast(ConstantCompletion(checkNotNull(currentSourceSelection)) {
-            val value = try {
-                checkNotNull(constDeserializer.read(info, typeReference, hostPosition))
-            } catch (failure: RuntimeException) {
-                if (failure is java.util.concurrent.CancellationException ||
-                    failure !is IllegalArgumentException && failure !is IllegalStateException ||
-                    (failure as? CjoDeclarationDeserializationException)?.constantOwner != null) throw failure
-                throw CjoDeclarationDeserializationException(this, checkNotNull(variable.cjoDeclarationIndex), failure)
-            }
-            variable.evaluatedInitializer = CfirEvaluatorResult.Evaluated(
-                CfirConstantValueExpression(source = null, constantValue = value),
-            )
-        })
+        pendingConstantInitializers.addLast(
+            ConstantCompletion(checkNotNull(currentSourceSelection)) {
+                val value =
+                    try {
+                        checkNotNull(constDeserializer.read(info, typeReference, hostPosition))
+                    } catch (failure: RuntimeException) {
+                        if (failure is java.util.concurrent.CancellationException ||
+                            (failure !is IllegalArgumentException && failure !is IllegalStateException) ||
+                            (failure as? CjoDeclarationDeserializationException)?.constantOwner != null
+                        ) {
+                            throw failure
+                        }
+                        throw CjoDeclarationDeserializationException(this, checkNotNull(variable.cjoDeclarationIndex), failure)
+                    }
+                variable.evaluatedInitializer =
+                    CfirEvaluatorResult.Evaluated(
+                        CfirConstantValueExpression(source = null, constantValue = value),
+                    )
+            },
+        )
     }
 
     /** 允许值的真实 classifier header 继续登记常量依赖，直到整个相连值产品完成。 */
@@ -1431,26 +1564,46 @@ class CfirDeserializationContext(
         val wire = checkNotNull(pkg.allDecls(index))
         check(sourceHeaderRegistry.declarations.containsKey((index + 1).toUInt())) { "CJO classifier has no owning root" }
         val classId = checkNotNull(fullIdResolver.resolveClassIdOfDeclaration(index))
-        val symbol = when (wire.kind) {
-            PackageFormat.DeclKind.ClassDecl -> CfirClassSymbol(classId, useFixedSymbolLookupTag = true)
-            PackageFormat.DeclKind.InterfaceDecl -> CfirInterfaceSymbol(classId, useFixedSymbolLookupTag = true)
-            PackageFormat.DeclKind.StructDecl -> CfirStructSymbol(classId, useFixedSymbolLookupTag = true)
-            PackageFormat.DeclKind.EnumDecl -> CfirEnumSymbol(classId, isRefEnum = false, useFixedSymbolLookupTag = true)
-            PackageFormat.DeclKind.TypeAliasDecl -> CfirTypeAliasSymbol(classId)
-            PackageFormat.DeclKind.BuiltInDecl -> {
-                val info = wire.info(PackageFormat.BuiltInInfo()) as PackageFormat.BuiltInInfo
-                val kind = when (info.builtInType) {
-                    PackageFormat.BuiltInType.Array -> CfirBuiltInTypeKind.ARRAY
-                    PackageFormat.BuiltInType.VArray -> CfirBuiltInTypeKind.VARRAY
-                    PackageFormat.BuiltInType.CPointer -> CfirBuiltInTypeKind.CPOINTER
-                    PackageFormat.BuiltInType.CString -> CfirBuiltInTypeKind.CSTRING
-                    PackageFormat.BuiltInType.CFunc -> CfirBuiltInTypeKind.CFUNC
-                    else -> error("Invalid BuiltInType classifier")
+        val symbol =
+            when (wire.kind) {
+                PackageFormat.DeclKind.ClassDecl -> {
+                    CfirClassSymbol(classId, useFixedSymbolLookupTag = true)
                 }
-                CfirBuiltInTypeSymbol(classId, kind)
+
+                PackageFormat.DeclKind.InterfaceDecl -> {
+                    CfirInterfaceSymbol(classId, useFixedSymbolLookupTag = true)
+                }
+
+                PackageFormat.DeclKind.StructDecl -> {
+                    CfirStructSymbol(classId, useFixedSymbolLookupTag = true)
+                }
+
+                PackageFormat.DeclKind.EnumDecl -> {
+                    CfirEnumSymbol(classId, isRefEnum = false, useFixedSymbolLookupTag = true)
+                }
+
+                PackageFormat.DeclKind.TypeAliasDecl -> {
+                    CfirTypeAliasSymbol(classId)
+                }
+
+                PackageFormat.DeclKind.BuiltInDecl -> {
+                    val info = wire.info(PackageFormat.BuiltInInfo()) as PackageFormat.BuiltInInfo
+                    val kind =
+                        when (info.builtInType) {
+                            PackageFormat.BuiltInType.Array -> CfirBuiltInTypeKind.ARRAY
+                            PackageFormat.BuiltInType.VArray -> CfirBuiltInTypeKind.VARRAY
+                            PackageFormat.BuiltInType.CPointer -> CfirBuiltInTypeKind.CPOINTER
+                            PackageFormat.BuiltInType.CString -> CfirBuiltInTypeKind.CSTRING
+                            PackageFormat.BuiltInType.CFunc -> CfirBuiltInTypeKind.CFUNC
+                            else -> error("Invalid BuiltInType classifier")
+                        }
+                    CfirBuiltInTypeSymbol(classId, kind)
+                }
+
+                else -> {
+                    error("FullId does not identify a class-like declaration")
+                }
             }
-            else -> error("FullId does not identify a class-like declaration")
-        }
         reservedClassLikeSymbols[index] = symbol
         pendingClassLikeHeaders += index
         pendingClassLikeSelections.putIfAbsent(index, checkNotNull(currentSourceSelection))
@@ -1459,14 +1612,20 @@ class CfirDeserializationContext(
     }
 
     internal fun materializeClassLikeSymbol(fullId: PackageFormat.FullId): CfirClassLikeSymbol<*> {
-        val target = fullIdResolver.resolve(fullId) as? ResolvedFullId.Declaration
-            ?: error("Invalid classifier FullId")
+        val target =
+            fullIdResolver.resolve(fullId) as? ResolvedFullId.Declaration
+                ?: error("Invalid classifier FullId")
         return if (target.source == ResolvedFullId.Declaration.Source.CURRENT_PACKAGE) {
             reserveClassLikeSymbol(target.declaration.zeroBasedIndex)
-        } else checkNotNull(materializeExternalDeclaration(target) as? CfirClassLikeDeclaration).symbol
+        } else {
+            checkNotNull(materializeExternalDeclaration(target) as? CfirClassLikeDeclaration).symbol
+        }
     }
 
-    internal fun completeClassLikeHeader(index: Int, declaration: CfirClassLikeDeclaration) {
+    internal fun completeClassLikeHeader(
+        index: Int,
+        declaration: CfirClassLikeDeclaration,
+    ) {
         check(reservedClassLikeSymbols[index] === declaration.symbol && declaration.symbol.isBound)
         reservedClassLikeSymbols.remove(index)
         pendingClassLikeHeaders.remove(index)
@@ -1493,17 +1652,22 @@ class CfirDeserializationContext(
 
     /** GenericParamDecl.type 可缺失；同表真实 GenericTyInfo 仍是其最终语义产品的索引。 */
     internal val genericTypeIndicesByParameter: Map<Int, List<Int>> by lazy {
-        sourceHeaderRegistry.genericTypesByParameter.mapKeys { (parameter, _) -> parameter.toInt() - 1 }
+        sourceHeaderRegistry.genericTypesByParameter
+            .mapKeys { (parameter, _) -> parameter.toInt() - 1 }
             .mapValues { (_, references) -> references.map { it.toInt() - 1 } }
     }
 
     internal val packageIndex: CjoPackageIndex by lazy { CjoPackageIndex(header, pkg, sourcePath) }
     internal val lambdaHeaderOwners by lazy { CjoSourceOwnershipPlan.LambdaHeaderOwners(this.pkg) }
     internal val declarationEntries = mutableMapOf<Int, CjoDeclarationCacheEntry>()
+
     /** 当前 module/snapshot/mode 的 Lambda wire index 对应唯一匿名函数；不跨读取模式共用。 */
     internal val anonymousFunctionEntries = mutableMapOf<Int, CjoAnonymousFunctionCacheEntry>()
 
-    internal fun trackColdLambdaParameter(index: Int, expression: Int) {
+    internal fun trackColdLambdaParameter(
+        index: Int,
+        expression: Int,
+    ) {
         val completion = checkNotNull(activeRootCompletion)
         materialization.onCompletion(publish = {}, fail = { failure ->
             if (!completion.succeeded && !materialization.isPublicationPhase &&
@@ -1515,7 +1679,10 @@ class CfirDeserializationContext(
         })
     }
 
-    internal fun recordAnonymousFunction(expression: Int, function: org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction) {
+    internal fun recordAnonymousFunction(
+        expression: Int,
+        function: org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction,
+    ) {
         val completion = checkNotNull(activeRootCompletion)
         var inserted: CjoAnonymousFunctionCacheEntry.Ready? = null
         materialization.onCompletion(
@@ -1538,12 +1705,17 @@ class CfirDeserializationContext(
         )
     }
 
-    private fun recordAnonymousFunctionFailure(expression: Int, failure: Throwable) {
+    private fun recordAnonymousFunctionFailure(
+        expression: Int,
+        failure: Throwable,
+    ) {
         // 对位 Kotlin storage 的 transient 失败：取消不是 wire 输入的结果，解除后仍须可重试。
         if (failure is VirtualMachineError || shouldIjPlatformExceptionBeRethrown(failure)) return
-        if ((failure as? CjoDeclarationDeserializationException)?.constantOwner == null)
+        if ((failure as? CjoDeclarationDeserializationException)?.constantOwner == null) {
             anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Failed(failure))
+        }
     }
+
     internal val materialization: CjoDeclarationMaterialization
         get() = binding.dependencyManager.deserializedSymbolLookups.materialization()
 
@@ -1552,13 +1724,20 @@ class CfirDeserializationContext(
     /** 同包不同模式独立物化；不允许用 FULL 的结果补 signature-only 缓存。 */
     internal fun withMode(requested: CjoDeserializationMode): CfirDeserializationContext {
         if (mode == requested) return canonical()
-        val changed = CfirDeserializationContext(
-            pkg = pkg, header = header, moduleData = moduleData, cjoManager = cjoManager,
-            classSymbolLookup = binding.dependencyManager.deserializedSymbolLookups.forBinding(binding, moduleData, requested),
-            sourcePath = sourcePath, implicitSystemAnnotations = implicitSystemAnnotations,
-            mode = requested, binding = binding, snapshotIdentity = snapshotIdentity,
-            packageContextProvider = packageContextProvider,
-        )
+        val changed =
+            CfirDeserializationContext(
+                pkg = pkg,
+                header = header,
+                moduleData = moduleData,
+                cjoManager = cjoManager,
+                classSymbolLookup = binding.dependencyManager.deserializedSymbolLookups.forBinding(binding, moduleData, requested),
+                sourcePath = sourcePath,
+                implicitSystemAnnotations = implicitSystemAnnotations,
+                mode = requested,
+                binding = binding,
+                snapshotIdentity = snapshotIdentity,
+                packageContextProvider = packageContextProvider,
+            )
         return changed.canonical()
     }
 
@@ -1569,22 +1748,27 @@ class CfirDeserializationContext(
         }.canonical()
 
     /** ClassId 只用于目标包内查询；目标模块由 metadata provider 先确定，禁止 session/PSI 查询。 */
-    internal fun lookupClassLikeSymbol(classId: org.cangnova.cangjie.name.ClassId):
-        org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol<*>? {
-        return classSymbolLookup.getClassLikeSymbolByClassId(classId)
-    }
+    internal fun lookupClassLikeSymbol(
+        classId: org.cangnova.cangjie.name.ClassId,
+    ): org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol<*>? = classSymbolLookup.getClassLikeSymbolByClassId(classId)
 
     /** primitive 没有普通 CJO Decl；其 module/session 由实际 std.core 元数据 owner 决定。 */
     internal fun lookupPrimitiveTypeSymbol(kind: PrimitiveTypeKind): CfirPrimitiveTypeSymbol {
         check(kind.isExposedBuiltinClassifier) { "CJO primitive qualifier has a non-language type" }
         val coreName = StandardNames.FqNames.core.asString()
         val owner = if (header.fullPkgName == coreName) this else importedContext(coreName)
-        return CfirPrimitiveDeclarationFactory.getInstance(owner.moduleData.session, owner.moduleData)
-            .getDeclaration(kind).symbol
+        return CfirPrimitiveDeclarationFactory
+            .getInstance(owner.moduleData.session, owner.moduleData)
+            .getDeclaration(kind)
+            .symbol
     }
 
     /** wire 投影引用本次物化的同一个拥有根；不另建声明树或替身符号。 */
-    internal fun recordWireHeader(index: Int, root: CfirDeclaration, wireSymbol: CfirBasedSymbol<*>) {
+    internal fun recordWireHeader(
+        index: Int,
+        root: CfirDeclaration,
+        wireSymbol: CfirBasedSymbol<*>,
+    ) {
         check(inMaterialization && materialization.lock.isHeldByCurrentThread)
         check(root.symbol.isBound && wireSymbol.isBound)
         val record = CfirDeserializedDeclaration(root, wireSymbol)
@@ -1594,12 +1778,19 @@ class CfirDeserializationContext(
                 check(previous.record.declarationRoot === root && previous.record.wireSymbol === wireSymbol)
                 return
             }
+
             is CjoDeclarationCacheEntry.Ready -> {
                 check(previous.record.declarationRoot === root && previous.record.wireSymbol === wireSymbol)
                 return
             }
-            is CjoDeclarationCacheEntry.Failed -> throw previous.failure
-            CjoDeclarationCacheEntry.Building, null -> Unit
+
+            is CjoDeclarationCacheEntry.Failed -> {
+                throw previous.failure
+            }
+
+            CjoDeclarationCacheEntry.Building, null -> {
+                Unit
+            }
         }
         declarationEntries[index] = CjoDeclarationCacheEntry.Header(record)
         materialization.onCompletion(
@@ -1628,42 +1819,51 @@ class CfirDeserializationContext(
                 } else {
                     // A rejected constant can pull valid classifier/member headers into its transaction.
                     // Discard those pending headers so a later independent read can bind them again.
-                    if ((declarationEntries[index] as? CjoDeclarationCacheEntry.Header)?.record === record)
+                    if ((declarationEntries[index] as? CjoDeclarationCacheEntry.Header)?.record === record) {
                         declarationEntries.remove(index)
+                    }
                 }
             },
         )
     }
 
-    internal fun recordWireFailure(index: Int, failure: Throwable) {
+    internal fun recordWireFailure(
+        index: Int,
+        failure: Throwable,
+    ) {
         val previous = declarationEntries[index]
         if (previous is CjoDeclarationCacheEntry.Failed ||
-            previous is CjoDeclarationCacheEntry.Ready && publishedGraph.declarations[index] === previous.record.declarationRoot) return
+            previous is CjoDeclarationCacheEntry.Ready && publishedGraph.declarations[index] === previous.record.declarationRoot
+        ) {
+            return
+        }
         // 对位 Kotlin LockBasedStorageManager：取消或 VM 错误恢复未计算状态，不记为损坏的 CJO。
         if (failure is VirtualMachineError || shouldIjPlatformExceptionBeRethrown(failure)) {
             declarationEntries.remove(index)
             return
         }
-        val accepted = (failure as? CjoDeclarationDeserializationException)?.takeIf {
-            it.packageName == header.fullPkgName && it.declarationIndex == index && it.mode == mode
-        } ?: CjoDeclarationDeserializationException(header.fullPkgName, index, mode, failure)
+        val accepted =
+            (failure as? CjoDeclarationDeserializationException)?.takeIf {
+                it.packageName == header.fullPkgName && it.declarationIndex == index && it.mode == mode
+            } ?: CjoDeclarationDeserializationException(header.fullPkgName, index, mode, failure)
         declarationEntries[index] = CjoDeclarationCacheEntry.Failed(accepted)
     }
 
     /** 包级变量的 wire binding 只投影其真实拥有根；两者共享一个已发布 d 条目。 */
-    internal fun publishedDeclarationRoot(declaration: CfirDeclaration): CfirDeclaration? = materialization.lock.withLock {
-        if (declaration in publishedGraph.declarationIdentities) return@withLock declaration
-        val index = declaration.cjoDeclarationIndex ?: return@withLock null
-        val record = (declarationEntries[index] as? CjoDeclarationCacheEntry.Ready)?.record ?: return@withLock null
-        record.declarationRoot.takeIf {
-            record.wireSymbol === declaration.symbol && record.wireSymbol.isBound &&
-                record.wireSymbol.cfir === declaration && publishedGraph.declarations[index] === it
+    internal fun publishedDeclarationRoot(declaration: CfirDeclaration): CfirDeclaration? =
+        materialization.withLock {
+            if (declaration in publishedGraph.declarationIdentities) return@withLock declaration
+            val index = declaration.cjoDeclarationIndex ?: return@withLock null
+            val record = (declarationEntries[index] as? CjoDeclarationCacheEntry.Ready)?.record ?: return@withLock null
+            record.declarationRoot.takeIf {
+                record.wireSymbol === declaration.symbol && record.wireSymbol.isBound &&
+                    record.wireSymbol.cfir === declaration && publishedGraph.declarations[index] === it
+            }
         }
-    }
 
     /** 完成根的 initializer 收据独立于公开快照，普通引用不能因旧快照未发布而重复生产。 */
     internal fun completedInitializer(variable: CfirVariable): org.cangnova.cangjie.cfir.expressions.CfirExpression? =
-        materialization.lock.withLock {
+        materialization.withLock {
             if (workspaceCreated) completedWorkInitializers[variable] else publishedGraph.bodies.initializer(variable)
         }
 
@@ -1698,7 +1898,10 @@ class CfirDeserializationContext(
     }
 
     /** 只有普通 FULL wire reference 才请求该变量自己的 initializer。 */
-    internal fun enqueueNormalReferenceInitializer(index: Int, complete: () -> Unit) {
+    internal fun enqueueNormalReferenceInitializer(
+        index: Int,
+        complete: () -> Unit,
+    ) {
         materialization.requireWorkPhase()
         if (index in normalReferenceInitializers) return
         val work = NormalReferenceInitializer(complete)
@@ -1710,16 +1913,16 @@ class CfirDeserializationContext(
         )
     }
 
-    internal fun headerRecordOrNull(index: Int): CfirDeserializedDeclaration? = when (val entry = declarationEntries[index]) {
-        is CjoDeclarationCacheEntry.Header -> entry.record
-        is CjoDeclarationCacheEntry.Ready -> entry.record
-        is CjoDeclarationCacheEntry.Failed -> throw entry.failure
-        else -> null
-    }
+    internal fun headerRecordOrNull(index: Int): CfirDeserializedDeclaration? =
+        when (val entry = declarationEntries[index]) {
+            is CjoDeclarationCacheEntry.Header -> entry.record
+            is CjoDeclarationCacheEntry.Ready -> entry.record
+            is CjoDeclarationCacheEntry.Failed -> throw entry.failure
+            else -> null
+        }
 
     /** 导入包索引 -> 同次取得的 target context/pool 索引；物化不再按包名重新选目标。 */
     internal val importedPackageIndices = ConcurrentHashMap<Int, CjoImportedPackage>()
-
 
     /** FullId 统一解析器。 */
     internal val fullIdResolver: CjoFullIdResolver by lazy(LazyThreadSafetyMode.PUBLICATION) {
@@ -1732,6 +1935,7 @@ class CfirDeserializationContext(
     internal val inMaterialization: Boolean get() = transactionDepth != 0
     internal val currentSourceSelection: CjoSourceContentSelection?
         get() = if (sourceSelectionThread === Thread.currentThread()) sourceSelection else null
+
     internal fun selectedSourceGraph(roots: List<CjoSourceContentRoot>): CfirDeserializedSourceGraph? =
         if (materialization.lock.isHeldByCurrentThread && workspaceCreated) {
             completedWorkSelections[roots]
@@ -1740,14 +1944,19 @@ class CfirDeserializationContext(
         }
 
     /** 请求不继承外层全集；队列的null scope表示必须从自己的原槽重新取得显式授权。 */
-    internal fun <T> withSourceSelection(selection: CjoSourceContentSelection?, action: () -> T): T {
+    internal fun <T> withSourceSelection(
+        selection: CjoSourceContentSelection?,
+        action: () -> T,
+    ): T {
         check(transactionDepth != 0)
         if (selection != null) check(selection.ownedContent.ownerPackage === pkg)
         val previousSelection = sourceSelection
         val previousThread = sourceSelectionThread
         sourceSelection = selection
         sourceSelectionThread = Thread.currentThread()
-        return try { action() } finally {
+        return try {
+            action()
+        } finally {
             sourceSelection = previousSelection
             sourceSelectionThread = previousThread
         }
@@ -1770,18 +1979,27 @@ class CfirDeserializationContext(
 
     /** 通过所属管理器解析位置自己的源码包，声明的二进制归属仍由当前 context 持有。 */
     internal fun sourceLocation(position: Position?): CjSourceLocation? =
-        CjoSourcePositionResolver.resolve(pkg, position, object : org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackageProvider {
-            override fun loadPackageSnapshot(fullPkgName: String) = importedSnapshot(fullPkgName)
-        })
+        CjoSourcePositionResolver.resolve(
+            pkg,
+            position,
+            object : org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackageProvider {
+                override fun loadPackageSnapshot(fullPkgName: String) = importedSnapshot(fullPkgName)
+            },
+        )
 
     /** 原保存槽与诊断锚点同时捕获；无效行列仍保留存在性和全部标量。 */
-    internal fun sourcePositions(begin: Position?, end: Position?): CfirSourceImportedPosition {
+    internal fun sourcePositions(
+        begin: Position?,
+        end: Position?,
+    ): CfirSourceImportedPosition {
         check(transactionDepth != 0)
-        fun record(position: Position?): CfirSourcePositionIdentity? = position?.let {
-            CfirSourcePositionIdentity().also { identity ->
-                sourcePositions[identity] = CjoSavedSourcePosition(it.file, it.pkgId, it.line, it.column, it.ignore)
+
+        fun record(position: Position?): CfirSourcePositionIdentity? =
+            position?.let {
+                CfirSourcePositionIdentity().also { identity ->
+                    sourcePositions[identity] = CjoSavedSourcePosition(it.file, it.pkgId, it.line, it.column, it.ignore)
+                }
             }
-        }
         return CfirSourceImportedPosition(sourceLocation(begin), sourceLocation(end), record(begin), record(end))
     }
 
@@ -1791,180 +2009,318 @@ class CfirDeserializationContext(
     internal val sourceGraphPublicationOwner: org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceGraphPublicationOwner
         get() = publishedContentSource as org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceGraphPublicationOwner
 
-    private fun completedGraphSnapshotOf(original: org.cangnova.cangjie.cfir.source.CfirSourceGraph): CjoSourceExportSnapshot = materialization.lock.withLock {
+    private fun completedGraphSnapshotOf(original: org.cangnova.cangjie.cfir.source.CfirSourceGraph): CjoSourceExportSnapshot =
+        materialization.withLock {
             check(transactionDepth == 0) { "SOURCE export cannot capture a running materialization transaction" }
-            check((original.provenance as? org.cangnova.cangjie.cfir.source.CfirSourceGraphProvenance.Published)?.owner === sourceGraphPublicationOwner) {
+            check(
+                (original.provenance as? org.cangnova.cangjie.cfir.source.CfirSourceGraphProvenance.Published)?.owner ===
+                    sourceGraphPublicationOwner,
+            ) {
                 "SOURCE graph belongs to a different publication owner"
             }
             val completed = publishedGraph
-            val final = checkNotNull(completed.sourceGraphPublications[original]) {
-                "SOURCE graph was not successfully published by its actual context"
-            }
+            val final =
+                checkNotNull(completed.sourceGraphPublications[original]) {
+                    "SOURCE graph was not successfully published by its actual context"
+                }
             exportSnapshot(completed, checkNotNull(loadedPackage), final)
-    }
+        }
 
     /** 仅读取所选 e 的保存字段和既有 header 证明；VArray 的 unused factory 不进入 binder。 */
     internal fun savedSourceReference(reference: PackageFormat.FullId?): org.cangnova.cangjie.cfir.source.CfirSourceSavedReference {
-        val target = when (reference?.pkgId) {
-            null -> org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.Missing
-            org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex.INVALID.value ->
-                org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.Invalid
-            org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex.CURRENT.value -> {
-                val header = checkNotNull(sourceHeaderRegistry.declarations[reference.index]) {
-                    "A saved-only SOURCE reference requires its actual registered declaration header"
+        val target =
+            when (reference?.pkgId) {
+                null -> {
+                    org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.Missing
                 }
-                org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.Current(
-                    reference.index.toInt() - 1, header.wire.kind)
+
+                org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex.INVALID.value -> {
+                    org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.Invalid
+                }
+
+                org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex.CURRENT.value -> {
+                    val header =
+                        checkNotNull(sourceHeaderRegistry.declarations[reference.index]) {
+                            "A saved-only SOURCE reference requires its actual registered declaration header"
+                        }
+                    org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.Current(
+                        reference.index.toInt() - 1,
+                        header.wire.kind,
+                    )
+                }
+
+                org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex.PACKAGE_REFERENCE.value -> {
+                    org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.Package(
+                        checkNotNull(reference.decl),
+                        reference.index,
+                    )
+                }
+
+                else -> {
+                    require(reference.pkgId >= 0 && reference.pkgId < pkg.importsLength)
+                    org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.External(
+                        checkNotNull(pkg.imports(reference.pkgId)),
+                        checkNotNull(reference.decl),
+                    )
+                }
             }
-            org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex.PACKAGE_REFERENCE.value ->
-                org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.Package(checkNotNull(reference.decl), reference.index)
-            else -> {
-                require(reference.pkgId >= 0 && reference.pkgId < pkg.importsLength)
-                org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference.Target.External(
-                    checkNotNull(pkg.imports(reference.pkgId)), checkNotNull(reference.decl))
-            }
-        }
         return org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedSourceReference(
-            sourceExportBinderIdentity, target, reference?.decl, reference?.index ?: 0u)
+            sourceExportBinderIdentity,
+            target,
+            reference?.decl,
+            reference?.index ?: 0u,
+        )
     }
 
     /** 只导出同一实际 context 已完成的产品；不交出事务工作容器或活动 reader。 */
-    internal fun sourceExportSnapshot(source: org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage, includeContent: Boolean): CjoSourceExportSnapshot = materialization.lock.withLock {
-        check(transactionDepth == 0) { "SOURCE export cannot capture a running materialization transaction" }
-        check(source === loadedPackage)
-        val completed = publishedGraph
-        val graph = if (includeContent) checkNotNull(completed.source).graph else checkNotNull(completed.headerSource).graph
-        exportSnapshot(completed, source, graph)
-    }
+    internal fun sourceExportSnapshot(
+        source: org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage,
+        includeContent: Boolean,
+    ): CjoSourceExportSnapshot =
+        materialization.withLock {
+            check(transactionDepth == 0) { "SOURCE export cannot capture a running materialization transaction" }
+            check(source === loadedPackage)
+            val completed = publishedGraph
+            val graph = if (includeContent) checkNotNull(completed.source).graph else checkNotNull(completed.headerSource).graph
+            exportSnapshot(completed, source, graph)
+        }
 
-    private fun exportSnapshot(completed: CompletedGraph, source: org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage,
-        graph: org.cangnova.cangjie.cfir.source.CfirSourceGraph): CjoSourceExportSnapshot {
+    private fun exportSnapshot(
+        completed: CompletedGraph,
+        source: org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage,
+        graph: org.cangnova.cangjie.cfir.source.CfirSourceGraph,
+    ): CjoSourceExportSnapshot {
         check(source === loadedPackage && completed.sourceGraphPublications[graph] === graph)
-        return CjoSourceExportSnapshot(source, sourceExportBinderIdentity, moduleData.session, graph,
-            completed.declarations, completed.types, completed.sourceHeaders, completed.sourcePositions, completed.constantStorage, completed.constantRoots,
-            completed, completed.sourceGraphPublications, completed.positionFileBindings)
+        return CjoSourceExportSnapshot(
+            source,
+            sourceExportBinderIdentity,
+            moduleData.session,
+            graph,
+            completed.declarations,
+            completed.types,
+            completed.sourceHeaders,
+            completed.sourcePositions,
+            completed.constantStorage,
+            completed.constantRoots,
+            completed,
+            completed.sourceGraphPublications,
+            completed.positionFileBindings,
+        )
     }
 
     /** 原 request 的 source/binder/session 和 canonical d 必须同时属于当前 context。 */
-    internal fun definitionRequestViolation(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest): String? = materialization.lock.withLock {
-        if (request.source !== loadedPackage || request.binderIdentity !== sourceExportBinderIdentity || request.domain !== moduleData.session)
-            return@withLock "Definition request belongs to a different source/binder/session"
-        (request.seeds + request.contents.map { it.declaration }).forEach { declaration ->
-            val origin = declaration.cjoDeclarationOrigin
-            if (origin == null || !declaration.symbol.isBound || declaration.symbol.cfir !== declaration ||
-                declaration.contentSource !== publishedContentSource || publishedGraph.declarations[origin.declarationIndex] !== declaration)
-                return@withLock "Definition request requires the original published canonical d binding"
+    internal fun definitionRequestViolation(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest): String? =
+        materialization.withLock {
+            if (request.source !== loadedPackage || request.binderIdentity !== sourceExportBinderIdentity ||
+                request.domain !== moduleData.session
+            ) {
+                return@withLock "Definition request belongs to a different source/binder/session"
+            }
+            (request.seeds + request.contents.map { it.declaration }).forEach { declaration ->
+                val origin = declaration.cjoDeclarationOrigin
+                if (origin == null || !declaration.symbol.isBound || declaration.symbol.cfir !== declaration ||
+                    declaration.contentSource !== publishedContentSource ||
+                    publishedGraph.declarations[origin.declarationIndex] !== declaration
+                ) {
+                    return@withLock "Definition request requires the original published canonical d binding"
+                }
+            }
+            null
         }
-        null
-    }
 
     internal fun matchesDefinitionSource(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest): Boolean =
         request.source === loadedPackage && request.binderIdentity === sourceExportBinderIdentity && request.domain === moduleData.session
 
-    internal fun registerDefinitionScope(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest,
-        roots: List<CjoSourceContentRoot>, declarations: Set<UInt>, functions: Set<CjoSourceFunctionIdentity>, patterns: Set<Int>) {
+    internal fun registerDefinitionScope(
+        request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest,
+        roots: List<CjoSourceContentRoot>,
+        declarations: Set<UInt>,
+        functions: Set<CjoSourceFunctionIdentity>,
+        patterns: Set<Int>,
+    ) {
         check(transactionDepth != 0 && matchesDefinitionSource(request))
         check(bodyState.selectedGraphs.containsKey(roots)) { "Definition scope requires its actual completed SOURCE selection" }
         val graph = bodyState.selectedGraphs.getValue(roots)
         declarations.forEach { reference ->
             val declaration = this.declarations.getValue(reference.toInt() - 1)
-            check(declaration.symbol.isBound && declaration.symbol.cfir === declaration && declaration.contentSource === publishedContentSource)
+            check(
+                declaration.symbol.isBound && declaration.symbol.cfir === declaration &&
+                    declaration.contentSource === publishedContentSource,
+            )
             check(graph.graph.declarationOwners.containsKey(declaration)) { "Definition scope lacks its actual declaration owner product" }
         }
         functions.forEach { identity ->
             val function = sourceFunctions.getValue(identity)
-            check(graph.graph.functionHeaders[function] === sourceHeaders.getValue(function)) { "Definition scope lacks its actual F header product" }
+            check(
+                graph.graph.functionHeaders[function] === sourceHeaders.getValue(function),
+            ) { "Definition scope lacks its actual F header product" }
         }
         patterns.forEach { position -> graph.graph.pattern(bodyState.patternIdentities.getValue(position)) }
-        graph.selection.typeBindings.filter { it.reference != 0u }.forEach { types.getValue(it.reference.toInt() - 1) }
+        graph.selection.typeBindings
+            .filter { it.reference != 0u }
+            .forEach { types.getValue(it.reference.toInt() - 1) }
         val files = completeDefinitionPositionFiles(request, graph.graph, declarations)
-        check(definitionScopes.putIfAbsent(request.identity, DefinitionScope(request, roots.toList(), declarations.toList(), functions.toSet(), patterns.toSet(), files)) == null) {
+        check(
+            definitionScopes.putIfAbsent(
+                request.identity,
+                DefinitionScope(request, roots.toList(), declarations.toList(), functions.toSet(), patterns.toSet(), files),
+            ) ==
+                null,
+        ) {
             "A definition request cannot replace its completed scope"
         }
     }
 
     /** 只查成功 request 目录；别名升级由同一次 body/graph publication 提供最终图。 */
-    internal fun completedDefinitionSnapshot(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest): org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotResult.Completed? = materialization.lock.withLock {
-        check(transactionDepth == 0) { "Definition snapshot cannot observe a running materialization" }
-        val completed = publishedGraph
-        val scope = completed.definitionScopes[request.identity] ?: return@withLock null
-        check(scope.request === request && matchesDefinitionSource(request))
-        val graph = completed.bodies.selectedGraphs.getValue(scope.roots)
-        val definitions = scope.declarations.associate { reference -> reference.toInt() - 1 to completed.declarations.getValue(reference.toInt() - 1) }
-        val borrowed = graph.selection.borrowedContexts.declarations.keys.filterNot { it in scope.declarations }
-            .associate { reference -> reference.toInt() - 1 to completed.declarations.getValue(reference.toInt() - 1) }
-        val owners = java.util.IdentityHashMap<CfirDeclaration, CfirDeclaration?>()
-        definitions.values.forEach { owners[it] = graph.graph.declarationOwners.getValue(it) }
-        val selection = org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotSelection(request, scope, definitions, borrowed, owners,
-            scope.functions.associate { it.tablePosition to completed.sourceFunctions.getValue(it) },
-            scope.patterns.associateWith { completed.bodies.patternIdentities.getValue(it) },
-            scope.patterns.filterNot { it in graph.selection.ownedContent.patterns }.toSet(), scope.roots,
-            graph.selection.declarationBindings.map { binding ->
-                org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionDeclarationBinding(binding.site,
-                    org.cangnova.cangjie.cfir.serialization.cjo.CjoExpressionTargetMetadata(binding.target.pkgId, binding.target.decl, binding.target.index))
-            }, graph.selection.typeBindings.map { binding ->
-                org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionTypeBinding(binding.site, binding.reference,
-                    if (binding.reference == 0u) null else completed.types.getValue(binding.reference.toInt() - 1))
-            }, scope.positionFiles.associateWith { completed.positionFileBindings.getValue(it) })
-        org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotResult.Completed(
-            exportSnapshot(completed, request.source, graph.graph), selection)
-    }
+    internal fun completedDefinitionSnapshot(
+        request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest,
+    ): org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotResult.Completed? =
+        materialization.withLock {
+            check(transactionDepth == 0) { "Definition snapshot cannot observe a running materialization" }
+            val completed = publishedGraph
+            val scope = completed.definitionScopes[request.identity] ?: return@withLock null
+            check(scope.request === request && matchesDefinitionSource(request))
+            val graph = completed.bodies.selectedGraphs.getValue(scope.roots)
+            val definitions =
+                scope.declarations.associate { reference ->
+                    reference.toInt() - 1 to
+                        completed.declarations.getValue(reference.toInt() - 1)
+                }
+            val borrowed =
+                graph.selection.borrowedContexts.declarations.keys
+                    .filterNot { it in scope.declarations }
+                    .associate { reference -> reference.toInt() - 1 to completed.declarations.getValue(reference.toInt() - 1) }
+            val owners = java.util.IdentityHashMap<CfirDeclaration, CfirDeclaration?>()
+            definitions.values.forEach { owners[it] = graph.graph.declarationOwners.getValue(it) }
+            val selection =
+                org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotSelection(
+                    request,
+                    scope,
+                    definitions,
+                    borrowed,
+                    owners,
+                    scope.functions.associate { it.tablePosition to completed.sourceFunctions.getValue(it) },
+                    scope.patterns.associateWith { completed.bodies.patternIdentities.getValue(it) },
+                    scope.patterns.filterNot { it in graph.selection.ownedContent.patterns }.toSet(),
+                    scope.roots,
+                    graph.selection.declarationBindings.map { binding ->
+                        org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionDeclarationBinding(
+                            binding.site,
+                            org.cangnova.cangjie.cfir.serialization.cjo.CjoExpressionTargetMetadata(
+                                binding.target.pkgId,
+                                binding.target.decl,
+                                binding.target.index,
+                            ),
+                        )
+                    },
+                    graph.selection.typeBindings.map { binding ->
+                        org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionTypeBinding(
+                            binding.site,
+                            binding.reference,
+                            if (binding.reference == 0u) null else completed.types.getValue(binding.reference.toInt() - 1),
+                        )
+                    },
+                    scope.positionFiles.associateWith { completed.positionFileBindings.getValue(it) },
+                )
+            org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotResult.Completed(
+                exportSnapshot(completed, request.source, graph.graph),
+                selection,
+            )
+        }
 
     /** 只解析所选声明/载荷的原位置，不扫描其它位置或借 FILE 读取源码/声明。 */
-    private fun completeDefinitionPositionFiles(request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest,
-        graph: org.cangnova.cangjie.cfir.source.CfirSourceGraph, definitions: Set<UInt>): Set<org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference> {
+    private fun completeDefinitionPositionFiles(
+        request: org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotRequest,
+        graph: org.cangnova.cangjie.cfir.source.CfirSourceGraph,
+        definitions: Set<UInt>,
+    ): Set<org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference> {
         check(transactionDepth != 0 && matchesDefinitionSource(request))
         val files = linkedSetOf<org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference>()
-        fun bind(packageIndex: UInt, fileIndex: UInt) {
-            val reference = org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference(packageIndex, fileIndex)
+
+        fun bind(
+            packageIndex: UInt,
+            fileIndex: UInt,
+        ) {
+            val reference =
+                org.cangnova.cangjie.cfir.serialization.cjo
+                    .CjoSavedFileReference(packageIndex, fileIndex)
             files += reference
             if (positionFileBindings.containsKey(reference)) return
-            val binding = if (packageIndex == 0u && fileIndex == 0u) {
-                org.cangnova.cangjie.cfir.serialization.cjo.CjoPositionFileBinding.NoFile(request.source, sourceGraphPublicationOwner,
-                    sourceExportBinderIdentity, moduleData.session, reference)
-            } else {
-                val target = if (packageIndex == 0u) request.source else {
-                    require(packageIndex <= pkg.importsLength.toUInt()) { "A scoped Position requires its actual import slot" }
-                    checkNotNull(importedSnapshot(checkNotNull(pkg.imports(packageIndex.toInt() - 1)))) {
-                        "A scoped Position requires its actually selected imported source"
-                    }
-                }
-                val ordinal = if (packageIndex == 0u) {
-                    require(fileIndex in 1u..target.pkg.allFilesLength.toUInt()) { "Invalid current scoped FILE ordinal" }
-                    fileIndex.toInt() - 1
+            val binding =
+                if (packageIndex == 0u && fileIndex == 0u) {
+                    org.cangnova.cangjie.cfir.serialization.cjo.CjoPositionFileBinding.NoFile(
+                        request.source,
+                        sourceGraphPublicationOwner,
+                        sourceExportBinderIdentity,
+                        moduleData.session,
+                        reference,
+                    )
                 } else {
-                    require(fileIndex < target.pkg.allFilesLength.toUInt()) { "Invalid imported scoped FILE ordinal" }
-                    fileIndex.toInt()
+                    val target =
+                        if (packageIndex == 0u) {
+                            request.source
+                        } else {
+                            require(packageIndex <= pkg.importsLength.toUInt()) { "A scoped Position requires its actual import slot" }
+                            checkNotNull(importedSnapshot(checkNotNull(pkg.imports(packageIndex.toInt() - 1)))) {
+                                "A scoped Position requires its actually selected imported source"
+                            }
+                        }
+                    val ordinal =
+                        if (packageIndex == 0u) {
+                            require(fileIndex in 1u..target.pkg.allFilesLength.toUInt()) { "Invalid current scoped FILE ordinal" }
+                            fileIndex.toInt() - 1
+                        } else {
+                            require(fileIndex < target.pkg.allFilesLength.toUInt()) { "Invalid imported scoped FILE ordinal" }
+                            fileIndex.toInt()
+                        }
+                    // LoadedPackage 的原 allFiles 表仍是独立只读目录，不借 source/common 混合 CfirFile 向量。
+                    checkNotNull(target.pkg.allFiles(ordinal))
+                    org.cangnova.cangjie.cfir.serialization.cjo.CjoPositionFileBinding.Loaded(
+                        request.source,
+                        sourceGraphPublicationOwner,
+                        sourceExportBinderIdentity,
+                        moduleData.session,
+                        reference,
+                        org.cangnova.cangjie.cfir.serialization.cjo.CjoSnapshotTableEntry(
+                            target,
+                            org.cangnova.cangjie.cfir.serialization.cjo.CjoSnapshotTableDomain.FILE,
+                            ordinal,
+                        ),
+                    )
                 }
-                // LoadedPackage 的原 allFiles 表仍是独立只读目录，不借 source/common 混合 CfirFile 向量。
-                checkNotNull(target.pkg.allFiles(ordinal))
-                org.cangnova.cangjie.cfir.serialization.cjo.CjoPositionFileBinding.Loaded(request.source, sourceGraphPublicationOwner,
-                    sourceExportBinderIdentity, moduleData.session, reference,
-                    org.cangnova.cangjie.cfir.serialization.cjo.CjoSnapshotTableEntry(target,
-                        org.cangnova.cangjie.cfir.serialization.cjo.CjoSnapshotTableDomain.FILE, ordinal))
-            }
             positionFileBindings[reference] = binding
         }
-        fun position(position: PackageFormat.Position?) { position?.let { bind(it.pkgId, it.file) } }
+
+        fun position(position: PackageFormat.Position?) {
+            position?.let { bind(it.pkgId, it.file) }
+        }
+
         fun imported(position: org.cangnova.cangjie.cfir.source.CfirSourceImportedPosition?) {
             listOfNotNull(position?.beginIdentity, position?.endIdentity).forEach { identity ->
                 val saved = sourcePositions.getValue(identity)
                 bind(saved.pkgId, saved.file)
             }
         }
+
         fun pattern(pattern: org.cangnova.cangjie.cfir.source.CfirSourcePattern) {
             imported(pattern.importedPosition)
             pattern.patterns.forEach(::pattern)
         }
         definitions.forEach { reference ->
             val declaration = checkNotNull(pkg.allDecls(reference.toInt() - 1))
-            position(declaration.begin); position(declaration.end); position(declaration.identifierPos)
-            declaration.generic?.let { generic -> (0 until generic.constraintsLength).forEach { index ->
-                val constraint = checkNotNull(generic.constraints(index))
-                position(constraint.begin); position(constraint.end)
-            } }
-            if (declaration.infoType == PackageFormat.DeclInfo.EnumInfo)
+            position(declaration.begin)
+            position(declaration.end)
+            position(declaration.identifierPos)
+            declaration.generic?.let { generic ->
+                (0 until generic.constraintsLength).forEach { index ->
+                    val constraint = checkNotNull(generic.constraints(index))
+                    position(constraint.begin)
+                    position(constraint.end)
+                }
+            }
+            if (declaration.infoType == PackageFormat.DeclInfo.EnumInfo) {
                 position((declaration.info(PackageFormat.EnumInfo()) as PackageFormat.EnumInfo).ellipsisPos)
+            }
         }
         (graph.expressions.values + graph.borrowedExpressions.values).forEach { record ->
             imported(record.importedPosition)
@@ -1974,7 +2330,6 @@ class CfirDeserializationContext(
         return java.util.Collections.unmodifiableSet(files)
     }
 
-
     /** 按 FullId 的包与声明下标，通过拥有该包的真实 provider context 物化 canonical 声明。 */
     internal fun deserializeInitializationDependency(
         targetSourcePath: java.nio.file.Path?,
@@ -1982,8 +2337,12 @@ class CfirDeserializationContext(
         ownerDeclarationIndex: Int,
         declarationIndex: Int,
     ): CfirDeclaration? {
-        val target = if (header.fullPkgName == fullPackageName && sourcePath == targetSourcePath) this
-        else packageContextOrNull(fullPackageName) ?: return null
+        val target =
+            if (header.fullPkgName == fullPackageName && sourcePath == targetSourcePath) {
+                this
+            } else {
+                packageContextOrNull(fullPackageName) ?: return null
+            }
         if (targetSourcePath != target.sourcePath) return null
         return target.createDeclDeserializer().deserializeInitializationDependency(ownerDeclarationIndex, declarationIndex)
     }
@@ -1996,21 +2355,26 @@ class CfirDeserializationContext(
 
     /** 创建一次性的声明反序列化器，并配套创建同上下文的类型反序列化器。 */
     internal fun createDeclDeserializer(): CfirDeclDeserializer =
-        if (currentSourceSelection != null) CfirDeclDeserializer.forSourceGraph(this)
-        else CfirDeclDeserializer(this, createTypeDeserializer())
+        if (currentSourceSelection != null) {
+            CfirDeclDeserializer.forSourceGraph(this)
+        } else {
+            CfirDeclDeserializer(this, createTypeDeserializer())
+        }
 
     /** 类型回指先恢复真实 owner 的参数域，当前域可读取尚未发布的已绑定参数壳。 */
     internal fun materializeTypeParameter(fullId: PackageFormat.FullId): CfirTypeParameter {
-        val resolved = fullIdResolver.resolve(fullId) as? ResolvedFullId.Declaration
-            ?: error("Generic type does not reference a declaration: ${fullIdResolver.describe(fullId)}")
+        val resolved =
+            fullIdResolver.resolve(fullId) as? ResolvedFullId.Declaration
+                ?: error("Generic type does not reference a declaration: ${fullIdResolver.describe(fullId)}")
         val index = resolved.declaration.zeroBasedIndex
         check(resolved.declaration.decl.kind == PackageFormat.DeclKind.GenericParamDecl)
-        val parameter = if (resolved.source == ResolvedFullId.Declaration.Source.CURRENT_PACKAGE) {
-            requireSourceDeclaration(index)
-            reservedTypeParameters[index] ?: declarations[index] ?: createDeclDeserializer().deserializeCanonicalDeclaration(index)
-        } else {
-            materializeExternalDeclaration(resolved)
-        }
+        val parameter =
+            if (resolved.source == ResolvedFullId.Declaration.Source.CURRENT_PACKAGE) {
+                requireSourceDeclaration(index)
+                reservedTypeParameters[index] ?: declarations[index] ?: createDeclDeserializer().deserializeCanonicalDeclaration(index)
+            } else {
+                materializeExternalDeclaration(resolved)
+            }
         return checkNotNull(parameter as? CfirTypeParameter) {
             "Cannot materialize canonical generic parameter: ${fullIdResolver.describe(fullId)}"
         }
@@ -2024,10 +2388,12 @@ class CfirDeserializationContext(
         return target.targetContext.createDeclDeserializer().deserializeCanonicalDeclaration(target.declaration.zeroBasedIndex)
     }
 
-    internal fun materializeExternalDefaults(target: ResolvedFullId.Declaration, parameters: List<CfirValueParameter>): Map<CfirValueParameter, org.cangnova.cangjie.cfir.expressions.CfirExpression?> {
+    internal fun materializeExternalDefaults(
+        target: ResolvedFullId.Declaration,
+        parameters: List<CfirValueParameter>,
+    ): Map<CfirValueParameter, org.cangnova.cangjie.cfir.expressions.CfirExpression?> {
         check(target.packageIndex === target.targetContext.packageIndex)
         val indices = parameters.map { checkNotNull(it.cjoDeclarationOrigin).declarationIndex }
         return target.targetContext.createDeclDeserializer().deserializeParameterDefaults(indices)
     }
-
 }

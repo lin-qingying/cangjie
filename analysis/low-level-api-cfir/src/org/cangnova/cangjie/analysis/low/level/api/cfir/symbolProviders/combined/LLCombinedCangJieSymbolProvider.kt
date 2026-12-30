@@ -4,6 +4,7 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.combine
 
 import com.github.benmanes.caffeine.cache.Cache
 import com.github.benmanes.caffeine.cache.Caffeine
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProvider
@@ -14,6 +15,7 @@ import org.cangnova.cangjie.analysis.api.platform.caches.NullableCaffeineCache
 import org.cangnova.cangjie.analysis.api.platform.caches.getOrPut
 import org.cangnova.cangjie.analysis.api.platform.caches.withStatsCounter
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLCangJieSymbolProvider
+import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.LLCfirSymbolGeneration
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.statistics.LLStatisticsService
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLModuleSpecificSymbolProviderAccess
@@ -66,6 +68,14 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
      */
     private val packageProvider: CangJiePackageProvider,
 ) : LLSelectingCombinedSymbolProvider<LLCangJieSymbolProvider>(session, project, providers) {
+    /** 合并缓存与各源码 owner 的发布代次共同寻址，库侧固定代次不改变其身份。 */
+    private data class SymbolQueryKey<K>(
+        val key: K,
+        val sourceGenerations: List<LLCfirSymbolGeneration>,
+    )
+
+    private fun <K> queryKey(key: K): SymbolQueryKey<K> = SymbolQueryKey(key, providers.map { it.sourceDeclarationGeneration })
+
     /**
      * 聚合底层 provider 的名称集合 provider。
      */
@@ -75,11 +85,12 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
     /**
      * class-like 查询缓存。
      */
-    private val classifierCache = NullableCaffeineCache<ClassId, CfirClassLikeSymbol<*>> {
-        it
-            .maximumSize(500)
-            .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderClassCacheStatsCounter)
-    }
+    private val classifierCache =
+        NullableCaffeineCache<SymbolQueryKey<ClassId>, CfirClassLikeSymbol<*>> {
+            it
+                .maximumSize(500)
+                .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderClassCacheStatsCounter)
+        }
 
     /**
      * 顶层函数查询缓存。
@@ -88,7 +99,7 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
         Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofSeconds(5))
             .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderCallableCacheStatsCounter)
-            .build<CallableId, List<CfirNamedFunctionSymbol>>()
+            .build<SymbolQueryKey<CallableId>, List<CfirNamedFunctionSymbol>>()
 
     /**
      * 顶层属性查询缓存。
@@ -97,7 +108,7 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
         Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofSeconds(5))
             .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderCallableCacheStatsCounter)
-            .build<CallableId, List<CfirPropertySymbol>>()
+            .build<SymbolQueryKey<CallableId>, List<CfirPropertySymbol>>()
 
     /**
      * 顶层宏 callable 查询缓存。
@@ -106,7 +117,7 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
         Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofSeconds(5))
             .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderCallableCacheStatsCounter)
-            .build<CallableId, List<CfirCallableSymbol<*>>>()
+            .build<SymbolQueryKey<CallableId>, List<CfirCallableSymbol<*>>>()
 
     /**
      * 按 class id 查询 class-like symbol。
@@ -114,7 +125,12 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
     override fun getClassLikeSymbolByClassId(classId: ClassId): CfirClassLikeSymbol<*>? {
         if (!symbolNamesProvider.mayHaveTopLevelClassifier(classId)) return null
 
-        return classifierCache.getOrPut(classId) { computeClassLikeSymbolByClassId(it) }
+        while (true) {
+            ProgressManager.checkCanceled()
+            val key = queryKey(classId)
+            val symbol = classifierCache.getOrPut(key) { computeClassLikeSymbolByClassId(it.key) }
+            if (key == queryKey(classId)) return symbol
+        }
     }
 
     /**
@@ -213,23 +229,28 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
      */
     private inline fun <A : CjCallableDeclaration, S : CfirCallableSymbol<*>> getCallablesFromCache(
         callableId: CallableId,
-        cache: Cache<CallableId, List<S>>,
+        cache: Cache<SymbolQueryKey<CallableId>, List<S>>,
         crossinline getCallables: (CallableId) -> Collection<A>,
         crossinline provide: LLCangJieSymbolProvider.(MutableList<S>, CallableId, Collection<A>) -> Unit,
-    ): List<S> =
-        cache.getOrPut(callableId) {
-            buildList {
-                getCallables(callableId)
-                    .groupBy { getModule(it) }
-                    .forEach { (module, callables) ->
-                        // If `module` cannot be found in the map, `callables` cannot be processed by any of the available providers,
-                        // because none of them belong to the correct module. We can skip in that case because iterating through all
-                        // providers wouldn't lead to any results for `callables`.
-                        val provider = getProviderByModule(module) ?: return@forEach
-                        provider.provide(this, callableId, callables)
+    ): List<S> {
+        while (true) {
+            ProgressManager.checkCanceled()
+            val key = queryKey(callableId)
+            val symbols =
+                cache.getOrPut(key) {
+                    buildList {
+                        getCallables(callableId)
+                            .groupBy { getModule(it) }
+                            .forEach { (module, callables) ->
+                                // 所属模块不在当前 provider 集合内的声明不属于本查询的 classpath。
+                                val provider = getProviderByModule(module) ?: return@forEach
+                                provider.provide(this, callableId, callables)
+                            }
                     }
-            }
+                }
+            if (key == queryKey(callableId)) return symbols
         }
+    }
 
     /**
      * 判断包是否存在。

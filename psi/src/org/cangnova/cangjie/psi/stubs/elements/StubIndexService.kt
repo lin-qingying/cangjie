@@ -40,105 +40,182 @@ import java.io.IOException
  */
 open class StubIndexService protected constructor() {
     /**
+     * 宿主二级 Stub 索引的版本偏移量。
+     *
+     * 宿主更改任何 `StubIndexExtension` 的键集合或写侧规则并递增版本号时，覆写此属性可同步推动
+     * `CjFileElementType.getStubVersion()` 与 `.cjo` binary stub builder 版本递增，
+     * 避免平台清空二级 StubIndex 后却因 `Stubs` 版本未变而跳过存量未编辑文件的重索引。
+     */
+    open val stubIndexVersion: Int
+        get() = 0
+
+    /**
      * 提供 `indexFile` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexFile(stub: CangJieFileStub, sink: IndexSink) {
+    open fun indexFile(
+        stub: CangJieFileStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexEnumConstructor` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexEnumConstructor(stub: CangJieEnumConstructorStub, sink: IndexSink) {
+    open fun indexEnumConstructor(
+        stub: CangJieEnumConstructorStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexEnum` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexEnum(stub: CangJieEnumStub, sink: IndexSink) {
+    open fun indexEnum(
+        stub: CangJieEnumStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexImports` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexImports(stub: CangJieImportDirectiveStub, sink: IndexSink) {
+    open fun indexImports(
+        stub: CangJieImportDirectiveStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexClass` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexClass(stub: CangJieClassStub, sink: IndexSink) {
+    open fun indexClass(
+        stub: CangJieClassStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexExtend` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexExtend(stub: CangJieExtendStub, sink: IndexSink) {
+    open fun indexExtend(
+        stub: CangJieExtendStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexMacroFunction` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexMacroFunction(stub: CangJieMacroStub, sink: IndexSink) {
+    open fun indexMacroFunction(
+        stub: CangJieMacroStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexFunction` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexFunction(stub: CangJieNamedFunctionStub, sink: IndexSink) {
+    open fun indexFunction(
+        stub: CangJieNamedFunctionStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexMainFunction` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexMainFunction(stub: CangJieMainFunctionStub, sink: IndexSink) {
+    open fun indexMainFunction(
+        stub: CangJieMainFunctionStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexTypeAlias` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexTypeAlias(stub: CangJieTypeAliasStub, sink: IndexSink) {
+    open fun indexTypeAlias(
+        stub: CangJieTypeAliasStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexStruct` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexStruct(stub: CangJieStructStub, sink: IndexSink) {
+    open fun indexStruct(
+        stub: CangJieStructStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexPatternVariable` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexPatternVariable(stub: CangJieVariableStub, sink: IndexSink) {
+    open fun indexPatternVariable(
+        stub: CangJieVariableStub,
+        sink: IndexSink,
+    ) {
     }
+
+    /** 模式名称由各自的实际叶子发布，不能用多绑定容器代替一个声明名字。 */
+    open fun indexBindingPattern(
+        stub: CangJieBindingPatternStub,
+        sink: IndexSink,
+    ) {}
+
+    open fun indexTypePattern(
+        stub: CangJieTypePatternStub,
+        sink: IndexSink,
+    ) {}
+
+    open fun indexVarOrEnumPattern(
+        stub: CangJieVarOrEnumPatternStub,
+        sink: IndexSink,
+    ) {}
 
     /**
      * 提供 `indexFieldVariable` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexFieldVariable(stub: CangJieFieldStub, sink: IndexSink) {
+    open fun indexFieldVariable(
+        stub: CangJieFieldStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexProperty` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexProperty(stub: CangJiePropertyStub, sink: IndexSink) {
+    open fun indexProperty(
+        stub: CangJiePropertyStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexParameter` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexParameter(stub: CangJieParameterStubBase<*>, sink: IndexSink) {
+    open fun indexParameter(
+        stub: CangJieParameterStubBase<*>,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexInterface` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexInterface(stub: CangJieInterfaceStub, sink: IndexSink) {
+    open fun indexInterface(
+        stub: CangJieInterfaceStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
      * 提供 `indexAnnotation` 操作，封装PSI Stub节点的访问、构造或判断逻辑。
      */
-    open fun indexAnnotation(stub: CangJieAnnotationStub, sink: IndexSink) {
+    open fun indexAnnotation(
+        stub: CangJieAnnotationStub,
+        sink: IndexSink,
+    ) {
     }
 
     /**
@@ -169,9 +246,7 @@ open class StubIndexService protected constructor() {
 
     companion object {
         @JvmStatic
-        fun getInstance(): StubIndexService {
-            return ApplicationManager.getApplication().getService(StubIndexService::class.java) ?: NO_INDEX
-        }
+        fun getInstance(): StubIndexService = ApplicationManager.getApplication()?.getService(StubIndexService::class.java) ?: NO_INDEX
 
         private val NO_INDEX = StubIndexService()
     }

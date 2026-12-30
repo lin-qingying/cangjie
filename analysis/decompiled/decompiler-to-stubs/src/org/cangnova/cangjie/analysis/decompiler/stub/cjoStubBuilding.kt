@@ -42,39 +42,44 @@ internal fun createDecompiledFileStub(
     loadedPackage: LoadedCjoPackage,
     declarations: List<CfirDeclaration>,
 ): CangJieFileStubImpl {
-    val hasTopLevelCallables = declarations.any {
-        it is CfirNamedFunction ||
-            it is CfirMainFunction ||
-            it is CfirProperty ||
-            it is CfirFieldVariable ||
-            it is CfirPatternVariable ||
-            it is CfirMacroDeclaration ||
-            it is CfirErrorFunction ||
-            it is CfirErrorNamedValue
-    }
-    val stubKind = DecompiledFileStubKinds.inferKind(
-        packageFqName = loadedPackage.packageFqName,
-        sourceFiles = loadedPackage.header.allFiles,
-        hasTopLevelCallables = hasTopLevelCallables,
-    )
-    val fileStub = CangJieFileStubImpl(
-        file = null,
-        kind = stubKind,
-    )
-    val packageDirectiveStub = CangJiePackageDirectiveStubImpl(
-        parent = fileStub,
-        isMacroPackage = loadedPackage.header.kind == PackageKind.Macro,
-    )
+    val hasTopLevelCallables =
+        declarations.any {
+            it is CfirNamedFunction ||
+                it is CfirMainFunction ||
+                it is CfirProperty ||
+                it is CfirFieldVariable ||
+                it is CfirPatternVariable ||
+                it is CfirMacroDeclaration ||
+                it is CfirErrorFunction ||
+                it is CfirErrorNamedValue
+        }
+    val stubKind =
+        DecompiledFileStubKinds.inferKind(
+            packageFqName = loadedPackage.packageFqName,
+            sourceFiles = loadedPackage.header.allFiles,
+            hasTopLevelCallables = hasTopLevelCallables,
+        )
+    val fileStub =
+        CangJieFileStubImpl(
+            file = null,
+            kind = stubKind,
+        )
+    val packageDirectiveStub =
+        CangJiePackageDirectiveStubImpl(
+            parent = fileStub,
+            isMacroPackage = loadedPackage.header.kind == PackageKind.Macro,
+        )
     // 包头与源码 parser 使用相同的前缀层级；空注解/修饰符节点也属于 compiled PSI 的正式结构。
     createEmptyDeclarationHeaderStubs(packageDirectiveStub)
     createPackageNameExpressionStubs(packageDirectiveStub, loadedPackage.packageFqName.pathSegments())
     val importListStub = CangJiePlaceHolderStubImpl<CjImportList>(fileStub, CjStubElementTypes.IMPORT_LIST)
     createImportDirectiveStubs(importListStub, fileStub.getPackageFqName(), loadedPackage)
 
-    val context = CjoStubBuilderContext(
-        packageFqName = loadedPackage.packageFqName,
-        packageFacadeOrigin = stubKind.facadeOrigin(),
-    )
+    val context =
+        CjoStubBuilderContext(
+            packageFqName = loadedPackage.packageFqName,
+            packageFacadeOrigin = stubKind.facadeOrigin(),
+        )
     declarations.forEach { declaration ->
         createDeclarationStub(fileStub, declaration, context)
     }
@@ -101,25 +106,34 @@ private fun createImportDirectiveStubs(
     packageFqName: FqName,
     loadedPackage: LoadedCjoPackage,
 ) {
-    val importItems = if (loadedPackage.header.fileImportEntries.isNotEmpty()) {
-        loadedPackage.header.fileImportEntries.mapNotNull(::toStubImportItemInfo)
-    } else {
-        loadedPackage.header.imports.filter(String::isNotBlank).map { importPath ->
-            CangJieImportDirectiveStub.ImportItemInfo(
-                importedFqName = FqName(importPath.removeSuffix(".*")),
-                isAllUnder = importPath.endsWith(".*"),
-                aliasName = null,
-            )
+    val importItems =
+        if (loadedPackage.header.fileImportEntries.isNotEmpty()) {
+            loadedPackage.header.fileImportEntries.mapNotNull(::toStubImportItemInfo)
+        } else {
+            loadedPackage.header.imports.filter(String::isNotBlank).map { importPath ->
+                CangJieImportDirectiveStub.ImportItemInfo(
+                    importedFqName = FqName(importPath.removeSuffix(".*")),
+                    isAllUnder = importPath.endsWith(".*"),
+                    aliasName = null,
+                )
+            }
         }
-    }
     importItems.forEach { item ->
         val importDirectiveStub = CangJieImportDirectiveStubImpl(parent, packageFqName, isValidSyntax = true)
-        val itemStub = CangJieImportItemStubImpl(
-            importDirectiveStub,
-            ImportPathStubData(item.organizationName, item.importedFqName,
-                item.organizationName != null, item.organizationName != null, item.importedFqName != null, true),
-            item.isAllUnder, item.aliasName,
-        )
+        val itemStub =
+            CangJieImportItemStubImpl(
+                importDirectiveStub,
+                ImportPathStubData(
+                    item.organizationName,
+                    item.importedFqName,
+                    item.organizationName != null,
+                    item.organizationName != null,
+                    item.importedFqName != null,
+                    true,
+                ),
+                item.isAllUnder,
+                item.aliasName,
+            )
         item.organizationName?.let { createNameReferenceStub(itemStub, it) }
         createPackageNameExpressionStubs(itemStub, item.importedFqName?.pathSegments().orEmpty())
         item.aliasName?.takeIf(String::isNotBlank)?.let { aliasName ->
@@ -131,15 +145,25 @@ private fun createImportDirectiveStubs(
 /**
  * 按源码 PSI 的 dot-qualified 结构创建 package name 表达式 stub。
  */
-private fun createPackageNameExpressionStubs(parent: StubElement<*>, segments: List<Name>) {
+private fun createPackageNameExpressionStubs(
+    parent: StubElement<*>,
+    segments: List<Name>,
+) {
     when (segments.size) {
-        0 -> Unit
-        1 -> createNameReferenceStub(parent, segments.single())
+        0 -> {
+            Unit
+        }
+
+        1 -> {
+            createNameReferenceStub(parent, segments.single())
+        }
+
         else -> {
-            val dotQualifiedExpressionStub = CangJiePlaceHolderStubImpl<CjDotQualifiedExpression>(
-                parent,
-                CjStubElementTypes.DOT_QUALIFIED_EXPRESSION,
-            )
+            val dotQualifiedExpressionStub =
+                CangJiePlaceHolderStubImpl<CjDotQualifiedExpression>(
+                    parent,
+                    CjStubElementTypes.DOT_QUALIFIED_EXPRESSION,
+                )
             createPackageNameExpressionStubs(dotQualifiedExpressionStub, segments.dropLast(1))
             createNameReferenceStub(dotQualifiedExpressionStub, segments.last())
         }
@@ -149,7 +173,10 @@ private fun createPackageNameExpressionStubs(parent: StubElement<*>, segments: L
 /**
  * 创建单个名称引用表达式 stub。
  */
-private fun createNameReferenceStub(parent: StubElement<*>, name: Name) {
+private fun createNameReferenceStub(
+    parent: StubElement<*>,
+    name: Name,
+) {
     CangJieNameReferenceExpressionStubImpl(parent, StringRef.fromString(name.asString()))
 }
 
@@ -172,90 +199,112 @@ internal fun createEmptyDeclarationHeaderStubs(
     val annotationCalls = declaration.annotations.filterIsInstance<CfirAnnotationCall>()
     annotationCalls.forEach { annotation ->
         val platformIdentity = annotation.annotationIdentity as? CangjieAnnotationIdentity.PlatformDerived
-        val name = annotation.annotationSourceName
-            ?.removePrefix("@!")
-            ?.removePrefix("@")
-            ?.takeIf(String::isNotBlank)
-            ?: platformIdentity?.sourceName
-            ?: annotation.annotationClassId?.asSingleFqName()?.asString()
-            ?: annotation.builtInDescriptor?.sourceName
-            ?: return@forEach
+        val name =
+            annotation.annotationSourceName
+                ?.removePrefix("@!")
+                ?.removePrefix("@")
+                ?.takeIf(String::isNotBlank)
+                ?: platformIdentity?.sourceName
+                ?: annotation.annotationClassId?.asSingleFqName()?.asString()
+                ?: annotation.builtInDescriptor?.sourceName
+                ?: return@forEach
         // Official platform annotations can have an AnnoKind without a
         // constructor target in older CJO revisions.  Preserve the resolved
         // platform identity in the decompiled PSI stub by synthesizing the
         // top-level ClassId from the already-resolved identity; never infer it
         // from the short source spelling.
-        val annotationClassId = annotation.annotationClassId
-            ?: platformIdentity?.classFqName?.let(ClassId::topLevel)
-        val annotationStub = CangJieAnnotationStubImpl(
-            parent = annotationsStub,
-            shortName = StringRef.fromString(name.substringAfterLast('.')),
-            hasValueArguments = annotation.argumentList.arguments.isNotEmpty(),
-            classId = annotationClassId,
-            builtInKind = annotation.annotationKind ?: annotation.builtInDescriptor?.kind,
-            compileTimeVisible = annotation.isCompileTimeVisible == true,
-        )
+        val annotationClassId =
+            annotation.annotationClassId
+                ?: platformIdentity?.classFqName?.let(ClassId::topLevel)
+        val annotationStub =
+            CangJieAnnotationStubImpl(
+                parent = annotationsStub,
+                shortName = StringRef.fromString(name.substringAfterLast('.')),
+                hasValueArguments = annotation.argumentList.arguments.isNotEmpty(),
+                classId = annotationClassId,
+                builtInKind = annotation.annotationKind ?: annotation.builtInDescriptor?.kind,
+                compileTimeVisible = annotation.isCompileTimeVisible == true,
+            )
         createAnnotationChildrenStubs(annotationStub, annotation, name)
     }
     // CJO 的属性位也是注解身份的来源；恢复语法需要的 marker，避免重解析丢失宿主规则。
     // Mirror 属性还会继承到成员上，只有对应源码目标可恢复成显式注解。
     val serialized = declaration.serializedInteropFacts
-    val attributeAnnotations = buildList {
-        if (declaration.annotationInfo?.isIntrinsic == true || serialized?.isIntrinsic == true) {
-            add(BuiltInAnnotationKind.INTRINSIC)
+    val attributeAnnotations =
+        buildList {
+            if (declaration.annotationInfo?.isIntrinsic == true || serialized?.isIntrinsic == true) {
+                add(BuiltInAnnotationKind.INTRINSIC)
+            }
+            if (declaration is CfirClassLikeDeclaration && serialized?.isJavaMirror == true) {
+                add(BuiltInAnnotationKind.JAVA_MIRROR)
+            }
+            if ((
+                    declaration is CfirClassLikeDeclaration ||
+                        (declaration is CfirNamedFunction && declaration.symbol.callableId.classId == null)
+                ) &&
+                serialized?.isObjCMirror == true
+            ) {
+                add(BuiltInAnnotationKind.OBJ_C_MIRROR)
+            }
         }
-        if (declaration is CfirClassLikeDeclaration && serialized?.isJavaMirror == true) {
-            add(BuiltInAnnotationKind.JAVA_MIRROR)
-        }
-        if ((declaration is CfirClassLikeDeclaration ||
-                    declaration is CfirNamedFunction && declaration.symbol.callableId.classId == null) &&
-            serialized?.isObjCMirror == true
-        ) {
-            add(BuiltInAnnotationKind.OBJ_C_MIRROR)
-        }
-    }
     for (kind in attributeAnnotations) {
         if (annotationCalls.any { it.annotationKind == kind || it.builtInDescriptor?.kind == kind }) continue
         val descriptor = checkNotNull(BuiltInAnnotationRegistry.findLanguageBuiltIn(kind))
-        val annotationStub = CangJieAnnotationStubImpl(
-            parent = annotationsStub,
-            shortName = StringRef.fromString(descriptor.sourceName),
-            hasValueArguments = false,
-            classId = null,
-            builtInKind = kind,
-            compileTimeVisible = false,
-        )
+        val annotationStub =
+            CangJieAnnotationStubImpl(
+                parent = annotationsStub,
+                shortName = StringRef.fromString(descriptor.sourceName),
+                hasValueArguments = false,
+                classId = null,
+                builtInKind = kind,
+                compileTimeVisible = false,
+            )
         createAnnotationChildrenStubs(annotationStub, descriptor.sourceName, emptyList())
     }
     // global wire VarDecl 的语义状态属于唯一 named leaf；无绑定或解构模式回退到容器状态。
-    val status = when (declaration) {
-        is CfirPatternVariable -> {
-            val bindings = declaration.pattern.bindingVariables()
-            bindings.singleOrNull()?.status ?: declaration.status
-        }
+    val status =
+        when (declaration) {
+            is CfirPatternVariable -> {
+                val bindings = declaration.pattern.bindingVariables()
+                bindings.singleOrNull()?.status ?: declaration.status
+            }
 
-        is CfirMemberDeclaration -> {
-            declaration.status
-        }
+            is CfirMemberDeclaration -> {
+                declaration.status
+            }
 
-        else -> {
-            error("CJO declaration header requires a member declaration: ${declaration::class}")
+            else -> {
+                error("CJO declaration header requires a member declaration: ${declaration::class}")
+            }
         }
-    }
     val property = declaration as? CfirProperty
-    val metadata = CangJieCompiledDeclarationMetadata(
-        status = status.toCompiledStatus(),
-        getterStatus = (declaration as? CfirProperty)?.getter?.status?.toCompiledStatus(),
-        setterStatus = (declaration as? CfirProperty)?.setter?.status?.toCompiledStatus(),
-        declarationIndex = if (declaration is CfirProperty) checkNotNull(declaration.cjoDeclarationIndex)
-            { "CJO property is missing its binary declaration index" } else declaration.cjoDeclarationIndex,
-        setterParameter = property?.let { prop -> prop.setter?.valueParameters?.single()?.let { parameter ->
-            check(parameter.returnTypeRef.coneType == prop.returnTypeRef.coneType)
-                { "CJO setter parameter type disagrees with its property signature" }
-            CangJieCompiledSetterParameter(parameter.name.asString(), parameter.name.isSpecial, parameter.isNamed,
-                parameter.defaultValue != null, parameter.status.toCompiledStatus())
-        } },
-    )
+    val metadata =
+        CangJieCompiledDeclarationMetadata(
+            status = status.toCompiledStatus(),
+            getterStatus = (declaration as? CfirProperty)?.getter?.status?.toCompiledStatus(),
+            setterStatus = (declaration as? CfirProperty)?.setter?.status?.toCompiledStatus(),
+            declarationIndex =
+                if (declaration is CfirProperty) {
+                    checkNotNull(declaration.cjoDeclarationIndex)
+                    { "CJO property is missing its binary declaration index" }
+                } else {
+                    declaration.cjoDeclarationIndex
+                },
+            setterParameter =
+                property?.let { prop ->
+                    prop.setter?.valueParameters?.single()?.let { parameter ->
+                        check(parameter.returnTypeRef.coneType == prop.returnTypeRef.coneType)
+                        { "CJO setter parameter type disagrees with its property signature" }
+                        CangJieCompiledSetterParameter(
+                            parameter.name.asString(),
+                            parameter.name.isSpecial,
+                            parameter.isNamed,
+                            parameter.hasInitialDefaultValue,
+                            parameter.status.toCompiledStatus(),
+                        )
+                    }
+                },
+        )
     CangJieModifierListStubImpl(parent, modifierMask, CjStubElementTypes.MODIFIER_LIST, metadata)
 }
 
@@ -267,29 +316,30 @@ private fun CfirDeclarationStatus.toCompiledStatus(): CangJieCompiledDeclaration
         visibilityExplicitness = CangJieCompiledDeclarationStatus.Explicitness.valueOf(visibilityExplicitness.name),
         modalityExplicitness = CangJieCompiledDeclarationStatus.Explicitness.valueOf(modalityExplicitness.name),
         bodyPresence = CangJieCompiledDeclarationStatus.BodyPresence.valueOf(bodyPresence.name),
-        flags = buildSet {
-            if (isDeclarationFile) add(Flag.DECLARATION_FILE)
-            if (isVisibilityExplicit) add(Flag.VISIBILITY_EXPLICIT)
-            if (isModalityExplicit) add(Flag.MODALITY_EXPLICIT)
-            if (isAbstractExplicit) add(Flag.ABSTRACT_EXPLICIT)
-            if (isOverride) add(Flag.OVERRIDE)
-            if (isOperator) add(Flag.OPERATOR)
-            if (isStatic) add(Flag.STATIC)
-            if (isConst) add(Flag.CONST)
-            if (isMut) add(Flag.MUT)
-            if (isUnsafe) add(Flag.UNSAFE)
-            if (isForeign) add(Flag.FOREIGN)
-            if (isC) add(Flag.C)
-            if (isCommon) add(Flag.COMMON)
-            if (isFromCommonPart) add(Flag.FROM_COMMON_PART)
-            if (isSpecific) add(Flag.SPECIFIC)
-            if (isCommonWithDefault) add(Flag.COMMON_WITH_DEFAULT)
-            if (isRedef) add(Flag.REDEF)
-            if (isDefault) add(Flag.DEFAULT)
-            if (isAbstract) add(Flag.ABSTRACT)
-            if (isOpen) add(Flag.OPEN)
-            if (isSealed) add(Flag.SEALED)
-        },
+        flags =
+            buildSet {
+                if (isDeclarationFile) add(Flag.DECLARATION_FILE)
+                if (isVisibilityExplicit) add(Flag.VISIBILITY_EXPLICIT)
+                if (isModalityExplicit) add(Flag.MODALITY_EXPLICIT)
+                if (isAbstractExplicit) add(Flag.ABSTRACT_EXPLICIT)
+                if (isOverride) add(Flag.OVERRIDE)
+                if (isOperator) add(Flag.OPERATOR)
+                if (isStatic) add(Flag.STATIC)
+                if (isConst) add(Flag.CONST)
+                if (isMut) add(Flag.MUT)
+                if (isUnsafe) add(Flag.UNSAFE)
+                if (isForeign) add(Flag.FOREIGN)
+                if (isC) add(Flag.C)
+                if (isCommon) add(Flag.COMMON)
+                if (isFromCommonPart) add(Flag.FROM_COMMON_PART)
+                if (isSpecific) add(Flag.SPECIFIC)
+                if (isCommonWithDefault) add(Flag.COMMON_WITH_DEFAULT)
+                if (isRedef) add(Flag.REDEF)
+                if (isDefault) add(Flag.DEFAULT)
+                if (isAbstract) add(Flag.ABSTRACT)
+                if (isOpen) add(Flag.OPEN)
+                if (isSealed) add(Flag.SEALED)
+            },
     )
 
 /**
@@ -298,7 +348,10 @@ private fun CfirDeclarationStatus.toCompiledStatus(): CangJieCompiledDeclaration
  * Low-level stub 反序列化会通过 [org.cangnova.cangjie.psi.CjTypeParameterListOwner.typeParameters]
  * 建立声明局部类型参数作用域；缺失这一层时，签名中的 `T` 会被误判为包名片段。
  */
-internal fun createTypeParameterListStub(parent: StubElement<*>, typeParameters: List<CfirTypeParameter>) {
+internal fun createTypeParameterListStub(
+    parent: StubElement<*>,
+    typeParameters: List<CfirTypeParameter>,
+) {
     if (typeParameters.isEmpty()) return
     val typeParameterListStub = CangJiePlaceHolderStubImpl<CjTypeParameterList>(parent, CjStubElementTypes.TYPE_PARAMETER_LIST)
     typeParameters.forEach { typeParameter ->
@@ -309,14 +362,13 @@ internal fun createTypeParameterListStub(parent: StubElement<*>, typeParameters:
 /**
  * 为只关心 operator 状态的 callable 创建修饰符 bit mask。
  */
-internal fun createCallableModifierMask(isOperator: Boolean): Long {
-    return createCallableModifierMask(
+internal fun createCallableModifierMask(isOperator: Boolean): Long =
+    createCallableModifierMask(
         isOperator = isOperator,
         isAbstract = false,
         isStatic = false,
         isForeign = false,
     )
-}
 
 /**
  * 根据 CFIR 声明状态创建 PSI modifier list 使用的 bit mask。
@@ -334,29 +386,70 @@ internal fun createDeclarationModifierMask(
     return ModifierMaskUtils.computeMask(
         hasModifier = { modifier ->
             when (modifier) {
-                CjTokens.ABSTRACT_KEYWORD -> status.isAbstract && (!isCallable ||
-                        status.isAbstractExplicit && status.modalityExplicitness == CfirModifierExplicitness.EXPLICIT ||
-                        context.requiresAbstractModifier(status))
-                CjTokens.OPEN_KEYWORD -> status.isOpen &&
+                CjTokens.ABSTRACT_KEYWORD -> {
+                    status.isAbstract && (
+                        !isCallable ||
+                            (status.isAbstractExplicit && status.modalityExplicitness == CfirModifierExplicitness.EXPLICIT) ||
+                            context.requiresAbstractModifier(status)
+                    )
+                }
+
+                CjTokens.OPEN_KEYWORD -> {
+                    status.isOpen &&
                         !(declaration is CfirProperty && context?.owningClassIsJavaMirror == true)
-                CjTokens.STATIC_KEYWORD -> status.isStatic
-                CjTokens.MUT_KEYWORD -> status.isMut
-                CjTokens.OVERRIDE_KEYWORD -> status.isOverride
-                CjTokens.REDEF_KEYWORD -> status.isRedef
+                }
 
-                CjTokens.UNSAFE_KEYWORD -> !status.isForeign && status.isUnsafe
+                CjTokens.STATIC_KEYWORD -> {
+                    status.isStatic
+                }
 
-                CjTokens.PUBLIC_KEYWORD -> !status.isForeign && status.visibility == Visibilities.Public
+                CjTokens.MUT_KEYWORD -> {
+                    status.isMut
+                }
 
-                CjTokens.PRIVATE_KEYWORD -> !forbidVisibilityOnForeign && status.visibility == Visibilities.Private
+                CjTokens.OVERRIDE_KEYWORD -> {
+                    status.isOverride
+                }
 
-                CjTokens.PROTECTED_KEYWORD -> !forbidVisibilityOnForeign && status.visibility == Visibilities.Protected
+                CjTokens.REDEF_KEYWORD -> {
+                    status.isRedef
+                }
 
-                CjTokens.INTERNAL_KEYWORD -> !forbidVisibilityOnForeign && status.visibility == Visibilities.Internal
-                CjTokens.COMMON_KEYWORD -> status.isCommon && context?.owningClassIsJavaMirror != true
-                CjTokens.SPECIFIC_KEYWORD -> status.isSpecific && context?.owningClassIsJavaMirror != true
-                CjTokens.OPERATOR_KEYWORD -> isOperator
-                else -> false
+                CjTokens.UNSAFE_KEYWORD -> {
+                    !status.isForeign && status.isUnsafe
+                }
+
+                CjTokens.PUBLIC_KEYWORD -> {
+                    !status.isForeign && status.visibility == Visibilities.Public
+                }
+
+                CjTokens.PRIVATE_KEYWORD -> {
+                    !forbidVisibilityOnForeign && status.visibility == Visibilities.Private
+                }
+
+                CjTokens.PROTECTED_KEYWORD -> {
+                    !forbidVisibilityOnForeign && status.visibility == Visibilities.Protected
+                }
+
+                CjTokens.INTERNAL_KEYWORD -> {
+                    !forbidVisibilityOnForeign && status.visibility == Visibilities.Internal
+                }
+
+                CjTokens.COMMON_KEYWORD -> {
+                    status.isCommon && context?.owningClassIsJavaMirror != true
+                }
+
+                CjTokens.SPECIFIC_KEYWORD -> {
+                    status.isSpecific && context?.owningClassIsJavaMirror != true
+                }
+
+                CjTokens.OPERATOR_KEYWORD -> {
+                    isOperator
+                }
+
+                else -> {
+                    false
+                }
             }
         },
         hasAdditionalModifier = { keyword ->
@@ -398,22 +491,23 @@ internal fun createConstructorModifierMask(
 }
 
 /** extend 本身没有访问修饰符；CJMP 的 common/specific 是其独立的合法声明身份。 */
-internal fun createExtendModifierMask(declaration: CfirExtend): Long = ModifierMaskUtils.computeMask(
-    hasModifier = { modifier ->
-        when (modifier) {
-            CjTokens.COMMON_KEYWORD -> declaration.status.isCommon
-            CjTokens.SPECIFIC_KEYWORD -> declaration.status.isSpecific
-            else -> false
-        }
-    },
-)
+internal fun createExtendModifierMask(declaration: CfirExtend): Long =
+    ModifierMaskUtils.computeMask(
+        hasModifier = { modifier ->
+            when (modifier) {
+                CjTokens.COMMON_KEYWORD -> declaration.status.isCommon
+                CjTokens.SPECIFIC_KEYWORD -> declaration.status.isSpecific
+                else -> false
+            }
+        },
+    )
 
 /** CJMP 与 JavaMirror 抽象类的成员需要 abstract 修饰符才能在重解析时保留抽象性。 */
 private fun CjoStubBuilderContext?.requiresAbstractModifier(status: CfirDeclarationStatus): Boolean {
     val host = this ?: return false
     val hostStatus = host.owningClassStatus ?: return false
     return host.owningClassKind == CjoStubHostKind.CLASS && hostStatus.modality == Modality.ABSTRACT &&
-            (host.owningClassIsJavaMirror || hostStatus.isCommon || hostStatus.isSpecific || status.isCommon)
+        (host.owningClassIsJavaMirror || hostStatus.isCommon || hostStatus.isSpecific || status.isCommon)
 }
 
 /**
@@ -427,8 +521,8 @@ internal fun createCallableModifierMask(
     isOpen: Boolean = false,
     isStatic: Boolean = false,
     isForeign: Boolean = false,
-): Long {
-    return ModifierMaskUtils.computeMask(
+): Long =
+    ModifierMaskUtils.computeMask(
         hasModifier = { modifier ->
             when (modifier) {
                 CjTokens.OPERATOR_KEYWORD -> isOperator
@@ -442,7 +536,6 @@ internal fun createCallableModifierMask(
             keyword == CjTokens.FOREIGN_KEYWORD && isForeign
         },
     )
-}
 
 /** 按 CJO 的组织分隔标记和路径段构造单项，不经过文本渲染再解析。 */
 private fun toStubImportItemInfo(entry: CjoImportEntry): CangJieImportDirectiveStub.ImportItemInfo? {
@@ -471,25 +564,78 @@ internal fun createDeclarationStub(
 ) {
     ProgressManager.checkCanceled()
     when (declaration) {
-        is CfirMainFunction -> createMainFunctionStub(parent, declaration, context)
-        is CfirFinalizer -> createFinalizerStub(parent, declaration, context)
-        is CfirErrorFunction -> createErrorFunctionStub(parent, declaration, context)
-        is CfirErrorNamedValue -> createErrorNamedValueStub(parent, declaration, context)
-        is CfirEnumConstructor -> createEnumConstructorStub(parent, declaration, context)
-        is CfirEnum -> createEnumStub(parent, declaration, context)
-        is CfirExtend -> createExtendStub(parent, declaration, context)
-        is CfirClass -> createClassStub(parent, declaration, context)
-        is CfirInterface -> createInterfaceStub(parent, declaration, context)
-        is CfirStruct -> createStructStub(parent, declaration, context)
-        is CfirTypeAlias -> createTypeAliasStub(parent, declaration, context)
-        is CfirNamedFunction -> createFunctionStub(parent, declaration, context)
-        is CfirMacroDeclaration -> createMacroStub(parent, declaration, context)
-        is CfirProperty -> createPropertyStub(parent, declaration, context)
-        is CfirFieldVariable -> createFieldStub(parent, declaration, context)
-        is CfirPatternVariable -> createPatternVariableStub(parent, declaration, context)
-        is org.cangnova.cangjie.cfir.declarations.CfirResourceVariable ->
+        is CfirMainFunction -> {
+            createMainFunctionStub(parent, declaration, context)
+        }
+
+        is CfirFinalizer -> {
+            createFinalizerStub(parent, declaration, context)
+        }
+
+        is CfirErrorFunction -> {
+            createErrorFunctionStub(parent, declaration, context)
+        }
+
+        is CfirErrorNamedValue -> {
+            createErrorNamedValueStub(parent, declaration, context)
+        }
+
+        is CfirEnumConstructor -> {
+            createEnumConstructorStub(parent, declaration, context)
+        }
+
+        is CfirEnum -> {
+            createEnumStub(parent, declaration, context)
+        }
+
+        is CfirExtend -> {
+            createExtendStub(parent, declaration, context)
+        }
+
+        is CfirClass -> {
+            createClassStub(parent, declaration, context)
+        }
+
+        is CfirInterface -> {
+            createInterfaceStub(parent, declaration, context)
+        }
+
+        is CfirStruct -> {
+            createStructStub(parent, declaration, context)
+        }
+
+        is CfirTypeAlias -> {
+            createTypeAliasStub(parent, declaration, context)
+        }
+
+        is CfirNamedFunction -> {
+            createFunctionStub(parent, declaration, context)
+        }
+
+        is CfirMacroDeclaration -> {
+            createMacroStub(parent, declaration, context)
+        }
+
+        is CfirProperty -> {
+            createPropertyStub(parent, declaration, context)
+        }
+
+        is CfirFieldVariable -> {
+            createFieldStub(parent, declaration, context)
+        }
+
+        is CfirPatternVariable -> {
+            createPatternVariableStub(parent, declaration, context)
+        }
+
+        is org.cangnova.cangjie.cfir.declarations.CfirResourceVariable -> {
             error("Resource variables belong to executable bodies and cannot be library declaration roots")
-        is CfirConstructor -> createConstructorStub(parent, declaration, context)
+        }
+
+        is CfirConstructor -> {
+            createConstructorStub(parent, declaration, context)
+        }
+
         is CfirPropertyAccessor,
         is CfirMacroExpansionDeclaration,
         is CfirCodeFragment,
@@ -501,6 +647,8 @@ internal fun createDeclarationStub(
         is CfirBuiltInDeclaration,
         is CfirTypeParameter,
         is CfirValueParameter,
-        -> Unit
+        -> {
+            Unit
+        }
     }
 }

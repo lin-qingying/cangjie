@@ -51,7 +51,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=builtins]
-  CangJieStub$FUNC[hasEmptyBlockBody=false]
+  CangJieStub$MACRO
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -135,7 +135,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC[hasEmptyBlockBody=false]
+  CangJieStub$MACRO
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -196,7 +196,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC[hasEmptyBlockBody=false]
+  CangJieStub$MACRO
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -257,7 +257,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC[hasEmptyBlockBody=false]
+  CangJieStub$MACRO
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST

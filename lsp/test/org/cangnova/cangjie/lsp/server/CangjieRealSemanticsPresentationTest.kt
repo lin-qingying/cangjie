@@ -2,7 +2,6 @@ package org.cangnova.cangjie.lsp.server
 
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.state.LspTextDocument
-import org.cangnova.cangjie.lsp.testkit.KNOWN_DEFECT_TAG
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixture
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
 import org.eclipse.lsp4j.CodeActionContext
@@ -16,7 +15,6 @@ import org.eclipse.lsp4j.SymbolKind
 import org.eclipse.lsp4j.TextDocumentIdentifier
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -66,7 +64,6 @@ class CangjieRealSemanticsPresentationTest : AbstractLspIntegrationTest() {
      * （例如「只看字段」），错误映射会让成员完全筛不出来。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `document symbols map class members to the field kind`() {
         structureWorkspace().use { fixture ->
             createSession(fixture.initializeParams()).use { session ->
@@ -88,10 +85,9 @@ class CangjieRealSemanticsPresentationTest : AbstractLspIntegrationTest() {
     /**
      * 成员方法必须映射为 `SymbolKind.Method`，不是 `Function`。
      *
-     * 与语义 token 的 D5 同源：成员与顶层函数在符号种类映射时没有区分。
+     * 成员与顶层函数必须按所在容器区分符号种类。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `document symbols map member functions to the method kind`() {
         structureWorkspace().use { fixture ->
             createSession(fixture.initializeParams()).use { session ->

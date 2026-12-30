@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.resolve.providers
 
 import org.cangnova.cangjie.cfir.declarations.CfirImport
+import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.noSubPackage
 import org.cangnova.cangjie.name.FqName
@@ -67,6 +68,10 @@ fun CfirImport.isUnusedImportCheckExempt(session: CfirSession): Boolean =
         Visibilities.Internal -> !session.noSubPackage
         else -> false
     }
+
+/** 只有实际参加未使用检查的包级导入，才依赖同包其它文件的完整正文使用图。 */
+fun CfirFile.requiresPackageImportUsageCheck(session: CfirSession): Boolean =
+    imports.any { it.isPackageVisibleSourceImport() && !it.isUnusedImportCheckExempt(session) }
 
 /**
  * 将当前 import 转换为 source provider 可使用的 reexport 信息。

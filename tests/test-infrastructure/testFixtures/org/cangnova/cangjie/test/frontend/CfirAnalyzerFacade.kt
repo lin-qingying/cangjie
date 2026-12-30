@@ -11,6 +11,7 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDemandClassification
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFailurePolicy
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionResult
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.ensureAnnotationMetadataRegistry
 import org.cangnova.cangjie.config.CompilerConfiguration
@@ -81,6 +82,17 @@ class CfirAnalyzerFacade(
      * 维护 `constructionOutput`，供CFIR 前端测试在测试执行期间读取或传递。
      */
     private var constructionOutput: SingleModuleFrontendOutput? = null
+
+    private var constructionResult: MacroConstructionResult? = null
+
+    /** 保留生产构造结果；失败结果不生成测试用的 CFIR 文件批次。 */
+    fun runConstruction(): MacroConstructionResult {
+        if (constructionResult == null) buildAndResolveCfir()
+        return checkNotNull(constructionResult)
+    }
+
+    /** 是否有生产管线实际返回的 ordinary frontend 输出。 */
+    val hasFrontendOutput: Boolean get() = constructionOutput != null
     /**
      * 保存 `scopeSession`，供CFIR 前端测试在测试执行期间读取或传递。
      */
@@ -97,7 +109,7 @@ class CfirAnalyzerFacade(
      * 提供 `buildAndResolveCfir` 对应的CFIR 前端测试流程，维持测试框架的阶段契约。
      */
     private fun buildAndResolveCfir() {
-        if (constructionOutput != null) return
+        if (constructionResult != null) return
         val pre = when (parser) {
             CfirParser.LightTree -> session.buildPreMacroRawCfirViaLightTree(
                 lightTreeFiles,
@@ -128,7 +140,15 @@ class CfirAnalyzerFacade(
             macroArtifactDefinitions = artifactPreparation.definitions,
             preConstructionDiagnostics = artifactPreparation.diagnostics,
         )
-        val resolvedOutput = output
+        this.constructionResult = constructionResult
+        constructionOutput = output
+        cfirFiles = output?.fir
+        _scopeSession = output?.scopeSession
+    }
+
+    private fun requireFrontendOutput(): SingleModuleFrontendOutput {
+        val constructionResult = runConstruction()
+        return constructionOutput
             ?: error(buildString {
                 append("Macro construction failed before CFIR test frontend output was produced.")
                 val diagnostics = constructionResult.registry.diagnostics
@@ -180,18 +200,15 @@ class CfirAnalyzerFacade(
                         appendLine(failure.parsedText.lineSequence().take(8).joinToString(" ").take(512))
                     }
                 }
-            })
-        constructionOutput = resolvedOutput
-        cfirFiles = resolvedOutput.fir
-        _scopeSession = resolvedOutput.scopeSession
+            },
+            )
     }
 
     /**
      * 执行 `runResolution` 对应的CFIR 前端测试流程，维持测试框架的阶段契约。
      */
     override fun runResolution(): List<CfirFile> {
-        if (constructionOutput == null) buildAndResolveCfir()
-        return cfirFiles!!
+        return requireFrontendOutput().fir
     }
 }
 

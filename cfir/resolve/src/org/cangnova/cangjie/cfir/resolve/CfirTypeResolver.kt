@@ -513,25 +513,30 @@ class CfirTypeResolverImpl(
                 return QualifiedClassLikeResolution(
                     classId = null,
                     declaration = null,
-                    diagnostic = notATypeDiagnostic(
-                        typeRef = typeRef,
-                        name = lastQualifier.name,
-                        isMacroOnly = !simpleNameLookup.hasNonMacroBinding,
-                        configuration = configuration,
-                    ),
+                    diagnostic =
+                        notATypeDiagnostic(
+                            typeRef = typeRef,
+                            name = lastQualifier.name,
+                            isMacroOnly = !simpleNameLookup.hasNonMacroBinding,
+                            configuration = configuration,
+                        ),
                 )
             }
-            val scopeCandidates = (
-                simpleNameLookup as? CfirTypeCandidateCollector.SimpleTypeNameLookup.Classifiers
-                )
-                ?.candidates
-                ?.mapNotNull { it.symbol as? CfirClassLikeSymbol<*> }
+            if (simpleNameLookup is CfirTypeCandidateCollector.SimpleTypeNameLookup.Incomplete) {
+                return QualifiedClassLikeResolution(null, null, simpleNameLookup.diagnostic)
+            }
+            val scopeCandidates =
+                (
+                    simpleNameLookup as? CfirTypeCandidateCollector.SimpleTypeNameLookup.Classifiers
+                )?.candidates
+                    ?.mapNotNull { it.symbol as? CfirClassLikeSymbol<*> }
             // 首个可见 scope 的完整候选就是该层结果；不能再扩大到 provider 并丢失词法优先级。
-            val candidates = scopeCandidates ?: classLikeCandidates(
-                ClassId(FqName.ROOT, lastQualifier.name),
-                lookupOrigin = CfirLookupOrigin.LEXICAL,
-                configuration = configuration,
-            )
+            val candidates =
+                scopeCandidates ?: classLikeCandidates(
+                    ClassId(FqName.ROOT, lastQualifier.name),
+                    lookupOrigin = CfirLookupOrigin.LEXICAL,
+                    configuration = configuration,
+                )
             val classId = candidates.firstOrNull()?.classId ?: ClassId(FqName.ROOT, lastQualifier.name)
             classifierRedeclarationAmbiguity(typeRef, candidates)?.let { diagnostic ->
                 return QualifiedClassLikeResolution(classId, null, diagnostic)
@@ -697,10 +702,10 @@ class CfirTypeResolverImpl(
         return QualifiedClassLikeResolution(
             classId = null,
             declaration = null,
-            diagnostic = ConeUnresolvedTypeQualifierError(typeRef.qualifier),
+            diagnostic =
+                namespace.incompleteDiagnostics(lastQualifier.name).firstOrNull() ?: ConeUnresolvedTypeQualifierError(typeRef.qualifier),
         )
     }
-
 
     /**
      * 将同一 ClassId 下的 classifier 重声明转换为类型使用位置的候选级歧义。

@@ -170,17 +170,24 @@ internal class ScopeBasedTowerLevel(
      *
      * blocker 不改变 tower level 的 FOUND/SCOPE_EMPTY 结果，也不创建伪候选。
      */
-    private fun ProcessResult.forwardMemberLookupBlockers(
-        processor: TowerLevelProcessor,
-    ): ProcessResult {
+    private fun ProcessResult.forwardMemberLookupBlockers(processor: TowerLevelProcessor): ProcessResult {
         if (this != ProcessResult.SCOPE_EMPTY) return this
+        (originalScope as? org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope)
+            ?.lookupIncompleteDiagnostics(
+                processor.callInfo.name,
+            )?.forEach {
+                processor.resultCollector.addForwardedDiagnostic(
+                    org.cangnova.cangjie.cfir.diagnostic
+                        .MacroLookupIncomplete(it),
+                )
+            }
         val completenessScope = originalScope as? CfirMemberLookupCompletenessScope ?: return this
         for (blocker in completenessScope.memberLookupBlockers) {
             processor.resultCollector.addForwardedDiagnostic(
                 MemberLookupBlockedByDeclaredSupertype(
                     ownerSymbol = blocker.ownerSymbol,
                     rootDiagnostic = blocker.rootDiagnostic,
-                )
+                ),
             )
         }
         return this
@@ -658,23 +665,6 @@ internal class FunctionTypeInvokeTowerLevel(
         processor.consumeFunctionTypeInvokeCandidate(receiverExpression, functionTypeReceiver)
         return ProcessResult.FOUND
     }
-}
-
-/**
- * 判断作用域是否可能包含指定名称。
- */
-internal fun CfirScope.mayContainName(name: Name): Boolean {
-    if (this is CfirContainingNamesAwareScope) {
-        if (name in getCallableNames() || name in getClassifierNames()) return true
-    }
-
-    var found = false
-    processCallablesByName(name) { found = true }
-    if (found) return true
-    processFunctionsByName(name) { found = true }
-    if (found) return true
-    processClassifiersByName(name) { found = true }
-    return found
 }
 
 /** 查找无显式 receiver 的 enum constructor 访问的最近 lexical enum owner。 */

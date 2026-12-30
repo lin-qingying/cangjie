@@ -33,7 +33,7 @@ object CfirDiagnosticsCompilerResultsReporter {
         }
 
     /** 二进制输入无法继续产出有效 frontend artifact 时，立即发布同一 collector 的二进制诊断。 */
-    internal fun reportBinarySourceDiagnostics(
+    fun reportBinarySourceDiagnostics(
         diagnosticsCollector: BaseDiagnosticsCollector,
         configuration: CompilerConfiguration,
         diagnostics: Collection<CjDiagnostic>,

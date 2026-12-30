@@ -44,15 +44,18 @@ class CfirPackageMemberScope(
      * 当前 scope 查询时需要排除的短名集合。
      */
     private val excludedNames: Set<Name> = emptySet(),
-
     /** 当前 package scope 是本包词法查询还是显式包限定查询。 */
     override val lookupOrigin: CfirLookupOrigin = CfirLookupOrigin.PACKAGE,
-
     /** 导入包限定符保留的组织身份；本包普通 scope 不额外施加组织限制。 */
     private val organizationName: Name? = null,
-
-) : CfirPackageScope(), CfirLookupOriginScope {
+) : CfirPackageScope(),
+    CfirLookupOriginScope,
+    org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope {
     private val namespace = symbolProvider.getImportNamespace(CfirImportNamespaceContext(packageFqName, organizationName))
+    override val lookupIncompleteDiagnostics: List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> get() = namespace.incompleteDiagnostics()
+
+    override fun lookupIncompleteDiagnostics(name: Name): List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> =
+        if (name in excludedNames) emptyList() else namespace.incompleteDiagnostics(name)
 
     /**
      * classifier 查询缓存。
@@ -85,6 +88,15 @@ class CfirPackageMemberScope(
      */
     override fun getClassifierNames(): Set<Name> =
         symbolProvider.symbolNamesProvider.getTopLevelClassifierNamesInPackage(packageFqName).orEmpty()
+
+    override fun mayContainName(name: Name): Boolean {
+        if (name.asString().isEmpty() || name in excludedNames) return false
+        if (lookupIncompleteDiagnostics(name).isNotEmpty()) return true
+        val classifierNames = namespace.classifierNames() ?: return true
+        if (name in classifierNames) return true
+        val callableNames = namespace.callableNames() ?: return true
+        return name in callableNames
+    }
 
     /**
      * 按名称处理包级 classifier。

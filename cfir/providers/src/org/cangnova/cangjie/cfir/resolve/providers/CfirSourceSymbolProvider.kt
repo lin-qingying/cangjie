@@ -527,10 +527,7 @@ class CfirProviderImpl(
     ): SourceExportedTopLevelNames {
         val organizationName = reexport.organizationName
         if (organizationName == null) return resolveAvailableTopLevelNames(reexport.importedPackageFqName, visiting)
-        val packages = listOf(
-            FqName("${reexport.importedPackageFqName.asString()}@${organizationName.asString()}"),
-            reexport.importedPackageFqName,
-        )
+        val packages = importPackageFqNameCandidates(reexport.importedPackageFqName, organizationName)
         val callableTargets = linkedMapOf<Name, SourceExportedTopLevelTarget>()
         val classifierTargets = linkedMapOf<Name, SourceExportedTopLevelTarget>()
         for (packageName in packages) {

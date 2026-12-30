@@ -1,10 +1,13 @@
 package org.cangnova.cangjie.lsp.analysis
 
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.VirtualFileManager
 import org.cangnova.cangjie.CangJieCoreEnvironmentMode
 import org.cangnova.cangjie.analysis.api.projectStructure.CaSourceModule
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDefinitionEntry
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.config.addCangJieSourceRoot
 import org.cangnova.cangjie.config.addClasspathRoot
@@ -12,8 +15,6 @@ import org.cangnova.cangjie.config.languageVersionSettings
 import org.cangnova.cangjie.config.moduleName
 import org.cangnova.cangjie.config.targetPlatform
 import org.cangnova.cangjie.config.useLightTree
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDefinitionEntry
 import org.cangnova.cangjie.frontend.pipeline.FrontendMacroSemanticExpansionEngine
 import org.cangnova.cangjie.frontend.pipeline.MacroCompilationCacheContext
 import org.cangnova.cangjie.frontend.pipeline.MacroExecutorFactory
@@ -24,6 +25,7 @@ import org.cangnova.cangjie.frontend.pipeline.macroCompilerEnvironment
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionMode
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionReadAccess
 import org.cangnova.cangjie.frontend.pipeline.macroExecutorFactory
+import org.cangnova.cangjie.frontend.pipeline.macroExpansionDemandAutoCompilationEnabled
 import org.cangnova.cangjie.frontend.pipeline.macroSdkHome
 import org.cangnova.cangjie.lsp.CangjieLspServerOptions
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
@@ -31,7 +33,6 @@ import org.cangnova.cangjie.lsp.framework.LspIntegrationTestSession
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixture
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
 import org.cangnova.cangjie.lsp.testkit.ServiceLoadedLspTestEnvironment
-import com.intellij.openapi.vfs.VirtualFileManager
 import org.cangnova.cangjie.macro.MacroCallInfo
 import org.cangnova.cangjie.macro.MacroExecutor
 import org.cangnova.cangjie.macro.MacroExpansionResult
@@ -45,8 +46,8 @@ import org.cangnova.cangjie.name.Name
 import org.eclipse.lsp4j.CodeActionContext
 import org.eclipse.lsp4j.CodeActionParams
 import org.eclipse.lsp4j.DefinitionParams
-import org.eclipse.lsp4j.DidChangeWatchedFilesParams
 import org.eclipse.lsp4j.Diagnostic
+import org.eclipse.lsp4j.DidChangeWatchedFilesParams
 import org.eclipse.lsp4j.FileChangeType
 import org.eclipse.lsp4j.FileEvent
 import org.eclipse.lsp4j.Position
@@ -150,13 +151,14 @@ class LspMacroFailureDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
     }
 
     @Test
-    fun `missing macro artifact reports dependency compile failure`() {
-        createMacroWorkspace().use { fixture ->
+    fun `missing macro artifact reports needs build without compiling source`() {
+        createMacroWorkspace(withIndependentBodyError = true).use { fixture ->
             DiagnosticCollectionFailures.clearAll()
-            val options = serverOptions(
-                engine = FrontendMacroSemanticExpansionEngine(),
-                sdk = sdkHandle(fixture),
-            )
+            val options =
+                serverOptions(
+                    engine = FrontendMacroSemanticExpansionEngine(),
+                    sdk = sdkHandle(fixture),
+                )
             createSession(fixture.initializeParams(), options).use { testSession ->
                 testSession.openDocument(
                     fixture.uri("src/Consumer.cj"),
@@ -165,20 +167,39 @@ class LspMacroFailureDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
                 assertNoDiagnosticCollectionFailures("didOpen")
 
                 val dependencyUri = fixture.uri("library/src/Lifecycle.cj")
-                val dependencyDiagnostics = awaitWorkspaceDiagnostics(testSession, dependencyUri) { diagnostics ->
-                    diagnostics.any { it.code?.left == "MACRO_DEPENDENCY_COMPILE_FAILED" }
-                }
+                val dependencyDiagnostics =
+                    awaitWorkspaceDiagnostics(testSession, dependencyUri) { diagnostics ->
+                        diagnostics.any { it.code?.left == "MACRO_ARTIFACT_UNAVAILABLE" }
+                    }
                 assertTrue(
                     dependencyDiagnostics.any {
-                        it.code?.left == "MACRO_DEPENDENCY_COMPILE_FAILED"
+                        it.code?.left == "MACRO_ARTIFACT_UNAVAILABLE"
                     },
-                    "缺失宏 artifact 且 SDK 无 cjc 时必须报告结构化编译失败",
+                    "编辑器未获自动编译许可时，缺失宏 artifact 必须报告需要构建",
                 )
                 assertTrue(
-                    testSession.awaitPublishedDiagnostics(dependencyUri) { params ->
-                        params.diagnostics.any { it.code?.left == "MACRO_DEPENDENCY_COMPILE_FAILED" }
-                    }.diagnostics.isNotEmpty(),
-                    "未打开的依赖源码 URI 也要收到宏编译诊断",
+                    testSession
+                        .awaitPublishedDiagnostics(dependencyUri) { params ->
+                            params.diagnostics.any { it.code?.left == "MACRO_ARTIFACT_UNAVAILABLE" }
+                        }.diagnostics
+                        .isNotEmpty(),
+                    "未打开的依赖源码 URI 也要收到宏产物不可用诊断",
+                )
+                assertFalse(
+                    dependencyDiagnostics.any { it.code?.left == "MACRO_DEPENDENCY_COMPILE_FAILED" },
+                    "没有调用编译器不能报告编译失败",
+                )
+                val consumerDiagnostics =
+                    testSession.awaitPublishedDiagnostics(fixture.uri("src/Consumer.cj")) { params ->
+                        params.diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" }
+                    }
+                val consumerLines = fixture.text("src/Consumer.cj").lines()
+                assertTrue(
+                    consumerDiagnostics.diagnostics.any {
+                        it.code?.left == "RETURN_TYPE_MISMATCH" &&
+                            consumerLines[it.range.start.line].contains("independent body error")
+                    },
+                    "缺少宏产物不能屏蔽普通函数中的独立类型错误",
                 )
                 assertNoDiagnosticCollectionFailures("missing artifact diagnostics")
             }
@@ -301,65 +322,66 @@ class LspMacroFailureDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
         )
     }
 
-    private fun createMacroWorkspace(): LspWorkspaceFixture =
+    private fun createMacroWorkspace(withIndependentBodyError: Boolean = false): LspWorkspaceFixture =
         LspWorkspaceFixtureBuilder()
             .addModule(
                 name = "consumer",
                 rootRelativePath = "",
                 requiredModuleNames = listOf("library"),
-            )
-            .addModule(
+            ).addModule(
                 name = "library",
                 rootRelativePath = "library",
                 requiredModuleNames = listOf("derive-api"),
-            )
-            .addModule(name = "derive-api", rootRelativePath = "derive-api")
+            ).addModule(name = "derive-api", rootRelativePath = "derive-api")
             .file(
                 "derive-api/src/Derive.cj",
                 """
-                    macro package derive_api
-                    import std.ast.*
+                macro package derive_api
+                import std.ast.*
 
-                    public macro Derive(input: Tokens): Tokens {
-                        return input
-                    }
+                public macro Derive(input: Tokens): Tokens {
+                    return input
+                }
                 """.trimIndent(),
-            )
-            .file(
+            ).file(
                 "library/src/Lifecycle.cj",
                 """
-                    package model
-                    import derive_api.Derive
+                package model
+                import derive_api.Derive
 
-                    @Derive
-                    public enum Lifecycle {
-                        | Ready | Done
-                    }
+                @Derive
+                public enum Lifecycle {
+                    | Ready | Done
+                }
 
-                    @Derive
-                    public func retainedFunction(): Int64 {
-                        return 7
-                    }
+                @Derive
+                public func retainedFunction(): Int64 {
+                    return 7
+                }
 
-                    extend Lifecycle {
-                        public func extensionProbe(): Int64 {
-                            return 1
-                        }
+                extend Lifecycle {
+                    public func extensionProbe(): Int64 {
+                        return 1
                     }
+                }
                 """.trimIndent(),
-            )
-            .source(
+            ).source(
                 "Consumer.cj",
                 """
-                    package consumer
-                    import model.Lifecycle
-                    import model.retainedFunction
-                    public func useOriginalDeclarations(value: Lifecycle): Int64 {
-                        return value.extensionProbe()
-                    }
-                """.trimIndent(),
-            )
-            .build()
+                package consumer
+                import model.Lifecycle
+                import model.retainedFunction
+                public func useOriginalDeclarations(value: Lifecycle): Int64 {
+                    return value.extensionProbe()
+                }
+                """.trimIndent() +
+                    if (withIndependentBodyError) {
+                        "\npublic func independentBodyError(): Int64 {\n" +
+                            "    return \"independent body error\"\n}\n"
+                    } else {
+                        ""
+                    },
+            ).build()
 
     private fun sdkHandle(fixture: LspWorkspaceFixture): SdkHandle {
         val home = fixture.workspaceRoot.resolve(".macro-sdk-without-cjc").toString()
@@ -378,38 +400,41 @@ class LspMacroFailureDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
         macroExecutor: MacroExecutor? = null,
         publishListener: (LLCfirResolvableModuleSession, Set<VirtualFile>) -> Unit = { _, _ -> },
     ): CangjieLspServerOptions {
-        val macroOptions = LspMacroExpansionOptions(
-            engine = engine,
-            sdkProvider = { sdk },
-            compilerConfigurationProvider = { module: CaSourceModule, roots, _ ->
-                CompilerConfiguration().apply {
-                    languageVersionSettings = module.languageVersionSettings
-                    targetPlatform = module.targetPlatform
-                    moduleName = module.name
-                    useLightTree = false
-                    initializeCfirFrontendMacroCompilationConfiguration()
-                    macroConstructionMode = MacroConstructionService.Mode.DEGRADED
-                    macroSdkHome = sdk.homePath
-                    macroCompilerEnvironment = sdk.environment
-                    macroCompilationCacheContext = MacroCompilationCacheContext(
-                        targetPlatform = module.targetPlatform,
-                        runtimeLoaderEnvironmentFingerprint = "${sdk.id}@${sdk.homePath}",
-                    )
-                    macroConstructionReadAccess = MacroConstructionReadAccess.Direct
-                    roots.sourceRoots.forEach { addCangJieSourceRoot(it) }
-                    roots.classpathRoots.forEach { addClasspathRoot(it) }
-                    sdk.stdlibPath?.let { addClasspathRoot(it) }
-                    if (macroExecutor != null) {
-                        macroExecutorFactory = MacroExecutorFactory { macroExecutor }
+        val macroOptions =
+            LspMacroExpansionOptions(
+                engine = engine,
+                sdkProvider = { sdk },
+                compilerConfigurationProvider = { module: CaSourceModule, roots, _ ->
+                    CompilerConfiguration().apply {
+                        languageVersionSettings = module.languageVersionSettings
+                        targetPlatform = module.targetPlatform
+                        moduleName = module.name
+                        useLightTree = false
+                        initializeCfirFrontendMacroCompilationConfiguration()
+                        macroExpansionDemandAutoCompilationEnabled = false
+                        macroConstructionMode = MacroConstructionService.Mode.DEGRADED
+                        macroSdkHome = sdk.homePath
+                        macroCompilerEnvironment = sdk.environment
+                        macroCompilationCacheContext =
+                            MacroCompilationCacheContext(
+                                targetPlatform = module.targetPlatform,
+                                runtimeLoaderEnvironmentFingerprint = "${sdk.id}@${sdk.homePath}",
+                            )
+                        macroConstructionReadAccess = MacroConstructionReadAccess.Direct
+                        roots.sourceRoots.forEach { addCangJieSourceRoot(it) }
+                        roots.classpathRoots.forEach { addClasspathRoot(it) }
+                        sdk.stdlibPath?.let { addClasspathRoot(it) }
+                        if (macroExecutor != null) {
+                            macroExecutorFactory = MacroExecutorFactory { macroExecutor }
+                        }
                     }
-                }
-            },
-            fragmentParserInstaller = { module, configuration ->
-                configuration.installDefaultMacroFragmentParserFactory(module.project)
-            },
-            externalMacroPackagesProvider = { setOf(FqName("derive_api")) },
-            publishListener = publishListener,
-        )
+                },
+                fragmentParserInstaller = { module, configuration ->
+                    configuration.installDefaultMacroFragmentParserFactory(module.project)
+                },
+                externalMacroPackagesProvider = { setOf(FqName("derive_api")) },
+                publishListener = publishListener,
+            )
         return CangjieLspServerOptions(
             environmentMode = CangJieCoreEnvironmentMode.UnitTest,
             macroExpansion = macroOptions,

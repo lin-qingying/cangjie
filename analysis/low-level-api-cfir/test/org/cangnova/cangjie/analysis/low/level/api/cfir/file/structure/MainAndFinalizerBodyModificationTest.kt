@@ -10,22 +10,33 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.platform.modification.CaElementModificationType
 import org.cangnova.cangjie.analysis.api.platform.modification.CaSourceModificationLocality
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFilter
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.LLResolutionFacade
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.collectDiagnosticsForFile
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.resolveToCfirSymbol
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.configurators.analysisApiCfirModifiablePsiSourceTestConfigurator
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacadeForTest
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
+import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirFinalizer
 import org.cangnova.cangjie.cfir.declarations.CfirMainFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.Severity
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
+import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
+import org.cangnova.cangjie.psi.CjBindingPattern
+import org.cangnova.cangjie.psi.CjCallExpression
+import org.cangnova.cangjie.psi.CjConstantExpression
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjFinalizer
 import org.cangnova.cangjie.psi.CjMainFunction
+import org.cangnova.cangjie.psi.CjNameReferenceExpression
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjPsiFactory
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -40,6 +51,65 @@ import org.junit.jupiter.api.Test
 class MainAndFinalizerBodyModificationTest :
     AbstractAnalysisApiExecutionTest("analysis/low-level-api-cfir/testData/mainAndFinalizerBodyModification") {
     override val configurator = analysisApiCfirModifiablePsiSourceTestConfigurator(analyseInDependentSession = false)
+
+    /**
+     * 官方 TypeCheckDecl.cpp 的 MAIN_ENTRY 分支仍先检查正文；显式 return 的布尔字面量
+     * 必须和普通函数一样报告转换失败，连续修复与重新引入错误都使用本代原始 PSI 范围。
+     */
+    @Test
+    fun mainReturnTypeMismatchAcrossBodyEdits(mainFile: CjFile) {
+        val mainFunc = requireNotNull(PsiTreeUtil.findChildOfType(mainFile, CjMainFunction::class.java))
+        val untouched = mainFile.declarations.filterIsInstance<CjNamedFunction>().single()
+        val initialFacade = mainFile.getResolutionFacadeForTest()
+        val initialFile = mainFile.getOrBuildCfirFile(initialFacade)
+        val mainSymbol = mainFunc.resolveToCfirSymbol(initialFacade, CfirResolvePhase.BODY_RESOLVE)
+        val untouchedSymbol = untouched.resolveToCfirSymbol(initialFacade, CfirResolvePhase.BODY_RESOLVE)
+        val declaration = mainSymbol.cfir as CfirMainFunction
+        assertEquals(ConePrimitiveType.INT64, declaration.returnTypeRef.coneTypeOrNull)
+        assertMainReturnConversion(mainFile, mainFunc, initialFacade, expectedError = true)
+
+        val service = LLCfirDeclarationModificationService.getInstance(mainFile.project)
+        for (returnedValue in listOf("42", "false")) {
+            val replacement =
+                requireNotNull(
+                    CjPsiFactory(mainFile.project).createFunction("func replacement() { return $returnedValue }").bodyExpression,
+                )
+            lateinit var locality: CaSourceModificationLocality
+            WriteCommandAction.runWriteCommandAction(mainFile.project) {
+                val body = requireNotNull(mainFunc.bodyExpression).replace(replacement)
+                locality = service.detectLocality(body, CaElementModificationType.Unknown)
+                service.handleInvalidation(body, locality)
+                service.flushDeferredModifications()
+            }
+            assertTrue(locality is CaSourceModificationLocality.InBlock, "显式返回类型 main 正文修改必须属于块内编辑")
+            assertTrue(declaration.body is CfirLazyBlock)
+            val facade = mainFile.getResolutionFacadeForTest()
+            assertSame(initialFacade.useSiteCfirSession, facade.useSiteCfirSession)
+            assertSame(initialFile, mainFile.getOrBuildCfirFile(facade))
+            assertSame(untouchedSymbol, untouched.resolveToCfirSymbol(facade, CfirResolvePhase.BODY_RESOLVE))
+            assertSame(mainSymbol, mainFunc.resolveToCfirSymbol(facade, CfirResolvePhase.BODY_RESOLVE))
+            assertMainReturnConversion(mainFile, mainFunc, facade, expectedError = returnedValue == "false")
+        }
+    }
+
+    private fun assertMainReturnConversion(
+        file: CjFile,
+        mainFunction: CjMainFunction,
+        facade: LLResolutionFacade,
+        expectedError: Boolean,
+    ) {
+        val errors = collectErrors(file, facade)
+        if (!expectedError) {
+            assertTrue(errors.isEmpty(), "返回 Int64 字面量后必须移除上一代的错误诊断：$errors")
+            return
+        }
+        val literal = PsiTreeUtil.findChildrenOfType(mainFunction, CjConstantExpression::class.java).single()
+        val diagnostic = errors.single()
+        assertSame(CfirErrors.CANNOT_CONVERT_LITERAL, diagnostic.factory)
+        assertSame(literal, diagnostic.psiElement)
+        assertSame(file, diagnostic.psiFile)
+        assertEquals(listOf(literal.textRange), diagnostic.textRanges)
+    }
 
     @Test
     fun mainExplicitReturnType(mainFile: CjFile) {
@@ -147,12 +217,49 @@ class MainAndFinalizerBodyModificationTest :
         assertSame(untouchedSymbol, untouched.resolveToCfirSymbol(nextFacade, CfirResolvePhase.BODY_RESOLVE))
         assertSame(finalizerSymbol, finalizer.resolveToCfirSymbol(nextFacade, CfirResolvePhase.BODY_RESOLVE))
         assertNotSame(previousBody, finalizerDeclaration.body)
-        val errors =
-            mainFile.collectDiagnosticsForFile(nextFacade, DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS).filter {
-                it.severity ==
-                    Severity.ERROR
-            }
-        assertTrue(errors.isNotEmpty(), "修改后的 finalizer 错误必须被实时重新收集")
+        val missing =
+            PsiTreeUtil
+                .findChildrenOfType(finalizer, CjNameReferenceExpression::class.java)
+                .single { it.text == "missingInFinalizer" }
+        val diagnostic = collectErrors(mainFile, nextFacade).single()
+        assertSame(CfirErrors.UNRESOLVED_REFERENCE, diagnostic.factory)
+        assertSame(missing, diagnostic.psiElement, "析构正文诊断必须绑定当前原始 PSI")
+        assertSame(mainFile, diagnostic.psiFile)
+        assertEquals(listOf(missing.textRange), diagnostic.textRanges)
+    }
+
+    /** 析构正文的局部引用、普通调用和未解析引用均必须通过正式 PSI → CFIR 映射。 */
+    @Test
+    fun finalizerExpressionMapping(mainFile: CjFile) {
+        val finalizer = requireNotNull(PsiTreeUtil.findChildOfType(mainFile, CjFinalizer::class.java))
+        val facade = mainFile.getResolutionFacadeForTest()
+        val declaration = finalizer.resolveToCfirSymbol(facade, CfirResolvePhase.BODY_RESOLVE).cfir as CfirFinalizer
+        assertSame(declaration, finalizer.getOrBuildCfir(facade))
+        val call = PsiTreeUtil.findChildrenOfType(finalizer, CjCallExpression::class.java).single()
+        assertTrue(call.getOrBuildCfir(facade) is CfirFunctionCall, "析构正文中的普通调用必须拥有 CFIR 调用节点")
+        val local =
+            PsiTreeUtil
+                .findChildrenOfType(finalizer, CjNameReferenceExpression::class.java)
+                .single { it.text == "local" && it.parent !is CjBindingPattern }
+        assertTrue(local.getOrBuildCfir(facade) is CfirResolvable, "析构正文中的局部变量读取必须拥有 CFIR 引用节点")
+        val missing =
+            PsiTreeUtil.findChildrenOfType(finalizer, CjNameReferenceExpression::class.java).single { it.text == "missingInFinalizer" }
+        assertTrue(missing.getOrBuildCfir(facade) is CfirResolvable, "未解析引用也必须进入实际析构正文")
+        val diagnostic = collectErrors(mainFile, facade).single()
+        assertSame(CfirErrors.UNRESOLVED_REFERENCE, diagnostic.factory)
+        assertSame(missing, diagnostic.psiElement)
+        assertEquals(listOf(missing.textRange), diagnostic.textRanges)
+    }
+
+    /** 收集失败不能被“错误为空”掩盖；每轮验证同代诊断与全部 worker 的异常记录。 */
+    private fun collectErrors(
+        file: CjFile,
+        facade: LLResolutionFacade,
+    ): List<CjPsiDiagnostic> {
+        DiagnosticCollectionFailures.clearAll()
+        val diagnostics = file.collectDiagnosticsForFile(facade, DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS)
+        assertTrue(DiagnosticCollectionFailures.drain().isEmpty(), "诊断收集不能隔离任何解析或 PSI 代次异常")
+        return diagnostics.filter { it.severity == Severity.ERROR }
     }
 
     @Test

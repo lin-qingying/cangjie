@@ -6,14 +6,16 @@ import com.intellij.psi.PsiReference
 import com.intellij.psi.PsiReferenceBase
 import com.intellij.psi.ResolveResult
 import com.intellij.psi.impl.light.LightElement
+import com.intellij.codeInsight.TargetElementUtil
 import com.intellij.openapi.util.TextRange
-import com.intellij.model.psi.PsiSymbolService
+import org.cangnova.cangjie.idea.search.ideaExtensions.CangJieTargetElementEvaluator
 import org.cangnova.cangjie.lang.CangJieLanguage
 import org.cangnova.cangjie.psi.CangJieResolveResult
 import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.junit.jupiter.api.Assertions.assertFalse
 import com.intellij.psi.impl.source.resolve.ResolveCache
+import com.intellij.psi.impl.source.resolve.reference.impl.PsiMultiReference
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.api.standalone.projectStructure.AnalysisApiServiceRegistrar
@@ -184,11 +186,18 @@ class CjReferenceUtilitiesTest : AbstractAnalysisApiExecutionTest(
         assertTrue(reference.isReferenceTo(binders[0]))
         assertFalse(reference.isReferenceTo(binders[1]))
         assertFalse(reference.isReferenceTo(navigation))
-        val symbolService = PsiSymbolService.getInstance()
-        assertEquals(
-            setOf(binders[0]),
-            expressions[0].ownReferences.flatMap { it.resolveReference() }.mapNotNull(symbolService::extractElementFromSymbol).toSet(),
+        val evaluator = CangJieTargetElementEvaluator()
+        assertSame(
+            binders[0],
+            evaluator.getElementByReference(reference, TargetElementUtil.REFERENCED_ELEMENT_ACCEPTED),
         )
+        assertEquals(setOf(binders[0]), evaluator.getTargetCandidates(reference)?.toSet())
+        val multiRef = PsiMultiReference(arrayOf<PsiReference>(reference, reference), expressions[0])
+        assertSame(
+            binders[0],
+            evaluator.getElementByReference(multiRef, TargetElementUtil.REFERENCED_ELEMENT_ACCEPTED),
+        )
+        assertEquals(setOf(binders[0]), evaluator.getTargetCandidates(multiRef)?.toSet())
         assertEquals(1, resolutions, "canonical 与 navigation 必须共用平台已有 cache")
 
         version++

@@ -1,5 +1,6 @@
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import groovy.json.JsonSlurper
+import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.file.Files
@@ -336,7 +337,26 @@ val excludesCommandBindingTests =
         setOf("sdkCompatibility", "sdkRequired", "pinnedSdk", "realProject")
 if (!excludesCommandBindingTests) {
     tasks.withType<Test>().configureEach {
-        dependsOn(prepareStdxTestLibrary)
+        // --tests 的选项在任务图求值前写入 filter；只为真实选中的 stdx 消费测试准备其输入。
+        // 无筛选的完整测试仍必须准备官方库，不能把网络问题转成跳过测试或缺失输入。
+        dependsOn(
+            providers.provider {
+                val patterns = filter.includePatterns + (filter as DefaultTestFilter).commandLineIncludePatterns
+                val commandBindingClass = "org.cangnova.cangjie.analysis.api.cfir.test.CommandBindingSymbolTest"
+
+                fun String.matchesCommandBindingClass(): Boolean =
+                    Regex(split('*').joinToString(".*") { Regex.escape(it) }).matches(commandBindingClass)
+                if (patterns.isEmpty() ||
+                    patterns.any { pattern ->
+                        pattern.matchesCommandBindingClass() || pattern.substringBeforeLast('.').matchesCommandBindingClass()
+                    }
+                ) {
+                    listOf(prepareStdxTestLibrary)
+                } else {
+                    emptyList()
+                }
+            },
+        )
     }
 }
 

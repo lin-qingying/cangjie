@@ -40,7 +40,15 @@ class CfirMacroTokenPositionTest : AbstractAnalysisApiExecutionTest(
     fun macroTokenPositionYieldsNoSemanticCandidates(macroTokenPositionYieldsNoSemanticCandidates: CjFile) {
         val host = macroTokenPositionYieldsNoSemanticCandidates
         val sections = CfirCompletionService.createSections()
-        assertEquals(9, sections.size, "必须覆盖生产默认注册的全部九个区段")
+        assertEquals(11, sections.size, "必须覆盖生产默认注册的全部十一个区段")
+        assertTrue(
+            sections.any { it.id == CfirImportAndPackageCompletionSection.ID },
+            "全区段断言必须包含 importAndPackage",
+        )
+        assertTrue(
+            sections.any { it.id == CfirImplicitMemberCompletionSection.ID },
+            "全区段断言必须包含 implicitMember",
+        )
         assertTrue(
             sections.any { it.id == CfirDeclarationSuggestionCompletionSection.ID },
             "全区段断言必须包含 declarationSuggestion",

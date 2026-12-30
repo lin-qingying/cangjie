@@ -326,6 +326,13 @@ abstract class CjCodeFragment protected constructor(
     override val importDirectivesItem: List<CjImportInfo>
         get() = importsAsImportList()?.imports?.flatMap { it.importItems } ?: emptyList()
 
+    /** 与 Kotlin 片段一致，raw builder 与公开导入列表读取同一份真实片段导入。 */
+    override val importDirectives: List<CjImportDirective>
+        get() = importsAsImportList()?.imports ?: emptyList()
+
+    override val importLists: List<CjImportList>
+        get() = listOfNotNull(importsAsImportList())
+
     /**
      * 提供 `getContextContainingFile` 操作，封装仓颉 PSI节点的访问、构造或判断逻辑。
      */

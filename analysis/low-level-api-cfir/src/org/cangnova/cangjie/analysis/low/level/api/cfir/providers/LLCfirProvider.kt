@@ -139,6 +139,7 @@ internal class LLCfirProvider(
     override fun getCfirFilesByPackage(fqName: FqName): List<CfirFile> =
         moduleComponents.macroSemanticSnapshotStore.snapshot?.let { snapshot -> snapshot.filesInPackage(fqName) }
             ?: symbolProvider.declarationProvider.getPackageFiles(fqName)
+                .filterNot { it.isCompiled }
                 .distinct()
                 .map(moduleComponents.cfirFileBuilder::buildRawCfirFileWithCaching)
 

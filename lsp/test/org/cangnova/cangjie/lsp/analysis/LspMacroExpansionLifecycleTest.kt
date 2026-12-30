@@ -61,10 +61,11 @@ class LspMacroExpansionLifecycleTest {
             abandonedListener = { _, outcome -> abandoned.set(outcome) },
         )
 
-        ServiceLoadedLspTestEnvironment.create(
-            mode = CangJieCoreEnvironmentMode.UnitTest,
-            macroExpansion = options,
-        ).use { environment ->
+        ServiceLoadedLspTestEnvironment
+            .createWithMacroPublication(
+                mode = CangJieCoreEnvironmentMode.UnitTest,
+                macroExpansion = options,
+            ).use { environment ->
             val project = environment.project
             LspWorkspaceFixtureBuilder()
                 .source(
@@ -121,10 +122,11 @@ class LspMacroExpansionLifecycleTest {
             abandonedListener = { _, outcome -> abandoned.set(outcome) },
         )
 
-        ServiceLoadedLspTestEnvironment.create(
-            mode = CangJieCoreEnvironmentMode.UnitTest,
-            macroExpansion = options,
-        ).use { environment ->
+        ServiceLoadedLspTestEnvironment
+            .createWithMacroPublication(
+                mode = CangJieCoreEnvironmentMode.UnitTest,
+                macroExpansion = options,
+            ).use { environment ->
             val project = environment.project
             LspWorkspaceFixtureBuilder()
                 .source(
@@ -184,10 +186,11 @@ class LspMacroExpansionLifecycleTest {
             abandonedListener = { _, outcome -> abandoned.set(outcome) },
         )
 
-        ServiceLoadedLspTestEnvironment.create(
-            mode = CangJieCoreEnvironmentMode.UnitTest,
-            macroExpansion = options,
-        ).use { environment ->
+        ServiceLoadedLspTestEnvironment
+            .createWithMacroPublication(
+                mode = CangJieCoreEnvironmentMode.UnitTest,
+                macroExpansion = options,
+            ).use { environment ->
             val project = environment.project
             LspWorkspaceFixtureBuilder()
                 .source(

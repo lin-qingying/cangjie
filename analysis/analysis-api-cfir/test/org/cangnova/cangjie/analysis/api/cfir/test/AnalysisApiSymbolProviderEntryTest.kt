@@ -3,6 +3,7 @@ package org.cangnova.cangjie.analysis.api.cfir.test
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.CaSession
+import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.api.symbols.CaAnonymousFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaEnumConstructorSymbol
@@ -10,6 +11,7 @@ import org.cangnova.cangjie.analysis.api.symbols.CaExtendSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFinalizerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaMainFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPatternBindingSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPatternVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertyGetterSymbol
@@ -18,7 +20,6 @@ import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolLocation
 import org.cangnova.cangjie.analysis.api.symbols.name
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
-import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjDeclaration
@@ -29,8 +30,10 @@ import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjFinalizer
 import org.cangnova.cangjie.psi.CjFunctionLiteral
 import org.cangnova.cangjie.psi.CjMacroDeclaration
+import org.cangnova.cangjie.psi.CjMainFunction
 import org.cangnova.cangjie.psi.CjPatternVariable
 import org.cangnova.cangjie.psi.CjPropertyAccessor
+import org.cangnova.cangjie.psi.CjReturnExpression
 import org.cangnova.cangjie.psi.CjSecondaryConstructor
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -133,6 +136,39 @@ class AnalysisApiSymbolProviderEntryTest : AbstractAnalysisApiExecutionTest(
                 "prettyPrint",
                 extendSymbol.declaredMemberScope.callables(Name.identifier("prettyPrint")).single().name?.asString(),
             )
+        }
+    }
+
+    /**
+     * 验证 `CjMainFunction` 支持直接与通用 `CjDeclaration.symbol` 符号构建，
+     * 且属性 getter 的 `returnType` / `expectedType` 不再触发 `UnsupportedOperationException`。
+     */
+    @Test
+    fun mainFunctionSymbolAndPropertyAccessorReturnType(mainFile: CjFile) {
+        val mainFunction = PsiTreeUtil.findChildrenOfType(mainFile, CjMainFunction::class.java).single()
+        val getterDeclaration =
+            PsiTreeUtil
+                .findChildrenOfType(mainFile, CjPropertyAccessor::class.java)
+                .single { accessor -> accessor.isGetter }
+        val returnedExpression =
+            PsiTreeUtil
+                .findChildrenOfType(getterDeclaration, CjReturnExpression::class.java)
+                .single()
+                .returnedExpression
+        assertNotNull(returnedExpression)
+
+        analyzeForTest(mainFile) {
+            val mainSymbol: CaMainFunctionSymbol = mainFunction.symbol
+            val declaration: CjDeclaration = mainFunction
+            val declarationSymbol = declaration.symbol
+            assertEquals(mainSymbol, declarationSymbol)
+            assertSame(mainFunction, mainSymbol.psi)
+            assertEquals("main", mainSymbol.name.asString())
+            assertEquals("Int64", mainSymbol.returnType.toString())
+
+            val getterSymbol = getterDeclaration.symbol as CaPropertyGetterSymbol
+            assertEquals("Int64", getterSymbol.returnType.toString())
+            assertEquals("Int64", returnedExpression!!.expectedType?.toString())
         }
     }
 }

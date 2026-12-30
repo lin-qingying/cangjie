@@ -1223,7 +1223,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1231,7 +1231,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1239,6 +1240,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt32]
@@ -3919,7 +3921,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=net]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=UInt128]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -3931,6 +3933,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=UInt32]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=IPv6Address]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
@@ -3947,7 +3950,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -3959,6 +3962,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=UInt32]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=IPv6Address]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
@@ -3987,7 +3991,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt16]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -3999,6 +4003,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=UInt32]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=scopeId]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
@@ -10540,7 +10545,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -10557,6 +10562,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -10576,7 +10582,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=net]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=RawAddress]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -10593,6 +10599,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
       CangJieStub$FUNC[hasEmptyBlockBody=false]
@@ -12153,7 +12160,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -12170,6 +12177,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
       CangJieStub$FUNC[hasEmptyBlockBody=false]
@@ -13304,7 +13312,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -13321,6 +13329,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=UnixSocket]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
@@ -13333,7 +13342,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=net]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=SocketAddress]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -13350,6 +13359,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=net]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=SocketAddress]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=UnixSocket]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
@@ -13529,7 +13539,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -13546,6 +13556,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.net, facadeFqName=std.net, 
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
       CangJieStub$FUNC[hasEmptyBlockBody=false]

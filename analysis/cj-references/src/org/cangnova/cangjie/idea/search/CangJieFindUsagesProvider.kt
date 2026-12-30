@@ -11,15 +11,20 @@ import org.cangnova.cangjie.lexer.CangJieLexer
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
+import org.cangnova.cangjie.psi.CjCatchParameter
+import org.cangnova.cangjie.psi.CjCommandTypePattern
+import org.cangnova.cangjie.psi.CjConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjImportAlias
 import org.cangnova.cangjie.psi.CjNamedDeclaration
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjParameter
 import org.cangnova.cangjie.psi.CjProperty
+import org.cangnova.cangjie.psi.CjTryResource
 import org.cangnova.cangjie.psi.CjTypePattern
 import org.cangnova.cangjie.psi.CjTypeParameter
 import org.cangnova.cangjie.psi.CjTypeStatement
+import org.cangnova.cangjie.psi.CjVarOrEnumPattern
 
 /**
  * 为仓颉语言提供 IntelliJ Find Usages 入口。
@@ -61,14 +66,18 @@ class CangJieFindUsagesProvider : FindUsagesProvider {
      * 返回目标元素在 Find Usages UI 中展示的类型文本。
      */
     override fun getType(element: PsiElement): String = when (element) {
+        is CjConstructor<*> -> "constructor"
         is CjNamedFunction -> "function"
         is CjProperty -> "property"
         is CjExtend -> "extend"
         is CjTypeStatement -> "type"
         is CjParameter -> "parameter"
         is CjTypeParameter -> "type parameter"
-        is CjBindingPattern -> "pattern binding"
+        is CjBindingPattern, is CjVarOrEnumPattern -> "pattern binding"
         is CjTypePattern -> "typed pattern"
+        is CjCatchParameter -> "catch parameter"
+        is CjCommandTypePattern -> "command pattern"
+        is CjTryResource -> "resource"
         is CjImportAlias -> "import alias"
         is CjNamedDeclaration -> "declaration"
         else -> "symbol"

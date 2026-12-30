@@ -25,7 +25,7 @@ class LLModuleProvider(
      */
     fun getModule(element: PsiElement): CaModule {
         val product = (element.containingFile as? CjFile)?.compilationParsingResultOrNull()
-        product?.requireConsistentInput()
+        // 模块身份属于真实来源；产品的语义代次由文件缓存读取边界验证。
         val source = product?.originFile ?: element
         return CangJieProjectStructureProvider.getModule(useSiteModule.project, source, useSiteModule)
     }

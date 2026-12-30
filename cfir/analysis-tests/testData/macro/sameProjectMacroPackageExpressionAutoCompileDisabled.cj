@@ -17,6 +17,6 @@ public macro MakeInt64(input: Tokens): Tokens {
 import macros.local.MakeInt64
 
 func useSameProjectMacroPackage(): Int64 {
-    let value: Int64 = <!MACRO_DEPENDENCY_COMPILE_FAILED!>@MakeInt64()<!>
+    let value: Int64 = <!MACRO_ARTIFACT_UNAVAILABLE!>@MakeInt64()<!>
     return value
 }

@@ -222,9 +222,15 @@ class LltCompanionSourceFilesProvider(
             }.orEmpty()
         val sameNamePackageFile = directory.resolve("${testDataFile.nameWithoutExtension}.pkg.cj")
         val packageFile = directory.resolve("pkg.cj")
+        val sameNameMacroFile = directory.resolve("${testDataFile.nameWithoutExtension}.mac.cj")
         samePackageFiles.forEach(::addCompanionFile)
         addCompanionFile(sameNamePackageFile)
         addCompanionFile(packageFile)
+        // 同名 .mac.cj 是官方测试的独立宏包输入，交由宏配置器实际编译，不能丢失该依赖。
+        if (sameNameMacroFile.isFile) {
+            require(sameNameMacroFile.isMacroPackageFile()) { "Macro companion must declare a macro package: $sameNameMacroFile" }
+            addCompanionFile(sameNameMacroFile)
+        }
 
         /*
          * 官方 LLT 的包目录不一定与主测试文件同级：例如

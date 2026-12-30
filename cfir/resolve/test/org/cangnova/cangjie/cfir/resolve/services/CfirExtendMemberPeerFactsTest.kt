@@ -7,7 +7,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.builder.buildTypeAlias
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.resolve.CfirTypeResolver
-import org.cangnova.cangjie.source.CjBinarySourceElement
 import org.cangnova.cangjie.cfir.resolve.ExtendTestFixtures
 import org.cangnova.cangjie.cfir.resolve.providers.CfirEmptySymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendMemberPeerPreparationInput
@@ -34,6 +33,8 @@ import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerRelation
 import org.cangnova.cangjie.cfir.session.typeAwareSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirDummyCompilerLazyDeclarationResolver
+import org.cangnova.cangjie.cfir.symbols.CfirLazyDeclarationResolver
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
@@ -50,6 +51,7 @@ import org.cangnova.cangjie.cfir.types.withAbbreviation
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.source.CjBinarySourceElement
 import org.cangnova.cangjie.type.model.TypeConstructorMarker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -75,6 +77,50 @@ class CfirExtendMemberPeerFactsTest {
     private val query = CfirExtendRuleQueryServiceImpl(session, indexStore)
     private val owner = DeclarationIdentity("owner")
     private val peer = DeclarationIdentity("peer")
+
+    /** 投影后接口中的 peer 参数仍属于子类型输入；改动其上界不能复用旧完成比较。 */
+    @Test
+    fun `completed peer comparisons retire when interface argument bounds change`() {
+        val module = sessionAndModule.second
+        session.register(CfirLazyDeclarationResolver::class, CfirDummyCompilerLazyDeclarationResolver)
+        val parameter = ExtendTestFixtures.newTypeParameter(module, "Peer", listOf(ConePrimitiveType.INT64.toCfirResolvedTypeRef(null)))
+        val template = ExtendTestFixtures.newTypeParameter(module, "T")
+        val id = ClassId(FqName("sample.peerfacts"), Name.identifier("Generic"))
+        val generic = ExtendTestFixtures.newInterface(module, "Generic", id, typeParameters = listOf(template))
+
+        fun interfaceType(argument: ConeCangJieType) =
+            ConeClassLikeType(
+                ConeClassLikeLookupTagWithFixedSymbol(id, generic.symbol),
+                typeArguments = listOf(argument),
+                isInterface = true,
+            )
+        val left = interfaceType(ConePrimitiveType.INT64)
+        val right = interfaceType(ExtendTestFixtures.typeParameterType(parameter))
+        val target = ConePrimitiveType.INT64.toCfirResolvedTypeRef(null)
+        val ownerExtend = ExtendTestFixtures.newExtend(module, target, listOf(left.toCfirResolvedTypeRef(null)))
+        val peerExtend = ExtendTestFixtures.newExtend(module, target, listOf(right.toCfirResolvedTypeRef(null)))
+        val symbols = CfirEmptySymbolProvider(session)
+        session.register(CfirSymbolProvider::class, symbols)
+        val input =
+            CfirExtendMemberPeerPreparationInput(
+                CfirTypeAwareSupertypeSources(session, symbols, null, null),
+                UnavailableSupertypeProvider(),
+                ConePrimitiveType.INT64,
+                ConePrimitiveType.INT64,
+                listOf(left),
+                listOf(right),
+                emptyList(),
+                emptyMap(),
+            ) { error("This input has no aliases") }
+        val first = query.prepareExtendMemberPeerFacts(ownerExtend, peerExtend, input)
+        assertSame(first, query.prepareExtendMemberPeerFacts(ownerExtend, peerExtend, input))
+        parameter.replaceBounds(listOf(ConePrimitiveType.FLOAT64.toCfirResolvedTypeRef(null)))
+        val changed = query.prepareExtendMemberPeerFacts(ownerExtend, peerExtend, input)
+        assertNotSame(first, changed, "完成比较必须重新读取实际接口实参的上界")
+        assertSame(changed, query.prepareExtendMemberPeerFacts(ownerExtend, peerExtend, input))
+        assertEquals(listOf(left), input.ownerInterfaces)
+        assertEquals(listOf(right), input.peerInterfaces)
+    }
 
     @Test
     fun `equal interfaces skip both subtype flags and do not establish an order`() {
@@ -449,6 +495,7 @@ class CfirExtendMemberPeerFactsTest {
 
         val before = query.prepareExtendMemberPeerFacts(ownerExtend, peerExtend, input)
         val preparedAgain = query.prepareExtendMemberPeerFacts(ownerExtend, peerExtend, input)
+        assertSame(before, preparedAgain, "同一完成父图和类型输入必须复用接口比较产品")
         assertNull(before.initialDisposition)
         assertEquals(listOf(shared.symbol.classId), before.ownerInterfaces.map { it.classId })
         assertEquals(before.ownerInterfaces, before.peerInterfaces)

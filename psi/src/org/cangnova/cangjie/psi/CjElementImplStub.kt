@@ -30,8 +30,6 @@ import org.cangnova.cangjie.psi.stubs.elements.CjStubElementType
 import com.intellij.extapi.psi.StubBasedPsiElementBase
 import com.intellij.lang.ASTNode
 import com.intellij.lang.Language
-import com.intellij.model.psi.PsiSymbolDeclaration
-import com.intellij.model.psi.PsiSymbolReference
 import com.intellij.psi.PsiElementVisitor
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiReference
@@ -52,7 +50,8 @@ open class CjElementImplStub<T : StubElement<*>> :
 
     constructor(node: ASTNode) : super(node)
 
-    override fun getNavigationElement(): PsiElement = findMacroNavigationElement() ?: super.getNavigationElement()
+    override fun getNavigationElement(): PsiElement =
+        findCompilationNavigationElement() ?: findMacroNavigationElement() ?: super.getNavigationElement()
 
     /**
      * 平台 2025.3 起 [StubBasedPsiElementBase.getElementType] 只允许返回真正的 stub 类型，
@@ -91,20 +90,6 @@ open class CjElementImplStub<T : StubElement<*>> :
      */
     override fun getReferences(): Array<PsiReference> {
         return getReferencesFromProviders(this)
-    }
-
-    /**
-     * 实现 `getOwnReferences` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
-     */
-    override fun getOwnReferences(): Collection<PsiSymbolReference> {
-        return cangJieOwnReferences()
-    }
-
-    /**
-     * 实现 `getOwnDeclarations` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
-     */
-    override fun getOwnDeclarations(): Collection<PsiSymbolDeclaration> {
-        return cangJieOwnDeclarations()
     }
 
     /**

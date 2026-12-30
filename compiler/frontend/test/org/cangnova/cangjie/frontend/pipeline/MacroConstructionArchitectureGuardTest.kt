@@ -222,7 +222,8 @@ class MacroConstructionArchitectureGuardTest {
 
                 // 官方展开后的语义载体为 IfAvailableExpr；当前两 raw 必须保留真实 IR 分派。
                 // 此守卫不宣称展开前首次解析的阶段协议已经与官方完全对齐。
-                val nativeDispatch = Regex("""(?:is\s+CjIfAvailableExpression|CjNodeTypes\.IF_AVAILABLE_EXPRESSION)\s*->\s*convertIfAvailable""")
+                val nativeDispatch =
+                    Regex("""(?:is\s+CjIfAvailableExpression|CjNodeTypes\.IF_AVAILABLE_EXPRESSION)\s*->\s*(?:\{\s*)?convertIfAvailable""")
                 val nativeBuilder = builderSources.firstOrNull { nativeDispatch.containsMatchIn(it.second) }
                 val conversion = nativeBuilder?.let { (_, builderSource) ->
                     functionRegion(builderSource, Regex("""private\s+fun\s+convertIfAvailable\s*\("""))
@@ -279,7 +280,12 @@ class MacroConstructionArchitectureGuardTest {
                 if ("buildMacroExpression" in convertMacroExpression) {
                     add("$path: convertMacroExpression must not build legacy CfirMacroExpression carrier")
                 }
-                if ("CfirReplaceHandle(handleId = surfaceId, ownerSnapshot = context.snapshotMacroOwner(), carrier = carrier)" !in convertMacroExpression) {
+                val typedHandle =
+                    Regex(
+                        """CfirReplaceHandle\s*\(\s*handleId\s*=\s*surfaceId\s*,\s*ownerSnapshot\s*=\s*""" +
+                            """context\.snapshotMacroOwner\s*\(\s*\)\s*,\s*carrier\s*=\s*carrier\s*,?\s*\)""",
+                    )
+                if (!typedHandle.containsMatchIn(convertMacroExpression)) {
                     add("$path: convertMacroExpression must attach its typed carrier and actual raw owner snapshot")
                 }
             }
@@ -439,7 +445,8 @@ class MacroConstructionArchitectureGuardTest {
             "Builtin non-macro parsing must receive its complete original invocation.",
         )
         assertTrue(
-            "slots += MacroReplaceSlot(" in source && "replaceChildMacroRanges(childResults, MacroPayloadChannel.INPUT)" in source,
+            Regex("""slots\s*\+=\s*MacroReplaceSlot\s*\(""").containsMatchIn(source) &&
+                "replaceChildMacroRanges(childResults, MacroPayloadChannel.INPUT)" in source,
             "Builtin non-macro output must refresh opaque children and enter the stable splice queue.",
         )
         assertFalse(
@@ -692,21 +699,24 @@ class MacroConstructionArchitectureGuardTest {
      */
     @Test
     fun frontendPipelineRunsExpansionDemandedMacroPackageCompilationBeforeArtifactResolution() {
-        val pipelineSource = readRepoFile("compiler/frontend/src/org/cangnova/cangjie/frontend/pipeline/CfirFrontendPipelinePhase.kt")
+        val pipelineSource = readRepoFile("compiler/cli/src/org/cangnova/cangjie/frontend/pipeline/CfirFrontendPipelinePhase.kt")
         val source = readRepoFile("compiler/frontend/src/org/cangnova/cangjie/frontend/pipeline/MacroExpansionArtifactPreparation.kt")
-        val preIndex = pipelineSource.indexOf("val sessionPreResults = sessionsWithSources.map")
-        val classificationIndex = pipelineSource.indexOf("val classifications = sessionPreResults.map")
+        val preIndex = Regex("""val\s+sessionPreResults\s*=\s*sessionsWithSources\.map""").find(pipelineSource)?.range?.first ?: -1
+        val classificationIndex =
+            Regex("""val\s+classifications\s*=\s*sessionPreResults\.map""").find(pipelineSource)?.range?.first ?: -1
         val preparationCallIndex = pipelineSource.indexOf("prepareMacroArtifactDefinitionsForExpansion(configuration, classifications)")
         val demandSurfacesIndex = source.indexOf("val demandSurfacesByPackage = collectMacroExpansionPackageDemandSurfaces(classifications)")
         val demandIndex = source.indexOf("val demandedMacroPackages = demandSurfacesByPackage.keys")
         val locatorIndex = source.indexOf("val artifactLocator = MacroArtifactLocator(sdkHome)")
-        val initialLocateIndex = source.indexOf("val initialArtifacts = artifactLocator.locate")
-        val compileIndex = source.indexOf("val macroCompilation = compileRequiredMacroSourcePackages(")
-        val relocalizeIndex = source.indexOf("val locatedArtifacts = artifactLocator.locate")
+        val initialLocateIndex = Regex("""val\s+initialArtifacts\s*=\s*artifactLocator\.locate\b""").find(source)?.range?.first ?: -1
+        val compileIndex =
+            Regex("""val\s+macroCompilation\s*=\s*compileRequiredMacroSourcePackages\s*\(""").find(source)?.range?.first ?: -1
+        val relocalizeIndex =
+            Regex("""val\s+locatedArtifacts\s*=\s*artifactLocator\.locateCandidates\b""").find(source)?.range?.first ?: -1
         val resolverIndex = source.indexOf("MacroArtifactResolver().resolve")
         val outputSearchIndex = source.indexOf("searchRoots = macroArtifactSearchRoots(configuration) + macroCompilation.artifactSearchPaths")
         val explicitArtifactsIndex = source.indexOf("explicitArtifacts = configuration.macroArtifactPackages,")
-        val diagnosticsIndex = source.indexOf("diagnostics = attachDemandSurfaceOrigins(")
+        val diagnosticsIndex = Regex("""diagnostics\s*=\s*attachDemandSurfaceOrigins\s*\(""").find(source)?.range?.first ?: -1
         val diagnosticSourcesIndex = source.indexOf("diagnostics = macroCompilation.diagnostics + artifactResolution.diagnostics")
 
         assertTrue(

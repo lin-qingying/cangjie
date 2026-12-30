@@ -26,6 +26,7 @@ package org.cangnova.cangjie.parsing
 
 import com.intellij.extapi.psi.ASTWrapperPsiElement
 import com.intellij.lang.ASTNode
+import com.intellij.lang.LanguageUtil
 import com.intellij.lang.ParserDefinition
 import com.intellij.lang.PsiParser
 import com.intellij.lexer.Lexer
@@ -85,6 +86,23 @@ class CangJieParserDefinition : ParserDefinition {
     override fun getStringLiteralElements(): TokenSet = TokenSet.EMPTY
 
     /**
+     * PSI 修改后平台会依据此契约调整 token 间空白。重新词法分析相邻 token，禁止把
+     * public 与 func、mut 与 prop 等拼成另一个标识符；字符串模板片段保持原始内容边界。
+     */
+    override fun spaceExistenceTypeBetweenTokens(
+        left: ASTNode,
+        right: ASTNode,
+    ): ParserDefinition.SpaceRequirements {
+        if (left.elementType == CjTokens.EOL_COMMENT || left.elementType == CjTokens.SHEBANG_COMMENT) {
+            return ParserDefinition.SpaceRequirements.MUST_LINE_BREAK
+        }
+        if (STRING_TEMPLATE_TOKENS.contains(left.elementType) || STRING_TEMPLATE_TOKENS.contains(right.elementType)) {
+            return ParserDefinition.SpaceRequirements.MAY
+        }
+        return LanguageUtil.canStickTokensTogetherByLexer(left, right, CangJieLexer())
+    }
+
+    /**
      * 实现 `createElement` 的仓颉语法解析协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
     override fun createElement(astNode: ASTNode): PsiElement {
@@ -116,6 +134,19 @@ class CangJieParserDefinition : ParserDefinition {
     }
 
 
+    companion object {
+        /** 模板文本 token 依赖字符串词法状态，不能从代码初始状态重新分析后插入空白。 */
+        private val STRING_TEMPLATE_TOKENS =
+            TokenSet.create(
+                CjTokens.OPEN_QUOTE,
+                CjTokens.CLOSING_QUOTE,
+                CjTokens.REGULAR_STRING_PART,
+                CjTokens.ESCAPE_SEQUENCE,
+                CjTokens.SHORT_TEMPLATE_ENTRY_START,
+                CjTokens.LONG_TEMPLATE_ENTRY_START,
+                CjTokens.LONG_TEMPLATE_ENTRY_END,
+            )
+    }
 }
 
 /**

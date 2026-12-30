@@ -114,6 +114,17 @@ class MacroConstructionDiagnosticCollectorComponent(
                     context,
                 )
             }
+
+            MacroConstructionDiagnostic.Kind.MACRO_ARTIFACT_UNAVAILABLE -> {
+                reporter.reportOn(
+                    source,
+                    CfirErrors.MACRO_ARTIFACT_UNAVAILABLE,
+                    diagnostic.artifactPackage?.asString() ?: macroName,
+                    diagnostic.message,
+                    context,
+                )
+            }
+
             MacroConstructionDiagnostic.Kind.MACRO_DEPENDENCY_COMPILE_FAILED -> {
                 reporter.reportOn(
                     source,

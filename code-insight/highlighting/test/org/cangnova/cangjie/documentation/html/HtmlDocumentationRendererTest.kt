@@ -6,6 +6,7 @@ import org.cangnova.cangjie.documentation.api.DocumentationBody
 import org.cangnova.cangjie.documentation.api.DocumentationContainer
 import org.cangnova.cangjie.documentation.api.DocumentationContent
 import org.cangnova.cangjie.documentation.api.DocumentationLink
+import org.cangnova.cangjie.documentation.api.DocumentationLinkKind
 import org.cangnova.cangjie.documentation.api.LinkEntry
 import org.cangnova.cangjie.documentation.api.NamedEntry
 import org.cangnova.cangjie.documentation.api.ParametersSection
@@ -77,27 +78,36 @@ class HtmlDocumentationRendererTest : CjParsingTestCase(
     @Test
     fun `complete HTML uses the injected definition and container links`() {
         val definitionRenderer = DefinitionRenderer { content -> "<b>${content.definition}</b>" }
-        val linkSupport = object : DocumentationLinkSupport {
-            override fun hyperlink(link: DocumentationLink, label: String): String =
-                "<a href=\"doc:${link.fqName}\">$label</a>"
+        val seenKinds = mutableListOf<DocumentationLinkKind>()
+        val linkSupport =
+            object : DocumentationLinkSupport {
+                override fun hyperlink(
+                    link: DocumentationLink,
+                    label: String,
+                ): String {
+                    seenKinds += link.kind
+                    return "<a href=\"doc:${link.fqName}\">$label</a>"
+                }
 
-            override fun sampleCode(link: DocumentationLink): String? = null
+                override fun sampleCode(link: DocumentationLink): String? = null
 
-            override fun containerIcon(container: DocumentationContainer): String = "Custom.Container"
+                override fun containerIcon(container: DocumentationContainer): String = "Custom.Container"
 
-            override fun fileIconSource(): String = "Custom.File"
-        }
-        val content = DocumentationContent(
-            definition = "func escape()",
-            body = DocumentationBody(emptyList()),
-            container = DocumentationContainer.Package("sample.docs", "Docs.cj"),
-        )
+                override fun fileIconSource(): String = "Custom.File"
+            }
+        val content =
+            DocumentationContent(
+                definition = "func escape()",
+                body = DocumentationBody(emptyList()),
+                container = DocumentationContainer.Package("sample.docs", "Docs.cj"),
+            )
 
         val html = HtmlDocumentationRenderer(testProject(), definitionRenderer, linkSupport).render(content)
 
         assertContains(html, "<b>func escape()</b>")
         assertContains(html, "Custom.Container")
         assertContains(html, "<a href=\"doc:sample.docs\">sample.docs</a>")
+        assertEquals(listOf(DocumentationLinkKind.PACKAGE), seenKinds)
         assertContains(html, "Custom.File")
         assertContains(html, "Docs.cj")
     }

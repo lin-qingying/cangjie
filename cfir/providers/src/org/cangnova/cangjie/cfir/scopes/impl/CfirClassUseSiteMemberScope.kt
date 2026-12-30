@@ -24,27 +24,23 @@
 
 package org.cangnova.cangjie.cfir.scopes.impl
 
-import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
-
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.ScopeSessionCacheOwner
-import org.cangnova.cangjie.cfir.scopes.CfirRequiredMembersPhaseStamp
-import org.cangnova.cangjie.cfir.scopes.createMemberDeclarationSubstitutor
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
-import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirFile
-import org.cangnova.cangjie.cfir.declarations.CfirProperty
+import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
-import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedTypeUsingAbbreviation
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessContext
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeDescriptor
 import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeOrigin
@@ -55,23 +51,26 @@ import org.cangnova.cangjie.cfir.resolve.providers.createCallableOwnerUseSiteSub
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingClass
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingExtend
 import org.cangnova.cangjie.cfir.resolve.providers.getDeclarationPackage
+import org.cangnova.cangjie.cfir.resolve.providers.macro.macroNamespaceIncompleteDiagnostics
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
+import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
+import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenanceScope
+import org.cangnova.cangjie.cfir.scopes.CfirCallableWithLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.CfirCompilerFieldLookupCandidate
 import org.cangnova.cangjie.cfir.scopes.CfirCompilerFieldLookupScope
-import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessContext
-import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
-import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult
-import org.cangnova.cangjie.cfir.scopes.CfirCallableWithLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationScope
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationTable
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionMemberTableKind
 import org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind
 import org.cangnova.cangjie.cfir.scopes.CfirMemberScopeOwner
 import org.cangnova.cangjie.cfir.scopes.CfirPotentialDirectExtendCallableScope
+import org.cangnova.cangjie.cfir.scopes.CfirRequiredMembersPhaseStamp
 import org.cangnova.cangjie.cfir.scopes.CfirStoredFunctionMember
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
+import org.cangnova.cangjie.cfir.scopes.createMemberDeclarationSubstitutor
 import org.cangnova.cangjie.cfir.scopes.isStaticMemberForOverride
 import org.cangnova.cangjie.cfir.scopes.overrideSignatureKey
 import org.cangnova.cangjie.cfir.scopes.processCallablesByNameWithLookupProvenance
@@ -187,7 +186,20 @@ class CfirClassUseSiteMemberScope internal constructor(
     CfirCompilerFieldLookupScope,
     CfirPotentialDirectExtendCallableScope,
     CfirMemberLookupCompletenessScope,
-    CfirCjmpMemberSubstitutorProvider {
+    CfirCjmpMemberSubstitutorProvider,
+    org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope {
+    override val lookupIncompleteDiagnostics: List<ConeDiagnostic> get() =
+        session.macroNamespaceIncompleteDiagnostics(classSymbol.classId.packageFqName, classSymbol.classId) +
+            parentScopeInputs.flatMap { (_, parent) ->
+                (parent as? org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics.orEmpty()
+            }
+
+    override fun lookupIncompleteDiagnostics(name: Name): List<ConeDiagnostic> =
+        session.macroNamespaceIncompleteDiagnostics(classSymbol.classId.packageFqName, classSymbol.classId) +
+            parentScopeInputs.flatMap { (_, parent) ->
+                (parent as? org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics(name).orEmpty()
+            }
+
     companion object {
         /**
          * 为具体接收者取得共享结构成员图；来源、阶段和缓存生命周期统一由 provider 负责。
@@ -201,9 +213,16 @@ class CfirClassUseSiteMemberScope internal constructor(
             scopeOwner: CfirMemberScopeOwner = CfirMemberScopeOwner.UseSite,
             memberScopeView: CfirCjmpMemberScopeView = CfirCjmpMemberScopeView.RAW,
             memberRequiredPhase: CfirResolvePhase?,
-        ): CfirTypeScope? = session.cangjieScopeProvider.getMemberScopeForUseSiteType(
-            session, ownerType, scopeSession, excludingExtend, scopeOwner, memberScopeView, memberRequiredPhase,
-        )
+        ): CfirTypeScope? =
+            session.cangjieScopeProvider.getMemberScopeForUseSiteType(
+                session,
+                ownerType,
+                scopeSession,
+                excludingExtend,
+                scopeOwner,
+                memberScopeView,
+                memberRequiredPhase,
+            )
     }
 
     internal val declarationMembers: List<CfirDeclaration>
@@ -229,9 +248,10 @@ class CfirClassUseSiteMemberScope internal constructor(
             for ((descriptor, parent) in parentScopeInputs) {
                 // 名义声明的 inheritedTypes 不包含当前/传播的 extend 接口边；它们由父类的 extend 表提供。
                 if (descriptor.origin is CfirInstantiatedSupertypeOrigin.Extend) continue
-                val input = checkNotNull(parent as? CfirFunctionInstantiationScope) {
-                    "An instantiation parent scope must retain its stored member table: $parent"
-                }
+                val input =
+                    checkNotNull(parent as? CfirFunctionInstantiationScope) {
+                        "An instantiation parent scope must retain its stored member table: $parent"
+                    }
                 val table = input.publishedFunctionMemberTable(name)
                 if (table.kind == CfirFunctionMemberTableKind.INTERFACE) {
                     interfaces.addTable(table, inheritedInterfaces = true)
@@ -247,22 +267,30 @@ class CfirClassUseSiteMemberScope internal constructor(
             interfaces.addTable(visible.finish(CfirFunctionMemberTableKind.INSTANCE))
             interfaces.removePrivateMembers()
             interfaces.clearPublishedTransientState()
-            interfaces.finish(if (classSymbol.cfir is CfirInterface) {
-                CfirFunctionMemberTableKind.INTERFACE
-            } else {
-                CfirFunctionMemberTableKind.INSTANCE
-            })
+            interfaces.finish(
+                if (classSymbol.cfir is CfirInterface) {
+                    CfirFunctionMemberTableKind.INTERFACE
+                } else {
+                    CfirFunctionMemberTableKind.INSTANCE
+                },
+            )
         }
     }
 
     /** 父类发布表与它可见的 direct extend 按原生 GetInheritedSuperMembers 顺序归并。 */
-    override fun inheritedFunctionMemberTable(name: Name, useSiteOwner: CfirDeclaration): CfirFunctionInstantiationTable {
+    override fun inheritedFunctionMemberTable(
+        name: Name,
+        useSiteOwner: CfirDeclaration,
+    ): CfirFunctionInstantiationTable {
         val published = publishedFunctionMemberTable(name)
         if (published.kind == CfirFunctionMemberTableKind.INTERFACE) return published
         val builder = CfirFunctionInstantiationTableBuilder(session, scopeOwner.extendOwner)
-        val useSitePackage = if (useSiteOwner is CfirExtend) useSiteOwner.getDeclarationPackage() else {
-            useSiteOwner.symbol.getDeclarationPackage()
-        }
+        val useSitePackage =
+            if (useSiteOwner is CfirExtend) {
+                useSiteOwner.getDeclarationPackage()
+            } else {
+                useSiteOwner.symbol.getDeclarationPackage()
+            }
         builder.addTable(published.visibleForInheritance(useSitePackage))
         extendScope?.processPublishedOwnerTablesForInheritance(name, useSiteOwner) { builder.addTable(it) }
         return builder.finish(CfirFunctionMemberTableKind.INSTANCE)
@@ -287,19 +315,34 @@ class CfirClassUseSiteMemberScope internal constructor(
 
     private fun ownInstantiationFunctions(name: Name): List<CfirStoredFunctionMember> {
         val input = checkNotNull(memberInstantiationInput as? CfirMemberInstantiationInput.Complete)
-        return input.headers.values.filter { it.kind == CfirInheritanceMemberKind.FUNCTION && !it.flags.isConstructor && it.name == name }.map { header ->
-            val mapping = input.substitutions.getValue(header.declaration)
-            checkNotNull(header.bindInheritanceMember(this, mapping.structType,
-                createTypeSubstitutorByTypeConstructor(mapping.replacements, session.typeContext, false), null,
-                inheritedLookupProvenance).function)
-        }
+        return input.headers.values
+            .filter { it.kind == CfirInheritanceMemberKind.FUNCTION && !it.flags.isConstructor && it.name == name }
+            .map { header ->
+                val mapping = input.substitutions.getValue(header.declaration)
+                checkNotNull(
+                    header
+                        .bindInheritanceMember(
+                            this,
+                            mapping.structType,
+                            createTypeSubstitutorByTypeConstructor(mapping.replacements, session.typeContext, false),
+                            null,
+                            inheritedLookupProvenance,
+                        ).function,
+                )
+            }
     }
 
     private fun CfirFunctionInstantiationTable.visibleForInheritance(useSitePackage: FqName?): CfirFunctionInstantiationTable =
         CfirFunctionInstantiationTable(
-            members.filter { !it.isPrivate && (it.declaration.cfir.status.visibility == Visibilities.Protected ||
-                    session.accessibilityChecker.isCallableVisibleFromPackage(it.declaration, useSitePackage)) },
-            updates, emptySet(), kind,
+            members.filter {
+                !it.isPrivate && (
+                    it.declaration.cfir.status.visibility == Visibilities.Protected ||
+                        session.accessibilityChecker.isCallableVisibleFromPackage(it.declaration, useSitePackage)
+                )
+            },
+            updates,
+            emptySet(),
+            kind,
         )
 
     override fun constructorInstantiationTable(): CfirFunctionInstantiationTable {
@@ -313,9 +356,18 @@ class CfirClassUseSiteMemberScope internal constructor(
         for (header in input.headers.values.filter { it.flags.isConstructor }) {
             val mapping = input.substitutions.getValue(header.declaration)
             builder.addOwnDeclaration(header.declaration)
-            builder.update(checkNotNull(header.bindInheritanceMember(this, mapping.structType,
-                createTypeSubstitutorByTypeConstructor(mapping.replacements, session.typeContext, false), null,
-                CfirCallableLookupProvenance.None).function))
+            builder.update(
+                checkNotNull(
+                    header
+                        .bindInheritanceMember(
+                            this,
+                            mapping.structType,
+                            createTypeSubstitutorByTypeConstructor(mapping.replacements, session.typeContext, false),
+                            null,
+                            CfirCallableLookupProvenance.None,
+                        ).function,
+                ),
+            )
         }
         return builder.finish(CfirFunctionMemberTableKind.INSTANTIATION_COPY).also { instantiationConstructors = it }
     }
@@ -325,12 +377,18 @@ class CfirClassUseSiteMemberScope internal constructor(
         val original = symbol.unwrapSubstitutionOverrides().cfir
         val family = declarationMemberSnapshot
         val physical = family?.physicalOwnerFor(original)
-        if (physical != null) return CfirCjmpMemberOwnerProjection(physical,
-            checkNotNull(family.logicalOwnerFor(original)) { "A prepared CJMP member requires its logical owner" })
+        if (physical != null) {
+            return CfirCjmpMemberOwnerProjection(
+                physical,
+                checkNotNull(family.logicalOwnerFor(original)) { "A prepared CJMP member requires its logical owner" },
+            )
+        }
         extendScope?.cjmpMemberOwnerFor(symbol)?.let { return it }
-        val inherited = parentScopeInputs.mapNotNull { (_, parent) ->
-            (parent as? CfirCjmpMemberSubstitutorProvider)?.cjmpMemberOwnerFor(symbol)
-        }.distinct()
+        val inherited =
+            parentScopeInputs
+                .mapNotNull { (_, parent) ->
+                    (parent as? CfirCjmpMemberSubstitutorProvider)?.cjmpMemberOwnerFor(symbol)
+                }.distinct()
         check(inherited.size <= 1) { "An inherited declaration has conflicting logical owner projections" }
         return inherited.singleOrNull()
     }
@@ -347,9 +405,11 @@ class CfirClassUseSiteMemberScope internal constructor(
         val originalDeclaration = symbol.unwrapSubstitutionOverrides().cfir
         val mapping = family.ownerTypeParameterMappingFor(originalDeclaration)
         if (mapping.isEmpty()) return null
-        val replacements: Map<TypeConstructorMarker, ConeCangJieType> = mapping.map { (common, specific) ->
-            common.symbol.toLookupTag() to declarationOwnerSubstitutor.substituteOrSelf(specific.symbol.constructType())
-        }.toMap()
+        val replacements: Map<TypeConstructorMarker, ConeCangJieType> =
+            mapping
+                .map { (common, specific) ->
+                    common.symbol.toLookupTag() to declarationOwnerSubstitutor.substituteOrSelf(specific.symbol.constructType())
+                }.toMap()
         return createTypeSubstitutorByTypeConstructor(replacements, session.typeContext, false)
     }
 
@@ -371,7 +431,7 @@ class CfirClassUseSiteMemberScope internal constructor(
                         CfirMemberLookupBlocker(
                             ownerSymbol = classSymbol,
                             rootDiagnostic = classification.errorType.diagnostic,
-                        )
+                        ),
                     )
                 }
             }
@@ -379,7 +439,7 @@ class CfirClassUseSiteMemberScope internal constructor(
                 addAll(
                     (parentScope as? CfirMemberLookupCompletenessScope)
                         ?.memberLookupBlockers
-                        .orEmpty()
+                        .orEmpty(),
                 )
             }
         }.toList()
@@ -467,10 +527,11 @@ class CfirClassUseSiteMemberScope internal constructor(
      */
     override fun processDirectOverriddenFunctionsWithBaseScope(
         functionSymbol: CfirNamedFunctionSymbol,
-        processor: (CfirNamedFunctionSymbol, CfirTypeScope) -> ProcessorAction
-    ): ProcessorAction = processDirectOverriddenFunctionsWithProvenance(functionSymbol) { provenance ->
-        processor(provenance.member, provenance.baseScope)
-    }
+        processor: (CfirNamedFunctionSymbol, CfirTypeScope) -> ProcessorAction,
+    ): ProcessorAction =
+        processDirectOverriddenFunctionsWithProvenance(functionSymbol) { provenance ->
+            processor(provenance.member, provenance.baseScope)
+        }
 
     /**
      * 处理指定函数的直接覆盖输入，并保留其泛型继承来源。
@@ -479,15 +540,16 @@ class CfirClassUseSiteMemberScope internal constructor(
         functionSymbol: CfirNamedFunctionSymbol,
         processor: (CfirFunctionInheritanceProvenance) -> ProcessorAction,
     ): ProcessorAction {
-        val directOverridden = directOverriddenFunctions[functionSymbol]
-            ?: computeDirectOverriddenForOwnFunctionIfAny(functionSymbol)
-            ?: getFunctionsFromParentsByName(functionSymbol.name)
-                .firstOrNull { it.member == functionSymbol }
-                ?.let { parentMember ->
-                    val inheritanceScope = parentMember.baseScope.requireFunctionInheritanceScope()
-                    return inheritanceScope.processDirectOverriddenFunctionsWithProvenance(functionSymbol, processor)
-                }
-            ?: return ProcessorAction.NONE
+        val directOverridden =
+            directOverriddenFunctions[functionSymbol]
+                ?: computeDirectOverriddenForOwnFunctionIfAny(functionSymbol)
+                ?: getFunctionsFromParentsByName(functionSymbol.name)
+                    .firstOrNull { it.member == functionSymbol }
+                    ?.let { parentMember ->
+                        val inheritanceScope = parentMember.baseScope.requireFunctionInheritanceScope()
+                        return inheritanceScope.processDirectOverriddenFunctionsWithProvenance(functionSymbol, processor)
+                    }
+                ?: return ProcessorAction.NONE
         for (candidate in directOverridden) {
             if (processor(candidate) == ProcessorAction.STOP) {
                 return ProcessorAction.STOP
@@ -503,14 +565,15 @@ class CfirClassUseSiteMemberScope internal constructor(
         propertySymbol: CfirPropertySymbol,
         processor: (CfirPropertySymbol, CfirTypeScope) -> ProcessorAction,
     ): ProcessorAction {
-        val directOverridden = directOverriddenProperties[propertySymbol]
-            ?: computeDirectOverriddenForOwnPropertyIfAny(propertySymbol)
-            ?: getPropertiesFromParentsByName(propertySymbol.name)
-                .firstOrNull { it.symbol == propertySymbol }
-                ?.let { parentMember ->
-                    return parentMember.scope.processDirectOverriddenPropertiesWithBaseScope(propertySymbol, processor)
-                }
-            ?: return ProcessorAction.NONE
+        val directOverridden =
+            directOverriddenProperties[propertySymbol]
+                ?: computeDirectOverriddenForOwnPropertyIfAny(propertySymbol)
+                ?: getPropertiesFromParentsByName(propertySymbol.name)
+                    .firstOrNull { it.symbol == propertySymbol }
+                    ?.let { parentMember ->
+                        return parentMember.scope.processDirectOverriddenPropertiesWithBaseScope(propertySymbol, processor)
+                    }
+                ?: return ProcessorAction.NONE
         for (candidate in directOverridden) {
             if (processor(candidate.symbol, candidate.scope) == ProcessorAction.STOP) {
                 return ProcessorAction.STOP
@@ -520,6 +583,7 @@ class CfirClassUseSiteMemberScope internal constructor(
     }
 
     // direct-overridden 查询可能先于按名称收集成员发生；这里按需建立与 collectFunctions/collectProperties 相同的缓存。
+
     /**
      * 若 [functionSymbol] 是当前 scope 自有函数，则计算其直接覆盖成员。
      */
@@ -584,30 +648,34 @@ class CfirClassUseSiteMemberScope internal constructor(
     override fun withReplacedSessionOrNull(
         newSession: CfirSession,
         newScopeSession: ScopeSession,
-    ): CfirTypeScope? = newSession.cangjieScopeProvider.getUseSiteMemberScope(
-        useSiteSession = newSession,
-        scopeSession = newScopeSession,
-        classSymbol = classSymbol,
-        symbolProvider = newSession.symbolProvider,
-        extendProvider = newSession.extendProviderOrNull,
-        directSupertypeProvider = newSession.directSupertypeProviderOrNull,
-        ownerType = ownerType,
-        inheritanceProvenanceOwnerType = inheritanceProvenanceOwnerType,
-        dispatchReceiverType = dispatchReceiverType,
-        scopeKind = scopeKind,
-        allowBareGenericStaticQualifierExtends = allowBareGenericStaticQualifierExtends,
-        excludingExtend = excludingExtend,
-        inheritedLookupProvenance = inheritedLookupProvenance,
-        supertypePath = CfirSupertypePath.root(classSymbol),
-        scopeOwner = scopeOwner,
-        memberScopeView = memberScopeView,
-        memberRequiredPhase = requiredMembersPhaseStamp.highestRequiredPhase,
-    )
+    ): CfirTypeScope? =
+        newSession.cangjieScopeProvider.getUseSiteMemberScope(
+            useSiteSession = newSession,
+            scopeSession = newScopeSession,
+            classSymbol = classSymbol,
+            symbolProvider = newSession.symbolProvider,
+            extendProvider = newSession.extendProviderOrNull,
+            directSupertypeProvider = newSession.directSupertypeProviderOrNull,
+            ownerType = ownerType,
+            inheritanceProvenanceOwnerType = inheritanceProvenanceOwnerType,
+            dispatchReceiverType = dispatchReceiverType,
+            scopeKind = scopeKind,
+            allowBareGenericStaticQualifierExtends = allowBareGenericStaticQualifierExtends,
+            excludingExtend = excludingExtend,
+            inheritedLookupProvenance = inheritedLookupProvenance,
+            supertypePath = CfirSupertypePath.root(classSymbol),
+            scopeOwner = scopeOwner,
+            memberScopeView = memberScopeView,
+            memberRequiredPhase = requiredMembersPhaseStamp.highestRequiredPhase,
+        )
 
     /**
      * 按名称处理可见 classifier。
      */
-    override fun processClassifiersByName(name: Name, processor: (CfirClassLikeSymbol<*>) -> Unit) {
+    override fun processClassifiersByName(
+        name: Name,
+        processor: (CfirClassLikeSymbol<*>) -> Unit,
+    ) {
         if (name !in getClassifierNames()) return
 
         val local = mutableListOf<CfirClassLikeSymbol<*>>()
@@ -634,12 +702,16 @@ class CfirClassUseSiteMemberScope internal constructor(
     /**
      * 按名称处理可见函数。
      */
-    override fun processFunctionsByName(name: Name, processor: (CfirNamedFunctionSymbol) -> Unit) {
+    override fun processFunctionsByName(
+        name: Name,
+        processor: (CfirNamedFunctionSymbol) -> Unit,
+    ) {
         if (name !in getCallableNames()) return
 
-        functions.getOrPut(name) {
-            collectFunctions(name)
-        }.forEach { processor(it.member) }
+        functions
+            .getOrPut(name) {
+                collectFunctions(name)
+            }.forEach { processor(it.member) }
     }
 
     /**
@@ -651,9 +723,10 @@ class CfirClassUseSiteMemberScope internal constructor(
     ) {
         if (name !in getCallableNames()) return
 
-        functions.getOrPut(name) {
-            collectFunctions(name)
-        }.forEach(processor)
+        functions
+            .getOrPut(name) {
+                collectFunctions(name)
+            }.forEach(processor)
     }
 
     /**
@@ -670,24 +743,25 @@ class CfirClassUseSiteMemberScope internal constructor(
     /**
      * 收集本 scope 与父 scope 中的可见函数。
      */
-    private fun collectFunctions(name: Name): Collection<CfirFunctionInheritanceProvenance> = buildList {
-        val local = mutableListOf<CfirNamedFunctionSymbol>()
-        declaredScope.processFunctionsByName(name) { local += it }
-        extendScope?.processFunctionsByName(name) { local += it }
-        for (symbol in local) {
-            directOverriddenFunctions[symbol] = computeDirectOverriddenForDeclaredFunction(symbol)
-            add(symbol.localFunctionInheritanceProvenance())
-        }
-
-        for (candidate in getFunctionsFromParentsByName(name)) {
-            if (candidate.isImplementedByLocalFunction(local) &&
-                !candidate.member.isExtendMemberForOverrideResolution()
-            ) {
-                continue
+    private fun collectFunctions(name: Name): Collection<CfirFunctionInheritanceProvenance> =
+        buildList {
+            val local = mutableListOf<CfirNamedFunctionSymbol>()
+            declaredScope.processFunctionsByName(name) { local += it }
+            extendScope?.processFunctionsByName(name) { local += it }
+            for (symbol in local) {
+                directOverriddenFunctions[symbol] = computeDirectOverriddenForDeclaredFunction(symbol)
+                add(symbol.localFunctionInheritanceProvenance())
             }
-            add(candidate)
+
+            for (candidate in getFunctionsFromParentsByName(name)) {
+                if (candidate.isImplementedByLocalFunction(local) &&
+                    !candidate.member.isExtendMemberForOverrideResolution()
+                ) {
+                    continue
+                }
+                add(candidate)
+            }
         }
-    }
 
     /**
      * 判断当前 scope 的直接函数是否在声明级实现了父成员。
@@ -695,30 +769,36 @@ class CfirClassUseSiteMemberScope internal constructor(
      * 父、子函数分别使用继承图中的声明 owner 类型做比较，不能因为某个具体实参令签名
      * 偶然相等就提前合并；实例化冲突由后续消费者在替换后的签名上检查。
      */
-    private fun CfirFunctionInheritanceProvenance.isImplementedByLocalFunction(
-        localFunctions: List<CfirNamedFunctionSymbol>,
-    ): Boolean = localFunctions.any { localFunction ->
-        if (!localFunction.localFunctionInheritanceProvenance().overridesByDeclaration(this, session)) {
-            return@any false
-        }
-        if (scopeOwner.extendOwner == null) return@any true
+    private fun CfirFunctionInheritanceProvenance.isImplementedByLocalFunction(localFunctions: List<CfirNamedFunctionSymbol>): Boolean =
+        localFunctions.any { localFunction ->
+            if (!localFunction.localFunctionInheritanceProvenance().overridesByDeclaration(this, session)) {
+                return@any false
+            }
+            if (scopeOwner.extendOwner == null) return@any true
 
-        val localOwnerExtend = localFunction.getContainingExtend()
-            ?: return@any localFunction.cfir.status.visibility != Visibilities.Private
-        lookupProvenance.sourceExtend === localOwnerExtend ||
-                (lookupProvenance.sourceExtend == null &&
-                        localFunction.cfir.status.visibility != Visibilities.Private)
-    }
+            val localOwnerExtend =
+                localFunction.getContainingExtend()
+                    ?: return@any localFunction.cfir.status.visibility != Visibilities.Private
+            lookupProvenance.sourceExtend === localOwnerExtend ||
+                (
+                    lookupProvenance.sourceExtend == null &&
+                        localFunction.cfir.status.visibility != Visibilities.Private
+                )
+        }
 
     /**
      * 按名称处理可见属性。
      */
-    override fun processPropertiesByName(name: Name, processor: (CfirPropertySymbol) -> Unit) {
+    override fun processPropertiesByName(
+        name: Name,
+        processor: (CfirPropertySymbol) -> Unit,
+    ) {
         if (name !in getCallableNames()) return
 
-        properties.getOrPut(name) {
-            collectProperties(name)
-        }.forEach { processor(it.symbol) }
+        properties
+            .getOrPut(name) {
+                collectProperties(name)
+            }.forEach { processor(it.symbol) }
     }
 
     override fun processPropertiesByNameWithProvenance(
@@ -745,30 +825,31 @@ class CfirClassUseSiteMemberScope internal constructor(
     /**
      * 收集本 scope 与父 scope 中的可见属性。
      */
-    private fun collectProperties(name: Name): Collection<MemberWithBaseScope<CfirPropertySymbol>> = buildList {
-        val local = mutableListOf<CfirPropertySymbol>()
-        declaredScope.processPropertiesByName(name) { local += it }
-        if (local.isEmpty()) {
-            extendScope?.processPropertiesByName(name) { local += it }
-        }
-        if (local.isNotEmpty()) {
-            for (symbol in local) {
-                directOverriddenProperties[symbol] = computeDirectOverriddenForDeclaredProperty(symbol)
-                add(
-                    MemberWithBaseScope(
-                        symbol = symbol,
-                        scope = this@CfirClassUseSiteMemberScope,
-                        lookupProvenance = symbol.localCallableLookupProvenance(),
-                        inheritanceOwnerType = inheritanceProvenanceOwnerType,
-                    )
-                )
+    private fun collectProperties(name: Name): Collection<MemberWithBaseScope<CfirPropertySymbol>> =
+        buildList {
+            val local = mutableListOf<CfirPropertySymbol>()
+            declaredScope.processPropertiesByName(name) { local += it }
+            if (local.isEmpty()) {
+                extendScope?.processPropertiesByName(name) { local += it }
             }
-            return@buildList
+            if (local.isNotEmpty()) {
+                for (symbol in local) {
+                    directOverriddenProperties[symbol] = computeDirectOverriddenForDeclaredProperty(symbol)
+                    add(
+                        MemberWithBaseScope(
+                            symbol = symbol,
+                            scope = this@CfirClassUseSiteMemberScope,
+                            lookupProvenance = symbol.localCallableLookupProvenance(),
+                            inheritanceOwnerType = inheritanceProvenanceOwnerType,
+                        ),
+                    )
+                }
+                return@buildList
+            }
+            for (candidate in getPropertiesFromParentsByName(name)) {
+                add(candidate)
+            }
         }
-        for (candidate in getPropertiesFromParentsByName(name)) {
-            add(candidate)
-        }
-    }
 
     /**
      * 计算声明函数覆盖的父函数集合。
@@ -786,16 +867,15 @@ class CfirClassUseSiteMemberScope internal constructor(
      */
     private fun computeDirectOverriddenForDeclaredProperty(
         propertySymbol: CfirPropertySymbol,
-    ): List<MemberWithBaseScope<CfirPropertySymbol>> {
-        return getPropertiesFromParentsByName(propertySymbol.name)
+    ): List<MemberWithBaseScope<CfirPropertySymbol>> =
+        getPropertiesFromParentsByName(propertySymbol.name)
             .filter { propertySymbol.overridesPropertyCandidate(it.symbol, propertySymbol.overrideSubstitutorForOwnProperty()) }
-    }
 
     /**
      * 返回指定名称的父函数候选。
      */
-    private fun getFunctionsFromParentsByName(name: Name): List<CfirFunctionInheritanceProvenance> {
-        return functionsFromParents.getOrPut(name) {
+    private fun getFunctionsFromParentsByName(name: Name): List<CfirFunctionInheritanceProvenance> =
+        functionsFromParents.getOrPut(name) {
             getUnmergedFunctionsFromParentsByName(name)
                 .filterOutOverriddenFunctions()
                 .filterOutAbstractFunctionsImplementedByConcrete(session)
@@ -803,7 +883,6 @@ class CfirClassUseSiteMemberScope internal constructor(
                 .mergeEquivalentInheritedFunctions()
                 .toList()
         }
-    }
 
     /**
      * 收集当前 scope 的直接父候选，保留覆盖和实现关系归并前的输入。
@@ -811,10 +890,8 @@ class CfirClassUseSiteMemberScope internal constructor(
      * 这里只排除语言上不可继承的成员。是否由某个实现满足属于后续 effective graph
      * 归并；抽象义务检查必须先保留 requirement，再判断实现是否在使用点可见。
      */
-    private fun getUnmergedFunctionsFromParentsByName(
-        name: Name,
-    ): List<CfirFunctionInheritanceProvenance> {
-        return unmergedFunctionsFromParents.getOrPut(name) {
+    private fun getUnmergedFunctionsFromParentsByName(name: Name): List<CfirFunctionInheritanceProvenance> =
+        unmergedFunctionsFromParents.getOrPut(name) {
             val parentCandidates = mutableListOf<CfirFunctionInheritanceProvenance>()
             for (parent in parentScopes) {
                 parent.requireFunctionInheritanceScope().processFunctionsByNameWithProvenance(name) {
@@ -825,13 +902,12 @@ class CfirClassUseSiteMemberScope internal constructor(
                 .filterInheritedFunctionsForCurrentScope()
                 .toList()
         }
-    }
 
     /**
      * 返回指定名称的父属性候选。
      */
-    private fun getPropertiesFromParentsByName(name: Name): List<MemberWithBaseScope<CfirPropertySymbol>> {
-        return propertiesFromParents.getOrPut(name) {
+    private fun getPropertiesFromParentsByName(name: Name): List<MemberWithBaseScope<CfirPropertySymbol>> =
+        propertiesFromParents.getOrPut(name) {
             val inheritableParentCandidates = getUnmergedPropertiesFromParentsByName(name)
             filterOutOverridden(
                 inheritableParentCandidates,
@@ -842,12 +918,9 @@ class CfirClassUseSiteMemberScope internal constructor(
                 { candidate -> canImplementPropertyCandidate(candidate) },
             ).toList()
         }
-    }
 
     /** 收集父类型的属性输入，延后 effective candidate 过滤供继承检查读取。 */
-    private fun getUnmergedPropertiesFromParentsByName(
-        name: Name,
-    ): List<MemberWithBaseScope<CfirPropertySymbol>> {
+    private fun getUnmergedPropertiesFromParentsByName(name: Name): List<MemberWithBaseScope<CfirPropertySymbol>> {
         return unmergedPropertiesFromParents.getOrPut(name) {
             val parentCandidates = mutableListOf<MemberWithBaseScope<CfirPropertySymbol>>()
             for (parent in parentScopes) {
@@ -856,12 +929,13 @@ class CfirClassUseSiteMemberScope internal constructor(
                 checkNotNull(parent as? CfirPropertyInheritanceScope).processPropertiesByNameWithProvenance(name) { candidate ->
                     // 来源查询补齐 owner，不改变普通 callable 查询的字段遮蔽和成员优先级。
                     if (candidate.member !in visibleProperties) return@processPropertiesByNameWithProvenance
-                    parentCandidates += MemberWithBaseScope(
-                        symbol = candidate.member,
-                        scope = candidate.baseScope,
-                        lookupProvenance = candidate.lookupProvenance,
-                        inheritanceOwnerType = candidate.inheritanceOwnerType,
-                    )
+                    parentCandidates +=
+                        MemberWithBaseScope(
+                            symbol = candidate.member,
+                            scope = candidate.baseScope,
+                            lookupProvenance = candidate.lookupProvenance,
+                            inheritanceOwnerType = candidate.inheritanceOwnerType,
+                        )
                 }
             }
             parentCandidates.filterInheritedForCurrentScope()
@@ -873,14 +947,14 @@ class CfirClassUseSiteMemberScope internal constructor(
      * private 父成员不是子类型的继承成员，不能污染调用解析或接口 default 合并。
      */
     private fun <S : CfirCallableSymbol<*>> Collection<MemberWithBaseScope<S>>.filterInheritedForCurrentScope():
-            List<MemberWithBaseScope<S>> =
+        List<MemberWithBaseScope<S>> =
         filter { it.symbol.canBeInheritedIntoCurrentScope() }
 
     /**
      * 过滤不能进入当前 class 的继承函数，同时保留来源身份。
      */
     private fun Collection<CfirFunctionInheritanceProvenance>.filterInheritedFunctionsForCurrentScope():
-            List<CfirFunctionInheritanceProvenance> =
+        List<CfirFunctionInheritanceProvenance> =
         filter { it.member.canBeInheritedIntoCurrentScope() }
 
     /**
@@ -896,8 +970,8 @@ class CfirClassUseSiteMemberScope internal constructor(
 
             none { concreteCandidate ->
                 concreteCandidate !== candidate &&
-                        concreteCandidate.symbol.isConcreteClassMemberForCurrentScope() &&
-                        concreteCandidate.symbol.overridesCandidate(candidate.symbol)
+                    concreteCandidate.symbol.isConcreteClassMemberForCurrentScope() &&
+                    concreteCandidate.symbol.overridesCandidate(candidate.symbol)
             }
         }
     }
@@ -906,14 +980,14 @@ class CfirClassUseSiteMemberScope internal constructor(
      * 函数 provenance 版本的 interface default/concrete 归并。
      */
     private fun Collection<CfirFunctionInheritanceProvenance>.filterOutInterfaceDefaultFunctionsImplementedByConcrete():
-            Collection<CfirFunctionInheritanceProvenance> {
+        Collection<CfirFunctionInheritanceProvenance> {
         return filter { candidate ->
             if (!candidate.member.isInterfaceDefaultMemberForCurrentScope()) return@filter true
 
             none { concreteCandidate ->
                 concreteCandidate !== candidate &&
-                        concreteCandidate.member.isConcreteClassMemberForCurrentScope() &&
-                        concreteCandidate.overridesByDeclaration(candidate, session)
+                    concreteCandidate.member.isConcreteClassMemberForCurrentScope() &&
+                    concreteCandidate.overridesByDeclaration(candidate, session)
             }
         }
     }
@@ -954,15 +1028,12 @@ class CfirClassUseSiteMemberScope internal constructor(
     /**
      * 读取 callable 所属 class id；substitution/intersection override 可回退到 provider 记录。
      */
-    private fun CfirCallableSymbol<*>.ownerClassIdForCurrentScope(): ClassId? =
-        callableId.classId ?: getContainingClass()?.classId
+    private fun CfirCallableSymbol<*>.ownerClassIdForCurrentScope(): ClassId? = callableId.classId ?: getContainingClass()?.classId
 
     /**
      * 判断当前属性是否可以实现父属性候选。
      */
-    private fun CfirPropertySymbol.canImplementPropertyCandidate(
-        candidate: CfirPropertySymbol,
-    ): Boolean {
+    private fun CfirPropertySymbol.canImplementPropertyCandidate(candidate: CfirPropertySymbol): Boolean {
         if (!isBound || !candidate.isBound) return false
         val ownerSubstitutor = overrideSubstitutorForOwnProperty()
         if (!overridesPropertyCandidate(candidate, ownerSubstitutor)) return false
@@ -984,17 +1055,17 @@ class CfirClassUseSiteMemberScope internal constructor(
     /**
      * 为当前 scope 的直接声明/extend 函数创建继承来源。
      */
-    private fun CfirNamedFunctionSymbol.localFunctionInheritanceProvenance(): CfirFunctionInheritanceProvenance {
-        return CfirFunctionInheritanceProvenance(
+    private fun CfirNamedFunctionSymbol.localFunctionInheritanceProvenance(): CfirFunctionInheritanceProvenance =
+        CfirFunctionInheritanceProvenance(
             member = this,
-            identity = CfirFunctionInheritanceIdentity(
-                directInputMember = unwrapSubstitutionOverrides(),
-                inheritanceOwnerType = inheritanceProvenanceOwnerType,
-            ),
+            identity =
+                CfirFunctionInheritanceIdentity(
+                    directInputMember = unwrapSubstitutionOverrides(),
+                    inheritanceOwnerType = inheritanceProvenanceOwnerType,
+                ),
             baseScope = this@CfirClassUseSiteMemberScope,
             lookupProvenance = localCallableLookupProvenance(),
         )
-    }
 
     /**
      * 官方编译器字段查找：沿已准备父图收集完整声明，不经过普通继承的 private 过滤。
@@ -1145,10 +1216,11 @@ class CfirClassUseSiteMemberScope internal constructor(
         declaredScope.processCallablesByName(name) { local += it }
         extendScope?.processCallablesByName(name) { local += it }
         local.forEach { symbol ->
-            val candidate = CfirCallableWithLookupProvenance(
-                symbol = symbol,
-                provenance = symbol.localCallableLookupProvenance(),
-            )
+            val candidate =
+                CfirCallableWithLookupProvenance(
+                    symbol = symbol,
+                    provenance = symbol.localCallableLookupProvenance(),
+                )
             if (emitted.add(candidate)) processor(candidate)
         }
 
@@ -1158,21 +1230,24 @@ class CfirClassUseSiteMemberScope internal constructor(
         if (local.any { it.isValueLikeCallable() }) return
 
         processFunctionsByNameWithProvenance(name) { provenance ->
-            val candidate = CfirCallableWithLookupProvenance(
-                symbol = provenance.member,
-                provenance = provenance.lookupProvenance,
-            )
+            val candidate =
+                CfirCallableWithLookupProvenance(
+                    symbol = provenance.member,
+                    provenance = provenance.lookupProvenance,
+                )
             if (emitted.add(candidate)) processor(candidate)
         }
-        properties.getOrPut(name) {
-            collectProperties(name)
-        }.forEach { property ->
-            val candidate = CfirCallableWithLookupProvenance(
-                symbol = property.symbol,
-                provenance = property.lookupProvenance,
-            )
-            if (emitted.add(candidate)) processor(candidate)
-        }
+        properties
+            .getOrPut(name) {
+                collectProperties(name)
+            }.forEach { property ->
+                val candidate =
+                    CfirCallableWithLookupProvenance(
+                        symbol = property.symbol,
+                        provenance = property.lookupProvenance,
+                    )
+                if (emitted.add(candidate)) processor(candidate)
+            }
 
         // private 类函数不参与继承/override 图，但仍是同包调用发现的结构目标，
         // 由统一 accessibility checker 排除并形成 no-match；跨包则不可发现。
@@ -1180,7 +1255,8 @@ class CfirClassUseSiteMemberScope internal constructor(
         for (parent in parentScopes) {
             parent.processCallablesByNameWithLookupProvenance(name) { candidate ->
                 val symbol = candidate.symbol
-                val privateClassFunction = symbol is CfirNamedFunctionSymbol &&
+                val privateClassFunction =
+                    symbol is CfirNamedFunctionSymbol &&
                         symbol.cfir.status.visibility == Visibilities.Private && symbol.getContainingExtend() == null
                 if ((privateClassFunction || (symbol !is CfirNamedFunctionSymbol && symbol !is CfirPropertySymbol)) &&
                     emitted.add(candidate)
@@ -1202,8 +1278,9 @@ class CfirClassUseSiteMemberScope internal constructor(
         }
 
         for (parent in parentScopes) {
-            val potentialExtendScope = parent as? CfirPotentialDirectExtendCallableScope
-                ?: error("Class parent use-site scope must expose direct extend candidates")
+            val potentialExtendScope =
+                parent as? CfirPotentialDirectExtendCallableScope
+                    ?: error("Class parent use-site scope must expose direct extend candidates")
             potentialExtendScope.processPotentialDirectExtendCallablesByName(name) { candidate ->
                 if (emitted.add(candidate)) processor(candidate)
             }
@@ -1213,6 +1290,7 @@ class CfirClassUseSiteMemberScope internal constructor(
     /**
      * 按名称处理所有可见 callable。
      */
+
     /**
      * 按名称处理 use-site 变量成员。
      *
@@ -1221,14 +1299,20 @@ class CfirClassUseSiteMemberScope internal constructor(
      * 后果是成员补全只拿到函数、拿不到字段与成员变量。这里直接复用 callable 分派，
      * 保证与 `processCallablesByName` 的可见集合完全一致。
      */
-    override fun processVariablesByName(name: Name, processor: (CfirVariableSymbol<*>) -> Unit) {
+    override fun processVariablesByName(
+        name: Name,
+        processor: (CfirVariableSymbol<*>) -> Unit,
+    ) {
         if (name !in getCallableNames()) return
         processCallablesByName(name) { symbol ->
             (symbol as? CfirVariableSymbol<*>)?.let(processor)
         }
     }
 
-    override fun processCallablesByName(name: Name, processor: (CfirCallableSymbol<*>) -> Unit) {
+    override fun processCallablesByName(
+        name: Name,
+        processor: (CfirCallableSymbol<*>) -> Unit,
+    ) {
         if (name !in getCallableNames()) return
 
         val local = mutableListOf<CfirCallableSymbol<*>>()
@@ -1309,9 +1393,7 @@ class CfirClassUseSiteMemberScope internal constructor(
     /**
      * 返回调试文本。
      */
-    override fun toString(): String {
-        return "Use site scope of ${classSymbol.classId}"
-    }
+    override fun toString(): String = "Use site scope of ${classSymbol.classId}"
 }
 
 /**
@@ -1384,7 +1466,7 @@ private data class MemberWithBaseScope<S : CfirCallableSymbol<*>>(
  * 在 base scope 中处理指定成员的直接覆盖成员的函数类型。
  */
 private typealias ProcessOverriddenWithBaseScope<S> =
-        CfirTypeScope.(S, (S, CfirTypeScope) -> ProcessorAction) -> ProcessorAction
+    CfirTypeScope.(S, (S, CfirTypeScope) -> ProcessorAction) -> ProcessorAction
 
 /**
  * 取得 scope 的函数继承来源能力；父 scope 构造链违反该不变量时立即暴露架构错误。
@@ -1403,25 +1485,22 @@ private fun CfirTypeScope.requireFunctionInheritanceScope(): CfirFunctionInherit
 private fun <S : CfirCallableSymbol<*>> filterOutOverridden(
     extractedOverridden: Collection<MemberWithBaseScope<S>>,
     processAllOverridden: ProcessOverriddenWithBaseScope<S>,
-): Collection<MemberWithBaseScope<S>> {
-    return extractedOverridden.filter { overridden1 ->
+): Collection<MemberWithBaseScope<S>> =
+    extractedOverridden.filter { overridden1 ->
         extractedOverridden.none { overridden2 ->
             overridden1 !== overridden2 && overrides(overridden2, overridden1.symbol, processAllOverridden)
         }
     }
-}
 
 /**
  * 使用 provenance 携带的 base scope 过滤已被其它父候选覆盖的函数。
  */
-private fun Collection<CfirFunctionInheritanceProvenance>.filterOutOverriddenFunctions():
-        Collection<CfirFunctionInheritanceProvenance> {
-    return filter { overridden1 ->
+private fun Collection<CfirFunctionInheritanceProvenance>.filterOutOverriddenFunctions(): Collection<CfirFunctionInheritanceProvenance> =
+    filter { overridden1 ->
         none { overridden2 ->
             overridden1 !== overridden2 && overrides(overridden2, overridden1.member)
         }
     }
-}
 
 /**
  * 通过 provenance 直接覆盖链判断 [member] 是否覆盖目标 [target]。
@@ -1436,7 +1515,8 @@ private fun overrides(
         if (!visited.add(current.baseScope to current.member)) return false
 
         var found = false
-        current.baseScope.requireFunctionInheritanceScope()
+        current.baseScope
+            .requireFunctionInheritanceScope()
             .processDirectOverriddenFunctionsWithProvenance(current.member) { overridden ->
                 when {
                     overridden.member == target -> {
@@ -1449,7 +1529,9 @@ private fun overrides(
                         ProcessorAction.STOP
                     }
 
-                    else -> ProcessorAction.NEXT
+                    else -> {
+                        ProcessorAction.NEXT
+                    }
                 }
             }
         return found
@@ -1470,8 +1552,8 @@ private fun <S : CfirCallableSymbol<*>> Collection<MemberWithBaseScope<S>>.filte
 
         none { concreteCandidate ->
             concreteCandidate !== candidate &&
-                    !concreteCandidate.symbol.isAbstractForIntersectionResolution() &&
-                    concreteCandidate.symbol.overridesCandidate(candidate.symbol)
+                !concreteCandidate.symbol.isAbstractForIntersectionResolution() &&
+                concreteCandidate.symbol.overridesCandidate(candidate.symbol)
         }
     }
 }
@@ -1492,9 +1574,7 @@ private fun CfirFunctionInheritanceProvenance.overridesByDeclaration(
     return overridingKey == overriddenKey
 }
 
-private fun CfirFunctionInheritanceProvenance.declarationGraphSubstitutor(
-    session: CfirSession,
-): ConeSubstitutor {
+private fun CfirFunctionInheritanceProvenance.declarationGraphSubstitutor(session: CfirSession): ConeSubstitutor {
     val symbol = identity.directInputMember
     val ownerType = identity.inheritanceOwnerType ?: return ConeSubstitutor.Empty
     val ownerSubstitutor = createCallableOwnerUseSiteSubstitutor(session, symbol, ownerType)
@@ -1508,15 +1588,14 @@ private fun CfirFunctionInheritanceProvenance.declarationGraphSubstitutor(
  */
 private fun Collection<CfirFunctionInheritanceProvenance>.filterOutAbstractFunctionsImplementedByConcrete(
     session: CfirSession,
-):
-        Collection<CfirFunctionInheritanceProvenance> {
+): Collection<CfirFunctionInheritanceProvenance> {
     return filter { candidate ->
         if (!candidate.member.isAbstractForIntersectionResolution()) return@filter true
 
         none { concreteCandidate ->
             concreteCandidate !== candidate &&
-                    !concreteCandidate.member.isAbstractForIntersectionResolution() &&
-                    concreteCandidate.overridesByDeclaration(candidate, session)
+                !concreteCandidate.member.isAbstractForIntersectionResolution() &&
+                concreteCandidate.overridesByDeclaration(candidate, session)
         }
     }
 }
@@ -1532,24 +1611,27 @@ private fun Collection<CfirFunctionInheritanceProvenance>.filterOutAbstractFunct
  * 个 requirement。
  */
 private fun Collection<CfirFunctionInheritanceProvenance>.mergeEquivalentInheritedFunctions():
-        Collection<CfirFunctionInheritanceProvenance> {
+    Collection<CfirFunctionInheritanceProvenance> {
     val merged = linkedMapOf<InheritedFunctionMergeKey, CfirFunctionInheritanceProvenance>()
     for (candidate in this) {
         val symbol = candidate.member
         val directInput = candidate.identity.directInputMember
-        val key = InheritedFunctionMergeKey(
-            isStatic = directInput.isStaticMemberForOverride(),
-            provenanceSignature = directInput.overrideSignatureKey(),
-            inheritanceOwnerTypeArguments = candidate.identity.inheritanceOwnerType
-                ?.typeArguments
-                .orEmpty(),
-            instantiatedSignature = symbol.overrideSignatureKey(),
-            lookupProvenance = candidate.lookupProvenance,
-            defaultImplementationOwner = candidate.identity.directInputMember
-                .takeIf { it.isBound && it.cfir.status.isDefault }
-                ?.callableId
-                ?.classId,
-        )
+        val key =
+            InheritedFunctionMergeKey(
+                isStatic = directInput.isStaticMemberForOverride(),
+                provenanceSignature = directInput.overrideSignatureKey(),
+                inheritanceOwnerTypeArguments =
+                    candidate.identity.inheritanceOwnerType
+                        ?.typeArguments
+                        .orEmpty(),
+                instantiatedSignature = symbol.overrideSignatureKey(),
+                lookupProvenance = candidate.lookupProvenance,
+                defaultImplementationOwner =
+                    candidate.identity.directInputMember
+                        .takeIf { it.isBound && it.cfir.status.isDefault }
+                        ?.callableId
+                        ?.classId,
+            )
         val previous = merged[key]
         if (previous == null || previous.member.shouldBeReplacedByConcrete(symbol)) {
             merged[key] = candidate
@@ -1562,10 +1644,8 @@ private fun Collection<CfirFunctionInheritanceProvenance>.mergeEquivalentInherit
 private data class InheritedFunctionMergeKey(
     /** static 与实例成员不能归并。 */
     val isStatic: Boolean,
-
     /** 当前 owner substitution 之前的函数参数签名。 */
     val provenanceSignature: String,
-
     /**
      * 当前继承 owner 的类型实参结构。
      *
@@ -1573,13 +1653,10 @@ private data class InheritedFunctionMergeKey(
      * 仍然不同，而 `F1<Int>` 与 `F2<Int>` 的同形实参可以按官方 requirement 规则归并。
      */
     val inheritanceOwnerTypeArguments: List<ConeTypeProjection>,
-
     /** 沿父类型边完成实例化后的签名。 */
     val instantiatedSignature: String,
-
     /** 同一接口契约由不同真实 extend 注入时仍属于独立成员图输入。 */
     val lookupProvenance: CfirCallableLookupProvenance,
-
     /**
      * 接口 default implementation 的声明 owner。
      *
@@ -1619,7 +1696,9 @@ private fun <S : CfirCallableSymbol<*>> overrides(
                     ProcessorAction.STOP
                 }
 
-                else -> ProcessorAction.NEXT
+                else -> {
+                    ProcessorAction.NEXT
+                }
             }
         }
         return found
@@ -1631,8 +1710,7 @@ private fun <S : CfirCallableSymbol<*>> overrides(
 /**
  * 判断 callable 是否按交叉父类型解析规则视为抽象成员。
  */
-private fun CfirCallableSymbol<*>.isAbstractForIntersectionResolution(): Boolean =
-    isBound && cfir.status.isAbstract
+private fun CfirCallableSymbol<*>.isAbstractForIntersectionResolution(): Boolean = isBound && cfir.status.isAbstract
 
 /**
  * 判断当前函数是否覆盖候选函数。

@@ -21,14 +21,17 @@ import org.cangnova.cangjie.analysis.api.analyze
 import org.cangnova.cangjie.analysis.api.permissions.allowAnalysisFromWriteAction
 import org.cangnova.cangjie.analysis.api.permissions.allowAnalysisOnEdt
 import org.cangnova.cangjie.analysis.api.resolution.CaSymbolResolutionSuccess
+import org.cangnova.cangjie.analysis.api.symbols.CaLocalVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPatternBindingSymbol
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
+import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjNamedPattern
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
 import org.cangnova.cangjie.psi.psiUtil.parentOfType
 import org.cangnova.cangjie.references.CangJiePsiReferenceProviderContributor
 import org.cangnova.cangjie.references.CangJiePsiReferenceProviderContributor.ReferenceProvider
+import org.cangnova.cangjie.utils.exceptions.shouldIjPlatformExceptionBeRethrown
 import java.util.concurrent.CancellationException
 
 /**
@@ -90,21 +93,23 @@ internal class CangJieReferenceProvidersServiceImpl(
         if (providers.isNullOrEmpty()) return PsiReference.EMPTY_ARRAY
 
         var failed = false
-        val result = buildList {
-            for (provider in providers) {
-                try {
-                    addAll(provider(context))
-                } catch (e: ProcessCanceledException) {
-                    throw e
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (t: Throwable) {
-                    failed = true
-                    // 索引/分析未就绪时的 provider 失败是可恢复的，不应升级为 IDE internal error。
-                    LOG.warn(t)
+        val result =
+            buildList {
+                for (provider in providers) {
+                    try {
+                        addAll(provider(context))
+                    } catch (e: ProcessCanceledException) {
+                        throw e
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (t: Throwable) {
+                        if (shouldIjPlatformExceptionBeRethrown(t)) throw t
+                        failed = true
+                        // 索引/分析未就绪时的 provider 失败是可恢复的，不应升级为 IDE internal error。
+                        LOG.warn(t)
+                    }
                 }
             }
-        }
 
         if (failed) return null
         return if (result.isEmpty()) PsiReference.EMPTY_ARRAY else result.toTypedArray()
@@ -114,25 +119,38 @@ internal class CangJieReferenceProvidersServiceImpl(
     @OptIn(CaAllowAnalysisOnEdt::class, CaAllowAnalysisFromWriteAction::class)
     override fun getNamedDeclarationTarget(psiElement: PsiElement): PsiNameIdentifierOwner? {
         val namedOwner = psiElement.parentOfType<PsiNameIdentifierOwner>(withSelf = true) ?: return null
-        val owner = if (namedOwner is org.cangnova.cangjie.psi.CjParameter && namedOwner.parent is org.cangnova.cangjie.psi.CjTryResource) {
-            namedOwner.parent as PsiNameIdentifierOwner
-        } else namedOwner
-        val name = owner.nameIdentifier ?: return null
+        val owner =
+            if (namedOwner is org.cangnova.cangjie.psi.CjParameter && namedOwner.parent is org.cangnova.cangjie.psi.CjTryResource) {
+                namedOwner.parent as PsiNameIdentifierOwner
+            } else {
+                namedOwner
+            }
+        // 构造器在 PSI 中没有常规 nameIdentifier（返回 null），其可定位标识节点为 getIdentifyingElement()
+        // （CjSecondaryConstructor 为 init 关键字，CjPrimaryConstructor 为主构造器标识符）。
+        val name =
+            if (owner is org.cangnova.cangjie.psi.CjConstructor<*>) {
+                owner.getIdentifyingElement()
+            } else {
+                owner.nameIdentifier
+            } ?: return null
         if (psiElement !== owner && !name.textRange.contains(psiElement.textRange)) return null
-        val semanticOwner = when (owner) {
-            is CjNamedPattern -> owner
-            is org.cangnova.cangjie.psi.CjCatchParameter -> owner
-            is org.cangnova.cangjie.psi.CjCommandTypePattern -> owner
-            is org.cangnova.cangjie.psi.CjTryResource -> owner
-            else -> return owner
-        }
+        val semanticOwner =
+            when (owner) {
+                is CjNamedPattern -> owner
+                is org.cangnova.cangjie.psi.CjCatchParameter -> owner
+                is org.cangnova.cangjie.psi.CjCommandTypePattern -> owner
+                is org.cangnova.cangjie.psi.CjTryResource -> owner
+                else -> return owner
+            }
         return allowAnalysisOnEdt {
             allowAnalysisFromWriteAction {
                 analyze(semanticOwner) {
                     val success = semanticOwner.tryResolveSymbols() as? CaSymbolResolutionSuccess ?: return@analyze null
-                    success.symbols.singleOrNull { symbol ->
-                        (symbol is CaPatternBindingSymbol || symbol is org.cangnova.cangjie.analysis.api.symbols.CaLocalVariableSymbol) && symbol.psi === owner
-                    }?.let { owner }
+                    success.symbols
+                        .singleOrNull { symbol ->
+                            (symbol is CaPatternBindingSymbol || symbol is CaLocalVariableSymbol) &&
+                                symbol.psi === owner
+                        }?.let { owner }
                 }
             }
         }
@@ -157,8 +175,17 @@ internal class CangJieReferenceProvidersServiceImpl(
     }
 
     private fun isDeclarationNameExpression(expression: CjSimpleNameExpression): Boolean {
+        // CjBindingPattern 自身实现 CjSimpleNameExpression，但其 referencedNameElement 是子 CjNameReferenceExpression，
+        // 而 nameIdentifier 是叶子 IDENTIFIER；它是声明绑定容器而非引用使用点，绝不应挂接简单名引用。
+        if (expression is CjBindingPattern) return true
         val owner = getNamedDeclarationTarget(expression) ?: return false
-        return expression.referencedNameElement == owner.nameIdentifier
+        val identifier =
+            if (owner is org.cangnova.cangjie.psi.CjConstructor<*>) {
+                owner.getIdentifyingElement()
+            } else {
+                owner.nameIdentifier
+            }
+        return expression === owner || expression.referencedNameElement == identifier
     }
 
     /**
@@ -170,22 +197,29 @@ internal class CangJieReferenceProvidersServiceImpl(
      * 索引构建期（dumb mode）或 provider 失败时不写缓存，保证分析就绪后能重新收集到引用，
      * 而不是等用户修改文件（PSI 修改计数变化）才恢复导航。
      */
-    override fun getReferences(psiElement: PsiElement): Array<PsiReference> = when (psiElement) {
-        is ContributedReferenceHost -> ReferenceProvidersRegistry.getReferencesFromProviders(psiElement)
-        !is CjElement -> PsiReference.EMPTY_ARRAY
-        else -> {
-            val references = doGetCangJieReferencesFromProviders(psiElement)
-            if (references == null || references.isEmpty() || DumbService.isDumb(project)) {
-                // 失败/空结果不缓存：空结果可能来自索引或分析尚未就绪，缓存后只能等
-                // 用户修改文件（PSI 修改计数变化）才会重算，表现为“重新输入后才能跳转”。
-                references ?: PsiReference.EMPTY_ARRAY
-            } else {
-                CachedValuesManager.getCachedValue(psiElement) {
-                    CachedValueProvider.Result.create(references, PsiModificationTracker.MODIFICATION_COUNT)
+    override fun getReferences(psiElement: PsiElement): Array<PsiReference> =
+        when (psiElement) {
+            is ContributedReferenceHost -> {
+                ReferenceProvidersRegistry.getReferencesFromProviders(psiElement)
+            }
+
+            !is CjElement -> {
+                PsiReference.EMPTY_ARRAY
+            }
+
+            else -> {
+                val references = doGetCangJieReferencesFromProviders(psiElement)
+                if (references == null || references.isEmpty() || DumbService.isDumb(project)) {
+                    // 失败/空结果不缓存：空结果可能来自索引或分析尚未就绪，缓存后只能等
+                    // 用户修改文件（PSI 修改计数变化）才会重算，表现为“重新输入后才能跳转”。
+                    references ?: PsiReference.EMPTY_ARRAY
+                } else {
+                    CachedValuesManager.getCachedValue(psiElement) {
+                        CachedValueProvider.Result.create(references, PsiModificationTracker.MODIFICATION_COUNT)
+                    }
                 }
             }
         }
-    }
 
     private companion object {
         /**
@@ -196,9 +230,10 @@ internal class CangJieReferenceProvidersServiceImpl(
         /**
          * 仓颉 PSI reference provider contributor 扩展点。
          */
-        val EP_NAME: ExtensionPointName<CangJiePsiReferenceProviderContributor<in CjElement>> = ExtensionPointName(
-            "org.cangnova.cangjie.psiReferenceProvider",
-        )
+        val EP_NAME: ExtensionPointName<CangJiePsiReferenceProviderContributor<in CjElement>> =
+            ExtensionPointName(
+                "org.cangnova.cangjie.psiReferenceProvider",
+            )
     }
 
     /**
@@ -212,6 +247,7 @@ internal class CangJieReferenceProvidersServiceImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (t: Throwable) {
+            if (shouldIjPlatformExceptionBeRethrown(t)) throw t
             LOG.error(t)
         }
     }

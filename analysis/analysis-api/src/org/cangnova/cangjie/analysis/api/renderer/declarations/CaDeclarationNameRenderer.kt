@@ -4,6 +4,7 @@ import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.renderer.base.PrettyPrinter
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaNamedSymbol
 import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.name.OperatorNameConventions.asOperatorString
 
 /**
  * 声明名称渲染协议。
@@ -39,12 +40,13 @@ fun interface CaDeclarationNameRenderer {
 
     companion object {
         /**
-         * 预设: 直接输出名字字符串。
+         * 预设: 按源码可读形式输出声明名称。
          *
-         * 不做任何转义/反引号处理, 适合不需要消歧义的场景。
+         * 编译器内部操作符名（如 `*operator_get`）自动还原为仓颉源码操作符文本（如 `[]`），
+         * 避免内部约定名泄漏到快速文档、hover 与签名提示等用户可见视图。
          */
         val QUOTED: CaDeclarationNameRenderer = CaDeclarationNameRenderer { _, name, _, _, printer ->
-            printer.append(name.asString())
+            printer.append(name.asOperatorString())
         }
     }
 }

@@ -71,46 +71,64 @@ class CangjieSemanticFeatureIntegrationTest : AbstractLspIntegrationTest() {
                 testSession.openDocument(modelUri, fixture.text("src/model.cj"))
                 testSession.openDocument(useUri, fixture.text("src/use.cj"))
 
-                val definition = testSession.definition(
-                    DefinitionParams(TextDocumentIdentifier(useUri), positionOf(fixture, "src/use.cj", "buildUser", delta = 1)),
-                )
-                val declaration = testSession.declaration(
-                    DeclarationParams(TextDocumentIdentifier(useUri), positionOf(fixture, "src/use.cj", "buildUser", delta = 1)),
-                )
-                val typeDefinition = testSession.typeDefinition(
-                    TypeDefinitionParams(TextDocumentIdentifier(useUri), positionOf(fixture, "src/use.cj", "user, 2", delta = 1)),
-                )
-                val implementation = testSession.implementation(
-                    ImplementationParams(TextDocumentIdentifier(modelUri), positionOf(fixture, "src/model.cj", "interface Base", delta = 10)),
-                )
-                val references = testSession.references(
-                    ReferenceParams(
-                        TextDocumentIdentifier(useUri),
-                        positionOf(fixture, "src/use.cj", "buildUser", delta = 1),
-                        ReferenceContext(true),
-                    ),
-                )
-                val highlights = testSession.documentHighlight(
-                    DocumentHighlightParams(
-                        TextDocumentIdentifier(modelUri),
-                        positionOf(fixture, "src/model.cj", "User()", delta = 1),
-                    ),
-                )
-                val semanticTokensFull = testSession.semanticTokensFull(SemanticTokensParams(TextDocumentIdentifier(modelUri)))
-                val semanticTokensRange = testSession.semanticTokensRange(
-                    SemanticTokensRangeParams(
-                        TextDocumentIdentifier(modelUri),
-                        Range(
-                            positionOf(fixture, "src/model.cj", "func greet"),
-                            positionOf(fixture, "src/model.cj", "func buildUser"),
+                val definition =
+                    testSession.definition(
+                        DefinitionParams(TextDocumentIdentifier(useUri), positionOf(fixture, "src/use.cj", "buildUser", delta = 1)),
+                    )
+                val declaration =
+                    testSession.declaration(
+                        DeclarationParams(TextDocumentIdentifier(useUri), positionOf(fixture, "src/use.cj", "buildUser", delta = 1)),
+                    )
+                val typeDefinition =
+                    testSession.typeDefinition(
+                        TypeDefinitionParams(TextDocumentIdentifier(useUri), positionOf(fixture, "src/use.cj", "user, 2", delta = 1)),
+                    )
+                val implementation =
+                    testSession.implementation(
+                        ImplementationParams(
+                            TextDocumentIdentifier(modelUri),
+                            positionOf(fixture, "src/model.cj", "interface Base", delta = 10),
                         ),
-                    ),
-                )
+                    )
+                val memberImplementation =
+                    testSession.implementation(
+                        ImplementationParams(
+                            TextDocumentIdentifier(modelUri),
+                            positionOf(fixture, "src/model.cj", "func code(): Int64", delta = 5),
+                        ),
+                    )
+                val references =
+                    testSession.references(
+                        ReferenceParams(
+                            TextDocumentIdentifier(useUri),
+                            positionOf(fixture, "src/use.cj", "buildUser", delta = 1),
+                            ReferenceContext(true),
+                        ),
+                    )
+                val highlights =
+                    testSession.documentHighlight(
+                        DocumentHighlightParams(
+                            TextDocumentIdentifier(modelUri),
+                            positionOf(fixture, "src/model.cj", "User()", delta = 1),
+                        ),
+                    )
+                val semanticTokensFull = testSession.semanticTokensFull(SemanticTokensParams(TextDocumentIdentifier(modelUri)))
+                val semanticTokensRange =
+                    testSession.semanticTokensRange(
+                        SemanticTokensRangeParams(
+                            TextDocumentIdentifier(modelUri),
+                            Range(
+                                positionOf(fixture, "src/model.cj", "func greet"),
+                                positionOf(fixture, "src/model.cj", "func buildUser"),
+                            ),
+                        ),
+                    )
                 val documentSymbols = testSession.documentSymbol(DocumentSymbolParams(TextDocumentIdentifier(modelUri)))
                 val workspaceSymbols = testSession.workspaceSymbol(WorkspaceSymbolParams("User"))
 
                 val buildUserLine = positionOf(fixture, "src/model.cj", "func buildUser").line
                 val userLine = positionOf(fixture, "src/model.cj", "class User").line
+                val overrideCodeLine = positionOf(fixture, "src/model.cj", "override func code").line
                 val symbolNames = documentSymbols.mapNotNull { symbol -> symbol.right?.name }
                 val workspaceNames = workspaceSymbols.right.map(WorkspaceSymbol::getName)
 
@@ -118,6 +136,12 @@ class CangjieSemanticFeatureIntegrationTest : AbstractLspIntegrationTest() {
                 assertTrue(declaration.left.any { location -> location.uri == modelUri && location.range.start.line == buildUserLine })
                 assertTrue(typeDefinition.left.any { location -> location.uri == modelUri && location.range.start.line == userLine })
                 assertTrue(implementation.left.any { location -> location.uri == modelUri && location.range.start.line == userLine })
+                assertTrue(
+                    memberImplementation.left.any { location ->
+                        location.uri == modelUri &&
+                            location.range.start.line == overrideCodeLine
+                    },
+                )
                 assertTrue(references.any { location -> location.uri == modelUri })
                 assertTrue(references.any { location -> location.uri == useUri })
                 assertFalse(highlights.isEmpty())

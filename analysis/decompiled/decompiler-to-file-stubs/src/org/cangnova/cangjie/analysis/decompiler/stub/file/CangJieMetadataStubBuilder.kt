@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.analysis.decompiler.stub.file
 
+import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.fileTypes.FileType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -9,7 +10,10 @@ import org.cangnova.cangjie.analysis.decompiler.stub.CjoFileStubBuilder
 import org.cangnova.cangjie.analysis.decompiler.stub.LoadedCjoPackage
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.psi.stubs.CangJieCompiledFileErrors
+import org.cangnova.cangjie.utils.exceptions.shouldIjPlatformExceptionBeRethrown
 import java.io.IOException
+
+private val LOG = logger<CangJieMetadataStubBuilder>()
 
 /**
  * 对位 Kotlin `KotlinMetadataStubBuilder`。
@@ -78,8 +82,27 @@ abstract class CangJieMetadataStubBuilder : CjoStubBuilder() {
 
         val file = readFileSafely(virtualFile, fileContent.content, fileContent.project) ?: return null
         return when (file) {
-            is FileWithMetadata.Incompatible -> org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubImpl.forInvalid(file.errorText)
-            is FileWithMetadata.Compatible -> CjoFileStubBuilder.buildFileStub(file.loadedPackage, file.moduleData)
+            is FileWithMetadata.Incompatible -> {
+                org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubImpl
+                    .forInvalid(file.errorText)
+            }
+
+            is FileWithMetadata.Compatible -> {
+                try {
+                    CjoFileStubBuilder.buildFileStub(file.loadedPackage, file.moduleData)
+                } catch (t: Throwable) {
+                    if (shouldIjPlatformExceptionBeRethrown(t)) throw t
+                    // 孤立或缺少上游依赖包的 `.cjo`（例如外部 LSP 缓存 / 构建脚本中间产物）
+                    // 在索引期无法解析外部 FullId；降级为带明确原因的 Invalid file stub，
+                    // 与 CjoBinaryFileDecompiler / CjDecompiledFile 保持同源契约，避免 StubTreeBuilder 抛出 SEVERE。
+                    LOG.warn("Failed to build compiled file stub for `${virtualFile.path}`; falling back to invalid stub", t)
+                    org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubImpl.forInvalid(
+                        CangJieCompiledFileErrors.decompileFailureText(
+                            t.message?.takeIf(String::isNotBlank) ?: t.javaClass.simpleName,
+                        ),
+                    )
+                }
+            }
         }
     }
 

@@ -3908,7 +3908,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock, facadeFqName
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -3927,6 +3927,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock, facadeFqName
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=mock]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=ListenerInternal]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/AnyMatcher, fqName=std.unittest.mock.AnyMatcher, name=AnyMatcher, superNames=[ArgumentMatcher]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
@@ -4392,7 +4393,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock, facadeFqName
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -4404,6 +4405,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock, facadeFqName
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=Int64]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/unittest/mock/CardinalityCheck, fqName=std.unittest.mock.CardinalityCheck, isNonExhaustive=false, name=CardinalityCheck, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]

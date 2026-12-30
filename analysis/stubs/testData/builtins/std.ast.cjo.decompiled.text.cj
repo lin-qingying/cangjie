@@ -3050,7 +3050,7 @@ public open class Tokens <: std.core.Object & std.core.ToString & std.core.Itera
 
 internal func getIndent(indent: UInt16): std.core.String { /* compiled code */ }
 
-internal func getTokenIndent(name: std.core.String, tk: std.ast.Token, indent: UInt16, noNameIndent!: Bool = COMPILED_CODE /* compiled code */, index!: std.core.Option<Int64>): std.core.String { /* compiled code */ }
+internal func getTokenIndent(name: std.core.String, tk: std.ast.Token, indent: UInt16, noNameIndent!: Bool = COMPILED_CODE /* compiled code */, index!: std.core.Option<Int64> = COMPILED_CODE /* compiled code */): std.core.String { /* compiled code */ }
 
 internal func dumpNodes<N>(name: std.core.String, contents: std.collection.ArrayList<N>, indent: UInt16): std.core.String { /* compiled code */ }
 

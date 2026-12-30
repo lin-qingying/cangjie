@@ -19,7 +19,12 @@ class ConeClassLikeLookupTagImpl(override val classId: ClassId) : ConeClassLikeL
     /**
      * 当前 tag 在某个 session 中解析到的弱引用符号缓存。
      */
+    @Volatile
     var boundSymbol: WeakPair<CfirSession, CfirClassLikeSymbol<*>?>? = null
+        set(value) {
+            value?.first?.registerLookupTagBinding(this)
+            field = value
+        }
 
     /**
      * 基于 [classId] 比较 lookup tag 结构身份。

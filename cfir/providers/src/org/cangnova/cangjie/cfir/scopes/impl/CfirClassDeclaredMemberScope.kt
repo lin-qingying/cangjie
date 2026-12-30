@@ -49,17 +49,25 @@ open class CfirClassDeclaredMemberScope(
      */
     override fun getClassifierNames(): Set<Name> = memberIndex.classifierNames
 
+    override fun mayContainName(name: Name): Boolean = name in memberIndex.callableNames || name in memberIndex.classifierNames
+
     /**
      * 按名称处理声明 classifier。
      */
-    override fun processClassifiersByName(name: Name, processor: (CfirClassLikeSymbol<*>) -> Unit) {
+    override fun processClassifiersByName(
+        name: Name,
+        processor: (CfirClassLikeSymbol<*>) -> Unit,
+    ) {
         memberIndex.classifiers[name]?.forEach(processor)
     }
 
     /**
      * 按名称处理声明函数。
      */
-    override fun processFunctionsByName(name: Name, processor: (CfirNamedFunctionSymbol) -> Unit) {
+    override fun processFunctionsByName(
+        name: Name,
+        processor: (CfirNamedFunctionSymbol) -> Unit,
+    ) {
         memberIndex.functions[name]?.forEach(processor)
     }
 

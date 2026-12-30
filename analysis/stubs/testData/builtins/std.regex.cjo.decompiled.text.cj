@@ -55,7 +55,7 @@ public struct MatchData {
 
     internal let nameToIndex: (std.core.String) -> Int64
 
-    internal MatchData(input: std.core.String, positions: std.core.Array<std.regex.Position>, rc: Int64, nameToIndex!: (std.core.String) -> Int64) { /* compiled code */ }
+    internal MatchData(input: std.core.String, positions: std.core.Array<std.regex.Position>, rc: Int64, nameToIndex!: (std.core.String) -> Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 @Deprecated[message: "APIs in Matcher have been moved to Regex."]

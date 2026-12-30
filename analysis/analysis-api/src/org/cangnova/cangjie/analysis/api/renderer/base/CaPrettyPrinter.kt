@@ -131,8 +131,12 @@ class PrettyPrinter(val indentSize: Int = 2) : Appendable {
         }
     }
 
-    /** 在 pretty print 中记录一次渲染产生的单个语义文本区间。 */
-    internal fun withSemanticAnnotation(kind: CangJieSemanticKind, render: PrettyPrinter.() -> Unit) {
+    /** 在 pretty print 中记录一次渲染产生的单个语义文本区间，可选附带链接目标规范限定名。 */
+    internal fun withSemanticAnnotation(
+        kind: CangJieSemanticKind,
+        targetFqName: String? = null,
+        render: PrettyPrinter.() -> Unit,
+    ) {
         val indentationLength =
             if (builder.isEmpty() || builder[builder.lastIndex] == '\n') indentSize * indent else 0
         val rangeStart = builder.length + prefixesToPrint.sumOf(String::length) + indentationLength
@@ -145,7 +149,7 @@ class PrettyPrinter(val indentSize: Int = 2) : Appendable {
         require('\n' !in builder.substring(startOffset, endOffset)) {
             "A semantic annotation must cover one rendered token"
         }
-        semanticAnnotations += CangJieTextAnnotation(startOffset, endOffset, kind)
+        semanticAnnotations += CangJieTextAnnotation(startOffset, endOffset, kind, targetFqName)
     }
 
     /** 在当前缩进与前缀规则下追加子 renderer 的标注文本，并平移子区间。 */

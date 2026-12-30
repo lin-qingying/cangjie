@@ -715,7 +715,7 @@ public class Barrier {
 
     public init(count: Int64) { /* compiled code */ }
 
-    public func wait(timeout!: std.core.Duration): Unit { /* compiled code */ }
+    public func wait(timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 }
 
 public class SyncCounter {
@@ -731,7 +731,7 @@ public class SyncCounter {
 
     public func dec(): Unit { /* compiled code */ }
 
-    public func waitUntilZero(timeout!: std.core.Duration): Unit { /* compiled code */ }
+    public func waitUntilZero(timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 }
 
 @Deprecated[message: "Use `public interface Lock` instead."]
@@ -783,7 +783,7 @@ public class Monitor <: std.sync.ReentrantMutex {
 
     internal init(mutex: std.sync.Mutex) { /* compiled code */ }
 
-    public func wait(timeout!: std.core.Duration): Bool { /* compiled code */ }
+    public func wait(timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Bool { /* compiled code */ }
 
     public func notify(): Unit { /* compiled code */ }
 
@@ -836,7 +836,7 @@ public class MultiConditionMonitor <: std.sync.ReentrantMutex {
 
     public func newCondition(): std.sync.ConditionID { /* compiled code */ }
 
-    public func wait(condID: std.sync.ConditionID, timeout!: std.core.Duration): Bool { /* compiled code */ }
+    public func wait(condID: std.sync.ConditionID, timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Bool { /* compiled code */ }
 
     public func notify(condID: std.sync.ConditionID): Unit { /* compiled code */ }
 
@@ -1013,9 +1013,9 @@ internal class SyncList {
 
     private let m: std.sync.Monitor
 
-    internal func waitIf(pred: () -> Bool, timeout!: std.core.Duration): Unit { /* compiled code */ }
+    internal func waitIf(pred: () -> Bool, timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
-    internal func waitInLock(unlock: () -> Unit, timeout!: std.core.Duration): Bool { /* compiled code */ }
+    internal func waitInLock(unlock: () -> Unit, timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Bool { /* compiled code */ }
 
     internal func notifyOne(): Bool { /* compiled code */ }
 
@@ -1037,7 +1037,7 @@ public class ReentrantReadWriteMutex {
 
     private let writeMutex_: std.sync.ReentrantWriteMutex
 
-    public init(mode!: std.sync.ReadWriteMutexMode) { /* compiled code */ }
+    public init(mode!: std.sync.ReadWriteMutexMode = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     public prop readMutex: std.sync.ReentrantReadMutex {
         get() { /* compiled code */ }
@@ -1103,7 +1103,7 @@ internal class NotifyOnce {
 
     internal func notify(): Unit { /* compiled code */ }
 
-    internal func wait(timeout!: std.core.Duration): Bool { /* compiled code */ }
+    internal func wait(timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Bool { /* compiled code */ }
 
     public init() { /* compiled code */ }
 }
@@ -1133,11 +1133,11 @@ public class Timer <: std.core.Object & std.core.Equatable<std.sync.Timer> & std
 
     public static func once(delay: std.core.Duration, task: () -> Unit): std.sync.Timer { /* compiled code */ }
 
-    public static func repeat(delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle): std.sync.Timer { /* compiled code */ }
+    public static func repeat(delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle = COMPILED_CODE /* compiled code */): std.sync.Timer { /* compiled code */ }
 
-    public static func repeatDuring(period: std.core.Duration, delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle): std.sync.Timer { /* compiled code */ }
+    public static func repeatDuring(period: std.core.Duration, delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle = COMPILED_CODE /* compiled code */): std.sync.Timer { /* compiled code */ }
 
-    public static func repeatTimes(count: Int64, delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle): std.sync.Timer { /* compiled code */ }
+    public static func repeatTimes(count: Int64, delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle = COMPILED_CODE /* compiled code */): std.sync.Timer { /* compiled code */ }
 
     public func cancel(): Unit { /* compiled code */ }
 

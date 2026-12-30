@@ -37,7 +37,6 @@ class CfirKeywordCompletionSection :
                 CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
                 CompletionPositionKind.CODE_FRAGMENT_BLOCK,
                 CompletionPositionKind.MEMBER_ACCESS,
-                CompletionPositionKind.PACKAGE,
                 CompletionPositionKind.DECLARATION_NAME,
                 CompletionPositionKind.OPERATOR,
             ),
@@ -89,29 +88,85 @@ class CfirKeywordCompletionSection :
      * [hasReceiver] 直接决定 `this` 是否出现：无接收者时给出 `this`
      * 会补出在该位置无法解析的名字。
      */
-    private fun keywordsFor(kind: CompletionPositionKind, hasReceiver: Boolean): List<String> {
+    private fun keywordsFor(
+        kind: CompletionPositionKind,
+        hasReceiver: Boolean,
+    ): List<String> {
         val thisKeyword = if (hasReceiver) listOf("this") else emptyList()
         return when (kind) {
-            CompletionPositionKind.MEMBER_ACCESS -> thisKeyword
-            CompletionPositionKind.FUNCTION_BODY -> thisKeyword + listOf("return", "let", "var", "if", "while", "for")
-            // 代码片段内的槽位与同形的普通位置一致：块片段可写语句，表达式片段只写表达式。
-            CompletionPositionKind.CODE_FRAGMENT_BLOCK ->
-                thisKeyword + listOf("return", "let", "var", "if", "while", "for")
+            CompletionPositionKind.MEMBER_ACCESS -> {
+                thisKeyword
+            }
 
-            CompletionPositionKind.CODE_FRAGMENT_EXPRESSION -> listOf("let", "if", "return") + thisKeyword
-            CompletionPositionKind.EXPRESSION -> listOf("let", "if", "return") + thisKeyword
-            CompletionPositionKind.TYPE -> listOf(
-                "class", "struct", "interface", "enum", "extend", "type", "func", "prop", "let", "var",
-            )
-            CompletionPositionKind.DECLARATION_NAME -> listOf(
-                "class", "struct", "interface", "enum", "extend", "func", "prop", "main", "operator",
-            )
-            CompletionPositionKind.IMPORT -> emptyList()
-            CompletionPositionKind.PACKAGE -> listOf("import")
-            CompletionPositionKind.NAMED_ARGUMENT -> emptyList()
-            CompletionPositionKind.OPERATOR -> listOf("operator")
-            CompletionPositionKind.DOCUMENTATION -> emptyList()
-            CompletionPositionKind.MACRO_TOKENS -> emptyList()
+            CompletionPositionKind.FUNCTION_BODY -> {
+                thisKeyword + listOf("return", "let", "var", "if", "while", "for")
+            }
+
+            // 代码片段内的槽位与同形的普通位置一致：块片段可写语句，表达式片段只写表达式。
+            CompletionPositionKind.CODE_FRAGMENT_BLOCK -> {
+                thisKeyword + listOf("return", "let", "var", "if", "while", "for")
+            }
+
+            CompletionPositionKind.CODE_FRAGMENT_EXPRESSION -> {
+                listOf("let", "if", "return") + thisKeyword
+            }
+
+            CompletionPositionKind.EXPRESSION -> {
+                listOf("let", "if", "return") + thisKeyword
+            }
+
+            CompletionPositionKind.TYPE -> {
+                listOf(
+                    "class",
+                    "struct",
+                    "interface",
+                    "enum",
+                    "extend",
+                    "type",
+                    "func",
+                    "prop",
+                    "let",
+                    "var",
+                )
+            }
+
+            CompletionPositionKind.DECLARATION_NAME -> {
+                listOf(
+                    "class",
+                    "struct",
+                    "interface",
+                    "enum",
+                    "extend",
+                    "func",
+                    "prop",
+                    "main",
+                    "operator",
+                )
+            }
+
+            CompletionPositionKind.IMPORT -> {
+                emptyList()
+            }
+
+            CompletionPositionKind.PACKAGE -> {
+                emptyList()
+            }
+
+            CompletionPositionKind.NAMED_ARGUMENT -> {
+                emptyList()
+            }
+
+            CompletionPositionKind.OPERATOR -> {
+                listOf("operator")
+            }
+
+            CompletionPositionKind.DOCUMENTATION -> {
+                emptyList()
+            }
+
+            CompletionPositionKind.MACRO_TOKENS -> {
+                emptyList()
+            }
         }
     }
 

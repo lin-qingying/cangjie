@@ -26,10 +26,8 @@ fun interface LspRequestCancellation {
     /**
      * 已取消则抛出 `RequestCancelled` 的服务端错误。
      *
-     * 取消闸门：本容器里 `ProgressManager.checkCanceled()` **不生效**（实测：推入一个已取消的
-     * 进度指示器，`checkCanceled()` 也不抛；因为容器的 `ProgressIndicatorProvider` 未接线，
-     * 全局指示器恒为 null）。因此至少在管线**前后**各查一次——取消后不返回结果，
-     * 用户不会拿到自己已经不要的候选。
+     * 平台 indicator 在计算期间核验同一 token；协议边界还必须核验开始和结果保存阶段，
+     * 使刚刚到达的取消不能产生可供 resolve/apply 的补全会话。
      */
     fun throwIfCancelled() {
         if (isCancelled()) {

@@ -83,13 +83,13 @@ def parse_rule(raw: str, axis: str, file: Path) -> Rule:
             lower=None if lower == "*" else lower,
             upper=None if upper == "*" else upper,
             upper_inclusive=closing == "]",
-            file=str(file.relative_to(ROOT)),
+            file=file.relative_to(ROOT).as_posix(),
         )
     comparison = COMPARISON.fullmatch(raw.strip())
     if not comparison:
         raise MatrixError(f"{file}: unsupported version rule '{raw}'")
     operator, boundary = comparison.groups()
-    return Rule(axis, operator, boundary, boundary, operator in ("<=", "="), str(file.relative_to(ROOT)))
+    return Rule(axis, operator, boundary, boundary, operator in ("<=", "="), file.relative_to(ROOT).as_posix())
 
 
 def extract_version_rules(file: Path, text: str, suite_id: str, tags: set[str]) -> list[Rule]:
@@ -200,7 +200,7 @@ def load_direct_metadata(suite_by_id: dict[str, dict[str, Any]]) -> list[dict[st
     direct_tests: list[dict[str, Any]] = []
     project_dirs = gradle_project_directories()
     for file in ROOT.glob("**/*.kt"):
-        if any(part in {"build", ".gradle", ".git"} for part in file.parts):
+        if any(part in {"build", ".gradle", ".git"} for part in file.relative_to(ROOT).parts):
             continue
         text = file.read_text(encoding="utf-8", errors="ignore")
         for match in KOTLIN_METADATA.finditer(text):
@@ -279,7 +279,7 @@ def load_direct_metadata(suite_by_id: dict[str, dict[str, Any]]) -> list[dict[st
                     else file.stem
                 ),
                 "metadata_scope": "class" if class_level else "method",
-                "source": str(file.relative_to(ROOT)),
+                "source": file.relative_to(ROOT).as_posix(),
                 "gradle_project": gradle_project_for(file, project_dirs),
                 "suite_id": suite_id,
                 "components": sorted(components),
@@ -310,7 +310,7 @@ def collect_generated_test_metadata(fixtures: list[dict[str, Any]]) -> list[dict
     generated_files.update(ROOT.glob("**/build/generated/**/tests-gen/**/*.kt"))
     generated_tests: list[dict[str, Any]] = []
     for generated_file in sorted(generated_files):
-        if any(part in {".gradle", ".git"} for part in generated_file.parts):
+        if any(part in {".gradle", ".git"} for part in generated_file.relative_to(ROOT).parts):
             continue
         text = generated_file.read_text(encoding="utf-8", errors="ignore")
         class_match = re.search(r"\bclass\s+(\w+)", text)
@@ -381,7 +381,7 @@ def collect_generated_test_metadata(fixtures: list[dict[str, Any]]) -> list[dict
                 )
             generated_tests.append({
                 "test_id": f"{generated_class}#{method_match.group(1)}",
-                "generated_source": str(generated_file.relative_to(ROOT)),
+                "generated_source": generated_file.relative_to(ROOT).as_posix(),
                 "fixture": record["source"],
                 "suite_id": record["suite_id"],
                 "components": record["components"],
@@ -470,13 +470,13 @@ def collect_fixture_metadata(suite_by_id: dict[str, dict[str, Any]]) -> list[dic
     fixtures: list[dict[str, Any]] = []
     project_dirs = gradle_project_directories()
     for file in ROOT.glob("**/testData/**/*.cj"):
-        if any(part in {"build", ".gradle", ".git"} for part in file.parts):
+        if any(part in {"build", ".gradle", ".git"} for part in file.relative_to(ROOT).parts):
             continue
         suite_id, tags, components, rules = load_metadata(file, suite_by_id)
         if suite_id:
             fixtures.append({
                 "test_id": file.stem,
-                "source": str(file.relative_to(ROOT)),
+                "source": file.relative_to(ROOT).as_posix(),
                 "gradle_project": gradle_project_for(file, project_dirs),
                 "suite_id": suite_id,
                 "components": sorted(components),
@@ -515,23 +515,23 @@ def resolve_inventory(manifest: dict[str, Any], registry: dict[str, Any], requir
     )
     unclassified: list[str] = []
     for file in list(ROOT.glob("**/test/**/*.kt")) + list(ROOT.glob("**/tests/**/*.kt")):
-        if "testFixtures" in file.parts or any(part in {"build", ".gradle", ".git"} for part in file.parts):
+        if "testFixtures" in file.relative_to(ROOT).parts or any(part in {"build", ".gradle", ".git"} for part in file.relative_to(ROOT).parts):
             continue
         text = file.read_text(encoding="utf-8", errors="ignore")
         if "@Disabled" in text:
             continue
-        if sdk_use.search(text) and str(file.relative_to(ROOT)) not in metadata_sources:
-            unclassified.append(str(file.relative_to(ROOT)))
+        if sdk_use.search(text) and file.relative_to(ROOT).as_posix() not in metadata_sources:
+            unclassified.append(file.relative_to(ROOT).as_posix())
     if unclassified:
         raise MatrixError("unclassified SDK test access: " + ", ".join(sorted(unclassified)))
     unclassified_binary_fixtures = []
     for file in ROOT.glob("**/testData/**/*.cj"):
-        if any(part in {"build", ".gradle", ".git"} for part in file.parts):
+        if any(part in {"build", ".gradle", ".git"} for part in file.relative_to(ROOT).parts):
             continue
         text = file.read_text(encoding="utf-8", errors="ignore")
         if re.search(r"(?m)^\s*//\s*MODULE_KIND:\s*LibraryBinaryDecompiled\s*$", text):
-            if str(file.relative_to(ROOT)) not in {fixture["source"] for fixture in fixtures}:
-                unclassified_binary_fixtures.append(str(file.relative_to(ROOT)))
+            if file.relative_to(ROOT).as_posix() not in {fixture["source"] for fixture in fixtures}:
+                unclassified_binary_fixtures.append(file.relative_to(ROOT).as_posix())
     if unclassified_binary_fixtures:
         raise MatrixError(
             "LibraryBinaryDecompiled fixtures must declare SDK compatibility metadata: "

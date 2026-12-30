@@ -30,10 +30,12 @@ import org.cangnova.cangjie.psi.stubs.CangJieFileStub
 import org.cangnova.cangjie.psi.stubs.CangJieStubVersions
 import org.cangnova.cangjie.psi.stubs.elements.StubIndexService.Companion.getInstance
 import com.intellij.lang.ASTNode
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.StubBuilder
 import com.intellij.psi.stubs.*
 import com.intellij.psi.tree.IStubFileElementType
+import org.cangnova.cangjie.CjSourceKind
 import org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubImpl
 import org.cangnova.cangjie.psi.stubs.impl.CangJieFileStubKindImpl
 import org.jetbrains.annotations.NonNls
@@ -48,6 +50,17 @@ class CjFileElementType : IStubFileElementType<CangJieFileStub> {
     constructor(debugName: String?) : super(debugName, CangJieLanguage)
 
     /**
+     * 宏展开调试输出（`.cj.macrocall` / `.macrocall`）仅用于编辑器浏览与宏调试定位，
+     * 不是编译单元源码；拒绝为其构建 Stub，避免与原始 `.cj` 文件在 StubIndex 中形成重复声明污染。
+     */
+    override fun shouldBuildStubFor(file: VirtualFile): Boolean {
+        if (CjSourceKind.isMacroCallOutputFileName(file.name)) {
+            return false
+        }
+        return super.shouldBuildStubFor(file)
+    }
+
+    /**
      * 实现 `getBuilder` 的PSI Stub协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
     override fun getBuilder(): StubBuilder {
@@ -58,7 +71,7 @@ class CjFileElementType : IStubFileElementType<CangJieFileStub> {
      * 实现 `getStubVersion` 的PSI Stub协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
     override fun getStubVersion(): Int {
-        return CangJieStubVersions.SOURCE_STUB_VERSION
+        return CangJieStubVersions.SOURCE_STUB_VERSION + getInstance().stubIndexVersion
     }
 
     /**

@@ -11,7 +11,7 @@ import org.cangnova.cangjie.psi.CjMatchExpression
 import org.cangnova.cangjie.psi.CjPsiFactory
 
 /**
- * 「移除 import」修复。
+ * 「移除 import」修复，由诊断工厂提供对应的动作说明。
  *
  * 诊断 PSI 是 [CjImportItem]：分组 import 中只删叶项（[CjImportItem.delete]
  * 会维护逗号分隔符，组内其余成员保留）；独立语句中叶项删除会级联删掉整句。
@@ -19,9 +19,10 @@ import org.cangnova.cangjie.psi.CjPsiFactory
 internal class RemoveImportQuickFix(
     /** 要移除的导入叶项。 */
     private val importItem: CjImportItem,
+    private val displayText: String = "Remove unused import",
 ) : CangJiePsiUpdateQuickFix<CjImportItem>(importItem, FAMILY_NAME) {
     override fun getPresentation(context: ActionContext, element: CjImportItem): Presentation =
-        Presentation.of("Remove unused import")
+        Presentation.of(displayText)
 
     override fun invoke(context: ActionContext, element: CjImportItem, updater: ModPsiUpdater) {
         element.delete()

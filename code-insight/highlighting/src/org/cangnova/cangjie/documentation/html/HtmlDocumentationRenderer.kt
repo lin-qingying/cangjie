@@ -14,10 +14,12 @@ import com.intellij.openapi.editor.DefaultLanguageHighlighterColors
 import com.intellij.openapi.project.Project
 import org.cangnova.cangjie.documentation.api.AuthorsSection
 import org.cangnova.cangjie.documentation.api.ConstructorSection
+import org.cangnova.cangjie.documentation.api.DeclarationsSection
 import org.cangnova.cangjie.documentation.api.DocumentationBody
 import org.cangnova.cangjie.documentation.api.DocumentationContainer
 import org.cangnova.cangjie.documentation.api.DocumentationContent
 import org.cangnova.cangjie.documentation.api.DocumentationLink
+import org.cangnova.cangjie.documentation.api.DocumentationLinkKind
 import org.cangnova.cangjie.documentation.api.DocumentationRenderer
 import org.cangnova.cangjie.documentation.api.DocumentationSection
 import org.cangnova.cangjie.documentation.api.LinkEntry
@@ -30,6 +32,7 @@ import org.cangnova.cangjie.documentation.api.SampleEntry
 import org.cangnova.cangjie.documentation.api.SamplesSection
 import org.cangnova.cangjie.documentation.api.SeeAlsoSection
 import org.cangnova.cangjie.documentation.api.SinceSection
+import org.cangnova.cangjie.documentation.api.SubpackagesSection
 import org.cangnova.cangjie.documentation.api.SuppressSection
 import org.cangnova.cangjie.documentation.api.TextSection
 import org.cangnova.cangjie.documentation.api.ThrowsSection
@@ -46,52 +49,106 @@ class HtmlDocumentationRenderer(
     private val definitionRenderer: DefinitionRenderer = DefaultDefinitionRenderer,
     private val linkSupport: DocumentationLinkSupport? = null,
 ) : DocumentationRenderer<String> {
-    override fun render(content: DocumentationContent): String = buildString {
-        insert(CDocTemplate()) {
-            definition {
-                append(definitionRenderer.render(content))
-                content.body?.enumOrdinal?.let { ordinal ->
-                    append("<br>")
-                    appendStyledFragment("// ", DefaultLanguageHighlighterColors.BLOCK_COMMENT)
-                    appendStyledFragment(
-                        CjPsiBundle.message("quick.doc.text.enum.ordinal", ordinal),
-                        DefaultLanguageHighlighterColors.BLOCK_COMMENT,
-                    )
+    override fun render(content: DocumentationContent): String =
+        buildString {
+            insert(CDocTemplate()) {
+                definition {
+                    append(definitionRenderer.render(content))
+                    content.body?.enumOrdinal?.let { ordinal ->
+                        append("<br>")
+                        appendStyledFragment("// ", DefaultLanguageHighlighterColors.BLOCK_COMMENT)
+                        appendStyledFragment(
+                            CjPsiBundle.message("quick.doc.text.enum.ordinal", ordinal),
+                            DefaultLanguageHighlighterColors.BLOCK_COMMENT,
+                        )
+                    }
                 }
-            }
-            content.body
-                ?.takeIf { it.description?.isNotBlank() == true || it.sections.isNotEmpty() }
-                ?.let { body ->
-                    description { append(renderBody(body)) }
+                content.body
+                    ?.takeIf { it.description?.isNotBlank() == true || it.sections.isNotEmpty() }
+                    ?.let { body ->
+                        description { append(renderBody(body)) }
+                    }
+                content.container?.let { container ->
+                    containerInfo { appendContainer(container) }
                 }
-            content.container?.let { container ->
-                containerInfo { appendContainer(container) }
             }
         }
-    }
 
     /** 仅渲染正文与章节，供 `CDocRenderer.renderCDoc` 保持原有调用签名。 */
-    fun renderBody(body: DocumentationBody): String = buildString {
-        insert(CDocTemplate.DescriptionBodyTemplate.CangJie()) {
-            content {
-                body.description?.let { append(markdownToHtml(it, allowSingleParagraph = true)) }
-            }
-            sections {
-                body.sections.forEach { section -> appendSection(section) }
+    fun renderBody(body: DocumentationBody): String =
+        buildString {
+            insert(CDocTemplate.DescriptionBodyTemplate.CangJie()) {
+                content {
+                    body.description?.let { append(markdownToHtml(it, allowSingleParagraph = true)) }
+                }
+                sections {
+                    body.sections.forEach { section -> appendSection(section) }
+                }
             }
         }
-    }
 
-    private fun markdownToHtml(text: String, allowSingleParagraph: Boolean): String =
-        CDocRenderer.markdownToHtml(text, project, allowSingleParagraph, linkSupport)
+    private fun markdownToHtml(
+        text: String,
+        allowSingleParagraph: Boolean,
+    ): String = CDocRenderer.markdownToHtml(text, project, allowSingleParagraph, linkSupport)
 
     private fun StringBuilder.appendSection(section: DocumentationSection) {
         when (section) {
-            is NamedEntrySection -> appendNamedEntries(section)
-            is TextSection -> appendTextSection(section)
-            is AuthorsSection -> appendAuthors(section)
-            is SeeAlsoSection -> appendSeeAlso(section.entries)
-            is SamplesSection -> appendSamples(section.entries)
+            is NamedEntrySection -> {
+                appendNamedEntries(section)
+            }
+
+            is TextSection -> {
+                appendTextSection(section)
+            }
+
+            is AuthorsSection -> {
+                appendAuthors(section)
+            }
+
+            is SeeAlsoSection -> {
+                appendSeeAlso(section.entries)
+            }
+
+            is SamplesSection -> {
+                appendSamples(section.entries)
+            }
+
+            is DeclarationsSection -> {
+                appendPackageEntries(
+                    CjPsiBundle.message("kdoc.section.title.declarations"),
+                    section.entries,
+                    section.overflowCount,
+                )
+            }
+
+            is SubpackagesSection -> {
+                appendPackageEntries(
+                    CjPsiBundle.message("kdoc.section.title.subpackages"),
+                    section.entries,
+                    section.overflowCount,
+                )
+            }
+        }
+    }
+
+    private fun StringBuilder.appendPackageEntries(
+        title: String,
+        entries: List<LinkEntry>,
+        overflowCount: Int,
+    ) {
+        if (entries.isEmpty()) return
+        appendSection(title) {
+            entries.forEachIndexed { index, entry ->
+                if (index > 0) append(", ")
+                append("<code>")
+                appendLinkEntry(entry)
+                append("</code>")
+            }
+            if (overflowCount > 0) {
+                append(", ")
+                append(CjPsiBundle.message("quick.doc.package.more", overflowCount).htmlEscape())
+            }
         }
     }
 
@@ -177,19 +234,28 @@ class HtmlDocumentationRenderer(
         appendStyledCodeBlock(project, CangJieLanguage, CDocRenderer.trimCommonIndent(code).htmlEscape())
     }
 
-    private fun StringBuilder.appendSection(title: String, body: StringBuilder.() -> Unit) {
+    private fun StringBuilder.appendSection(
+        title: String,
+        body: StringBuilder.() -> Unit,
+    ) {
         append(SECTION_HEADER_START, title, ":", SECTION_SEPARATOR)
         body()
         append(SECTION_END)
     }
 
     private fun StringBuilder.appendContainer(container: DocumentationContainer) {
-        val icon = linkSupport?.containerIcon(container) ?: when (container) {
-            is DocumentationContainer.Package -> "AllIcons.Nodes.Package"
-            is DocumentationContainer.ClassLike -> "AllIcons.Nodes.Class"
-        }
+        val icon =
+            linkSupport?.containerIcon(container) ?: when (container) {
+                is DocumentationContainer.Package -> "AllIcons.Nodes.Package"
+                is DocumentationContainer.ClassLike -> "AllIcons.Nodes.Class"
+            }
         append("<icon src=\"").append(icon.htmlEscape()).append("\"></icon>&nbsp;")
-        val link = DocumentationLink(container.fqName, container.fqName)
+        val linkKind =
+            when (container) {
+                is DocumentationContainer.Package -> DocumentationLinkKind.PACKAGE
+                is DocumentationContainer.ClassLike -> DocumentationLinkKind.CDOC_REFERENCE
+            }
+        val link = DocumentationLink(container.fqName, container.fqName, kind = linkKind)
         append(renderHyperlink(link, container.fqName))
         append("<br>")
 

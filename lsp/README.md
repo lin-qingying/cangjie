@@ -15,6 +15,8 @@
 | `cangjie.lsp.completion` | LSP 补全接入（item 转换、编辑计算、import 编辑、排序） |
 | `cangjie.lsp.hints` | inlay hints 转换 |
 | `cangjie.lsp.semantic` | semantic tokens 生成 |
+| `org.cangnova.cangjie.formatter` | LSP 格式化宿主装配与临时代码风格工厂；语言模型和格式化执行仍由共享 editor 模块提供 |
+| `org.cangnova.cangjie.codeinsight.refactoring` | 无界面重命名执行和平台服务装配；语言 rename processor 仍由共享 refactoring 模块提供 |
 
 ## testFixtures
 
@@ -49,6 +51,15 @@
 角色属于模块，不由机器目标平台决定。未指定角色时，模块模型根据 refinement 图确定角色；显式 `NONE` 保持关闭。模块数据绑定角色快照，LL 会话直接消费同一事实。refinement 层级按拓扑顺序提供，未知或歧义父模块、self-edge 和环会在模块图发布前被拒绝。
 
 ## 与 IDE 的关系
+
+宏快照的发布、失效或失败回调只刷新打开文档与未打开文件的宏 construction 诊断。
+专项查询由 Analysis API 的 `collectMacroConstructionDiagnostics` 下沉到 LL 诊断组件，复用正式
+诊断工厂、来源映射及 pending 提交，不运行普通 checker 或推进声明体。无宏、取消与输入变化
+终态不产生新的诊断刷新。显式的工作区诊断请求仍收集所有源码的完整诊断。
+
+引用查询按 reference 的 `resolvesByNames` 和本文件 import alias 筛选候选，再用真实符号身份
+核验，避免为一次类型引用请求解析无关函数体。操作符使用 convention 名，`this` / `super`
+等无名称引用继续走正式语义核验。
 
 `:lsp` 是**仓颉端**的 Language Server 实现（如果未来需要把仓颉前端作为 LSP server 暴露给其它编辑器）；
 而 `intellij-ide/` 子项目里的 `:modules:ide:lsp` 是 **IDE 客户端**（基于 RedHat LSP4IJ 接入外部 LSP server）。两者方向相反，不冲突。

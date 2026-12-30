@@ -56,35 +56,46 @@ fun addModifier(owner: CjModifierListOwner, modifier: CjKeywordToken) {
  * 执行 `addModifierList` 内部辅助逻辑，支撑PSI 工具节点的结构解析与访问。
  */
 private fun CjModifierListOwner.addModifierList(newModifierList: CjModifierList): CjModifierList {
-    val anchor = firstChild!!
-        .siblings(forward = true)
-        .dropWhile { it is PsiComment || it is PsiWhiteSpace  }
-        .first()
-    return addBefore(newModifierList, anchor) as CjModifierList
+    val anchor =
+        firstChild!!
+            .siblings(forward = true)
+            .dropWhile { it is PsiComment || it is PsiWhiteSpace }
+            .first()
+    val inserted = addBefore(newModifierList, anchor) as CjModifierList
+    // PSI 节点插入不会自动补词法分隔；新 modifierList 与 func/prop 等关键字必须显式分开。
+    if (inserted.nextSibling !is PsiWhiteSpace) {
+        addAfter(CjPsiFactory(project).createWhiteSpace(), inserted)
+    }
+    return inserted
 }
 
 /**
  * 执行 `createModifierList` 内部辅助逻辑，支撑PSI 工具节点的结构解析与访问。
  */
-private fun createModifierList(text: String, owner: CjModifierListOwner): CjModifierList {
-    return owner.addModifierList(CjPsiFactory(owner.project).createModifierList(text))
-}
+private fun createModifierList(
+    text: String,
+    owner: CjModifierListOwner,
+): CjModifierList = owner.addModifierList(CjPsiFactory(owner.project).createModifierList(text))
 
 /**
  * 提供 `addModifier` 操作，封装PSI 工具节点的访问、构造或判断逻辑。
  */
-internal fun addModifier(modifierList: CjModifierList, modifier: CjKeywordToken) {
+internal fun addModifier(
+    modifierList: CjModifierList,
+    modifier: CjKeywordToken,
+) {
     if (modifierList.hasModifier(modifier)) return
 
     val newModifier = CjPsiFactory(modifierList.project).createModifier(modifier)
-    val modifierToReplace = MODIFIERS_TO_REPLACE[modifier]
-        ?.mapNotNull { modifierList.getModifier(it) }
-        ?.firstOrNull()
+    val modifierToReplace =
+        MODIFIERS_TO_REPLACE[modifier]
+            ?.mapNotNull { modifierList.getModifier(it) }
+            ?.firstOrNull()
 
-    if (modifierToReplace != null && modifierList.firstChild == modifierList.lastChild) {
+    if (modifierToReplace != null) {
+        // 原位替换保留相邻空白和注释，也适用于 private override 等多修饰符声明。
         modifierToReplace.replace(newModifier)
     } else {
-        modifierToReplace?.delete()
         val newModifierOrder = MODIFIERS_ORDER.indexOf(modifier)
 
         fun placeAfter(child: PsiElement): Boolean {
@@ -96,21 +107,29 @@ internal fun addModifier(modifierList: CjModifierList, modifier: CjKeywordToken)
         }
 
         val lastChild = modifierList.lastChild
-        val anchor = lastChild?.siblings(forward = false)?.firstOrNull(::placeAfter).let {
-            when {
-                it?.nextSibling is PsiWhiteSpace && it is PsiComment -> it.nextSibling
-                it == null && modifierList.firstChild is PsiWhiteSpace -> modifierList.firstChild
-                else -> it
+        val anchor =
+            lastChild?.siblings(forward = false)?.firstOrNull(::placeAfter).let {
+                when {
+                    it?.nextSibling is PsiWhiteSpace && it is PsiComment -> it.nextSibling
+                    it == null && modifierList.firstChild is PsiWhiteSpace -> modifierList.firstChild
+                    else -> it
+                }
             }
+        val inserted = modifierList.addAfter(newModifier, anchor)
+        val factory = CjPsiFactory(modifierList.project)
+        // 新节点与两侧 token 分隔，不依赖 IDE 格式化器；LSP/ModCommand 也必须得到可解析源码。
+        val previous = inserted.prevSibling
+        if (previous != null && previous !is PsiWhiteSpace) {
+            val separator =
+                if (previous is PsiComment && previous.text.startsWith("//")) {
+                    factory.createNewLine()
+                } else {
+                    factory.createWhiteSpace()
+                }
+            modifierList.addBefore(separator, inserted)
         }
-        modifierList.addAfter(newModifier, anchor)
-
-        if (anchor == lastChild) { // add line break if needed, otherwise myVisibility keyword may appear on previous line
-            val whiteSpace = modifierList.nextSibling as? PsiWhiteSpace
-            if (whiteSpace != null && whiteSpace.text.contains('\n')) {
-                modifierList.addAfter(whiteSpace, anchor)
-                whiteSpace.delete()
-            }
+        if (inserted.nextSibling != null && inserted.nextSibling !is PsiWhiteSpace) {
+            modifierList.addAfter(factory.createWhiteSpace(), inserted)
         }
     }
 }
@@ -136,40 +155,44 @@ fun removeModifier(owner: CjModifierListOwner, modifier: CjKeywordToken) {
 /**
  * 提供 `sortModifiers` 操作，封装PSI 工具节点的访问、构造或判断逻辑。
  */
-fun sortModifiers(modifiers: List<CjModifierKeywordToken>): List<CjModifierKeywordToken> {
-    return modifiers.sortedBy {
+fun sortModifiers(modifiers: List<CjModifierKeywordToken>): List<CjModifierKeywordToken> =
+    modifiers.sortedBy {
         val index = MODIFIERS_ORDER.indexOf(it)
         if (index == -1) Int.MAX_VALUE else index
     }
-}
 
 /**
  * 保存 `MODIFIERS_TO_REPLACE` 的内部状态，供PSI 工具实现维护节点缓存或解析上下文。
  */
-private val MODIFIERS_TO_REPLACE = mapOf(
-    OVERRIDE_KEYWORD to listOf(OPEN_KEYWORD),
-    ABSTRACT_KEYWORD to listOf(OPEN_KEYWORD),
-    OPEN_KEYWORD to listOf(ABSTRACT_KEYWORD),
+private val MODIFIERS_TO_REPLACE =
+    mapOf(
+        OVERRIDE_KEYWORD to listOf(OPEN_KEYWORD),
+        ABSTRACT_KEYWORD to listOf(OPEN_KEYWORD),
+        OPEN_KEYWORD to listOf(ABSTRACT_KEYWORD),
 //    FINAL_KEYWORD to listOf(ABSTRACT_KEYWORD, OPEN_KEYWORD),
-    PUBLIC_KEYWORD to listOf(PROTECTED_KEYWORD, PRIVATE_KEYWORD, INTERNAL_KEYWORD),
-    PROTECTED_KEYWORD to listOf(PUBLIC_KEYWORD, PRIVATE_KEYWORD, INTERNAL_KEYWORD),
-    PRIVATE_KEYWORD to listOf(PUBLIC_KEYWORD, PROTECTED_KEYWORD, INTERNAL_KEYWORD),
-    INTERNAL_KEYWORD to listOf(PUBLIC_KEYWORD, PROTECTED_KEYWORD, PRIVATE_KEYWORD),
+        PUBLIC_KEYWORD to listOf(PROTECTED_KEYWORD, PRIVATE_KEYWORD, INTERNAL_KEYWORD),
+        PROTECTED_KEYWORD to listOf(PUBLIC_KEYWORD, PRIVATE_KEYWORD, INTERNAL_KEYWORD),
+        PRIVATE_KEYWORD to listOf(PUBLIC_KEYWORD, PROTECTED_KEYWORD, INTERNAL_KEYWORD),
+        INTERNAL_KEYWORD to listOf(PUBLIC_KEYWORD, PROTECTED_KEYWORD, PRIVATE_KEYWORD),
+    )
 
-)
 /**
  * 保存 `MODIFIERS_ORDER`，供PSI 工具流程读取节点结构或语义信息。
  */
-val MODIFIERS_ORDER = listOf(
-    PUBLIC_KEYWORD, PROTECTED_KEYWORD, PRIVATE_KEYWORD, INTERNAL_KEYWORD,
-
-    OPEN_KEYWORD, ABSTRACT_KEYWORD, SEALED_KEYWORD,
-    CONST_KEYWORD,
-
-    OVERRIDE_KEYWORD,
-
-    ENUM_KEYWORD,
-
-    OPERATOR_KEYWORD,
-
-)
+val MODIFIERS_ORDER =
+    listOf(
+        PUBLIC_KEYWORD,
+        PROTECTED_KEYWORD,
+        PRIVATE_KEYWORD,
+        INTERNAL_KEYWORD,
+        OPEN_KEYWORD,
+        ABSTRACT_KEYWORD,
+        SEALED_KEYWORD,
+        STATIC_KEYWORD,
+        CONST_KEYWORD,
+        OVERRIDE_KEYWORD,
+        REDEF_KEYWORD,
+        ENUM_KEYWORD,
+        MUT_KEYWORD,
+        OPERATOR_KEYWORD,
+    )

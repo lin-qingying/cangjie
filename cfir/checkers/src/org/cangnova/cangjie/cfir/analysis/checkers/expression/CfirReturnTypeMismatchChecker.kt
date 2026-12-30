@@ -16,7 +16,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirErrorFunction
 
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirMainFunction
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.hasImplicitOrInferredReturnType
 import org.cangnova.cangjie.cfir.diagnostic.ConeTypeMismatchError
@@ -50,7 +49,7 @@ object CfirReturnTypeMismatchChecker : CfirReturnExpressionChecker(MppCheckerKin
     /**
      * 检查 `return` 表达式结果类型是否兼容目标函数返回类型。
      *
-     * 错误函数、main、macro、隐式返回和 lambda 的 Unit 兼容场景会提前跳过；其余类型不兼容
+     * 错误函数、macro、隐式返回和 lambda 的 Unit 兼容场景会提前跳过；其余类型不兼容
      * 通过专门诊断或通用返回类型 mismatch 诊断报告。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
@@ -78,7 +77,8 @@ object CfirReturnTypeMismatchChecker : CfirReturnExpressionChecker(MppCheckerKin
             return
         }
 
-        if(containingFunction is CfirErrorFunction || containingFunction is CfirMainFunction || containingFunction is CfirMacroDeclaration) {
+        // 官方 MAIN_ENTRY 仍先检查函数正文，入口签名检查不免除 return 的目标类型转换。
+        if (containingFunction is CfirErrorFunction || containingFunction is CfirMacroDeclaration) {
             return
         }
         val sourceKind = expression.source?.kind

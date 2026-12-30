@@ -11,6 +11,7 @@ dependencies {
     api(project(":code-insight:completion"))
     api(project(":code-insight:code-actions"))
     api(project(":code-insight:hints"))
+    api(project(":code-insight:navigation"))
     api(project(":code-insight:refactoring"))
     api(project(":psi"))
     api(project(":common"))

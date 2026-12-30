@@ -1,5 +1,21 @@
 Tower Data Context:
     Element 0
+        Scope: CfirExplicitStarImportingScope
+            Opaque scope
+    Element 1
+        Scope: CfirPackageMemberScope
+    Element 2
+        Scope: CfirFileDeclaredTopLevelScope
+            Functions:
+                CfirNamedFunctionSymbol internal? func <T>identity(value: R|T|): R|T| {
+    RETURN {
+        NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
+    }
+}
+    Element 3
+        Scope: CfirBuiltinPrimitiveScope
+            Opaque scope
+    Element 4
         Scope: CfirTypeParameterScopeImpl
 
 FILE: typeParameter.cj

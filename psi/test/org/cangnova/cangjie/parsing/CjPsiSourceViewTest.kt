@@ -13,6 +13,7 @@ import com.intellij.pom.event.PomModelListener
 import com.intellij.pom.impl.PomTransactionBase
 import com.intellij.pom.tree.TreeAspect
 import com.intellij.pom.tree.events.TreeChangeEvent
+import com.intellij.pom.tree.events.impl.TreeChangeEventImpl
 import com.intellij.psi.impl.BlockSupportImpl
 import com.intellij.psi.impl.source.tree.CompositeElement
 import com.intellij.psi.impl.source.tree.FileElement
@@ -161,6 +162,75 @@ class CjPsiSourceViewTest : CjParsingTestCase("", "cj", CangJieFileType.INSTANCE
                 fragment.collectParsingDiagnostics()
             }
             view.requireCurrent()
+        }
+    }
+
+    /** SDK 正式提交的空 TreeAspect 没有修改 AST；两个独立空 changeSet 都保留完整 view/product。 */
+    @Test
+    fun emptyTreeAspectTransactionsKeepTheCompiledViewAndProduct() {
+        val text = "func item(): Int64 { 1 }"
+        val source = createPsiFile("emptyTransactionSourceView", text) as CjFile
+        val product = CangJieParser.parseCompilationFile(source, CjmpParsingContext.Compilation(false, true, true))
+        val root = source.node as FileElement
+        val stamp = source.modificationStamp
+        val view = source.currentPsiSourceView()
+        val result = present(source.getCopyableUserData(PUBLISHED_FILE_RESULT_KEY))
+        val seed = present(source.getCopyableUserData(ROOT_PARSER_SEED_KEY))
+        val facts = source.parsedFileFacts
+        val region = source.parsedRoleRegion
+        val diagnosticScope = source.parsingDiagnosticScopeOrNull()
+        val model = present(project.getService(PomModel::class.java))
+        val aspect = present(model.getModelAspect(TreeAspect::class.java))
+        val delivered = mutableListOf<PomModelEvent>()
+        val observer =
+            object : PomModelListener {
+                override fun isAspectChangeInteresting(changedAspect: PomModelAspect): Boolean = changedAspect === aspect
+
+                override fun modelChanged(event: PomModelEvent) {
+                    val change = event.getChangeSet(aspect) as? TreeChangeEvent ?: return
+                    if (change.rootElement === root) delivered += event
+                }
+            }
+        model.addModelListener(observer)
+        try {
+            repeat(2) { ordinal ->
+                val change = TreeChangeEventImpl(aspect, root)
+                truth(change.changedElements.isEmpty())
+                val transactionEvent = PomModelEvent(model, change)
+                commit {
+                    model.runTransaction(
+                        object : PomTransactionBase(source) {
+                            override fun runInner(): PomModelEvent = transactionEvent
+                        },
+                    )
+                }
+                equal(ordinal + 1, delivered.size, "必须由实际 SDK 事务向 listener 提交空 TreeAspect")
+                val actual = present(delivered.last().getChangeSet(aspect) as? TreeChangeEvent)
+                identical(change, actual)
+                identical(root, actual.rootElement)
+                truth(actual.changedElements.isEmpty())
+                if (ordinal > 0) {
+                    distinct(
+                        present(delivered.first().getChangeSet(aspect) as? TreeChangeEvent),
+                        actual,
+                        "第二次必须提交独立空事务，不能仅依赖同一 changeSet 的幂等重投",
+                    )
+                }
+                identical(root, source.node)
+                equal(stamp, source.modificationStamp)
+                equal(text, source.text)
+                identical(result, source.getCopyableUserData(PUBLISHED_FILE_RESULT_KEY))
+                identical(seed, source.getCopyableUserData(ROOT_PARSER_SEED_KEY))
+                identical(facts, source.parsedFileFacts)
+                identical(region, source.parsedRoleRegion)
+                identical(diagnosticScope, source.parsingDiagnosticScopeOrNull())
+                identical(view, source.currentPsiSourceView())
+                view.requireCurrent()
+                product.requireConsistentInput()
+                identical(product.file, product.withTargetFile { it })
+            }
+        } finally {
+            model.removeModelListener(observer)
         }
     }
 

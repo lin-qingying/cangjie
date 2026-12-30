@@ -2380,7 +2380,29 @@ private fun ConeUnresolvedNameError.mapNotMemberOfDiagnostic(
 
     val diagnosticSource = source ?: callOrAssignmentSource ?: return null
     val typeName = nominalReceiver.classIdOrPrimitiveClassId?.shortClassName ?: return null
-    val kind = if (argumentTypes.isNotEmpty()) "method" else "member"
+    val kind =
+        when (nominalReceiver) {
+            is ConeStructType -> {
+                "struct"
+            }
+
+            is ConeEnumType -> {
+                "enum"
+            }
+
+            is ConeClassLikeType -> {
+                when (nominalReceiver.lookupTag.toSymbol(session)?.cfir) {
+                    is CfirInterface -> "interface"
+                    is CfirStruct -> "struct"
+                    is CfirEnum -> "enum"
+                    else -> "class"
+                }
+            }
+
+            else -> {
+                "class"
+            }
+        }
 
     return CfirErrors.NOT_MEMBER_OF.on(
         diagnosticSource,
@@ -2551,53 +2573,65 @@ private fun ConeDiagnostic.mapOtherDiagnostic(
     // 官方 `DiagnoseForCallInference` 把泛型推断失败锚定在 callee 表达式而非整个调用。
     val genericInferenceAnchorSource = diagnosticSource.genericInferenceCalleeAnchorSource()
     val genericCallSource = callOrAssignmentSource ?: source
-    val genericCallDiagnosticSource = genericCallSource
-        ?.genericInferenceCallCalleeSource()
-        ?.takeIf { genericCallSource.isImplicitGenericCallWithoutTypeArguments() }
+    val genericCallDiagnosticSource =
+        genericCallSource
+            ?.genericInferenceCallCalleeSource()
+            ?.takeIf { genericCallSource.isImplicitGenericCallWithoutTypeArguments() }
     return when (this) {
+        is org.cangnova.cangjie.cfir.resolve.providers.macro.ConeMacroSemanticIncompleteDiagnostic -> {
+            CfirErrors.MACRO_SEMANTICS_INCOMPLETE.on(diagnosticSource, dependency.macroName, reason, session)
+        }
+
         is ConeFunctionExpectedError,
         is ConeFunctionCallExpectedError,
         -> {
             CfirErrors.INVALID_CALLED_OBJECT.on(diagnosticSource, session)
         }
 
-        is ConeCannotInferGenericFunctionTypeParameterType ->
+        is ConeCannotInferGenericFunctionTypeParameterType -> {
             CfirErrors.UNABLE_TO_INFER_GENERIC_FUNC.on(
                 genericInferenceAnchorSource,
                 session,
             )
+        }
 
-        is ConeCannotInferTypeParameterType ->
+        is ConeCannotInferTypeParameterType -> {
             CfirErrors.UNABLE_TO_INFER_GENERIC_FUNC.on(
                 genericInferenceAnchorSource,
                 session,
             )
+        }
 
         is ConeNumericLiteralOverflowError -> {
             CfirErrors.LITERAL_NUMERIC_OVERFLOW.on(diagnosticSource, literalText, targetType, session)
         }
 
-        is ConeCannotInferValueParameterType ->
+        is ConeCannotInferValueParameterType -> {
             CfirErrors.LAMBDA_MUST_HAVE_TYPE_ANNOTATION.on(diagnosticSource, session)
+        }
 
         is ConeNoConstructorError,
         is ConeNoImplicitDefaultConstructorOnExpectClass,
         is ConeResolutionToClassifierError,
-        -> CfirErrors.NO_CONSTRUCTOR.on(diagnosticSource, session)
+        -> {
+            CfirErrors.NO_CONSTRUCTOR.on(diagnosticSource, session)
+        }
 
-        is ConeTypeParameterInQualifiedAccess ->
+        is ConeTypeParameterInQualifiedAccess -> {
             CfirErrors.GENERIC_TYPE_SHOULD_BE_USED_WITH_TYPE_ARGUMENT.on(
                 diagnosticSource,
                 symbol.name,
                 session,
             )
+        }
 
-        is ConeEnumTypeCannotBeUsedAsConstructorError ->
+        is ConeEnumTypeCannotBeUsedAsConstructorError -> {
             CfirErrors.ENUM_TYPE_CANNOT_BE_USED_AS_CONSTRUCTOR.on(
                 diagnosticSource,
                 enumName,
                 session,
             )
+        }
 
         is ConeNoMatchingInvokeOperatorError -> {
             val invokeDiagnosticSource = source ?: diagnosticSource

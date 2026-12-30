@@ -78,7 +78,14 @@ class CfirClassSubstitutionScope(
     CfirCompilerFieldLookupScope,
     CfirPotentialDirectExtendCallableScope,
     CfirMemberLookupCompletenessScope,
-    CfirCjmpMemberSubstitutorProvider {
+    CfirCjmpMemberSubstitutorProvider,
+    CfirLookupCompletenessScope {
+    override val lookupIncompleteDiagnostics: List<ConeDiagnostic> get() =
+        (useSiteMemberScope as? CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics.orEmpty()
+
+    override fun lookupIncompleteDiagnostics(name: Name): List<ConeDiagnostic> =
+        (useSiteMemberScope as? CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics(name).orEmpty()
+
     /** substitution 只改变成员签名，lookup completeness 来源保持不变。 */
     override val memberLookupBlockers: List<CfirMemberLookupBlocker>
         get() =
@@ -175,6 +182,14 @@ class CfirClassSubstitutionScope(
      */
     private val concreteSupertypeCache = mutableMapOf<ClassId, ConeCangJieType?>()
 
+    /** 当前固定 substitution scope 只复用同一已完成委托表的投影；新表身份必须重新代换完整载荷。 */
+    private class PublishedTableProjection(
+        val original: CfirFunctionInstantiationTable,
+        val projected: CfirFunctionInstantiationTable,
+    )
+
+    private val publishedTableProjections = mutableMapOf<Name, PublishedTableProjection>()
+
     /**
      * 返回委托 scope callable 名称。
      */
@@ -218,8 +233,14 @@ class CfirClassSubstitutionScope(
     }
 
     /** 只投影已经存储的 ty/structTy，不能由 declaration 重新创建签名或重新执行更新。 */
-    override fun publishedFunctionMemberTable(name: Name): CfirFunctionInstantiationTable =
-        projectInstantiationTable(instantiationDelegate().publishedFunctionMemberTable(name))
+    override fun publishedFunctionMemberTable(name: Name): CfirFunctionInstantiationTable {
+        // 每次读取当前完成产品，不能仅凭名字复用旧语义输入或缓存未完成的投影。
+        val original = instantiationDelegate().publishedFunctionMemberTable(name)
+        publishedTableProjections[name]?.takeIf { it.original === original }?.let { return it.projected }
+        val projected = projectInstantiationTable(original)
+        publishedTableProjections[name] = PublishedTableProjection(original, projected)
+        return projected
+    }
 
     override fun inheritedFunctionMemberTable(
         name: Name,

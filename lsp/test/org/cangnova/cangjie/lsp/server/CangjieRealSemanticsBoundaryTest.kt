@@ -2,7 +2,6 @@ package org.cangnova.cangjie.lsp.server
 
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.state.LspTextDocument
-import org.cangnova.cangjie.lsp.testkit.KNOWN_DEFECT_TAG
 import org.cangnova.cangjie.lsp.testkit.LspTestData
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixture
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
@@ -30,7 +29,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 
 /**
@@ -115,7 +113,6 @@ class CangjieRealSemanticsBoundaryTest : AbstractLspIntegrationTest() {
      * 在一个完全无关的位置弹出重命名输入框。这条用例按协议语义断言。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `prepare rename only reports ranges that cover the request position`() {
         renameWorkspace().use { fixture ->
             createSession(fixture.initializeParams()).use { session ->
@@ -180,7 +177,6 @@ class CangjieRealSemanticsBoundaryTest : AbstractLspIntegrationTest() {
      * 只断言「通知没报错」等于没测。
      */
     @Test
-    @Tag(KNOWN_DEFECT_TAG)
     fun `workspace folder added later becomes searchable`() {
         val first = renameWorkspace()
         val second = testDataWorkspace("src/later.cj", "realSemantics/incremental/later.cj")

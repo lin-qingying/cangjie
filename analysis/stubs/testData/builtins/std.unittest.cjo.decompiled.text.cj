@@ -188,7 +188,7 @@ private open class BenchTableImpl <: std.core.Object & std.unittest.BenchTable {
 
     protected let table: std.unittest.PrettyTable
 
-    protected BenchTableImpl(props!: std.unittest.BenchTableProperties, table!: std.unittest.PrettyTable) { /* compiled code */ }
+    protected BenchTableImpl(props!: std.unittest.BenchTableProperties = COMPILED_CODE /* compiled code */, table!: std.unittest.PrettyTable = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 foreign func GetRdtscp(): UInt64
@@ -214,7 +214,7 @@ internal class TagsTestFilter <: std.core.Object & std.unittest.UserTestFilter {
 
     private let excludeTagFilters: std.collection.ArrayList<std.unittest.TagsFilterOption>
 
-    internal init(includeArgs!: std.core.Array<std.core.String>, excludeArgs!: std.core.Array<std.core.String>) { /* compiled code */ }
+    internal init(includeArgs!: std.core.Array<std.core.String> = COMPILED_CODE /* compiled code */, excludeArgs!: std.core.Array<std.core.String> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     public redef static func fromConfiguration(config: std.unittest.common.Configuration): std.unittest.TagsTestFilter { /* compiled code */ }
 
@@ -260,7 +260,7 @@ internal struct SuiteFilterKey {
 
     internal let topLevelFunc: std.core.Option<std.core.String>
 
-    internal SuiteFilterKey(suiteId: std.unittest.TestSuiteId, tags!: std.core.Array<std.core.String>, topLevelFunc!: std.core.Option<std.core.String>) { /* compiled code */ }
+    internal SuiteFilterKey(suiteId: std.unittest.TestSuiteId, tags!: std.core.Array<std.core.String> = COMPILED_CODE /* compiled code */, topLevelFunc!: std.core.Option<std.core.String> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 public class TestSuite {
@@ -420,7 +420,7 @@ internal class RunStepResult <: std.core.Object & std.unittest.Result {
 
     internal let duration: std.core.Duration
 
-    internal RunStepResult(checksPassed: Int64, startTimestamp: std.time.DateTime, kind: std.unittest.StepKind, info: std.unittest.StepInfo, duration!: std.core.Duration) { /* compiled code */ }
+    internal RunStepResult(checksPassed: Int64, startTimestamp: std.time.DateTime, kind: std.unittest.StepKind, info: std.unittest.StepInfo, duration!: std.core.Duration = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 internal class TestCaseResult <: std.unittest.ResultContainer<std.unittest.RunStepResult> {
@@ -676,11 +676,11 @@ public class UnitTestCase {
 
     public func run(): std.unittest.TestReport { /* compiled code */ }
 
-    public static func createParameterized<T>(name: std.core.String, strategy: std.unittest.common.DataStrategy<T>, configuration!: std.unittest.common.Configuration, body!: (T) -> Unit): std.unittest.UnitTestCase { /* compiled code */ }
+    public static func createParameterized<T>(name: std.core.String, strategy: std.unittest.common.DataStrategy<T>, configuration!: std.unittest.common.Configuration = COMPILED_CODE /* compiled code */, body!: (T) -> Unit): std.unittest.UnitTestCase { /* compiled code */ }
 
-    public static func createParameterized<T>(name: std.core.String, strategy: std.unittest.DataStrategyProcessor<T>, configuration!: std.unittest.common.Configuration, body!: (T) -> Unit): std.unittest.UnitTestCase { /* compiled code */ }
+    public static func createParameterized<T>(name: std.core.String, strategy: std.unittest.DataStrategyProcessor<T>, configuration!: std.unittest.common.Configuration = COMPILED_CODE /* compiled code */, body!: (T) -> Unit): std.unittest.UnitTestCase { /* compiled code */ }
 
-    public static func create(name: std.core.String, configuration!: std.unittest.common.Configuration, body!: () -> Unit): std.unittest.UnitTestCase { /* compiled code */ }
+    public static func create(name: std.core.String, configuration!: std.unittest.common.Configuration = COMPILED_CODE /* compiled code */, body!: () -> Unit): std.unittest.UnitTestCase { /* compiled code */ }
 
     private let _name: std.core.String
 
@@ -700,11 +700,11 @@ public class Benchmark {
 
     internal static func createWithExplicitLoop<T>(name: std.core.String, strategy: std.unittest.DataStrategyProcessor<T>, configuration: std.unittest.common.Configuration, optLambda: (T, Int64, Int64) -> Float64): std.unittest.Benchmark { /* compiled code */ }
 
-    public static func createParameterized<T>(name: std.core.String, strategy: std.unittest.common.DataStrategy<T>, configuration!: std.unittest.common.Configuration, measurement!: std.unittest.Measurement, body!: (T) -> Unit): std.unittest.Benchmark { /* compiled code */ }
+    public static func createParameterized<T>(name: std.core.String, strategy: std.unittest.common.DataStrategy<T>, configuration!: std.unittest.common.Configuration = COMPILED_CODE /* compiled code */, measurement!: std.unittest.Measurement = COMPILED_CODE /* compiled code */, body!: (T) -> Unit): std.unittest.Benchmark { /* compiled code */ }
 
-    public static func createParameterized<T>(name: std.core.String, strategy: std.unittest.DataStrategyProcessor<T>, configuration!: std.unittest.common.Configuration, measurement!: std.unittest.Measurement, body!: (T) -> Unit): std.unittest.Benchmark { /* compiled code */ }
+    public static func createParameterized<T>(name: std.core.String, strategy: std.unittest.DataStrategyProcessor<T>, configuration!: std.unittest.common.Configuration = COMPILED_CODE /* compiled code */, measurement!: std.unittest.Measurement = COMPILED_CODE /* compiled code */, body!: (T) -> Unit): std.unittest.Benchmark { /* compiled code */ }
 
-    public static func create(name: std.core.String, configuration!: std.unittest.common.Configuration, measurement!: std.unittest.Measurement, body!: () -> Unit): std.unittest.Benchmark { /* compiled code */ }
+    public static func create(name: std.core.String, configuration!: std.unittest.common.Configuration = COMPILED_CODE /* compiled code */, measurement!: std.unittest.Measurement = COMPILED_CODE /* compiled code */, body!: () -> Unit): std.unittest.Benchmark { /* compiled code */ }
 
     private let _name: std.core.String
 
@@ -853,7 +853,7 @@ extend std.unittest.TestGroupResult {
     internal func asTestReport(runConfiguration: std.unittest.common.Configuration): std.unittest.TestReport { /* compiled code */ }
 }
 
-public func assertEqual<T>(leftStr: std.core.String, rightStr: std.core.String, expected: T, actual: T, optParentCtx!: std.core.Option<std.unittest.AssertionCtx>): Unit { /* compiled code */ }
+public func assertEqual<T>(leftStr: std.core.String, rightStr: std.core.String, expected: T, actual: T, optParentCtx!: std.core.Option<std.unittest.AssertionCtx> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
 public class AssertionCtx {
     private let _stringArgs: std.core.String
@@ -890,14 +890,14 @@ public class AssertionCtx {
 
     private let _caller: std.core.String
 
-    protected AssertionCtx(_passedArgs!: std.core.Array<std.core.String>, _caller!: std.core.String) { /* compiled code */ }
+    protected AssertionCtx(_passedArgs!: std.core.Array<std.core.String> = COMPILED_CODE /* compiled code */, _caller!: std.core.String = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
-public func assertEqual<T>(leftStr: std.core.String, rightStr: std.core.String, expected: T, actual: T, isDelta!: Bool, optParentCtx!: std.core.Option<std.unittest.AssertionCtx>): Unit { /* compiled code */ }
+public func assertEqual<T>(leftStr: std.core.String, rightStr: std.core.String, expected: T, actual: T, isDelta!: Bool, optParentCtx!: std.core.Option<std.unittest.AssertionCtx> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
-public func expectEqual<T>(leftStr: std.core.String, rightStr: std.core.String, expected: T, actual: T, optParentCtx!: std.core.Option<std.unittest.AssertionCtx>): Unit { /* compiled code */ }
+public func expectEqual<T>(leftStr: std.core.String, rightStr: std.core.String, expected: T, actual: T, optParentCtx!: std.core.Option<std.unittest.AssertionCtx> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
-public func expectEqual<T>(leftStr: std.core.String, rightStr: std.core.String, expected: T, actual: T, isDelta!: Bool, optParentCtx!: std.core.Option<std.unittest.AssertionCtx>): Unit { /* compiled code */ }
+public func expectEqual<T>(leftStr: std.core.String, rightStr: std.core.String, expected: T, actual: T, isDelta!: Bool, optParentCtx!: std.core.Option<std.unittest.AssertionCtx> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
 internal func buildCheckResult<T>(leftStr: std.core.String, rightStr: std.core.String, expected: T, actual: T, checkResultKind: std.unittest.CheckResultKind, isDelta!: Bool = COMPILED_CODE /* compiled code */): std.unittest.AssertExpectCheckResult { /* compiled code */ }
 
@@ -1331,7 +1331,7 @@ private class BenchTableProperties {
 
     protected let baselineReport: std.collection.HashMap<std.core.String, Float64>
 
-    internal BenchTableProperties(hasArgsColumn!: Bool = COMPILED_CODE /* compiled code */, hasCasesBaseline!: Bool = COMPILED_CODE /* compiled code */, hasMeasurementColumn!: Bool = COMPILED_CODE /* compiled code */, hasRatioColumn!: Bool = COMPILED_CODE /* compiled code */, shouldPrintMeasurement!: Bool = COMPILED_CODE /* compiled code */, conversionTable!: std.core.Array<(Float64, std.core.String)>, measurementName!: std.core.String, baseline!: std.unittest.Baseline, baselineReport!: std.collection.HashMap<std.core.String, Float64>) { /* compiled code */ }
+    internal BenchTableProperties(hasArgsColumn!: Bool = COMPILED_CODE /* compiled code */, hasCasesBaseline!: Bool = COMPILED_CODE /* compiled code */, hasMeasurementColumn!: Bool = COMPILED_CODE /* compiled code */, hasRatioColumn!: Bool = COMPILED_CODE /* compiled code */, shouldPrintMeasurement!: Bool = COMPILED_CODE /* compiled code */, conversionTable!: std.core.Array<(Float64, std.core.String)> = COMPILED_CODE /* compiled code */, measurementName!: std.core.String = COMPILED_CODE /* compiled code */, baseline!: std.unittest.Baseline = COMPILED_CODE /* compiled code */, baselineReport!: std.collection.HashMap<std.core.String, Float64> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 internal class PrettyTable <: std.core.Object & std.unittest.common.PrettyPrintable {
@@ -1359,7 +1359,7 @@ internal class PrettyTable <: std.core.Object & std.unittest.common.PrettyPrinta
 
     internal func removeCurrentRow(): std.collection.ArrayList<(std.core.String, std.unittest.common.Color)> { /* compiled code */ }
 
-    internal func addCell(value: std.core.String, color!: std.unittest.common.Color): Unit { /* compiled code */ }
+    internal func addCell(value: std.core.String, color!: std.unittest.common.Color = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
     public func pprint(pp: std.unittest.common.PrettyPrinter): std.unittest.common.PrettyPrinter { /* compiled code */ }
 
@@ -1620,9 +1620,9 @@ internal enum PrettyTreeStruct <: std.unittest.common.PrettyPrintable {
     public func pprint(pp: std.unittest.common.PrettyPrinter): std.unittest.common.PrettyPrinter { /* compiled code */ }
 }
 
-public func invokeCustomAssert<T>(passedArgs: std.core.Array<std.core.String>, caller: std.core.String, assert: (std.unittest.AssertionCtx) -> T, optParentCtx!: std.core.Option<std.unittest.AssertionCtx>): T { /* compiled code */ }
+public func invokeCustomAssert<T>(passedArgs: std.core.Array<std.core.String>, caller: std.core.String, assert: (std.unittest.AssertionCtx) -> T, optParentCtx!: std.core.Option<std.unittest.AssertionCtx> = COMPILED_CODE /* compiled code */): T { /* compiled code */ }
 
-public func invokeCustomExpect(passedArgs: std.core.Array<std.core.String>, caller: std.core.String, expect: (std.unittest.AssertionCtx) -> std.core.Any, optParentCtx!: std.core.Option<std.unittest.AssertionCtx>): Unit { /* compiled code */ }
+public func invokeCustomExpect(passedArgs: std.core.Array<std.core.String>, caller: std.core.String, expect: (std.unittest.AssertionCtx) -> std.core.Any, optParentCtx!: std.core.Option<std.unittest.AssertionCtx> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
 internal func fillAbsentValues(config: std.unittest.common.Configuration): Unit { /* compiled code */ }
 
@@ -1640,7 +1640,7 @@ internal func setValuesFromJsonConfiguration(configuration: std.unittest.common.
 
 internal func typeValidator<T>(name: std.core.String): std.unittest.common.OptionValidity { /* compiled code */ }
 
-internal func registerUnittestOption<T>(key: std.unittest.common.KeyFor<T>, description!: std.core.Option<std.core.String>, typeDescription!: std.core.Option<(std.core.String, std.core.String)>): Unit { /* compiled code */ }
+internal func registerUnittestOption<T>(key: std.unittest.common.KeyFor<T>, description!: std.core.Option<std.core.String> = COMPILED_CODE /* compiled code */, typeDescription!: std.core.Option<(std.core.String, std.core.String)> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
 public interface NearEquatable<CT, D> {
     public open func isNear(obj: CT, delta!: D): Bool
@@ -1922,7 +1922,7 @@ internal class TransportChannel <: std.core.Object & std.core.Resource {
 
     internal func send(part: std.unittest.ExecutionResultPart): Unit { /* compiled code */ }
 
-    internal func receive(limit!: std.core.Option<UInt64>): std.core.Iterator<std.unittest.ExecutionResultPart> { /* compiled code */ }
+    internal func receive(limit!: std.core.Option<UInt64> = COMPILED_CODE /* compiled code */): std.core.Iterator<std.unittest.ExecutionResultPart> { /* compiled code */ }
 
     internal func delimitOutput(): Unit { /* compiled code */ }
 
@@ -2089,9 +2089,9 @@ public func failExpect(message: std.core.String): Unit { /* compiled code */ }
 
 public func fail(message: std.core.String): Nothing { /* compiled code */ }
 
-public func assertCaughtUnexpectedE(message: std.core.String, expectedExceptions: std.core.String, caughtException: std.core.String, optParentCtx!: std.core.Option<std.unittest.AssertionCtx>): Nothing { /* compiled code */ }
+public func assertCaughtUnexpectedE(message: std.core.String, expectedExceptions: std.core.String, caughtException: std.core.String, optParentCtx!: std.core.Option<std.unittest.AssertionCtx> = COMPILED_CODE /* compiled code */): Nothing { /* compiled code */ }
 
-public func expectCaughtUnexpectedE(message: std.core.String, expectedExceptions: std.core.String, caughtException: std.core.String, optParentCtx!: std.core.Option<std.unittest.AssertionCtx>): Unit { /* compiled code */ }
+public func expectCaughtUnexpectedE(message: std.core.String, expectedExceptions: std.core.String, caughtException: std.core.String, optParentCtx!: std.core.Option<std.unittest.AssertionCtx> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
 internal let SYM_DOT: std.core.String
 
@@ -2116,7 +2116,7 @@ internal let OP_EXCLUDE_TAGS_KEY: std.core.String
 internal let OP_BENCH: std.core.String
 
 internal struct CaseFilterKey {
-    internal static func fromTestCase(suiteId: std.unittest.TestSuiteId, cob: std.unittest.CaseOrBench, config!: std.core.Option<std.unittest.common.Configuration>): std.unittest.CaseFilterKey { /* compiled code */ }
+    internal static func fromTestCase(suiteId: std.unittest.TestSuiteId, cob: std.unittest.CaseOrBench, config!: std.core.Option<std.unittest.common.Configuration> = COMPILED_CODE /* compiled code */): std.unittest.CaseFilterKey { /* compiled code */ }
 
     internal let caseId: std.unittest.TestCaseId
 
@@ -2124,7 +2124,7 @@ internal struct CaseFilterKey {
 
     internal let isTopLevel: Bool
 
-    internal CaseFilterKey(caseId: std.unittest.TestCaseId, tags!: std.core.Array<std.core.String>, isTopLevel!: Bool = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    internal CaseFilterKey(caseId: std.unittest.TestCaseId, tags!: std.core.Array<std.core.String> = COMPILED_CODE /* compiled code */, isTopLevel!: Bool = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 internal class BenchTestFilter <: std.core.Object & std.unittest.FrameworkTestFilter {
@@ -2168,7 +2168,7 @@ private class TagsFilterOption {
 
     internal let tags: std.collection.HashSet<std.core.String>
 
-    internal TagsFilterOption(tags!: std.collection.HashSet<std.core.String>) { /* compiled code */ }
+    internal TagsFilterOption(tags!: std.collection.HashSet<std.core.String> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 internal class WorkerTestFilter <: std.core.Object & std.unittest.FrameworkTestFilter {
@@ -2220,7 +2220,7 @@ internal class Framework {
 
     private var currentlyRunning: std.unittest.RunContext
 
-    internal static func launch<T>(api!: std.unittest.LaunchApi, hasWorkersInSetup!: Bool, progressQueue!: std.core.Option<std.collection.concurrent.ConcurrentLinkedQueue<std.unittest.UTProgress>>, body!: () -> T): T { /* compiled code */ }
+    internal static func launch<T>(api!: std.unittest.LaunchApi, hasWorkersInSetup!: Bool, progressQueue!: std.core.Option<std.collection.concurrent.ConcurrentLinkedQueue<std.unittest.UTProgress>> = COMPILED_CODE /* compiled code */, body!: () -> T): T { /* compiled code */ }
 
     internal static func isExecuting(): Bool { /* compiled code */ }
 
@@ -2580,7 +2580,7 @@ internal class Mutator {
 
     internal let random: std.random.Random
 
-    internal Mutator(random!: std.random.Random) { /* compiled code */ }
+    internal Mutator(random!: std.random.Random = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 private class MutatingRandomValueStream<T> {
@@ -2596,15 +2596,15 @@ private class MutatingRandomValueStream<T> {
 
     internal let values: std.collection.ArrayList<T>
 
-    internal MutatingRandomValueStream(values!: std.collection.ArrayList<T>) { /* compiled code */ }
+    internal MutatingRandomValueStream(values!: std.collection.ArrayList<T> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 internal class CovRandomSource <: std.core.Object & std.unittest.prop_test.RandomSource {
     private let inner: std.random.Random
 
-    internal init(seed!: UInt64, temperature!: UInt8 = COMPILED_CODE /* compiled code */, mutator!: std.unittest.Mutator) { /* compiled code */ }
+    internal init(seed!: UInt64, temperature!: UInt8 = COMPILED_CODE /* compiled code */, mutator!: std.unittest.Mutator = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
-    internal func copy(seed!: UInt64, temperature!: UInt8): std.unittest.CovRandomSource { /* compiled code */ }
+    internal func copy(seed!: UInt64 = COMPILED_CODE /* compiled code */, temperature!: UInt8 = COMPILED_CODE /* compiled code */): std.unittest.CovRandomSource { /* compiled code */ }
 
     internal func freeze(): std.unittest.CovRandomSource { /* compiled code */ }
 
@@ -3358,7 +3358,7 @@ internal open class TerminalPrettyPrinter <: std.unittest.common.PrettyPrinter {
 
     internal func showCursor(): Unit { /* compiled code */ }
 
-    internal func setScrollableMargins(start!: std.core.Option<Int64>, end!: std.core.Option<Int64>): Unit { /* compiled code */ }
+    internal func setScrollableMargins(start!: std.core.Option<Int64> = COMPILED_CODE /* compiled code */, end!: std.core.Option<Int64> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
     internal func clearAhead(): Unit { /* compiled code */ }
 
@@ -3456,7 +3456,7 @@ internal struct BenchStepEntry {
 }
 
 extend std.unittest.StatisticsSample {
-    internal func createStatsRow(name: std.core.String, dir: std.fs.Path, change!: std.core.Option<Float64>): std.unittest.common.JsonObject { /* compiled code */ }
+    internal func createStatsRow(name: std.core.String, dir: std.fs.Path, change!: std.core.Option<Float64> = COMPILED_CODE /* compiled code */): std.unittest.common.JsonObject { /* compiled code */ }
 
     internal func drawKde(into: std.fs.Path): Unit { /* compiled code */ }
 }
@@ -3678,7 +3678,7 @@ internal class TestProgressReporter <: std.core.Object & std.unittest.UTProgress
 
     internal let entriesLimit: std.core.Option<UInt64>
 
-    internal TestProgressReporter(testCasesParallelism: Int64, isBrief!: Bool, entriesLimit!: std.core.Option<UInt64>) { /* compiled code */ }
+    internal TestProgressReporter(testCasesParallelism: Int64, isBrief!: Bool, entriesLimit!: std.core.Option<UInt64> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 private class TestProgressCollector {
@@ -4402,9 +4402,9 @@ internal class TempDirectory {
         get() { /* compiled code */ }
     }
 
-    internal func createTempFile(dir!: std.fs.Path, prefix!: std.core.String = COMPILED_CODE /* compiled code */, suffix!: std.core.String = COMPILED_CODE /* compiled code */): std.fs.File { /* compiled code */ }
+    internal func createTempFile(dir!: std.fs.Path = COMPILED_CODE /* compiled code */, prefix!: std.core.String = COMPILED_CODE /* compiled code */, suffix!: std.core.String = COMPILED_CODE /* compiled code */): std.fs.File { /* compiled code */ }
 
-    internal func createTempPath(dir!: std.fs.Path, prefix!: std.core.String = COMPILED_CODE /* compiled code */, suffix!: std.core.String = COMPILED_CODE /* compiled code */): std.fs.Path { /* compiled code */ }
+    internal func createTempPath(dir!: std.fs.Path = COMPILED_CODE /* compiled code */, prefix!: std.core.String = COMPILED_CODE /* compiled code */, suffix!: std.core.String = COMPILED_CODE /* compiled code */): std.fs.Path { /* compiled code */ }
 
     public init() { /* compiled code */ }
 }
@@ -4550,7 +4550,7 @@ internal class TextReportEntry {
 
     internal let bodyMessage: std.core.Option<std.unittest.common.PrettyText>
 
-    internal TextReportEntry(source: std.unittest.RunStepResult, caseName: std.core.String, caseInfo: std.unittest.TestCaseReportInfo, bodyMessage!: std.core.Option<std.unittest.common.PrettyText>) { /* compiled code */ }
+    internal TextReportEntry(source: std.unittest.RunStepResult, caseName: std.core.String, caseInfo: std.unittest.TestCaseReportInfo, bodyMessage!: std.core.Option<std.unittest.common.PrettyText> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 internal class ProjectTextReport {

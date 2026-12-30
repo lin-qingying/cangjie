@@ -44,6 +44,7 @@ internal class CaCfirAnalysisScopeProvider(
         // target只是本代同一源码的编译产品；资格仍按真实原PSI的现有模块/作用域检查。
         // 缺少唯一导航时不授予资格，不能把普通副本或未知来源节点当作同模块输入。
         val product = (element.containingFile as? CjFile)?.compilationParsingResultOrNull()
+        if (product != null && !product.isCurrent()) return false
         val source = if (product != null) product.originalElementOrNull(element) ?: return false else element
         return resolutionScope.contains(source)
     }

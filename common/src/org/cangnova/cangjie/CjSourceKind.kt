@@ -30,6 +30,9 @@ enum class CjSourceKind {
         /** `.cj.macrocall` 后缀（宏调用文件）。 */
         const val MACRO_CALL_SUFFIX: String = ".cj.macrocall"
 
+        /** `.macrocall` 后缀（编译器 `--debug-macro` 产出的宏展开调试输出文件）。 */
+        const val MACRO_CALL_OUTPUT_SUFFIX: String = ".macrocall"
+
         /**
          * 判断文件名是否对应真正的仓颉实现源文件。
          *
@@ -38,6 +41,16 @@ enum class CjSourceKind {
          */
         fun isSourceFileName(name: String): Boolean =
             name.length > SOURCE_SUFFIX.length && name.endsWith(SOURCE_SUFFIX)
+
+        /**
+         * 判断文件名是否为宏展开输出产物（如 `foo.cj.macrocall`、`foo.macrocall`）。
+         *
+         * 此类文件由编译器 `--debug-macro` 生成，仅用于编辑器浏览与宏调试定位，
+         * 不属于编译单元源码，绝不应建立 Stub、进入符号索引或参与语义声明收集。
+         */
+        fun isMacroCallOutputFileName(name: String): Boolean =
+            name.length > MACRO_CALL_OUTPUT_SUFFIX.length &&
+                name.endsWith(MACRO_CALL_OUTPUT_SUFFIX, ignoreCase = true)
 
         /**
          * 按文件名判定种类。

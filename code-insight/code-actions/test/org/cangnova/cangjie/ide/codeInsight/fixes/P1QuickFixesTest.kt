@@ -93,7 +93,8 @@ class P1QuickFixesTest :
     private inline fun <reified D : CaCfirDiagnostic<*>> fixesFor(file: CjFile): List<QuickFixTestSupport.PresentedQuickFix> {
         val diagnostic =
             analyzeForTest(file) {
-                file.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
+                // UNUSED_IMPORT 属于正文使用图驱动的扩展检查，使用与 LSP quick-fix 相同的诊断集合。
+                file.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
             }.filterIsInstance<D>().firstOrNull()
         assertNotNull(diagnostic, "夹具必须产出 ${D::class.simpleName} 诊断")
 

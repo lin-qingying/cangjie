@@ -4,7 +4,6 @@ import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.CaImplementationDetail
 import org.cangnova.cangjie.analysis.api.CaSession
-import org.cangnova.cangjie.cfir.common.moduleData
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.components.CaMacroExpansionMapping
 import org.cangnova.cangjie.analysis.api.components.CaMacroExpansionMappingProvider
@@ -12,8 +11,10 @@ import org.cangnova.cangjie.analysis.api.components.CaMacroExpansionReliability
 import org.cangnova.cangjie.analysis.api.impl.base.components.CaBaseSessionComponent
 import org.cangnova.cangjie.analysis.api.impl.base.components.withPsiValidityAssertion
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
+import org.cangnova.cangjie.cfir.common.moduleData
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.psi
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroCallForest
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroCallForestBuilder
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroCallNode
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroPayloadChannel
@@ -23,6 +24,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.macro.incomingChannel
 import org.cangnova.cangjie.cfir.resolve.providers.macro.lookupSurfaceAt
 import org.cangnova.cangjie.cfir.session.rawMacroSurfaceUsageStoreOrNull
 import org.cangnova.cangjie.psi.CjFile
+import java.util.IdentityHashMap
 
 /**
  * 宏展开源映射的 CFIR 后端实现。
@@ -39,8 +41,8 @@ import org.cangnova.cangjie.psi.CjFile
 @OptIn(CaExperimentalApi::class, CaImplementationDetail::class)
 internal class CaCfirMacroExpansionMappingProvider(
     override val analysisSessionProvider: () -> CaCfirSession,
-) : CaBaseSessionComponent<CaCfirSession>(), CaMacroExpansionMappingProvider {
-
+) : CaBaseSessionComponent<CaCfirSession>(),
+    CaMacroExpansionMappingProvider {
     /**
      * 按元素起始偏移映射。
      *
@@ -48,24 +50,53 @@ internal class CaCfirMacroExpansionMappingProvider(
      * 它的任意位置与展开面的关系由区间定位统一裁决。
      */
     override val PsiElement.macroExpansionMapping: CaMacroExpansionMapping
-        get() = withPsiValidityAssertion {
-            val file = containingFile as? CjFile ?: return@withPsiValidityAssertion CaMacroExpansionMapping.None
-            val offset = textRange?.startOffset ?: return@withPsiValidityAssertion CaMacroExpansionMapping.None
-            mappingAt(file, offset)
-        }
+        get() =
+            withPsiValidityAssertion {
+                val file = containingFile as? CjFile ?: return@withPsiValidityAssertion CaMacroExpansionMapping.None
+                val offset = textRange?.startOffset ?: return@withPsiValidityAssertion CaMacroExpansionMapping.None
+                mappingAt(file, offset)
+            }
 
-    override fun macroExpansionMappingAt(file: CjFile, offset: Int): CaMacroExpansionMapping =
-        withPsiValidityAssertion { mappingAt(file, offset) }
+    override fun macroExpansionMappingAt(
+        file: CjFile,
+        offset: Int,
+    ): CaMacroExpansionMapping = withPsiValidityAssertion { mappingAt(file, offset) }
+
+    private class CachedFileForest(
+        val surfaces: List<MacroSurfaceExpr>,
+        val forest: MacroCallForest,
+    )
+
+    /** 会话内文件级 CFIR 与宏调用森林缓存，避免单文件多条 inlay hint 重复构建森林。 */
+    private val cfirFileCache = IdentityHashMap<CjFile, CfirFile?>()
+    private val forestCache = IdentityHashMap<CjFile, CachedFileForest>()
 
     /** 定位并转换为公开结论。 */
-    private fun mappingAt(file: CjFile, offset: Int): CaMacroExpansionMapping {
+    private fun mappingAt(
+        file: CjFile,
+        offset: Int,
+    ): CaMacroExpansionMapping {
         val surfaces = surfacesFor(file)
         if (surfaces.isEmpty()) return CaMacroExpansionMapping.None
-        val forest = MacroCallForestBuilder.build(surfaces)
+        val cached = forestCache[file]
+        val forest =
+            if (cached != null && sameSurfacesByIdentity(cached.surfaces, surfaces)) {
+                cached.forest
+            } else {
+                MacroCallForestBuilder.build(surfaces).also { built ->
+                    forestCache[file] = CachedFileForest(surfaces, built)
+                }
+            }
         return when (val result = forest.lookupSurfaceAt(offset)) {
-            MacroSurfaceLookupResult.NoSurface -> CaMacroExpansionMapping.None
+            MacroSurfaceLookupResult.NoSurface -> {
+                CaMacroExpansionMapping.None
+            }
+
             // 歧义不是「无展开」：消费方对它必须保守。
-            is MacroSurfaceLookupResult.Ambiguous -> CaMacroExpansionMapping.Ambiguous
+            is MacroSurfaceLookupResult.Ambiguous -> {
+                CaMacroExpansionMapping.Ambiguous
+            }
+
             is MacroSurfaceLookupResult.Innermost -> {
                 val range = result.node.surface.sourceRange ?: return CaMacroExpansionMapping.None
                 CaMacroExpansionMapping.Inside(
@@ -109,8 +140,23 @@ internal class CaCfirMacroExpansionMappingProvider(
      * 会触发整文件解析。若要降低这个代价，正确做法是把 surface 记录前移到 raw 构建阶段，
      * 而不是在这里砍解析深度——后者会改变判定结论。
      */
-    private fun cfirFileOf(file: CjFile): CfirFile? =
-        with(analysisSession) { file.getOrBuildCfir(resolutionFacade) as? CfirFile }
+    private fun cfirFileOf(file: CjFile): CfirFile? {
+        if (cfirFileCache.containsKey(file)) return cfirFileCache[file]
+        val resolved = with(analysisSession) { file.getOrBuildCfir(resolutionFacade) as? CfirFile }
+        cfirFileCache[file] = resolved
+        return resolved
+    }
+
+    private fun sameSurfacesByIdentity(
+        a: List<MacroSurfaceExpr>,
+        b: List<MacroSurfaceExpr>,
+    ): Boolean {
+        if (a.size != b.size) return false
+        for (i in a.indices) {
+            if (a[i] !== b[i]) return false
+        }
+        return true
+    }
 
     /** 可靠性取父边通道。 */
     private fun reliabilityOf(node: MacroCallNode): CaMacroExpansionReliability =

@@ -6,6 +6,8 @@ class Base {
 }
 
 class Document<T> <: Base {
+    public init(value: Int64) {
+    }
 }
 
 class Holder {
