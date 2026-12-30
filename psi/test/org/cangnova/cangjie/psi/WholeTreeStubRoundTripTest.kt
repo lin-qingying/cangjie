@@ -65,14 +65,19 @@ class WholeTreeStubRoundTripTest : CjParsingTestCase(
     /** 文件头查询消费已有 AST；不能为了包名或顶层名称建立 stub 而展开正文。 */
     @Test
     fun fileHeaderQueriesPreserveUnparsedBodiesInTheActualAst() {
-        val file = createPsiFile(
-            "Header",
-            "package sample.header\nimport sample.other.*\npublic func value(): Int64 { return 1 }",
-        ) as CjFile
+        val file =
+            createPsiFile(
+                "Header",
+                "package sample.header\nimport sample.other.*\npublic func value(): Int64 { return 1 }",
+            ) as CjFile
         val functionNode = checkNotNull(file.node.findChildByType(CjNodeTypes.FUNC))
         val body = checkNotNull(functionNode.findChildByType(CjNodeTypes.BLOCK)) as LazyParseableElement
         assertFalse(body.isParsed)
-        assertEquals(org.cangnova.cangjie.name.FqName("sample.header"), file.packageFqName)
+        assertEquals(
+            org.cangnova.cangjie.name
+                .FqName("sample.header"),
+            file.packageFqName,
+        )
         assertEquals("sample.header", file.packageDirective?.fqName?.asString())
         assertEquals(listOf("value"), file.declarations.map { (it as CjNamedDeclaration).name })
         assertFalse(body.isParsed, "文件头查询不能展开无关正文")
@@ -81,46 +86,64 @@ class WholeTreeStubRoundTripTest : CjParsingTestCase(
     }
 
     @Test
-    fun argumentExpressionStubsReconcileWithFreshPhysicalAst() = assertRoundTrip(
-        SOURCE.replace(
-            "func ordinary(): Unit {}",
-            """
-            func ordinary(): Unit {
-                consume(service.create().value)
-                consume(namespace.service.create())
-            }
-            """.trimIndent(),
-        ),
-        false,
-        false,
-    )
+    fun argumentExpressionStubsReconcileWithFreshPhysicalAst() =
+        assertRoundTrip(
+            SOURCE.replace(
+                "func ordinary(): Unit {}",
+                """
+                func ordinary(): Unit {
+                    consume(service.create().value)
+                    consume(namespace.service.create())
+                }
+                """.trimIndent(),
+            ),
+            false,
+            false,
+        )
 
     @Test
-    fun invalidDeclarationRoundTripsWithoutSignatureOrAstLoading() = assertRoundTrip(
-        SOURCE.replace("public init(value: Int64) {}", "OwneX<T>(public let leaked: T) where T <: Bound { func hidden(): Unit {} }\n    public init(value: Int64) {}"),
-        true,
-        true,
-    )
+    fun invalidDeclarationRoundTripsWithoutSignatureOrAstLoading() =
+        assertRoundTrip(
+            SOURCE.replace(
+                "public init(value: Int64) {}",
+                "OwneX<T>(public let leaked: T) where T <: Bound { func hidden(): Unit {} }\n    public init(value: Int64) {}",
+            ),
+            true,
+            true,
+        )
 
-    private fun assertRoundTrip(source: String, hasInvalidDeclaration: Boolean, ordinaryHasEmptyBlockBody: Boolean) {
+    private fun assertRoundTrip(
+        source: String,
+        hasInvalidDeclaration: Boolean,
+        ordinaryHasEmptyBlockBody: Boolean,
+    ) {
         val originalFile = createPsiFile("wholeTreeOriginal", source) as CjFile
-        if (hasInvalidDeclaration) assertEquals(1, originalFile.collectParsingDiagnostics().size)
-        else assertEquals(emptyList(), originalFile.collectParsingDiagnostics(), "合法基线必须由真实 parser 无错误解析")
+        if (hasInvalidDeclaration) {
+            assertEquals(1, originalFile.collectParsingDiagnostics().size)
+        } else {
+            assertEquals(emptyList(), originalFile.collectParsingDiagnostics(), "合法基线必须由真实 parser 无错误解析")
+        }
         val original = CjFileStubBuilder().buildStubTree(originalFile) as CangJieFileStub
         val originalShape = treeShape(original)
         val originalKind = original.kind
         val originalClass = descendants(original).filterIsInstance<CangJieClassStub>().single()
         assertEquals("whole_tree.Owner", originalClass.getClassId()?.asSingleFqName()?.asString())
-        val originalMember = descendants(original).filterIsInstance<CangJieNamedFunctionStub>()
-            .single { it.name == "member" }
+        val originalMember =
+            descendants(original)
+                .filterIsInstance<CangJieNamedFunctionStub>()
+                .single { it.name == "member" }
         kotlin.test.assertEquals("whole_tree.Owner.member", originalMember.getFqName()?.asString(), "先验证 producer，没有空名字进入序列化")
 
         val application = ApplicationManager.getApplication() as MockApplication
         CoreApplicationEnvironment.registerExtensionPoint(
-            application.extensionArea, StubElementTypeHolderEP.EP_NAME, StubElementTypeHolderEP::class.java,
+            application.extensionArea,
+            StubElementTypeHolderEP.EP_NAME,
+            StubElementTypeHolderEP::class.java,
         )
         CoreApplicationEnvironment.registerExtensionPoint(
-            application.extensionArea, StubIndexExtension.EP_NAME, StubIndexExtension::class.java,
+            application.extensionArea,
+            StubIndexExtension.EP_NAME,
+            StubIndexExtension::class.java,
         )
         val previousManager = application.getServiceIfCreated(SerializationManagerEx::class.java)
         val manager = SerializationManagerImpl(Supplier<Path?> { null }, false, application.getCoroutineScope())

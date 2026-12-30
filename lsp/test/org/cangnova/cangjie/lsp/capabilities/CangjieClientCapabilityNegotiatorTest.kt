@@ -63,9 +63,10 @@ class CangjieClientCapabilityNegotiatorTest {
     @Test
     fun `advanced features follow explicit client declarations`() {
         val capabilities = LspClientCapabilitiesBuilder.fullFeatured()
-        val negotiation = negotiate(
-            InitializeParams().apply { this.capabilities = capabilities },
-        )
+        val negotiation =
+            negotiate(
+                InitializeParams().apply { this.capabilities = capabilities },
+            )
 
         assertTrue(negotiation.features.declaration)
         assertTrue(negotiation.features.typeDefinition)
@@ -85,13 +86,14 @@ class CangjieClientCapabilityNegotiatorTest {
      */
     @Test
     fun `server feature mask wins over client declarations`() {
-        val negotiation = negotiate(
-            InitializeParams().apply {
-                capabilities = LspClientCapabilitiesBuilder.fullFeatured()
-            },
-            serverFeatures = CangjieLspFeatureSet.none(),
-            descriptor = descriptor.copy(pullDiagnosticsEnabled = true),
-        )
+        val negotiation =
+            negotiate(
+                InitializeParams().apply {
+                    capabilities = LspClientCapabilitiesBuilder.fullFeatured()
+                },
+                serverFeatures = CangjieLspFeatureSet.none(),
+                descriptor = descriptor.copy(pullDiagnosticsEnabled = true),
+            )
 
         assertEquals(CangjieLspFeatureSet.none(), negotiation.features)
         assertFalse(negotiation.pullDiagnostics)
@@ -104,25 +106,30 @@ class CangjieClientCapabilityNegotiatorTest {
     fun `diagnostics channel follows publish fallback and explicit absence`() {
         val legacy = negotiate(InitializeParams())
 
-        val publishOnly = negotiate(
-            InitializeParams().apply {
-                capabilities = ClientCapabilities().apply {
-                    textDocument = TextDocumentClientCapabilities().apply {
-                        publishDiagnostics = PublishDiagnosticsCapabilities()
-                    }
-                    workspace = WorkspaceClientCapabilities()
-                }
-            },
-        )
+        val publishOnly =
+            negotiate(
+                InitializeParams().apply {
+                    capabilities =
+                        ClientCapabilities().apply {
+                            textDocument =
+                                TextDocumentClientCapabilities().apply {
+                                    publishDiagnostics = PublishDiagnosticsCapabilities()
+                                }
+                            workspace = WorkspaceClientCapabilities()
+                        }
+                },
+            )
 
-        val emptyExplicit = negotiate(
-            InitializeParams().apply {
-                capabilities = ClientCapabilities().apply {
-                    textDocument = TextDocumentClientCapabilities()
-                    workspace = WorkspaceClientCapabilities()
-                }
-            },
-        )
+        val emptyExplicit =
+            negotiate(
+                InitializeParams().apply {
+                    capabilities =
+                        ClientCapabilities().apply {
+                            textDocument = TextDocumentClientCapabilities()
+                            workspace = WorkspaceClientCapabilities()
+                        }
+                },
+            )
 
         assertTrue(legacy.features.diagnostics)
         assertTrue(publishOnly.features.diagnostics)
@@ -135,9 +142,10 @@ class CangjieClientCapabilityNegotiatorTest {
      */
     @Test
     fun `pull diagnostics require descriptor opt in and client diagnostic support`() {
-        val client = InitializeParams().apply {
-            capabilities = LspClientCapabilitiesBuilder.pullDiagnostics()
-        }
+        val client =
+            InitializeParams().apply {
+                capabilities = LspClientCapabilitiesBuilder.pullDiagnostics()
+            }
 
         val defaultDescriptor = negotiate(client, descriptor = descriptor)
         val enabledDescriptor = negotiate(client, descriptor = descriptor.copy(pullDiagnosticsEnabled = true))
@@ -175,14 +183,17 @@ class CangjieClientCapabilityNegotiatorTest {
      */
     @Test
     fun `workspace flags require both sides to allow them`() {
-        val client = InitializeParams().apply {
-            capabilities = ClientCapabilities().apply {
-                workspace = WorkspaceClientCapabilities().apply {
-                    workspaceFolders = true
-                    applyEdit = true
-                }
+        val client =
+            InitializeParams().apply {
+                capabilities =
+                    ClientCapabilities().apply {
+                        workspace =
+                            WorkspaceClientCapabilities().apply {
+                                workspaceFolders = true
+                                applyEdit = true
+                            }
+                    }
             }
-        }
 
         val allowed = negotiate(client)
         val foldersDisabled = negotiate(client, descriptor = descriptor.copy(workspaceFoldersSupported = false))
@@ -196,11 +207,13 @@ class CangjieClientCapabilityNegotiatorTest {
     /**
      * 用指定客户端能力构造初始化参数。
      */
-    private fun withEncodings(encodings: List<String>): InitializeParams = InitializeParams().apply {
-        capabilities = ClientCapabilities().apply {
-            general = GeneralClientCapabilities().apply { positionEncodings = encodings }
+    private fun withEncodings(encodings: List<String>): InitializeParams =
+        InitializeParams().apply {
+            capabilities =
+                ClientCapabilities().apply {
+                    general = GeneralClientCapabilities().apply { positionEncodings = encodings }
+                }
         }
-    }
 
     /**
      * 按测试默认描述执行协商。
@@ -209,6 +222,5 @@ class CangjieClientCapabilityNegotiatorTest {
         params: InitializeParams,
         serverFeatures: CangjieLspFeatureSet = defaults,
         descriptor: CangjieLanguageServerDescriptor = this.descriptor,
-    ): CangjieClientCapabilityNegotiation =
-        CangjieClientCapabilityNegotiator.negotiate(params, serverFeatures, descriptor)
+    ): CangjieClientCapabilityNegotiation = CangjieClientCapabilityNegotiator.negotiate(params, serverFeatures, descriptor)
 }

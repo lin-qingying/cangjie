@@ -1,49 +1,49 @@
 package org.cangnova.cangjie.analysis.api.cfir.references
 
-import org.cangnova.cangjie.cfir.CfirQualifierPart
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.CaSymbolByCfirBuilder
 import org.cangnova.cangjie.analysis.api.cfir.buildSymbol
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
 import org.cangnova.cangjie.analysis.api.projectStructure.CaLibrarySourceModule
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
+import org.cangnova.cangjie.cfir.CfirQualifierPart
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
-import org.cangnova.cangjie.cfir.diagnostic.ConeUnmatchedTypeArgumentsError
-import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
-import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.declarations.builder.buildImport
+import org.cangnova.cangjie.cfir.diagnostic.ConeUnmatchedTypeArgumentsError
+import org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder
+import org.cangnova.cangjie.cfir.expressions.CfirResolvable
+import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
 import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
 import org.cangnova.cangjie.cfir.references.CfirReference
-import org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.references.CfirSuperReference
 import org.cangnova.cangjie.cfir.references.CfirThisReference
+import org.cangnova.cangjie.cfir.resolve.getContainingClassSymbol
+import org.cangnova.cangjie.cfir.resolve.providers.CfirLookupOrigin
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.resolveImportBinding
 import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportTarget
 import org.cangnova.cangjie.cfir.resolve.services.resolveSymbols
-import org.cangnova.cangjie.cfir.resolve.providers.CfirLookupOrigin
-import org.cangnova.cangjie.cfir.resolve.resolveImportBinding
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.toSymbol
-import org.cangnova.cangjie.cfir.resolve.getContainingClassSymbol
+import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.extendProviderOrNull
 import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeLookupTagBasedType
 import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
-import org.cangnova.cangjie.cfir.types.optionElementType
-import org.cangnova.cangjie.cfir.session.extendProviderOrNull
-import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.types.abbreviatedTypeOrSelf
+import org.cangnova.cangjie.cfir.types.optionElementType
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjDotQualifiedExpression
 import org.cangnova.cangjie.psi.CjElement
-import org.cangnova.cangjie.psi.CjNameReferenceExpression
 import org.cangnova.cangjie.psi.CjEnumPattern
-import org.cangnova.cangjie.psi.CjImportItem
 import org.cangnova.cangjie.psi.CjImportGroup
+import org.cangnova.cangjie.psi.CjImportItem
 import org.cangnova.cangjie.psi.CjImportPathOwner
+import org.cangnova.cangjie.psi.CjNameReferenceExpression
 import org.cangnova.cangjie.psi.CjOptionType
 import org.cangnova.cangjie.psi.CjPackageDirective
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
@@ -99,10 +99,11 @@ internal object CfirReferenceResolveHelper {
         }
 
         val adjustedResolutionExpression = adjustResolutionExpression(expression)
-        val cfir = adjustedResolutionExpression.getOrBuildCfir(analysisSession.resolutionFacade)
-            ?: (expression.parent as? CjDotQualifiedExpression)
-                ?.takeIf { it.selectorExpression === expression }
-                ?.getOrBuildCfir(analysisSession.resolutionFacade) as? CfirResolvedQualifier
+        val cfir =
+            adjustedResolutionExpression.getOrBuildCfir(analysisSession.resolutionFacade)
+                ?: (expression.parent as? CjDotQualifiedExpression)
+                    ?.takeIf { it.selectorExpression === expression }
+                    ?.getOrBuildCfir(analysisSession.resolutionFacade) as? CfirResolvedQualifier
 
         if (expression.patternConstructorOwner() != null) {
             // 名字位置由正式 LL mapping 给出实际引用；失败候选不能变成 constructor 使用身份。
@@ -115,19 +116,47 @@ internal object CfirReferenceResolveHelper {
             return getSymbolsByUserTypeQualifierPart(expression, analysisSession, symbolBuilder)
         }
 
-        val result = when (cfir) {
-            is org.cangnova.cangjie.cfir.expressions.CfirAssignment ->
-                if (expression is org.cangnova.cangjie.psi.CjOperationReferenceExpression) emptyList()
-                else (cfir.lValue as? org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression)
-                    ?.calleeReference?.toCaTargetSymbols(symbolBuilder).orEmpty()
-            is CfirResolvedQualifier -> getSymbolsByResolvedQualifier(cfir, symbolBuilder)
-            is CfirResolvedTypeRef -> getSymbolsForResolvedTypeRef(cfir, expression, analysisSession, symbolBuilder)
-            is CfirTypeParameter -> listOf(symbolBuilder.buildSymbol(cfir.symbol))
-            is CfirResolvable -> getSymbolsByResolvable(cfir, symbolBuilder)
-            is CfirResolvedNamedReference -> cfir.toCaTargetSymbols(symbolBuilder)
-            is CfirErrorNamedReference -> cfir.toCaTargetSymbols(symbolBuilder)
-            else -> emptyList()
-        }
+        val result =
+            when (cfir) {
+                is org.cangnova.cangjie.cfir.expressions.CfirAssignment -> {
+                    if (expression is org.cangnova.cangjie.psi.CjOperationReferenceExpression) {
+                        emptyList()
+                    } else {
+                        (cfir.lValue as? org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression)
+                            ?.calleeReference
+                            ?.toCaTargetSymbols(symbolBuilder)
+                            .orEmpty()
+                    }
+                }
+
+                is CfirResolvedQualifier -> {
+                    getSymbolsByResolvedQualifier(cfir, symbolBuilder)
+                }
+
+                is CfirResolvedTypeRef -> {
+                    getSymbolsForResolvedTypeRef(cfir, expression, analysisSession, symbolBuilder)
+                }
+
+                is CfirTypeParameter -> {
+                    listOf(symbolBuilder.buildSymbol(cfir.symbol))
+                }
+
+                is CfirResolvable -> {
+                    getSymbolsByResolvable(cfir, symbolBuilder)
+                }
+
+                is CfirResolvedNamedReference -> {
+                    cfir.toCaTargetSymbols(symbolBuilder)
+                }
+
+                is CfirErrorNamedReference -> {
+                    cfir.toCaTargetSymbols(symbolBuilder)
+                }
+
+                else -> {
+                    emptyList()
+                }
+            }
         return result
     }
 
@@ -200,8 +229,11 @@ internal object CfirReferenceResolveHelper {
         val names = references.map { it.referenceExpression?.referencedName ?: return emptyList() }
         // 若类型引用已解析出真实目标，优先按首段导入包或已解析类所属包恢复真实包路径与组织名，
         // 避免把 `import std.core; let x: core.String` 误拼为顶层包 `core`。
-        val targetClassId = (effectiveConeType.abbreviatedTypeOrSelf.toSymbol(typeRef.resolutionSession(analysisSession))
-            as? org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol<*>)?.classId
+        val targetClassId =
+            (
+                effectiveConeType.abbreviatedTypeOrSelf.toSymbol(typeRef.resolutionSession(analysisSession))
+                    as? org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol<*>
+            )?.classId
         if (names.size == 1 && targetClassId != null && !targetClassId.packageFqName.isRoot) {
             val importedPackage = resolveImportedPackageForUserType(selected, names.single(), targetClassId.packageFqName)
             if (importedPackage != null) {
@@ -222,23 +254,33 @@ internal object CfirReferenceResolveHelper {
     internal fun CjElement.enclosingOptionTypeDepth(typeRef: CfirResolvedTypeRef): Int {
         val anchorPsi = typeRef.source?.psi
         var depth = 0
-        var current: com.intellij.psi.PsiElement? = when (this) {
-            is CjSimpleNameExpression -> parent
-            else -> this
-        }
+        var current: com.intellij.psi.PsiElement? =
+            when (this) {
+                is CjSimpleNameExpression -> parent
+                else -> this
+            }
         while (current != null) {
             if (current === anchorPsi) {
                 if (current is CjOptionType) depth++
                 break
             }
             when (current) {
-                is CjUserType -> current = current.parent
+                is CjUserType -> {
+                    current = current.parent
+                }
+
                 is CjOptionType -> {
                     depth++
                     current = current.parent
                 }
-                is CjTypeReference -> break
-                else -> break
+
+                is CjTypeReference -> {
+                    break
+                }
+
+                else -> {
+                    break
+                }
             }
         }
         return depth
@@ -282,8 +324,7 @@ internal object CfirReferenceResolveHelper {
     /**
      * 判断简单名是否只是用户类型限定路径中的中间片段。
      */
-    internal fun isPartOfUserTypeRefQualifier(expression: CjSimpleNameExpression): Boolean =
-        expression.isPartOfUserTypeRefQualifier()
+    internal fun isPartOfUserTypeRefQualifier(expression: CjSimpleNameExpression): Boolean = expression.isPartOfUserTypeRefQualifier()
 
     private fun CjSimpleNameExpression.isPartOfUserTypeRefQualifier(): Boolean {
         var currentParent = parent
@@ -437,8 +478,7 @@ internal object CfirReferenceResolveHelper {
     internal fun CfirResolvedTypeRef.toTargetSymbol(
         analysisSession: CaCfirSession,
         symbolBuilder: CaSymbolByCfirBuilder,
-    ): org.cangnova.cangjie.analysis.api.symbols.CaSymbol? =
-        coneType.toTargetSymbol(this, analysisSession, symbolBuilder)
+    ): org.cangnova.cangjie.analysis.api.symbols.CaSymbol? = coneType.toTargetSymbol(this, analysisSession, symbolBuilder)
 
     private fun ConeCangJieType.toTargetSymbol(
         typeRef: CfirResolvedTypeRef,
@@ -460,15 +500,17 @@ internal object CfirReferenceResolveHelper {
         symbolBuilder: CaSymbolByCfirBuilder,
     ): org.cangnova.cangjie.analysis.api.symbols.CaSymbol? {
         val targetType = abbreviatedTypeOrSelf
-        val resolvedSymbol = when (targetType) {
-            is ConeTypeAliasType -> targetType.classId.toSymbol(session)
-            is ConeLookupTagBasedType -> targetType.lookupTag.toSymbol(session)
-            else -> null
-        }
-        val symbol = resolvedSymbol ?: run {
-            val diagnostic = (this as? ConeErrorType)?.diagnostic
-            (diagnostic as? ConeUnmatchedTypeArgumentsError)?.symbol
-        }
+        val resolvedSymbol =
+            when (targetType) {
+                is ConeTypeAliasType -> targetType.classId.toSymbol(session)
+                is ConeLookupTagBasedType -> targetType.lookupTag.toSymbol(session)
+                else -> null
+            }
+        val symbol =
+            resolvedSymbol ?: run {
+                val diagnostic = (this as? ConeErrorType)?.diagnostic
+                (diagnostic as? ConeUnmatchedTypeArgumentsError)?.symbol
+            }
         return symbol?.buildSymbol(symbolBuilder)
     }
 
@@ -484,8 +526,8 @@ internal object CfirReferenceResolveHelper {
             analysisSession.cfirSession
         }
     }
-
 }
+
 /**
  * [CfirReferenceResolveHelper.toTargetSymbol] 的顶层桥接。
  *

@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.cfir.serialization.cjo
 
-import PackageFormat.DeclKind
 import PackageFormat.DeclInfo
+import PackageFormat.DeclKind
 import PackageFormat.EnumInfo
 import PackageFormat.FuncInfo
 import PackageFormat.ImportSpec
@@ -216,8 +216,12 @@ class CjoPackageHeader(
                 ) {
                     macroNames += name
                     val function = if (decl.infoType == DeclInfo.FuncInfo) decl.info(FuncInfo()) as? FuncInfo else null
-                    val parameterCount = function?.funcBody?.takeIf { it.paramListsLength > 0 }
-                        ?.paramLists(0)?.paramsLength
+                    val parameterCount =
+                        function
+                            ?.funcBody
+                            ?.takeIf { it.paramListsLength > 0 }
+                            ?.paramLists(0)
+                            ?.paramsLength
                     macroSignatures.getOrPut(name) { mutableListOf() }.add(CjoMacroSignature(index, parameterCount))
                 }
 
@@ -260,7 +264,10 @@ class CjoPackageHeader(
 }
 
 /** 宏声明身份按所属 CJO 的物理索引保留；同名同参数个数的不同声明也不能合并。 */
-data class CjoMacroSignature(val declarationIndex: Int, val parameterCount: Int?)
+data class CjoMacroSignature(
+    val declarationIndex: Int,
+    val parameterCount: Int?,
+)
 
 /**
  * `.cjo` 文件中的单条 import 规格。

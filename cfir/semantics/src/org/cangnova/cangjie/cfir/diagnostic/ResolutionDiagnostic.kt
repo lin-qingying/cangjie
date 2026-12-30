@@ -30,7 +30,9 @@ data class MemberLookupBlockedByDeclaredSupertype(
 ) : ResolutionDiagnostic(CandidateApplicability.HIDDEN)
 
 /** 实际作用域存在未完成的宏语义依赖；不制造候选，最终空查找保留这个明确原因。 */
-data class MacroLookupIncomplete(val diagnostic: ConeDiagnostic) : ResolutionDiagnostic(CandidateApplicability.HIDDEN)
+data class MacroLookupIncomplete(
+    val diagnostic: ConeDiagnostic,
+) : ResolutionDiagnostic(CandidateApplicability.HIDDEN)
 
 /**
  * 官方 CheckWithCache 按当前候选的目标整数类型检查字面量范围。

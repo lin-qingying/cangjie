@@ -3,12 +3,12 @@ package org.cangnova.cangjie.lsp.completion
 import org.cangnova.cangjie.ide.completion.api.CompletionItemKind
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionIdentityKind
-import org.cangnova.cangjie.ide.completion.api.lookup.CompletionSymbolKind
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionOrigin
+import org.cangnova.cangjie.ide.completion.api.lookup.CompletionSymbolKind
 import org.cangnova.cangjie.ide.completion.impl.shared.completionSnapshot
-import org.eclipse.lsp4j.CompletionItemKind as LspCompletionItemKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.eclipse.lsp4j.CompletionItemKind as LspCompletionItemKind
 
 /**
  * 候选类别映射的纯单元测试。
@@ -123,16 +123,17 @@ class LspCompletionItemKindProviderTest {
      */
     @Test
     fun `enum constructor symbol kind overrides member shape`() {
-        val snapshot = completionSnapshot(
-            lookupString = "Fast",
-            kind = CompletionItemKind.MEMBER,
-            origin = CompletionOrigin.MEMBER,
-            identityKind = CompletionIdentityKind.SYMBOL,
-            tailText = "",
-            typeText = "",
-        ).apply {
-            symbolKind = CompletionSymbolKind.ENUM_CONSTRUCTOR
-        }.build()
+        val snapshot =
+            completionSnapshot(
+                lookupString = "Fast",
+                kind = CompletionItemKind.MEMBER,
+                origin = CompletionOrigin.MEMBER,
+                identityKind = CompletionIdentityKind.SYMBOL,
+                tailText = "",
+                typeText = "",
+            ).apply {
+                symbolKind = CompletionSymbolKind.ENUM_CONSTRUCTOR
+            }.build()
         assertEquals(LspCompletionItemKind.EnumMember, LspCompletionItemKindProvider.kindOf(snapshot))
     }
 
@@ -181,9 +182,10 @@ class LspCompletionItemKindProviderTest {
     private fun kindOfSymbol(
         kind: CompletionItemKind,
         tailText: String = "",
-    ): LspCompletionItemKind = LspCompletionItemKindProvider.kindOf(
-        snapshot(identityKind = CompletionIdentityKind.SYMBOL, kind = kind, tailText = tailText),
-    )
+    ): LspCompletionItemKind =
+        LspCompletionItemKindProvider.kindOf(
+            snapshot(identityKind = CompletionIdentityKind.SYMBOL, kind = kind, tailText = tailText),
+        )
 
     /**
      * 构造候选快照。
@@ -192,12 +194,13 @@ class LspCompletionItemKindProviderTest {
         identityKind: CompletionIdentityKind,
         kind: CompletionItemKind = CompletionItemKind.TOP_LEVEL,
         tailText: String = "",
-    ): CompletionSnapshot = completionSnapshot(
-        lookupString = "candidate",
-        kind = kind,
-        origin = CompletionOrigin.TOP_LEVEL,
-        identityKind = identityKind,
-        tailText = tailText,
-        typeText = "",
-    ).build()
+    ): CompletionSnapshot =
+        completionSnapshot(
+            lookupString = "candidate",
+            kind = kind,
+            origin = CompletionOrigin.TOP_LEVEL,
+            identityKind = identityKind,
+            tailText = tailText,
+            typeText = "",
+        ).build()
 }

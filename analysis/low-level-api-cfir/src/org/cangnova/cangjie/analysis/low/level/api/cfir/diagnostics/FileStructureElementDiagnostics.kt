@@ -38,22 +38,34 @@ internal class FileStructureElementDiagnostics(
         return result
     }
 
-    private val diagnosticByDefaultCheckers: FileStructureElementDiagnosticList get() = diagnostics(DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS)
+    private val diagnosticByDefaultCheckers: FileStructureElementDiagnosticList get() =
+        diagnostics(
+            DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS,
+        )
 
     /**
      * extra checker 产生的 diagnostics。
      */
-    private val diagnosticByExtraCheckers: FileStructureElementDiagnosticList get() = diagnostics(DiagnosticCheckerFilter.ONLY_EXTRA_CHECKERS)
+    private val diagnosticByExtraCheckers: FileStructureElementDiagnosticList get() =
+        diagnostics(
+            DiagnosticCheckerFilter.ONLY_EXTRA_CHECKERS,
+        )
 
     /**
      * experimental checker 产生的 diagnostics。
      */
-    private val diagnosticByExperimentalCheckers: FileStructureElementDiagnosticList get() = diagnostics(DiagnosticCheckerFilter.ONLY_EXPERIMENTAL_CHECKERS)
+    private val diagnosticByExperimentalCheckers: FileStructureElementDiagnosticList get() =
+        diagnostics(
+            DiagnosticCheckerFilter.ONLY_EXPERIMENTAL_CHECKERS,
+        )
 
     /**
      * 按 filter 聚合指定 PSI 元素上的 diagnostics。
      */
-    fun diagnosticsFor(filter: DiagnosticCheckerFilter, element: PsiElement): List<CjPsiDiagnostic> =
+    fun diagnosticsFor(
+        filter: DiagnosticCheckerFilter,
+        element: PsiElement,
+    ): List<CjPsiDiagnostic> =
         SmartList<CjPsiDiagnostic>().apply {
             if (filter.runDefaultCheckers) {
                 addAll(diagnosticByDefaultCheckers.diagnosticsFor(element))
@@ -118,35 +130,37 @@ internal class FileStructureElementDiagnostics(
     private fun diagnosticListsFor(
         filter: DiagnosticCheckerFilter,
         platformCheckerComponents: LLCfirModuleResolveComponents,
-    ): List<FileStructureElementDiagnosticList> = buildList {
-        val ownerComponents = retriever.moduleComponents
-        val checkerFilters = buildList {
-            if (filter.runDefaultCheckers) add(DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS)
-            if (filter.runExtraCheckers) add(DiagnosticCheckerFilter.ONLY_EXTRA_CHECKERS)
-            if (filter.runExperimentalCheckers) add(DiagnosticCheckerFilter.ONLY_EXPERIMENTAL_CHECKERS)
-        }
+    ): List<FileStructureElementDiagnosticList> =
+        buildList {
+            val ownerComponents = retriever.moduleComponents
+            val checkerFilters =
+                buildList {
+                    if (filter.runDefaultCheckers) add(DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS)
+                    if (filter.runExtraCheckers) add(DiagnosticCheckerFilter.ONLY_EXTRA_CHECKERS)
+                    if (filter.runExperimentalCheckers) add(DiagnosticCheckerFilter.ONLY_EXPERIMENTAL_CHECKERS)
+                }
 
-        for (checkerFilter in checkerFilters) {
-            add(
-                ownerComponents.diagnosticsCollector.getOrComputeContextualDiagnostics(
-                    this@FileStructureElementDiagnostics,
-                    checkerFilter,
-                    MppCheckerKind.Common,
-                    ownerComponents,
-                ) {
-                    retriever.retrieve(checkerFilter, ownerComponents, MppCheckerKind.Common)
-                }
-            )
-            add(
-                platformCheckerComponents.diagnosticsCollector.getOrComputeContextualDiagnostics(
-                    this@FileStructureElementDiagnostics,
-                    checkerFilter,
-                    MppCheckerKind.Platform,
-                    platformCheckerComponents,
-                ) {
-                    retriever.retrieve(checkerFilter, platformCheckerComponents, MppCheckerKind.Platform)
-                }
-            )
+            for (checkerFilter in checkerFilters) {
+                add(
+                    ownerComponents.diagnosticsCollector.getOrComputeContextualDiagnostics(
+                        this@FileStructureElementDiagnostics,
+                        checkerFilter,
+                        MppCheckerKind.Common,
+                        ownerComponents,
+                    ) {
+                        retriever.retrieve(checkerFilter, ownerComponents, MppCheckerKind.Common)
+                    },
+                )
+                add(
+                    platformCheckerComponents.diagnosticsCollector.getOrComputeContextualDiagnostics(
+                        this@FileStructureElementDiagnostics,
+                        checkerFilter,
+                        MppCheckerKind.Platform,
+                        platformCheckerComponents,
+                    ) {
+                        retriever.retrieve(checkerFilter, platformCheckerComponents, MppCheckerKind.Platform)
+                    },
+                )
+            }
         }
-    }
 }

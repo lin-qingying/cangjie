@@ -4,9 +4,8 @@ import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.types.CaCfirType
 import org.cangnova.cangjie.analysis.api.impl.base.test.configurators.CaAnalysisApiDecompiledTestServiceRegistrar
-import org.cangnova.cangjie.analysis.api.standalone.projectStructure.AnalysisApiServiceRegistrar
-import org.cangnova.cangjie.test.services.TestServices
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
+import org.cangnova.cangjie.analysis.api.standalone.projectStructure.AnalysisApiServiceRegistrar
 import org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
 import org.cangnova.cangjie.analysis.api.types.CaErrorType
 import org.cangnova.cangjie.analysis.api.types.CaType
@@ -22,13 +21,15 @@ import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjMacroDeclaration
+import org.cangnova.cangjie.test.services.TestServices
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 /** 冷查询宏签名，类型来自实际 std.ast 库；不预热宏返回类型或正文 diagnostics。 */
-class MacroSignatureLazyResolveTest : AbstractAnalysisApiExecutionTest(
-    "analysis/analysis-api-cfir/testData/macroSignatureLazy",
-) {
+class MacroSignatureLazyResolveTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/analysis-api-cfir/testData/macroSignatureLazy",
+    ) {
     override val configurator = CaCfirStandaloneAnalysisApiTestConfigurator
 
     /** 参数类型使用实际 std.ast CJO，与既有 standalone 库测试使用同一服务宿主。 */
@@ -44,7 +45,11 @@ class MacroSignatureLazyResolveTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun defaultReturnType(mainFile: CjFile) = assertColdSignature(mainFile, parameterFirst = false, parameterCount = 1)
 
-    private fun assertColdSignature(mainFile: CjFile, parameterFirst: Boolean, parameterCount: Int) {
+    private fun assertColdSignature(
+        mainFile: CjFile,
+        parameterFirst: Boolean,
+        parameterCount: Int,
+    ) {
         val psi = PsiTreeUtil.findChildrenOfType(mainFile, CjMacroDeclaration::class.java).single()
         assertEquals(parameterCount, psi.valueParameters.size)
         analyzeForTest(psi) {
@@ -54,7 +59,11 @@ class MacroSignatureLazyResolveTest : AbstractAnalysisApiExecutionTest(
             val macroSymbol = assertInstanceOf(CaMacroSymbol::class.java, psi.symbol)
             if (parameterFirst) {
                 // 直接从参数 PSI 首查 returnType，不能依赖先读取 macroSymbol.returnType。
-                assertTokens(psi.valueParameters.first().symbol.returnType)
+                assertTokens(
+                    psi.valueParameters
+                        .first()
+                        .symbol.returnType,
+                )
             } else {
                 assertTokens(macroSymbol.returnType)
             }
@@ -73,18 +82,28 @@ class MacroSignatureLazyResolveTest : AbstractAnalysisApiExecutionTest(
     }
 
     private fun assertTokens(type: CaType) {
-        val classType = assertInstanceOf(
-            CaUsualClassType::class.java,
-            type,
-            if (type is CaErrorType) {
-                val diagnostic = ((type as CaCfirType).coneType as ConeErrorType).diagnostic
-                val candidates = (diagnostic as? ConeAmbiguityError)?.candidatesWithErrors?.keys?.map { candidate ->
-                    val declaration = candidate.symbol.cfir
-                    "${candidate.symbol}: owner=${declaration.moduleData}, origin=${declaration.origin}, source=${declaration.source}"
-                }.orEmpty()
-                "${type.errorMessage}; candidates=$candidates"
-            } else type.toString(),
-        )
+        val classType =
+            assertInstanceOf(
+                CaUsualClassType::class.java,
+                type,
+                if (type is CaErrorType) {
+                    val diagnostic = ((type as CaCfirType).coneType as ConeErrorType).diagnostic
+                    val candidates =
+                        (diagnostic as? ConeAmbiguityError)
+                            ?.candidatesWithErrors
+                            ?.keys
+                            ?.map { candidate ->
+                                val declaration = candidate.symbol.cfir
+                                (
+                                    "${candidate.symbol}: owner=${declaration.moduleData}, origin=" +
+                                        "${declaration.origin}, source=${declaration.source}"
+                                )
+                            }.orEmpty()
+                    "${type.errorMessage}; candidates=$candidates"
+                } else {
+                    type.toString()
+                },
+            )
         // ClassId 只作为类型结果 oracle，不用它查询或恢复声明。
         assertEquals("std.ast.Tokens", classType.classId.asSingleFqName().asString())
     }

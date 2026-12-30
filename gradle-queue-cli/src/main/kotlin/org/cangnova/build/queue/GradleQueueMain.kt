@@ -32,12 +32,19 @@ fun main(rawArgs: Array<String>) {
     val journal = QueueJournal(projectDir)
 
     when {
-        opts.showQueue -> { printQueue(journal); exitProcess(0) }
+        opts.showQueue -> {
+            printQueue(journal)
+            exitProcess(0)
+        }
+
         opts.killCurrent -> {
             val ok = killCurrentOwner(projectDir)
             println(
-                if (ok) "[GradleQueue] current owner process tree killed"
-                else "[GradleQueue] no current owner to kill"
+                if (ok) {
+                    "[GradleQueue] current owner process tree killed"
+                } else {
+                    "[GradleQueue] no current owner to kill"
+                },
             )
             exitProcess(if (ok) 0 else 1)
         }
@@ -50,13 +57,14 @@ fun main(rawArgs: Array<String>) {
     }
 
     val id = UUID.randomUUID().toString().substring(0, 8)
-    val entry = QueueEntry(
-        id = id,
-        args = opts.args,
-        pid = ProcessHandleUtil.currentPid,
-        owner = "pid@${ProcessHandleUtil.currentPid}",
-        submitAt = System.currentTimeMillis(),
-    )
+    val entry =
+        QueueEntry(
+            id = id,
+            args = opts.args,
+            pid = ProcessHandleUtil.currentPid,
+            owner = "pid@${ProcessHandleUtil.currentPid}",
+            submitAt = System.currentTimeMillis(),
+        )
     journal.submit(entry)
 
     val lock = GlobalProjectLock(projectDir, ownerName = entry.owner)
@@ -70,21 +78,23 @@ fun main(rawArgs: Array<String>) {
 
     try {
         journal.markRunning(id)
-        val executor = GradleProcessExecutor(
-            projectDir = projectDir,
-            gradlewOverride = opts.gradlewOverride,
-            execDir = opts.execDir,
-            forceNoDaemon = opts.forceNoDaemon,
-        )
-        val result = try {
-            executor.exec(args = opts.args, inheritIO = !opts.captureOutput)
-        } catch (t: Throwable) {
-            // gradlew 未找到 / ProcessBuilder.start 抛 IOException / 权限问题等
-            System.err.println("[GradleQueue] EXEC ERROR: ${t.message}")
-            t.printStackTrace(System.err)
-            journal.markFinished(id, -4)
-            exitProcess(4)
-        }
+        val executor =
+            GradleProcessExecutor(
+                projectDir = projectDir,
+                gradlewOverride = opts.gradlewOverride,
+                execDir = opts.execDir,
+                forceNoDaemon = opts.forceNoDaemon,
+            )
+        val result =
+            try {
+                executor.exec(args = opts.args, inheritIO = !opts.captureOutput)
+            } catch (t: Throwable) {
+                // gradlew 未找到 / ProcessBuilder.start 抛 IOException / 权限问题等
+                System.err.println("[GradleQueue] EXEC ERROR: ${t.message}")
+                t.printStackTrace(System.err)
+                journal.markFinished(id, -4)
+                exitProcess(4)
+            }
         journal.markFinished(id, result.exitCode)
         when (result.exitCode) {
             0 -> System.err.println("[GradleQueue] gradlew finished success (exitCode=0)")
@@ -130,28 +140,62 @@ private fun parseArgs(raw: Array<String>): CliOptions {
                 require(i + 1 < raw.size) { "$a requires an argument" }
                 projectDir = Paths.get(raw[++i])
             }
-            a.startsWith("--project-dir=") -> projectDir = Paths.get(a.substringAfter('='))
+
+            a.startsWith("--project-dir=") -> {
+                projectDir = Paths.get(a.substringAfter('='))
+            }
+
             a == "--gradlew" -> {
                 require(i + 1 < raw.size) { "$a requires an argument" }
                 gradlewOverride = Paths.get(raw[++i])
             }
-            a.startsWith("--gradlew=") -> gradlewOverride = Paths.get(a.substringAfter('='))
+
+            a.startsWith("--gradlew=") -> {
+                gradlewOverride = Paths.get(a.substringAfter('='))
+            }
+
             a == "--exec-dir" -> {
                 require(i + 1 < raw.size) { "$a requires an argument" }
                 execDir = Paths.get(raw[++i])
             }
-            a.startsWith("--exec-dir=") -> execDir = Paths.get(a.substringAfter('='))
+
+            a.startsWith("--exec-dir=") -> {
+                execDir = Paths.get(a.substringAfter('='))
+            }
+
             a == "--timeout-minutes" -> {
                 require(i + 1 < raw.size) { "$a requires an argument" }
                 timeoutMin = raw[++i].toLong()
             }
-            a.startsWith("--timeout-minutes=") -> timeoutMin = a.substringAfter('=').toLong()
-            a == "--capture" -> capture = true
-            a == "--force-no-daemon" -> forceNoDaemon = true
-            a == "--show-queue" -> showQueue = true
-            a == "--kill-current" -> kill = true
-            a == "--help" || a == "-h" -> { printUsage(); exitProcess(0) }
-            else -> positional += a
+
+            a.startsWith("--timeout-minutes=") -> {
+                timeoutMin = a.substringAfter('=').toLong()
+            }
+
+            a == "--capture" -> {
+                capture = true
+            }
+
+            a == "--force-no-daemon" -> {
+                forceNoDaemon = true
+            }
+
+            a == "--show-queue" -> {
+                showQueue = true
+            }
+
+            a == "--kill-current" -> {
+                kill = true
+            }
+
+            a == "--help" || a == "-h" -> {
+                printUsage()
+                exitProcess(0)
+            }
+
+            else -> {
+                positional += a
+            }
         }
         i++
     }
@@ -204,21 +248,30 @@ private fun printQueue(journal: QueueJournal) {
     println("[GradleQueue] queue snapshot (${list.size} entries):")
     list.forEachIndexed { idx, e ->
         val ageSec = (System.currentTimeMillis() - e.submitAt) / 1000
-        val extra = when (e.status) {
-            QueueEntry.Status.RUNNING -> "runningSec=$ageSec exitCode=${e.exitCode}"
-            QueueEntry.Status.WAITING -> "waitedSec=$ageSec"
-            QueueEntry.Status.DONE -> "done exitCode=${e.exitCode} finishedAtSec=${(e.finishedAt ?: 0L) / 1000}"
-        }
+        val extra =
+            when (e.status) {
+                QueueEntry.Status.RUNNING -> "runningSec=$ageSec exitCode=${e.exitCode}"
+                QueueEntry.Status.WAITING -> "waitedSec=$ageSec"
+                QueueEntry.Status.DONE -> "done exitCode=${e.exitCode} finishedAtSec=${(e.finishedAt ?: 0L) / 1000}"
+            }
         println("  #$idx [${e.status}] id=${e.id} pid=${e.pid} $extra args=${e.args.joinToString(" ")}")
     }
 }
 
 private fun killCurrentOwner(projectDir: Path): Boolean {
     val ownerFile = projectDir.resolve(".gradle").resolve("queue").resolve("owner.pid")
-    if (!java.nio.file.Files.exists(ownerFile)) return false
-    val pid = runCatching {
-        java.nio.file.Files.readAllLines(ownerFile, Charsets.UTF_8)
-            .firstOrNull()?.trim()?.toLongOrNull()
-    }.getOrNull() ?: return false
+    if (!java.nio.file.Files
+            .exists(ownerFile)
+    ) {
+        return false
+    }
+    val pid =
+        runCatching {
+            java.nio.file.Files
+                .readAllLines(ownerFile, Charsets.UTF_8)
+                .firstOrNull()
+                ?.trim()
+                ?.toLongOrNull()
+        }.getOrNull() ?: return false
     return ProcessHandleUtil.killPid(pid)
 }

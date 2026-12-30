@@ -8,6 +8,7 @@ Module-specific implementation notes belong to the linked subsystem document. In
 
 | Gradle module | Subsystem | Responsibility | Owner documentation |
 | --- | --- | --- | --- |
+| `:agent` | Agent | Agent integration module | [owner](../../README.md) |
 | `:analysis:analysis-api` | Analysis | Public analysis API | [owner](../../analysis/README.md) |
 | `:analysis:analysis-api-cfir` | Analysis | CFIR-backed analysis implementation | [owner](../../analysis/README.md) |
 | `:analysis:analysis-api-cfir:analysis-api-cfir-generator` | Analysis | Analysis API source generator | [owner](../../analysis/README.md) |
@@ -59,6 +60,7 @@ Module-specific implementation notes belong to the linked subsystem document. In
 | `:code-insight:editor` | Code insight | Editor mechanics: folding, formatting and code style | [owner](../../code-insight/README.md) |
 | `:code-insight:highlighting` | Code insight | Lexical, structural and semantic highlighting | [owner](../../code-insight/README.md) |
 | `:code-insight:hints` | Code insight | Inlay hints: types, parameter names, lambdas, call chains | [owner](../../code-insight/README.md) |
+| `:code-insight:navigation` | Code insight | Navigation, type hierarchy and implementation search | [owner](../../code-insight/README.md) |
 | `:code-insight:refactoring` | Code insight | Rename and refactoring support | [owner](../../code-insight/README.md) |
 | `:common` | Common | Shared compiler domain model | [owner](../../common/README.md) |
 | `:common:diagnostics` | Common | Shared diagnostics framework | [owner](../../common/README.md) |

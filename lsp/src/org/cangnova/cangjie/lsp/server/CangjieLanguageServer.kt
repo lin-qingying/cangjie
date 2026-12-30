@@ -4,10 +4,10 @@ import org.cangnova.cangjie.CangJieCoreEnvironmentMode
 import org.cangnova.cangjie.analysis.macro.expansion.MacroSemanticExpansionEnvironment
 import org.cangnova.cangjie.lsp.CangjieLspServerOptions
 import org.cangnova.cangjie.lsp.analysis.LspMacroSemanticExpansionEnvironment
-import org.cangnova.cangjie.macro.expansion.MacroExpansionOutcome
 import org.cangnova.cangjie.lsp.capabilities.CangjieClientCapabilityNegotiator
 import org.cangnova.cangjie.lsp.capabilities.CangjieServerCapabilitiesFactory
 import org.cangnova.cangjie.lsp.state.LspProjectConfiguration
+import org.cangnova.cangjie.macro.expansion.MacroExpansionOutcome
 import org.eclipse.lsp4j.InitializeParams
 import org.eclipse.lsp4j.InitializeResult
 import org.eclipse.lsp4j.InitializedParams
@@ -50,10 +50,11 @@ class CangjieLanguageServer(
 
     /** 宏发布/失效回调运行在构造线程，诊断刷新必须等写屏障释放后执行。 */
     private fun scheduleMacroDiagnosticsRefresh() {
-        val refresh = synchronized(lifecycleLock) {
-            if (closed.get() || shutdownRequested.get() || !serverContextLazy.isInitialized()) return
-            serverContext.republishMacroDiagnostics()
-        }
+        val refresh =
+            synchronized(lifecycleLock) {
+                if (closed.get() || shutdownRequested.get() || !serverContextLazy.isInitialized()) return
+                serverContext.republishMacroDiagnostics()
+            }
         refresh.whenComplete { _, failure ->
             // worker 关闭时取消其拥有的 future；这是完成的生命周期终态，不是诊断失败。
             if (failure != null && !refresh.isCancelled) {
@@ -98,21 +99,26 @@ class CangjieLanguageServer(
      *
      * 只有 initialize 成功进入上下文创建路径时才会触发环境构造。
      */
-    private val environmentLazy = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        options.environmentFactory().also { environment ->
-            if (options.macroExpansion != null) {
-                val macroEnvironment = MacroSemanticExpansionEnvironment.getInstance(environment.project)
-                (macroEnvironment as? LspMacroSemanticExpansionEnvironment)?.addLifecycleListeners(
-                    publishListener = { _, _ -> scheduleMacroDiagnosticsRefresh() },
-                    invalidationListener = { scheduleMacroDiagnosticsRefresh() },
-                    abandonedListener = { _, outcome ->
-                        // 无宏终态结束 Pending 完成资格；同 session/revision 已完成请求由构造服务去重。
-                        if (outcome == MacroExpansionOutcome.FAILED || outcome == MacroExpansionOutcome.NO_MACRO_SURFACE) scheduleMacroDiagnosticsRefresh()
-                    },
-                )
+    private val environmentLazy =
+        lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+            options.environmentFactory().also { environment ->
+                if (options.macroExpansion != null) {
+                    val macroEnvironment = MacroSemanticExpansionEnvironment.getInstance(environment.project)
+                    (macroEnvironment as? LspMacroSemanticExpansionEnvironment)?.addLifecycleListeners(
+                        publishListener = { _, _ -> scheduleMacroDiagnosticsRefresh() },
+                        invalidationListener = { scheduleMacroDiagnosticsRefresh() },
+                        abandonedListener = { _, outcome ->
+                            // 无宏终态结束 Pending 完成资格；同 session/revision 已完成请求由构造服务去重。
+                            if (outcome == MacroExpansionOutcome.FAILED ||
+                                outcome == MacroExpansionOutcome.NO_MACRO_SURFACE
+                            ) {
+                                scheduleMacroDiagnosticsRefresh()
+                            }
+                        },
+                    )
+                }
             }
         }
-    }
 
     /**
      * 当前服务端使用的 LSP 运行环境。
@@ -122,17 +128,18 @@ class CangjieLanguageServer(
     /**
      * 惰性创建服务端运行上下文。
      */
-    private val serverContextLazy = lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        CangjieServerContext(
-            descriptor = options.descriptor,
-            environment = environment,
-            retainDiagnosticCollectionFailures = options.environmentMode == CangJieCoreEnvironmentMode.UnitTest,
-            analysisFacadeFactory = options.analysisFacadeFactory,
-        ).also { context ->
-            (MacroSemanticExpansionEnvironment.getInstance(environment.project) as? LspMacroSemanticExpansionEnvironment)
-                ?.attachPublicationExecutor(context.requestExecutor)
+    private val serverContextLazy =
+        lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+            CangjieServerContext(
+                descriptor = options.descriptor,
+                environment = environment,
+                retainDiagnosticCollectionFailures = options.environmentMode == CangJieCoreEnvironmentMode.UnitTest,
+                analysisFacadeFactory = options.analysisFacadeFactory,
+            ).also { context ->
+                (MacroSemanticExpansionEnvironment.getInstance(environment.project) as? LspMacroSemanticExpansionEnvironment)
+                    ?.attachPublicationExecutor(context.requestExecutor)
+            }
         }
-    }
 
     /**
      * 当前服务端运行上下文。

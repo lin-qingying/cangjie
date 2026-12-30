@@ -266,24 +266,39 @@ internal class StubBasedCfirExtendBuilder(
     private fun buildMembers(
         extendPsi: CjExtend,
         local: StubBasedCfirDeserializationContext,
-    ): List<CfirDeclaration> = buildList {
-        val declarations = extendPsi.declarations
-        val binaryPropertyHeaders = local.memberDeserializer.loadBinaryPropertyHeaders(declarations.filterIsInstance<CjProperty>())
-        declarations.forEach { declaration ->
-            when (declaration) {
-                is CjNamedFunction -> add(
-                    local.memberDeserializer.loadFunction(
-                        declaration,
-                        classSymbol = null,
-                        session = local.session,
-                    ),
-                )
+    ): List<CfirDeclaration> =
+        buildList {
+            val declarations = extendPsi.declarations
+            val binaryPropertyHeaders = local.memberDeserializer.loadBinaryPropertyHeaders(declarations.filterIsInstance<CjProperty>())
+            declarations.forEach { declaration ->
+                when (declaration) {
+                    is CjNamedFunction -> {
+                        add(
+                            local.memberDeserializer.loadFunction(
+                                declaration,
+                                classSymbol = null,
+                                session = local.session,
+                            ),
+                        )
+                    }
 
-                is CjProperty -> add(local.memberDeserializer.loadProperty(declaration,
-                    binaryHeader = binaryPropertyHeaders.getValue(declaration)))
-                is CjFieldVariable -> add(local.memberDeserializer.loadFieldVariable(declaration))
-                else -> Unit
+                    is CjProperty -> {
+                        add(
+                            local.memberDeserializer.loadProperty(
+                                declaration,
+                                binaryHeader = binaryPropertyHeaders.getValue(declaration),
+                            ),
+                        )
+                    }
+
+                    is CjFieldVariable -> {
+                        add(local.memberDeserializer.loadFieldVariable(declaration))
+                    }
+
+                    else -> {
+                        Unit
+                    }
+                }
             }
         }
-    }
 }

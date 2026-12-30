@@ -26,52 +26,56 @@ class QuickFixCoverageMatrixTest {
      *
      * 新增注册时应把对应键加入本集合；移除注册必须显式更新此表并说明原因。
      */
-    private val promisedCoverage: List<Pair<KClass<out CaDiagnosticWithPsi<*>>, Channel>> = listOf(
-        // ---- import 族（普通通道）----
-        CaCfirDiagnostic.UnresolvedReference::class to Channel.LIST,
-        CaCfirDiagnostic.UnresolvedImport::class to Channel.LIST,
-        CaCfirDiagnostic.ImportAliasConflict::class to Channel.LIST,
-        CaCfirDiagnostic.UseExprWithoutImport::class to Channel.LIST,
-        CaCfirDiagnostic.UnusedImport::class to Channel.LIST,
-        // ---- 修饰符族（普通通道）----
-        CaCfirDiagnostic.RepeatedModifier::class to Channel.LIST,
-        CaCfirDiagnostic.RedundantModifier::class to Channel.LIST,
-        CaCfirDiagnostic.IncompatibleModifiers::class to Channel.LIST,
-        CaCfirDiagnostic.WrongModifierTarget::class to Channel.LIST,
-        CaCfirDiagnostic.WrongModifierContainingDeclaration::class to Channel.LIST,
-        CaCfirDiagnostic.RedundantModifierForTarget::class to Channel.LIST,
-        CaCfirDiagnostic.DeprecatedModifierForTarget::class to Channel.LIST,
-        // ---- 声明关系与属性族 ----
-        CaCfirDiagnostic.NothingToOverride::class to Channel.LIST,
-        CaCfirDiagnostic.IgnoreOpen::class to Channel.LIST,
-        CaCfirDiagnostic.CannotWeakenAccessPrivilege::class to Channel.LIST,
-        CaCfirDiagnostic.WeakVisibility::class to Channel.LIST,
-        CaCfirDiagnostic.ImmutablePropertyWithSetter::class to Channel.LAZY,
-        CaCfirDiagnostic.PropertyMustHaveAccessors::class to Channel.LIST,
-        // ---- match / 弃用族（普通通道）----
-        CaCfirDiagnostic.NonExhaustiveMatch::class to Channel.LIST,
-        CaCfirDiagnostic.DeprecatedWarning::class to Channel.LIST,
-        // ---- 抽象成员族（lazy 通道）----
-        CaCfirDiagnostic.TypeMismatch::class to Channel.LAZY,
-        CaCfirDiagnostic.PatternInitializerTypeMismatch::class to Channel.LAZY,
-        CaCfirDiagnostic.ReturnTypeMismatch::class to Channel.LAZY,
-        CaCfirDiagnostic.CannotConvertLiteral::class to Channel.LAZY,
-        CaCfirDiagnostic.UnresolvedReference::class to Channel.LAZY,
-        CaCfirDiagnostic.NotMemberOf::class to Channel.LAZY,
-        CaCfirDiagnostic.AbstractMemberNotImplemented::class to Channel.LAZY,
-        CaCfirDiagnostic.InterfaceMemberMustBeImplemented::class to Channel.LAZY,
-        // ---- import-on-the-fly 通道 ----
-        CaCfirDiagnostic.UnresolvedReference::class to Channel.IMPORT_ON_THE_FLY,
-        CaCfirDiagnostic.UseExprWithoutImport::class to Channel.IMPORT_ON_THE_FLY,
-    )
+    private val promisedCoverage: List<Pair<KClass<out CaDiagnosticWithPsi<*>>, Channel>> =
+        listOf(
+            // ---- import 族（普通通道）----
+            CaCfirDiagnostic.UnresolvedReference::class to Channel.LIST,
+            CaCfirDiagnostic.UnresolvedImport::class to Channel.LIST,
+            CaCfirDiagnostic.ImportAliasConflict::class to Channel.LIST,
+            CaCfirDiagnostic.UseExprWithoutImport::class to Channel.LIST,
+            CaCfirDiagnostic.UnusedImport::class to Channel.LIST,
+            // ---- 修饰符族（普通通道）----
+            CaCfirDiagnostic.RepeatedModifier::class to Channel.LIST,
+            CaCfirDiagnostic.RedundantModifier::class to Channel.LIST,
+            CaCfirDiagnostic.IncompatibleModifiers::class to Channel.LIST,
+            CaCfirDiagnostic.WrongModifierTarget::class to Channel.LIST,
+            CaCfirDiagnostic.WrongModifierContainingDeclaration::class to Channel.LIST,
+            CaCfirDiagnostic.RedundantModifierForTarget::class to Channel.LIST,
+            CaCfirDiagnostic.DeprecatedModifierForTarget::class to Channel.LIST,
+            // ---- 声明关系与属性族 ----
+            CaCfirDiagnostic.NothingToOverride::class to Channel.LIST,
+            CaCfirDiagnostic.IgnoreOpen::class to Channel.LIST,
+            CaCfirDiagnostic.CannotWeakenAccessPrivilege::class to Channel.LIST,
+            CaCfirDiagnostic.WeakVisibility::class to Channel.LIST,
+            CaCfirDiagnostic.ImmutablePropertyWithSetter::class to Channel.LAZY,
+            CaCfirDiagnostic.PropertyMustHaveAccessors::class to Channel.LIST,
+            // ---- match / 弃用族（普通通道）----
+            CaCfirDiagnostic.NonExhaustiveMatch::class to Channel.LIST,
+            CaCfirDiagnostic.DeprecatedWarning::class to Channel.LIST,
+            // ---- 抽象成员族（lazy 通道）----
+            CaCfirDiagnostic.TypeMismatch::class to Channel.LAZY,
+            CaCfirDiagnostic.PatternInitializerTypeMismatch::class to Channel.LAZY,
+            CaCfirDiagnostic.ReturnTypeMismatch::class to Channel.LAZY,
+            CaCfirDiagnostic.CannotConvertLiteral::class to Channel.LAZY,
+            CaCfirDiagnostic.UnresolvedReference::class to Channel.LAZY,
+            CaCfirDiagnostic.NotMemberOf::class to Channel.LAZY,
+            CaCfirDiagnostic.AbstractMemberNotImplemented::class to Channel.LAZY,
+            CaCfirDiagnostic.InterfaceMemberMustBeImplemented::class to Channel.LAZY,
+            // ---- import-on-the-fly 通道 ----
+            CaCfirDiagnostic.UnresolvedReference::class to Channel.IMPORT_ON_THE_FLY,
+            CaCfirDiagnostic.UseExprWithoutImport::class to Channel.IMPORT_ON_THE_FLY,
+        )
 
     /**
      * 注册键全部为具体诊断类：不允许 `CaDiagnosticWithPsi::class` 这类泛型基类键。
      */
     @Test
     fun allRegisteredKeysAreConcreteDiagnosticClasses() {
-        val genericKeys = registeredKeysByChannel().values.flatten()
-            .filter { it == CaDiagnosticWithPsi::class }
+        val genericKeys =
+            registeredKeysByChannel()
+                .values
+                .flatten()
+                .filter { it == CaDiagnosticWithPsi::class }
         assertTrue(
             genericKeys.isEmpty(),
             "注册键必须是具体诊断类，发现泛型基类键（会静默失效）: $genericKeys",
@@ -98,9 +102,10 @@ class QuickFixCoverageMatrixTest {
     @Test
     fun everyRegisteredDiagnosticIsTracked() {
         val promisedByChannel = promisedCoverage.groupBy({ it.second }, { it.first })
-        val untracked = registeredKeysByChannel().flatMap { (channel, keys) ->
-            (keys - promisedByChannel.getValue(channel).toSet()).map { "${channel.name}: ${it.simpleName}" }
-        }
+        val untracked =
+            registeredKeysByChannel().flatMap { (channel, keys) ->
+                (keys - promisedByChannel.getValue(channel).toSet()).map { "${channel.name}: ${it.simpleName}" }
+            }
         assertTrue(untracked.isEmpty(), "新增注册必须同步覆盖矩阵：$untracked")
     }
 

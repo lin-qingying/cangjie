@@ -23,12 +23,13 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class BuiltInAnnotationDocumentationTest : CjParsingTestCase(
-    dataPath = "",
-    fileExt = "cj",
-    fileType = CangJieFileType.INSTANCE,
-    CangJieParserDefinition(),
-) {
+class BuiltInAnnotationDocumentationTest :
+    CjParsingTestCase(
+        dataPath = "",
+        fileExt = "cj",
+        fileType = CangJieFileType.INSTANCE,
+        CangJieParserDefinition(),
+    ) {
     @BeforeEach
     fun setUpFixture() = setUp()
 
@@ -74,35 +75,40 @@ class BuiltInAnnotationDocumentationTest : CjParsingTestCase(
 
     @Test
     fun `HTML and Markdown render package declarations and subpackages sections`() {
-        val body = DocumentationBody(
-            sections = listOf(
-                DeclarationsSection(
-                    entries = listOf(
-                        LinkEntry("EmitMarker", "", DocumentationLink("EmitMarker", "demo.macros.EmitMarker")),
-                        LinkEntry("Helper", "", DocumentationLink("Helper", "demo.macros.Helper")),
+        val body =
+            DocumentationBody(
+                sections =
+                    listOf(
+                        DeclarationsSection(
+                            entries =
+                                listOf(
+                                    LinkEntry("EmitMarker", "", DocumentationLink("EmitMarker", "demo.macros.EmitMarker")),
+                                    LinkEntry("Helper", "", DocumentationLink("Helper", "demo.macros.Helper")),
+                                ),
+                            overflowCount = 3,
+                        ),
+                        SubpackagesSection(
+                            entries =
+                                listOf(
+                                    LinkEntry("core", "", DocumentationLink("core", "std.core")),
+                                ),
+                        ),
                     ),
-                    overflowCount = 3,
-                ),
-                SubpackagesSection(
-                    entries = listOf(
-                        LinkEntry("core", "", DocumentationLink("core", "std.core")),
-                    ),
-                ),
-            ),
-        )
+            )
         val html = HtmlDocumentationRenderer(project).renderBody(body)
         assertContains(html, "EmitMarker")
         assertContains(html, "Helper")
         assertContains(html, "core")
         assertContains(html, "3")
 
-        val markdown = MarkdownDocumentationRenderer().render(
-            DocumentationContent(
-                definition = "macro package demo.macros",
-                body = body,
-                container = null,
-            ),
-        )
+        val markdown =
+            MarkdownDocumentationRenderer().render(
+                DocumentationContent(
+                    definition = "macro package demo.macros",
+                    body = body,
+                    container = null,
+                ),
+            )
         assertContains(markdown, "`EmitMarker`")
         assertContains(markdown, "`Helper`")
         assertContains(markdown, "`core`")

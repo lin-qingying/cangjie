@@ -39,9 +39,11 @@ class CangjieRealSemanticsSyntaxMatrixTest : AbstractLspIntegrationTest() {
             val uri = fixture.uri("src/syntaxMatrix.cj")
             val text = fixture.text("src/syntaxMatrix.cj")
             session.openDocument(uri, text)
-            val diagnostics = session.documentDiagnostic(session.documentDiagnosticParams(uri))
-                .relatedFullDocumentDiagnosticReport.items
-                .filter { it.severity == org.eclipse.lsp4j.DiagnosticSeverity.Error }
+            val diagnostics =
+                session
+                    .documentDiagnostic(session.documentDiagnosticParams(uri))
+                    .relatedFullDocumentDiagnosticReport.items
+                    .filter { it.severity == org.eclipse.lsp4j.DiagnosticSeverity.Error }
 
             assertTrue(
                 diagnostics.isEmpty(),
@@ -126,9 +128,11 @@ class CangjieRealSemanticsSyntaxMatrixTest : AbstractLspIntegrationTest() {
             val uri = fixture.uri("src/syntaxAdvanced.cj")
             val text = fixture.text("src/syntaxAdvanced.cj")
             session.openDocument(uri, text)
-            val diagnostics = session.documentDiagnostic(session.documentDiagnosticParams(uri))
-                .relatedFullDocumentDiagnosticReport.items
-                .filter { it.severity == org.eclipse.lsp4j.DiagnosticSeverity.Error }
+            val diagnostics =
+                session
+                    .documentDiagnostic(session.documentDiagnosticParams(uri))
+                    .relatedFullDocumentDiagnosticReport.items
+                    .filter { it.severity == org.eclipse.lsp4j.DiagnosticSeverity.Error }
 
             assertTrue(
                 diagnostics.isEmpty(),
@@ -154,16 +158,18 @@ class CangjieRealSemanticsSyntaxMatrixTest : AbstractLspIntegrationTest() {
             assertDefinitionAt(doc, session, uri, text, "gauge.value = 2", "gauge.".length, "mut prop value")
             assertDefinitionAt(doc, session, uri, text, "maxOf<Gauge>", 0, "func maxOf")
 
-            val valueHover = session.hover(
-                HoverParams(TextDocumentIdentifier(uri), doc.positionAt(text.indexOf("gauge.value") + "gauge.".length)),
-            )
+            val valueHover =
+                session.hover(
+                    HoverParams(TextDocumentIdentifier(uri), doc.positionAt(text.indexOf("gauge.value") + "gauge.".length)),
+                )
             val valueText = hoverText(valueHover)
             assertTrue(valueText.contains("value"), "属性 hover 应包含 value，实际=$valueText")
             assertTrue(valueText.contains("Int64"), "属性 hover 应包含类型 Int64，实际=$valueText")
 
-            val zeroHover = session.hover(
-                HoverParams(TextDocumentIdentifier(uri), doc.positionAt(text.indexOf("Gauge.zero()") + "Gauge.".length)),
-            )
+            val zeroHover =
+                session.hover(
+                    HoverParams(TextDocumentIdentifier(uri), doc.positionAt(text.indexOf("Gauge.zero()") + "Gauge.".length)),
+                )
             val zeroText = hoverText(zeroHover)
             assertTrue(zeroText.contains("zero"), "静态方法 hover 应包含 zero，实际=$zeroText")
             assertTrue(zeroText.contains("Int64"), "静态方法 hover 应包含返回类型 Int64，实际=$zeroText")
@@ -208,9 +214,10 @@ class CangjieRealSemanticsSyntaxMatrixTest : AbstractLspIntegrationTest() {
     // ---------------------------------------------------------------- 夹具与断言辅助
 
     private inline fun withFixture(block: (LspWorkspaceFixture, LspIntegrationTestSession) -> Unit) {
-        val fixture = LspWorkspaceFixtureBuilder()
-            .sourceFromTestData("syntaxMatrix.cj", "editorCoverage/syntaxMatrix.cj")
-            .build()
+        val fixture =
+            LspWorkspaceFixtureBuilder()
+                .sourceFromTestData("syntaxMatrix.cj", "editorCoverage/syntaxMatrix.cj")
+                .build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
                 block(fixture, session)
@@ -219,9 +226,10 @@ class CangjieRealSemanticsSyntaxMatrixTest : AbstractLspIntegrationTest() {
     }
 
     private inline fun withAdvancedFixture(block: (LspWorkspaceFixture, LspIntegrationTestSession) -> Unit) {
-        val fixture = LspWorkspaceFixtureBuilder()
-            .sourceFromTestData("syntaxAdvanced.cj", "editorCoverage/syntaxAdvanced.cj")
-            .build()
+        val fixture =
+            LspWorkspaceFixtureBuilder()
+                .sourceFromTestData("syntaxAdvanced.cj", "editorCoverage/syntaxAdvanced.cj")
+                .build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
                 block(fixture, session)
@@ -254,16 +262,28 @@ class CangjieRealSemanticsSyntaxMatrixTest : AbstractLspIntegrationTest() {
         )
     }
 
-    private fun hoverText(hover: org.eclipse.lsp4j.Hover): String = when {
-        hover.contents == null -> ""
-        hover.contents.isLeft -> hover.contents.left.orEmpty().joinToString("\n") { markup ->
-            if (markup.isLeft) markup.left.orEmpty() else markup.right?.value.orEmpty()
+    private fun hoverText(hover: org.eclipse.lsp4j.Hover): String =
+        when {
+            hover.contents == null -> {
+                ""
+            }
+
+            hover.contents.isLeft -> {
+                hover.contents.left.orEmpty().joinToString("\n") { markup ->
+                    if (markup.isLeft) markup.left.orEmpty() else markup.right?.value.orEmpty()
+                }
+            }
+
+            else -> {
+                hover.contents.right
+                    ?.value
+                    .orEmpty()
+            }
         }
-        else -> hover.contents.right?.value.orEmpty()
-    }
 
     private fun flattenNames(symbols: List<Either<SymbolInformation, DocumentSymbol>>): List<String> {
         val names = mutableListOf<String>()
+
         fun collect(symbol: DocumentSymbol?) {
             if (symbol == null) return
             names += symbol.name
@@ -273,14 +293,20 @@ class CangjieRealSemanticsSyntaxMatrixTest : AbstractLspIntegrationTest() {
         return names
     }
 
-    private fun findSymbol(symbols: List<Either<SymbolInformation, DocumentSymbol>>, name: String): DocumentSymbol? {
+    private fun findSymbol(
+        symbols: List<Either<SymbolInformation, DocumentSymbol>>,
+        name: String,
+    ): DocumentSymbol? {
         symbols.forEach { symbol ->
             if (symbol.isRight) findSymbol(symbol.right, name)?.let { return it }
         }
         return null
     }
 
-    private fun findSymbol(symbol: DocumentSymbol?, name: String): DocumentSymbol? {
+    private fun findSymbol(
+        symbol: DocumentSymbol?,
+        name: String,
+    ): DocumentSymbol? {
         if (symbol == null) return null
         if (symbol.name == name) return symbol
         symbol.children.orEmpty().forEach { child -> findSymbol(child, name)?.let { return it } }

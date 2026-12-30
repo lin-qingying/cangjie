@@ -295,12 +295,14 @@ class CangjieTextDocumentService(
      */
     override fun documentHighlight(params: DocumentHighlightParams): CompletableFuture<List<DocumentHighlight>> {
         logger.info("====> documentHighlight: ${params.textDocument.uri}")
-        val document = serverContext.documentStore.get(params.textDocument.uri)
-            ?: return completed(emptyList())
+        val document =
+            serverContext.documentStore.get(params.textDocument.uri)
+                ?: return completed(emptyList())
         if (!serverContext.enabledFeatures.documentHighlight) return completed(emptyList())
-        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.DOCUMENT_HIGHLIGHT, document) {
-            serverContext.analysisFacade.documentHighlight(serverContext.requestContext(), document, params)
-        }.also { it.thenAccept { logger.info("<==== documentHighlight") } }
+        return serverContext
+            .computeBackgroundDocumentRequest(CangjieLspRequest.DOCUMENT_HIGHLIGHT, document) {
+                serverContext.analysisFacade.documentHighlight(serverContext.requestContext(), document, params)
+            }.also { it.thenAccept { logger.info("<==== documentHighlight") } }
     }
 
     /**
@@ -321,12 +323,14 @@ class CangjieTextDocumentService(
      */
     override fun codeAction(params: CodeActionParams): CompletableFuture<List<Either<Command, CodeAction>>> {
         logger.info("====> codeAction: ${params.textDocument.uri}")
-        val document = serverContext.documentStore.get(params.textDocument.uri)
-            ?: return completed(emptyList())
+        val document =
+            serverContext.documentStore.get(params.textDocument.uri)
+                ?: return completed(emptyList())
         if (!serverContext.enabledFeatures.codeAction) return completed(emptyList())
-        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.CODE_ACTION, document) {
-            serverContext.codeActions(document, params)
-        }.also { it.thenAccept { logger.info("<==== codeAction") } }
+        return serverContext
+            .computeBackgroundDocumentRequest(CangjieLspRequest.CODE_ACTION, document) {
+                serverContext.codeActions(document, params)
+            }.also { it.thenAccept { logger.info("<==== codeAction") } }
     }
 
     /**
@@ -411,12 +415,14 @@ class CangjieTextDocumentService(
      */
     override fun foldingRange(params: FoldingRangeRequestParams): CompletableFuture<List<FoldingRange>> {
         logger.info("====> foldingRange: ${params.textDocument.uri}")
-        val document = serverContext.documentStore.get(params.textDocument.uri)
-            ?: return completed(emptyList())
+        val document =
+            serverContext.documentStore.get(params.textDocument.uri)
+                ?: return completed(emptyList())
         if (!serverContext.enabledFeatures.foldingRange) return completed(emptyList())
-        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.FOLDING_RANGE, document) {
-            serverContext.analysisFacade.foldingRanges(serverContext.requestContext(), document, params)
-        }.also { it.thenAccept { logger.info("<==== foldingRange") } }
+        return serverContext
+            .computeBackgroundDocumentRequest(CangjieLspRequest.FOLDING_RANGE, document) {
+                serverContext.analysisFacade.foldingRanges(serverContext.requestContext(), document, params)
+            }.also { it.thenAccept { logger.info("<==== foldingRange") } }
     }
 
     /**
@@ -437,13 +443,15 @@ class CangjieTextDocumentService(
      */
     override fun semanticTokensFull(params: SemanticTokensParams): CompletableFuture<SemanticTokens> {
         logger.info("====> semanticTokensFull: ${params.textDocument.uri}")
-        val document = serverContext.documentStore.get(params.textDocument.uri)
-            ?: return completed(SemanticTokens(emptyList()))
+        val document =
+            serverContext.documentStore.get(params.textDocument.uri)
+                ?: return completed(SemanticTokens(emptyList()))
         if (!serverContext.enabledFeatures.semanticTokens) return completed(SemanticTokens(emptyList()))
-        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.SEMANTIC_TOKENS_FULL, document) {
-            serverContext.analysisFacade.semanticTokensFull(serverContext.requestContext(), document, params)
-                ?: SemanticTokens(emptyList())
-        }.also { it.thenAccept { logger.info("<==== semanticTokensFull") } }
+        return serverContext
+            .computeBackgroundDocumentRequest(CangjieLspRequest.SEMANTIC_TOKENS_FULL, document) {
+                serverContext.analysisFacade.semanticTokensFull(serverContext.requestContext(), document, params)
+                    ?: SemanticTokens(emptyList())
+            }.also { it.thenAccept { logger.info("<==== semanticTokensFull") } }
     }
 
     /**
@@ -451,13 +459,15 @@ class CangjieTextDocumentService(
      */
     override fun semanticTokensRange(params: SemanticTokensRangeParams): CompletableFuture<SemanticTokens> {
         logger.info("====> semanticTokensRange: ${params.textDocument.uri}")
-        val document = serverContext.documentStore.get(params.textDocument.uri)
-            ?: return completed(SemanticTokens(emptyList()))
+        val document =
+            serverContext.documentStore.get(params.textDocument.uri)
+                ?: return completed(SemanticTokens(emptyList()))
         if (!serverContext.enabledFeatures.semanticTokens) return completed(SemanticTokens(emptyList()))
-        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.SEMANTIC_TOKENS_RANGE, document) {
-            serverContext.analysisFacade.semanticTokensRange(serverContext.requestContext(), document, params)
-                ?: SemanticTokens(emptyList())
-        }.also { it.thenAccept { logger.info("<==== semanticTokensRange") } }
+        return serverContext
+            .computeBackgroundDocumentRequest(CangjieLspRequest.SEMANTIC_TOKENS_RANGE, document) {
+                serverContext.analysisFacade.semanticTokensRange(serverContext.requestContext(), document, params)
+                    ?: SemanticTokens(emptyList())
+            }.also { it.thenAccept { logger.info("<==== semanticTokensRange") } }
     }
 
     /**
@@ -465,12 +475,14 @@ class CangjieTextDocumentService(
      */
     override fun inlayHint(params: InlayHintParams): CompletableFuture<List<InlayHint>> {
         logger.info("====> inlayHint: ${params.textDocument.uri}")
-        val document = serverContext.documentStore.get(params.textDocument.uri)
-            ?: return completed(emptyList())
+        val document =
+            serverContext.documentStore.get(params.textDocument.uri)
+                ?: return completed(emptyList())
         if (!serverContext.enabledFeatures.inlayHints) return completed(emptyList())
-        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.INLAY_HINT, document) {
-            serverContext.analysisFacade.inlayHints(serverContext.requestContext(), document, params)
-        }.also { it.thenAccept { logger.info("<==== inlayHint") } }
+        return serverContext
+            .computeBackgroundDocumentRequest(CangjieLspRequest.INLAY_HINT, document) {
+                serverContext.analysisFacade.inlayHints(serverContext.requestContext(), document, params)
+            }.also { it.thenAccept { logger.info("<==== inlayHint") } }
     }
 
     /**
@@ -493,25 +505,28 @@ class CangjieTextDocumentService(
      */
     override fun diagnostic(params: DocumentDiagnosticParams): CompletableFuture<DocumentDiagnosticReport> {
         logger.info("====> diagnostic: ${params.textDocument.uri}")
-        val document = serverContext.documentStore.get(params.textDocument.uri)
-            ?: return completed(DocumentDiagnosticReport(RelatedFullDocumentDiagnosticReport(emptyList())))
+        val document =
+            serverContext.documentStore.get(params.textDocument.uri)
+                ?: return completed(DocumentDiagnosticReport(RelatedFullDocumentDiagnosticReport(emptyList())))
         if (!serverContext.enabledFeatures.diagnostics) {
             return completed(DocumentDiagnosticReport(RelatedFullDocumentDiagnosticReport(emptyList())))
         }
-        return serverContext.computeBackgroundDocumentRequest(CangjieLspRequest.DIAGNOSTIC, document) {
-            val report = serverContext.collectDiagnosticReport(document)
-            DocumentDiagnosticReport(RelatedFullDocumentDiagnosticReport(report.items).apply {
-                resultId = "${document.version}:${report.dependencyToken}:${report.completeness}"
-            })
-        }.also { it.thenAccept { logger.info("<==== diagnostic") } }
+        return serverContext
+            .computeBackgroundDocumentRequest(CangjieLspRequest.DIAGNOSTIC, document) {
+                val report = serverContext.collectDiagnosticReport(document)
+                DocumentDiagnosticReport(
+                    RelatedFullDocumentDiagnosticReport(report.items).apply {
+                        resultId = "${document.version}:${report.dependencyToken}:${report.completeness}"
+                    },
+                )
+            }.also { it.thenAccept { logger.info("<==== diagnostic") } }
     }
 
     /**
      * 构造表示不可重命名位置的空 prepareRename 结果。
      */
-    private fun emptyPrepareRenameResult(): Either3<Range, PrepareRenameResult, PrepareRenameDefaultBehavior> {
-        return Either3.forFirst(Range(Position(0, 0), Position(0, 0)))
-    }
+    private fun emptyPrepareRenameResult(): Either3<Range, PrepareRenameResult, PrepareRenameDefaultBehavior> =
+        Either3.forFirst(Range(Position(0, 0), Position(0, 0)))
 
     /**
      * 创建已经完成的 `CompletableFuture`。

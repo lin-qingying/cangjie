@@ -7,7 +7,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.builder.buildTypeAlias
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.resolve.CfirTypeResolver
-import org.cangnova.cangjie.source.CjBinarySourceElement
 import org.cangnova.cangjie.cfir.resolve.ExtendTestFixtures
 import org.cangnova.cangjie.cfir.resolve.providers.CfirEmptySymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendMemberPeerPreparationInput
@@ -34,11 +33,11 @@ import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerRelation
 import org.cangnova.cangjie.cfir.session.typeAwareSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirDummyCompilerLazyDeclarationResolver
+import org.cangnova.cangjie.cfir.symbols.CfirLazyDeclarationResolver
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirLazyDeclarationResolver
-import org.cangnova.cangjie.cfir.symbols.CfirDummyCompilerLazyDeclarationResolver
 import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.AbbreviatedTypeAttribute
@@ -52,6 +51,7 @@ import org.cangnova.cangjie.cfir.types.withAbbreviation
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.source.CjBinarySourceElement
 import org.cangnova.cangjie.type.model.TypeConstructorMarker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -87,9 +87,13 @@ class CfirExtendMemberPeerFactsTest {
         val template = ExtendTestFixtures.newTypeParameter(module, "T")
         val id = ClassId(FqName("sample.peerfacts"), Name.identifier("Generic"))
         val generic = ExtendTestFixtures.newInterface(module, "Generic", id, typeParameters = listOf(template))
-        fun interfaceType(argument: ConeCangJieType) = ConeClassLikeType(
-            ConeClassLikeLookupTagWithFixedSymbol(id, generic.symbol), typeArguments = listOf(argument), isInterface = true,
-        )
+
+        fun interfaceType(argument: ConeCangJieType) =
+            ConeClassLikeType(
+                ConeClassLikeLookupTagWithFixedSymbol(id, generic.symbol),
+                typeArguments = listOf(argument),
+                isInterface = true,
+            )
         val left = interfaceType(ConePrimitiveType.INT64)
         val right = interfaceType(ExtendTestFixtures.typeParameterType(parameter))
         val target = ConePrimitiveType.INT64.toCfirResolvedTypeRef(null)
@@ -97,10 +101,17 @@ class CfirExtendMemberPeerFactsTest {
         val peerExtend = ExtendTestFixtures.newExtend(module, target, listOf(right.toCfirResolvedTypeRef(null)))
         val symbols = CfirEmptySymbolProvider(session)
         session.register(CfirSymbolProvider::class, symbols)
-        val input = CfirExtendMemberPeerPreparationInput(
-            CfirTypeAwareSupertypeSources(session, symbols, null, null), UnavailableSupertypeProvider(),
-            ConePrimitiveType.INT64, ConePrimitiveType.INT64, listOf(left), listOf(right), emptyList(), emptyMap(),
-        ) { error("This input has no aliases") }
+        val input =
+            CfirExtendMemberPeerPreparationInput(
+                CfirTypeAwareSupertypeSources(session, symbols, null, null),
+                UnavailableSupertypeProvider(),
+                ConePrimitiveType.INT64,
+                ConePrimitiveType.INT64,
+                listOf(left),
+                listOf(right),
+                emptyList(),
+                emptyMap(),
+            ) { error("This input has no aliases") }
         val first = query.prepareExtendMemberPeerFacts(ownerExtend, peerExtend, input)
         assertSame(first, query.prepareExtendMemberPeerFacts(ownerExtend, peerExtend, input))
         parameter.replaceBounds(listOf(ConePrimitiveType.FLOAT64.toCfirResolvedTypeRef(null)))

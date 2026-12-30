@@ -79,23 +79,28 @@ class HtmlDocumentationRendererTest : CjParsingTestCase(
     fun `complete HTML uses the injected definition and container links`() {
         val definitionRenderer = DefinitionRenderer { content -> "<b>${content.definition}</b>" }
         val seenKinds = mutableListOf<DocumentationLinkKind>()
-        val linkSupport = object : DocumentationLinkSupport {
-            override fun hyperlink(link: DocumentationLink, label: String): String {
-                seenKinds += link.kind
-                return "<a href=\"doc:${link.fqName}\">$label</a>"
+        val linkSupport =
+            object : DocumentationLinkSupport {
+                override fun hyperlink(
+                    link: DocumentationLink,
+                    label: String,
+                ): String {
+                    seenKinds += link.kind
+                    return "<a href=\"doc:${link.fqName}\">$label</a>"
+                }
+
+                override fun sampleCode(link: DocumentationLink): String? = null
+
+                override fun containerIcon(container: DocumentationContainer): String = "Custom.Container"
+
+                override fun fileIconSource(): String = "Custom.File"
             }
-
-            override fun sampleCode(link: DocumentationLink): String? = null
-
-            override fun containerIcon(container: DocumentationContainer): String = "Custom.Container"
-
-            override fun fileIconSource(): String = "Custom.File"
-        }
-        val content = DocumentationContent(
-            definition = "func escape()",
-            body = DocumentationBody(emptyList()),
-            container = DocumentationContainer.Package("sample.docs", "Docs.cj"),
-        )
+        val content =
+            DocumentationContent(
+                definition = "func escape()",
+                body = DocumentationBody(emptyList()),
+                container = DocumentationContainer.Package("sample.docs", "Docs.cj"),
+            )
 
         val html = HtmlDocumentationRenderer(testProject(), definitionRenderer, linkSupport).render(content)
 

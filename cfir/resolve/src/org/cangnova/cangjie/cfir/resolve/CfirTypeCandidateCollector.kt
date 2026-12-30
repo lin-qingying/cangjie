@@ -80,8 +80,11 @@ internal class CfirTypeCandidateCollector(
 
         /** 所有作用域都没有该名字；官方报 `undeclared_type_name`。 */
         data object NotDeclared : SimpleTypeNameLookup
+
         /** 实际命名空间仍等待宏输出，空候选不是 NotDeclared 证明。 */
-        data class Incomplete(val diagnostic: org.cangnova.cangjie.cfir.types.ConeDiagnostic) : SimpleTypeNameLookup
+        data class Incomplete(
+            val diagnostic: org.cangnova.cangjie.cfir.types.ConeDiagnostic,
+        ) : SimpleTypeNameLookup
     }
 
     /**
@@ -101,7 +104,11 @@ internal class CfirTypeCandidateCollector(
         exemptDeclarationTypeRef: CfirTypeRef?,
     ): SimpleTypeNameLookup {
         for (scope in scopes) {
-            val incomplete = (scope as? org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics(name).orEmpty()
+            val incomplete =
+                (scope as? org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope)
+                    ?.lookupIncompleteDiagnostics(
+                        name,
+                    ).orEmpty()
             if (!scope.mayContainName(name) && incomplete.isEmpty()) continue
             val candidates = candidatesFromScope(scope, name)
             if (candidates.isNotEmpty()) return SimpleTypeNameLookup.Classifiers(candidates)

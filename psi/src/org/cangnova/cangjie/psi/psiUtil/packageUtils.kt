@@ -24,14 +24,14 @@
 
 package org.cangnova.cangjie.psi.psiUtil
 
-import org.cangnova.cangjie.psi.CjFile
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiFile
 import org.cangnova.cangjie.name.*
+import org.cangnova.cangjie.psi.CjFile
 
 /** 检查文件的显式包名是否匹配当前支持的隐式包名。 */
 fun CjFile.packageMatchesDirectoryOrImplicit() =
-    packageFqName == getFqNameByDirectory() /*|| packageFqName == parent?.getFqNameWithImplicitPrefix()*/
+    packageFqName == getFqNameByDirectory() // || packageFqName == parent?.getFqNameWithImplicitPrefix()
 
 /**
  * 判断当前PsiFile是否是指定PsiDirectory的子文件

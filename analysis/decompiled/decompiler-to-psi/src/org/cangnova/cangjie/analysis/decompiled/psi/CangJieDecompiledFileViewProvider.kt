@@ -35,23 +35,28 @@ class CangJieDecompiledFileViewProvider(
      *
      * 文本通过临时 PSI 文件生成，生成后立即将临时 PSI 标记为失效，避免它被误当成真实 PSI 树继续使用。
      */
-    val content: LockedClearableLazyValue<String> = LockedClearableLazyValue(ReentrantLock()) {
-        val psiFile = createFile(manager.project, file, CangJieBuiltInFileType)
-        val text = psiFile?.text ?: ""
+    val content: LockedClearableLazyValue<String> =
+        LockedClearableLazyValue(ReentrantLock()) {
+            val psiFile = createFile(manager.project, file, CangJieBuiltInFileType)
+            val text = psiFile?.text ?: ""
 
-        DebugUtil.performPsiModification<PsiInvalidElementAccessException>("Invalidating throw-away copy of file that was used for getting text") {
-            (psiFile as? PsiFileImpl)?.markInvalidated()
+            DebugUtil.performPsiModification<PsiInvalidElementAccessException>(
+                "Invalidating throw-away copy of file that was used for getting text",
+            ) {
+                (psiFile as? PsiFileImpl)?.markInvalidated()
+            }
+
+            text
         }
-
-        text
-    }
 
     /**
      * 创建当前 `.cjo` 文件对应的反编译 PSI 文件。
      */
-    override fun createFile(project: Project, file: VirtualFile, fileType: FileType): PsiFile? {
-        return factory(this)
-    }
+    override fun createFile(
+        project: Project,
+        file: VirtualFile,
+        fileType: FileType,
+    ): PsiFile? = factory(this)
 
     /**
      * 为 IntelliJ 的 view provider 复制流程创建共享同一 PSI 工厂的副本。

@@ -55,10 +55,13 @@ class LspCompletionCancellationTest : AbstractLspIntegrationTest() {
             indicator.cancel()
             assertTrue(indicator.isCanceled)
             assertThrows(ProcessCanceledException::class.java) {
-                manager.runProcess(Runnable {
-                    assertSame(indicator, manager.progressIndicator)
-                    ProgressManager.checkCanceled()
-                }, indicator)
+                manager.runProcess(
+                    Runnable {
+                        assertSame(indicator, manager.progressIndicator)
+                        ProgressManager.checkCanceled()
+                    },
+                    indicator,
+                )
             }
             assertTrue(indicator.isCanceled)
             assertFalse(indicator.isRunning)
@@ -73,13 +76,16 @@ class LspCompletionCancellationTest : AbstractLspIntegrationTest() {
             val manager = ProgressManager.getInstance()
             val indicator = EmptyProgressIndicator()
             assertThrows(ProcessCanceledException::class.java) {
-                manager.runProcess(Runnable {
-                    assertSame(indicator, manager.progressIndicator)
-                    ProgressManager.checkCanceled()
-                    indicator.cancel()
-                    assertTrue(indicator.isCanceled)
-                    ProgressManager.checkCanceled()
-                }, indicator)
+                manager.runProcess(
+                    Runnable {
+                        assertSame(indicator, manager.progressIndicator)
+                        ProgressManager.checkCanceled()
+                        indicator.cancel()
+                        assertTrue(indicator.isCanceled)
+                        ProgressManager.checkCanceled()
+                    },
+                    indicator,
+                )
             }
         }
     }
@@ -91,26 +97,32 @@ class LspCompletionCancellationTest : AbstractLspIntegrationTest() {
             val manager = ProgressManager.getInstance()
             val delegate = EmptyProgressIndicator()
             val cancelled = AtomicBoolean()
-            val indicator: ProgressIndicator = object : ProgressIndicator by delegate {
-                override fun isCanceled(): Boolean = cancelled.get()
-                override fun cancel() {
-                    cancelled.set(true)
-                    ProgressManager.canceled(this)
+            val indicator: ProgressIndicator =
+                object : ProgressIndicator by delegate {
+                    override fun isCanceled(): Boolean = cancelled.get()
+
+                    override fun cancel() {
+                        cancelled.set(true)
+                        ProgressManager.canceled(this)
+                    }
+
+                    override fun checkCanceled() {
+                        if (isCanceled()) throw ProcessCanceledException()
+                        delegate.checkCanceled()
+                    }
                 }
-                override fun checkCanceled() {
-                    if (isCanceled()) throw ProcessCanceledException()
-                    delegate.checkCanceled()
-                }
-            }
             assertThrows(ProcessCanceledException::class.java) {
-                manager.runProcess(Runnable {
-                    assertSame(indicator, manager.progressIndicator)
-                    ProgressManager.checkCanceled()
-                    indicator.cancel()
-                    assertTrue(indicator.isCanceled)
-                    assertFalse(delegate.isCanceled, "wrapper 的独立取消必须由其自己的 checkCanceled 承担")
-                    ProgressManager.checkCanceled()
-                }, indicator)
+                manager.runProcess(
+                    Runnable {
+                        assertSame(indicator, manager.progressIndicator)
+                        ProgressManager.checkCanceled()
+                        indicator.cancel()
+                        assertTrue(indicator.isCanceled)
+                        assertFalse(delegate.isCanceled, "wrapper 的独立取消必须由其自己的 checkCanceled 承担")
+                        ProgressManager.checkCanceled()
+                    },
+                    indicator,
+                )
             }
         }
     }
@@ -123,31 +135,34 @@ class LspCompletionCancellationTest : AbstractLspIntegrationTest() {
             val previous = manager.progressIndicator
             val indicator = EmptyProgressIndicator()
             val events = mutableListOf<String>()
-            manager.runProcess(Runnable {
-                indicator.cancel()
-                manager.executeNonCancelableSection {
-                    assertTrue(manager.isInNonCancelableSection)
-                    assertTrue(indicator.isCanceled)
-                    ProgressManager.checkCanceled()
-                    indicator.checkCanceled()
-                    events += "outer"
+            manager.runProcess(
+                Runnable {
+                    indicator.cancel()
                     manager.executeNonCancelableSection {
                         assertTrue(manager.isInNonCancelableSection)
+                        assertTrue(indicator.isCanceled)
                         ProgressManager.checkCanceled()
                         indicator.checkCanceled()
-                        events += "inner"
+                        events += "outer"
+                        manager.executeNonCancelableSection {
+                            assertTrue(manager.isInNonCancelableSection)
+                            ProgressManager.checkCanceled()
+                            indicator.checkCanceled()
+                            events += "inner"
+                        }
+                        assertTrue(manager.isInNonCancelableSection, "退出内层不能提前结束外层不可取消区间")
+                        ProgressManager.checkCanceled()
+                        indicator.checkCanceled()
+                        events += "outer-restored"
                     }
-                    assertTrue(manager.isInNonCancelableSection, "退出内层不能提前结束外层不可取消区间")
-                    ProgressManager.checkCanceled()
-                    indicator.checkCanceled()
-                    events += "outer-restored"
-                }
-                assertFalse(manager.isInNonCancelableSection)
-                assertSame(indicator, manager.progressIndicator)
-                assertTrue(indicator.isCanceled)
-                assertThrows(ProcessCanceledException::class.java) { ProgressManager.checkCanceled() }
-                assertThrows(ProcessCanceledException::class.java) { indicator.checkCanceled() }
-            }, indicator)
+                    assertFalse(manager.isInNonCancelableSection)
+                    assertSame(indicator, manager.progressIndicator)
+                    assertTrue(indicator.isCanceled)
+                    assertThrows(ProcessCanceledException::class.java) { ProgressManager.checkCanceled() }
+                    assertThrows(ProcessCanceledException::class.java) { indicator.checkCanceled() }
+                },
+                indicator,
+            )
             assertEquals(listOf("outer", "inner", "outer-restored"), events)
             assertSame(previous, manager.progressIndicator)
         }

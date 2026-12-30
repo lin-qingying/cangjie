@@ -5,27 +5,29 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.psi.util.PsiModificationTracker
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolUnavailableException
-import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.ModuleFileCacheVersion
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.ModuleExtendSourcesVersion
-import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.materializeTopLevelExtendFiles
+import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.ModuleFileCacheVersion
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
+import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.materializeTopLevelExtendFiles
+import org.cangnova.cangjie.cfir.ScopeSession
+import org.cangnova.cangjie.cfir.common.moduleData
+import org.cangnova.cangjie.cfir.declarations.CfirCjmpExtendKey
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.declarations.utils.hasImplicitDefaultUpperBound
-import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
-import org.cangnova.cangjie.cfir.declarations.CfirCjmpExtendKey
-import org.cangnova.cangjie.cfir.ScopeSession
-import org.cangnova.cangjie.cfir.common.moduleData
 import org.cangnova.cangjie.cfir.resolve.SupertypeSupplier
 import org.cangnova.cangjie.cfir.resolve.TypeResolutionConfiguration
 import org.cangnova.cangjie.cfir.resolve.createFileLookupScopes
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSessionExtendProvider
-import org.cangnova.cangjie.cfir.resolve.services.CfirExtendIndexStore
-import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetKey
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.services.CfirExtendIndexStore
+import org.cangnova.cangjie.cfir.session.cjmpOriginalExtendKey
+import org.cangnova.cangjie.cfir.session.sameKeyAs
+import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetKey
 import org.cangnova.cangjie.cfir.session.typeResolver
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
@@ -42,8 +44,6 @@ import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.cfir.types.expandedExtendTargetKey
 import org.cangnova.cangjie.cfir.types.extendLookupKinds
-import org.cangnova.cangjie.cfir.session.cjmpOriginalExtendKey
-import org.cangnova.cangjie.cfir.session.sameKeyAs
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 
@@ -98,8 +98,15 @@ internal class LLCfirSessionExtendProvider(
     /** 全量、目标和声明包是独立的完成域，包内完成不能授予整个模块已完成的资格。 */
     private sealed interface IndexQuery {
         data object All : IndexQuery
-        data class Target(val key: CfirExtendTargetKey, val packageFqName: FqName? = null) : IndexQuery
-        data class Package(val packageFqName: FqName) : IndexQuery
+
+        data class Target(
+            val key: CfirExtendTargetKey,
+            val packageFqName: FqName? = null,
+        ) : IndexQuery
+
+        data class Package(
+            val packageFqName: FqName,
+        ) : IndexQuery
     }
 
     /** 当前文件快照下已完整准备的定向查询，包括真实的空包和空目标结果。 */
@@ -140,18 +147,27 @@ internal class LLCfirSessionExtendProvider(
     }
 
     /** CJMP 查找同包候选时只准备同包、同目标的 extend。 */
-    override fun getExtendsForTarget(targetKey: CfirExtendTargetKey, packageFqName: FqName): List<CfirExtend> {
+    override fun getExtendsForTarget(
+        targetKey: CfirExtendTargetKey,
+        packageFqName: FqName,
+    ): List<CfirExtend> {
         ensureIndexIsFresh(IndexQuery.Target(targetKey, packageFqName))
         return delegate.getExtendsForTarget(targetKey, packageFqName)
     }
 
     /** CJMP 类型头比较只推进导入绑定；只把结构等价的 extend 交给后续 TYPES 阶段。 */
-    override fun getCjmpMatchingExtends(target: CfirExtend, packageFqName: FqName): List<CfirExtend> {
+    override fun getCjmpMatchingExtends(
+        target: CfirExtend,
+        packageFqName: FqName,
+    ): List<CfirExtend> {
         val targetKey = target.extendedTypeRef.coneTypeOrNull?.expandedExtendTargetKey ?: return emptyList()
         val originalKey = target.cjmpOriginalExtendKey() ?: return emptyList()
         val comparisonSession = target.moduleData.session
         session.symbolProvider.materializeTopLevelExtendFiles(packageFqName)
-        val files = session.moduleComponents.cache.getAllCachedCfirFilesForResolution().toList()
+        val files =
+            session.moduleComponents.cache
+                .getAllCachedCfirFilesForResolution()
+                .toList()
         val result = ArrayList<CfirExtend>()
         for (file in files) {
             if (file.moduleData != session.moduleData) continue
@@ -241,11 +257,12 @@ internal class LLCfirSessionExtendProvider(
      */
     private fun ensureIndexIsFresh(query: IndexQuery = IndexQuery.All) {
         val targetKey = (query as? IndexQuery.Target)?.key
-        val packageFqName = when (query) {
-            IndexQuery.All -> null
-            is IndexQuery.Target -> query.packageFqName
-            is IndexQuery.Package -> query.packageFqName
-        }
+        val packageFqName =
+            when (query) {
+                IndexQuery.All -> null
+                is IndexQuery.Target -> query.packageFqName
+                is IndexQuery.Package -> query.packageFqName
+            }
         val cache = session.moduleComponents.cache
         synchronized(this) {
             if (indexBuildInProgress) return
@@ -294,9 +311,10 @@ internal class LLCfirSessionExtendProvider(
                     if (packageFqName != null && file.packageDirective.packageFqName != packageFqName) continue
                     for (extend in file.declarations.filterIsInstance<CfirExtend>()) {
                         if (targetKey != null) {
-                            val matchesTarget = tryResolveExtendHead(extend) {
-                                extend.resolvesExtendedTargetTo(targetKey, file)
-                            } ?: continue
+                            val matchesTarget =
+                                tryResolveExtendHead(extend) {
+                                    extend.resolvesExtendedTargetTo(targetKey, file)
+                                } ?: continue
                             if (!matchesTarget) continue
                             resolvedTargetExtends += extend
                         }
@@ -319,8 +337,14 @@ internal class LLCfirSessionExtendProvider(
                     // 一次重建实际收录所有完整头，不能只记录本次命中的目标。
                     // 必须在生产模型之前捕获完成集合，避免把依赖回调才推进的 RAW 壳盖成已完成模型。
                     val completeBeforeRebuild = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirExtend, Boolean>())
-                    for (file in files) for (declaration in file.declarations) {
-                        if (declaration is CfirExtend && declaration.resolvePhase >= CfirResolvePhase.TYPES) completeBeforeRebuild += declaration
+                    for (file in files) {
+                        for (declaration in file.declarations) {
+                            if (declaration is CfirExtend &&
+                                declaration.resolvePhase >= CfirResolvePhase.TYPES
+                            ) {
+                                completeBeforeRebuild += declaration
+                            }
+                        }
                     }
                     indexStore.rebuild(files, session.typeResolver)
                     hasBuiltIndexForCurrentFiles = true
@@ -376,19 +400,23 @@ internal class LLCfirSessionExtendProvider(
         // 未展开别名、错误或尚未解析的头仍走完整类型解析与别名循环，不以文本名推断目标。
         extendedTypeRef.coneTypeOrNull?.expandedExtendTargetKey?.let { return it == requestedTargetKey }
         val sourceTypeRef = (extendedTypeRef as? CfirResolvedTypeRef)?.delegatedTypeRef ?: extendedTypeRef
-        val configuration = TypeResolutionConfiguration.EMPTY
-            .withUseSiteFile(file)
-            .withTopContainer(this)
-            .withScopes(session.createFileLookupScopes(file, scopeSession).typeResolutionScopes)
-            .withAdditionalTypeParameters(typeParameters)
-        fun resolveTargetType(): ConeCangJieType = session.typeResolver.resolveType(
-            typeRef = sourceTypeRef,
-            configuration = configuration,
-            areBareTypesAllowed = false,
-            isOperandOfIsOperator = false,
-            resolveDeprecations = true,
-            supertypeSupplier = SupertypeSupplier.Default,
-        ).type
+        val configuration =
+            TypeResolutionConfiguration.EMPTY
+                .withUseSiteFile(file)
+                .withTopContainer(this)
+                .withScopes(session.createFileLookupScopes(file, scopeSession).typeResolutionScopes)
+                .withAdditionalTypeParameters(typeParameters)
+
+        fun resolveTargetType(): ConeCangJieType =
+            session.typeResolver
+                .resolveType(
+                    typeRef = sourceTypeRef,
+                    configuration = configuration,
+                    areBareTypesAllowed = false,
+                    isOperandOfIsOperator = false,
+                    resolveDeprecations = true,
+                    supertypeSupplier = SupertypeSupplier.Default,
+                ).type
 
         var targetType = extendedTypeRef.coneTypeOrNull ?: resolveTargetType()
         val visitedAliases = hashSetOf<ClassId>()

@@ -140,10 +140,12 @@ internal class AnalysisApiLspCodeActionSupport(
                     // 无头 PSI 副本上移除 import 后平台会尝试 reparse 并校验节点长度；
                     // 该副本与真实编辑器文档不同步，reparse 会误报树长度不一致（import 移除修复崩溃）。
                     // 关闭本次动作的延迟格式化/reparse，直接以 PSI 当前文本生成 ModCommand。
-                    val chains = PostprocessReformattingAspect.getInstance(candidate.file.project)
-                        .disablePostprocessFormattingInside(
-                            Computable { candidate.action.flattenChoiceActions(candidate.context) },
-                        )
+                    val chains =
+                        PostprocessReformattingAspect
+                            .getInstance(candidate.file.project)
+                            .disablePostprocessFormattingInside(
+                                Computable { candidate.action.flattenChoiceActions(candidate.context) },
+                            )
                     for (chain in chains) {
                         val command = chain.leaf.command.resolveLspDefaultOptions() ?: continue
                         val commandData = ModCommandData.from(command, document, candidate.file, context.documentStore) ?: continue

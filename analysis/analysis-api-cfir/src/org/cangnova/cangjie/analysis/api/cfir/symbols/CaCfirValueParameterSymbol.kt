@@ -196,21 +196,23 @@ internal class CaCfirValueParameterSymbol private constructor(
      * 规则会把真实变参静默判成非变参（因此本属性此前只有被 `returnType` 抢先推进后才正确）。
      */
     override val isVararg: Boolean
-        get() = withValidityAssertion {
-            val symbol = cfirSymbolOrNull ?: return@withValidityAssertion false
-            symbol.ensureReturnTypeIsResolvable()
-            val owner = symbol.containingDeclarationSymbol.cfir as? CfirDeclaration ?: return@withValidityAssertion false
-            val declaration = parameterDeclarationOrNull ?: return@withValidityAssertion false
-            owner.cangjieVariadicParameterOrNull() === declaration
-        }
+        get() =
+            withValidityAssertion {
+                val symbol = cfirSymbolOrNull ?: return@withValidityAssertion false
+                symbol.ensureReturnTypeIsResolvable()
+                val owner = symbol.containingDeclarationSymbol.cfir as? CfirDeclaration ?: return@withValidityAssertion false
+                val declaration = parameterDeclarationOrNull ?: return@withValidityAssertion false
+                owner.cangjieVariadicParameterOrNull() === declaration
+            }
 
     /**
      * 值参数是否声明默认值。
      */
     override val hasDefaultValue: Boolean
-        get() = withValidityAssertion {
-            parameterDeclarationOrNull?.hasInitialDefaultValue ?: (resolvedParameterPsi?.hasDefaultValue() == true)
-        }
+        get() =
+            withValidityAssertion {
+                parameterDeclarationOrNull?.hasInitialDefaultValue ?: (resolvedParameterPsi?.hasDefaultValue() == true)
+            }
 
     /**
      * 值参数可见性固定为 local。

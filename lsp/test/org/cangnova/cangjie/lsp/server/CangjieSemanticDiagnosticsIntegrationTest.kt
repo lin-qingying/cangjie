@@ -69,18 +69,19 @@ class CangjieSemanticDiagnosticsIntegrationTest : AbstractLspIntegrationTest() {
                 testSession.changeDocument(
                     dependencyUri,
                     """
-                        package sample.overlay.a
+                    package sample.overlay.a
 
-                        public func renamedValue(): Int64 {
-                            return 1
-                        }
+                    public func renamedValue(): Int64 {
+                        return 1
+                    }
                     """.trimIndent(),
                     2,
                 )
                 testSession.awaitPublishedDiagnostics(mainUri) { published ->
-                    published.version == 1 && published.diagnostics.any { diagnostic ->
-                        diagnostic.message.left?.contains("Unresolved reference") == true
-                    }
+                    published.version == 1 &&
+                        published.diagnostics.any { diagnostic ->
+                            diagnostic.message.left?.contains("Unresolved reference") == true
+                        }
                 }
 
                 assertTrue(

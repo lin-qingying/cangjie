@@ -19,16 +19,25 @@ import org.cangnova.cangjie.psi.packgae.AbstractCangJiePackage
 import org.cangnova.cangjie.psi.packgae.CangJiePackage
 
 /** 包 PSI 平台入口：源码和二进制文件统一经模块自己的 declaration/package provider 查询。 */
-class CangJiePsiFacadeImpl(private val project: Project) : CangJiePsiFacade() {
-    override fun findPackage(fqName: FqName, searchScope: GlobalSearchScope, organizationName: Name?): CangJiePackage? {
+class CangJiePsiFacadeImpl(
+    private val project: Project,
+) : CangJiePsiFacade() {
+    override fun findPackage(
+        fqName: FqName,
+        searchScope: GlobalSearchScope,
+        organizationName: Name?,
+    ): CangJiePackage? {
         if (!packageExists(fqName, searchScope, organizationName)) return null
         return PlatformPackage(PsiManager.getInstance(project), fqName, organizationName, searchScope, this)
     }
 
-    override fun findPackage(fqName: FqName, searchScope: GlobalSearchScope): CangJiePackage? =
-        findPackage(fqName, searchScope, null)
+    override fun findPackage(
+        fqName: FqName,
+        searchScope: GlobalSearchScope,
+    ): CangJiePackage? = findPackage(fqName, searchScope, null)
 
     override fun findPackage(fqName: FqName): CangJiePackage? = findPackage(fqName, GlobalSearchScope.allScope(project), null)
+
     override fun findPackage(fqName: String): CangJiePackage? = findPackage(FqName(fqName))
 
     /**
@@ -67,12 +76,15 @@ class CangJiePsiFacadeImpl(private val project: Project) : CangJiePsiFacade() {
     ): List<CjFile> {
         if (scope == GlobalSearchScope.EMPTY_SCOPE) return emptyList()
         val factory = CangJieDeclarationProviderFactory.getInstance(project)
-        return CaModuleProvider.getInstance(project).allModules.flatMap { module ->
-            val moduleScope = scope.intersectWith(module.contentScope)
-            if (moduleScope == GlobalSearchScope.EMPTY_SCOPE) return@flatMap emptyList()
-            val provider = factory.createDeclarationProvider(moduleScope, module)
-            provider.getPackageFiles(fqName, organization, includeSubpackages = includeSubpackages)
-        }.distinct()
+        return CaModuleProvider
+            .getInstance(project)
+            .allModules
+            .flatMap { module ->
+                val moduleScope = scope.intersectWith(module.contentScope)
+                if (moduleScope == GlobalSearchScope.EMPTY_SCOPE) return@flatMap emptyList()
+                val provider = factory.createDeclarationProvider(moduleScope, module)
+                provider.getPackageFiles(fqName, organization, includeSubpackages = includeSubpackages)
+            }.distinct()
     }
 
     override fun processPackageDirectories(
@@ -103,15 +115,24 @@ class CangJiePsiFacadeImpl(private val project: Project) : CangJiePsiFacade() {
 
         override fun getAllDirectories(scope: GlobalSearchScope): MutableCollection<PsiDirectory> {
             val directories = linkedSetOf<PsiDirectory>()
-            packageFacade.processPackageDirectories(this, scope, Processor { directories += it; true }, scope.isForceSearchingInLibrarySources)
+            packageFacade.processPackageDirectories(
+                this,
+                scope,
+                Processor {
+                    directories += it
+                    true
+                },
+                scope.isForceSearchingInLibrarySources,
+            )
             return directories
         }
 
         override fun findPackage(qName: String): AbstractCangJiePackage? =
             packageFacade.findPackage(FqName(qName), searchScope, organizationName) as? AbstractCangJiePackage
 
-        override fun isValid(): Boolean = !project.isDisposed &&
-            packageFacade.packageExists(fqName, searchScope, organizationName)
+        override fun isValid(): Boolean =
+            !project.isDisposed &&
+                packageFacade.packageExists(fqName, searchScope, organizationName)
 
         override fun canNavigate(): Boolean = super.canNavigate() || getPackageFiles().isNotEmpty()
 
@@ -127,10 +148,12 @@ class CangJiePsiFacadeImpl(private val project: Project) : CangJiePsiFacade() {
 
             // 源码包优先在 Project View 中定位精确属于当前包的目录，避免误选到子包目录；
             // 纯前缀祖先包再回退到聚合目录。
-            val targetDirectory = exactFiles.asSequence()
-                .mapNotNull { it.containingDirectory }
-                .firstOrNull()
-                ?: directories.firstOrNull()
+            val targetDirectory =
+                exactFiles
+                    .asSequence()
+                    .mapNotNull { it.containingDirectory }
+                    .firstOrNull()
+                    ?: directories.firstOrNull()
             if (targetDirectory != null) {
                 ProjectView.getInstance(project).selectPsiElement(targetDirectory, requestFocus)
                 return
@@ -140,8 +163,10 @@ class CangJiePsiFacadeImpl(private val project: Project) : CangJiePsiFacade() {
                 ?: ProjectView.getInstance(project).selectPsiElement(this, requestFocus)
         }
 
-        override fun equals(other: Any?): Boolean = other is PlatformPackage &&
-            project == other.project && fqName == other.fqName && organizationName == other.organizationName && searchScope == other.searchScope
+        override fun equals(other: Any?): Boolean =
+            other is PlatformPackage &&
+                project == other.project && fqName == other.fqName && organizationName == other.organizationName &&
+                searchScope == other.searchScope
 
         override fun hashCode(): Int = 31 * (31 * fqName.hashCode() + (organizationName?.hashCode() ?: 0)) + searchScope.hashCode()
     }

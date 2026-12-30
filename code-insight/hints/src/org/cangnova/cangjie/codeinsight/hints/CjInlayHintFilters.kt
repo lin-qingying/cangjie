@@ -28,19 +28,21 @@ internal object CjInlayHintFilters {
         range: TextRange?,
         onElement: (PsiElement) -> Unit,
     ) {
-        file.accept(object : PsiRecursiveElementWalkingVisitor() {
-            override fun visitElement(element: PsiElement) {
-                ProgressManager.checkCanceled()
-                if (range != null && element !== file) {
-                    val elementRange = element.textRange
-                    if (elementRange != null && !elementRange.intersects(range)) {
-                        return
+        file.accept(
+            object : PsiRecursiveElementWalkingVisitor() {
+                override fun visitElement(element: PsiElement) {
+                    ProgressManager.checkCanceled()
+                    if (range != null && element !== file) {
+                        val elementRange = element.textRange
+                        if (elementRange != null && !elementRange.intersects(range)) {
+                            return
+                        }
                     }
+                    onElement(element)
+                    super.visitElement(element)
                 }
-                onElement(element)
-                super.visitElement(element)
-            }
-        })
+            },
+        )
     }
 
     /**

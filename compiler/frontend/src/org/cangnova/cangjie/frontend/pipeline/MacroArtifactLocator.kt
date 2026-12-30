@@ -20,6 +20,7 @@ class MacroArtifactLocator(
     private val host: String = "",
 ) {
     private enum class DiscoveryMode { EXECUTION, METADATA }
+
     /**
      * 为一组宏包需求定位可用 artifact。
      */
@@ -72,17 +73,24 @@ class MacroArtifactLocator(
     /**
      * 仅在给定搜索根中定位普通外部宏包 artifact。
      */
-    fun locateFromRoots(packageFqName: FqName, roots: List<File>): MacroArtifactPackage? =
-        locateFromRoots(packageFqName, roots, DiscoveryMode.EXECUTION)
+    fun locateFromRoots(
+        packageFqName: FqName,
+        roots: List<File>,
+    ): MacroArtifactPackage? = locateFromRoots(packageFqName, roots, DiscoveryMode.EXECUTION)
 
-    private fun locateFromRoots(packageFqName: FqName, roots: List<File>, mode: DiscoveryMode): MacroArtifactPackage? {
+    private fun locateFromRoots(
+        packageFqName: FqName,
+        roots: List<File>,
+        mode: DiscoveryMode,
+    ): MacroArtifactPackage? {
         val cjoPath = findCjo(packageFqName, roots) ?: return null
         val discoveredLibrary = findMacroDynamicLibrary(packageFqName, roots)
         if (discoveredLibrary == null && mode == DiscoveryMode.EXECUTION) return null
         // 这里只表示官方布局中缺失资源的身份，不把不存在的路径当作可加载执行库。
-        val dynamicLibPath = discoveredLibrary ?: cjoPath.parentFile.resolve(
-            "lib-macro_${toCjoFileName(packageFqName)}.${dynamicLibraryExtension()}",
-        )
+        val dynamicLibPath =
+            discoveredLibrary ?: cjoPath.parentFile.resolve(
+                "lib-macro_${toCjoFileName(packageFqName)}.${dynamicLibraryExtension()}",
+            )
         return MacroArtifactPackage(
             packageFqName = packageFqName,
             kind = MacroArtifactPackage.Kind.MACRO,
@@ -95,7 +103,10 @@ class MacroArtifactLocator(
     /**
      * 在 SDK stdlib 目录中定位官方宏包 artifact。
      */
-    private fun locateFromSdk(packageFqName: FqName, mode: DiscoveryMode): MacroArtifactPackage? {
+    private fun locateFromSdk(
+        packageFqName: FqName,
+        mode: DiscoveryMode,
+    ): MacroArtifactPackage? {
         if (toLibCangjieBaseName(packageFqName) == null) return null
         val home = sdkHome?.takeUnless(String::isBlank) ?: return null
         val modulesRoot = File(home, "modules")
@@ -116,9 +127,10 @@ class MacroArtifactLocator(
             val runtimeDirectory = File(runtimeRoot, sdkHost)
             val discoveredLibrary = findStdDynamicLibrary(packageFqName, runtimeDirectory)
             if (discoveredLibrary == null && mode == DiscoveryMode.EXECUTION) continue
-            val dynamicLibPath = discoveredLibrary ?: runtimeDirectory.resolve(
-                "lib${checkNotNull(toLibCangjieBaseName(packageFqName))}.${dynamicLibraryExtension()}",
-            )
+            val dynamicLibPath =
+                discoveredLibrary ?: runtimeDirectory.resolve(
+                    "lib${checkNotNull(toLibCangjieBaseName(packageFqName))}.${dynamicLibraryExtension()}",
+                )
             return MacroArtifactPackage(
                 packageFqName = packageFqName,
                 kind = MacroArtifactPackage.Kind.MACRO,

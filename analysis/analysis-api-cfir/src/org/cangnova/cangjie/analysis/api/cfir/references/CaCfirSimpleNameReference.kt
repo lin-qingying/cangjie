@@ -1,21 +1,21 @@
 package org.cangnova.cangjie.analysis.api.cfir.references
 
 import com.intellij.psi.PsiElement
-import org.cangnova.cangjie.analysis.api.analyze
 import org.cangnova.cangjie.analysis.api.CaSession
+import org.cangnova.cangjie.analysis.api.analyze
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.components.resolver.resolveAnnotationCall
 import org.cangnova.cangjie.analysis.api.impl.base.references.CaBaseSimpleNameReference
-import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.types.CaClassLikeType
 import org.cangnova.cangjie.analysis.api.types.CaPrimitiveType
 import org.cangnova.cangjie.analysis.api.types.CaType
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.cfir.expressions.CfirLoopJump
+import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
-import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.idea.references.CjReferenceRole
 import org.cangnova.cangjie.idea.references.CjSimpleNameReference
 import org.cangnova.cangjie.psi.CangJieResolveResult
@@ -24,24 +24,24 @@ import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjConstructorCalleeExpression
 import org.cangnova.cangjie.psi.CjDotQualifiedExpression
+import org.cangnova.cangjie.psi.CjExpression
 import org.cangnova.cangjie.psi.CjExtend
-import org.cangnova.cangjie.psi.CjThisExpression
-import org.cangnova.cangjie.psi.CjParameter
-import org.cangnova.cangjie.psi.CjProperty
-import org.cangnova.cangjie.psi.CjTypePattern
-import org.cangnova.cangjie.psi.CjVariable
 import org.cangnova.cangjie.psi.CjImportAlias
 import org.cangnova.cangjie.psi.CjLabelReferenceExpression
 import org.cangnova.cangjie.psi.CjMacroExpression
 import org.cangnova.cangjie.psi.CjNameReferenceExpression
+import org.cangnova.cangjie.psi.CjParameter
+import org.cangnova.cangjie.psi.CjProperty
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
+import org.cangnova.cangjie.psi.CjThisExpression
+import org.cangnova.cangjie.psi.CjTypePattern
 import org.cangnova.cangjie.psi.CjTypeReference
 import org.cangnova.cangjie.psi.CjUserType
 import org.cangnova.cangjie.psi.CjValueArgumentName
-import org.cangnova.cangjie.psi.CjExpression
+import org.cangnova.cangjie.psi.CjVariable
 import org.cangnova.cangjie.psi.psiUtil.getAssignmentByLHS
-import org.cangnova.cangjie.psi.psiUtil.getStrictParentOfType
 import org.cangnova.cangjie.psi.psiUtil.getQualifiedExpressionForSelectorOrThis
+import org.cangnova.cangjie.psi.psiUtil.getStrictParentOfType
 import org.cangnova.cangjie.psi.psiUtil.parentOfType
 import org.cangnova.cangjie.references.CangJiePsiReferenceProviderContributor
 
@@ -97,32 +97,34 @@ internal class CaCfirSimpleNameReference(
     /**
      * 判断当前简单名引用是否指向指定 import alias。
      */
-    override fun isReferenceToImportAlias(alias: CjImportAlias): Boolean {
-        return super<CaCfirReference>.isReferenceToImportAlias(alias)
-    }
+    override fun isReferenceToImportAlias(alias: CjImportAlias): Boolean = super<CaCfirReference>.isReferenceToImportAlias(alias)
 
     /**
      * 通过 CFIR helper 计算当前简单名引用的公开符号集合。
      */
     override fun CaCfirSession.computeSymbols(): Collection<CaSymbol> {
         val results = CfirReferenceResolveHelper.resolveSimpleNameReference(this@CaCfirSimpleNameReference, this)
-        //This fix-up needed to resolve annotation call into annotation constructor (but not into the annotation type)
+        // This fix-up needed to resolve annotation call into annotation constructor (but not into the annotation type)
         return fixUpAnnotationCallResolveToCtor(results)
     }
 
     /**
      * 解析当前简单名引用对应的 PSI 目标。
      */
-    override fun getResolveResults(analysisSession: CaSession): Collection<CangJieResolveResult> = with(analysisSession) {
-        if (expression is CjLabelReferenceExpression) {
-            val fir = expression.getOrBuildCfir((analysisSession as CaCfirSession).resolutionFacade)
-            if (fir is CfirLoopJump) {
-                return listOfNotNull(fir.target.labeledElement.psi?.let { CangJieResolveResult(it) })
+    override fun getResolveResults(analysisSession: CaSession): Collection<CangJieResolveResult> =
+        with(analysisSession) {
+            if (expression is CjLabelReferenceExpression) {
+                val fir = expression.getOrBuildCfir((analysisSession as CaCfirSession).resolutionFacade)
+                if (fir is CfirLoopJump) {
+                    return listOfNotNull(
+                        fir.target.labeledElement.psi
+                            ?.let { CangJieResolveResult(it) },
+                    )
+                }
             }
+            val referenceTargetSymbols = resolveToSymbols()
+            return super.getResolveResults(analysisSession, referenceTargetSymbols, libraryReceiverHint(expression))
         }
-        val referenceTargetSymbols = resolveToSymbols()
-        return super.getResolveResults(analysisSession, referenceTargetSymbols, libraryReceiverHint(expression))
-    }
 
     /**
      * 判断当前引用是否可能指向候选 PSI。
@@ -161,20 +163,29 @@ internal class CaCfirSimpleNameReference(
          * 根据读写访问类型创建一个或多个简单名引用。
          */
         override val referenceProvider: CangJiePsiReferenceProviderContributor.ReferenceProvider<CjSimpleNameExpression>
-            get() = CangJiePsiReferenceProviderContributor.ReferenceProvider { nameReferenceExpression: CjSimpleNameExpression ->
-                if (nameReferenceExpression.isMacroCallee() || nameReferenceExpression is CjBindingPattern) {
-                    emptyList()
-                } else {
-                    when (nameReferenceExpression.readWriteAccess(useResolveForReadWrite = true)) {
-                        ReferenceAccess.READ -> listOf(CaCfirSimpleNameReference(nameReferenceExpression, isRead = true))
-                        ReferenceAccess.WRITE -> listOf(CaCfirSimpleNameReference(nameReferenceExpression, isRead = false))
-                        ReferenceAccess.READ_WRITE -> listOf(
-                            CaCfirSimpleNameReference(nameReferenceExpression, isRead = true),
-                            CaCfirSimpleNameReference(nameReferenceExpression, isRead = false),
-                        )
+            get() =
+                CangJiePsiReferenceProviderContributor.ReferenceProvider { nameReferenceExpression: CjSimpleNameExpression ->
+                    if (nameReferenceExpression.isMacroCallee() || nameReferenceExpression is CjBindingPattern) {
+                        emptyList()
+                    } else {
+                        when (nameReferenceExpression.readWriteAccess(useResolveForReadWrite = true)) {
+                            ReferenceAccess.READ -> {
+                                listOf(CaCfirSimpleNameReference(nameReferenceExpression, isRead = true))
+                            }
+
+                            ReferenceAccess.WRITE -> {
+                                listOf(CaCfirSimpleNameReference(nameReferenceExpression, isRead = false))
+                            }
+
+                            ReferenceAccess.READ_WRITE -> {
+                                listOf(
+                                    CaCfirSimpleNameReference(nameReferenceExpression, isRead = true),
+                                    CaCfirSimpleNameReference(nameReferenceExpression, isRead = false),
+                                )
+                            }
+                        }
                     }
                 }
-            }
     }
 }
 
@@ -258,10 +269,11 @@ private fun CaSession.libraryReceiverHint(expression: CjSimpleNameExpression): S
     // 优先使用已解析的接收者表达式类型，覆盖隐式推导、解构绑定、模式匹配绑定和复合表达式接收者。
     receiver.expressionType?.let(::libraryReceiverTypeName)?.let { return it }
     val receiverName = receiver as? CjSimpleNameExpression ?: return null
-    val declaration = receiverName.references
-        .filterIsInstance<CjSimpleNameReference>()
-        .firstOrNull()
-        ?.resolve()
+    val declaration =
+        receiverName.references
+            .filterIsInstance<CjSimpleNameReference>()
+            .firstOrNull()
+            ?.resolve()
     return when (declaration) {
         is CjParameter -> declaration.typeReference?.text
         is CjProperty -> declaration.typeReference?.text
@@ -272,8 +284,19 @@ private fun CaSession.libraryReceiverHint(expression: CjSimpleNameExpression): S
     }
 }
 
-private fun libraryReceiverTypeName(type: CaType): String? = when (type) {
-    is CaPrimitiveType -> type.kind.typeName
-    is CaClassLikeType -> type.classId.relativeClassName.shortName().asString()
-    else -> null
-}
+private fun libraryReceiverTypeName(type: CaType): String? =
+    when (type) {
+        is CaPrimitiveType -> {
+            type.kind.typeName
+        }
+
+        is CaClassLikeType -> {
+            type.classId.relativeClassName
+                .shortName()
+                .asString()
+        }
+
+        else -> {
+            null
+        }
+    }

@@ -24,57 +24,54 @@
 
 package org.cangnova.cangjie.cfir.resolve.services
 
-import org.cangnova.cangjie.cfir.resolve.toSymbol
-
-import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
-
-import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
-
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.isInReferenceCycle
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
+import org.cangnova.cangjie.cfir.declarations.isInReferenceCycle
 import org.cangnova.cangjie.cfir.declarations.util.expandedConeType
-import org.cangnova.cangjie.cfir.resolve.expandedConeTypeWithEnsuredPhase
-import org.cangnova.cangjie.cfir.resolve.fullyExpandedTypeUsingAbbreviation
 import org.cangnova.cangjie.cfir.resolve.CfirTypeResolutionConfiguration
 import org.cangnova.cangjie.cfir.resolve.SupertypeSupplier
-import org.cangnova.cangjie.cfir.resolve.isReferenceCycleTarget
+import org.cangnova.cangjie.cfir.resolve.expandedConeTypeWithEnsuredPhase
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.fullyExpandedTypeUsingAbbreviation
+import org.cangnova.cangjie.cfir.resolve.isReferenceCycleTarget
 import org.cangnova.cangjie.cfir.resolve.providers.CfirDirectSupertypeProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
-import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeDescriptor
-import java.util.concurrent.ConcurrentHashMap
 import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeOrigin
-import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeProvider
-import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeSources
+import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeInputDependency
 import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeInputRevision
 import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeInputStamp
-import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeInputDependency
+import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeProvider
+import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeSources
 import org.cangnova.cangjie.cfir.resolve.providers.classifyDeclaredSupertype
 import org.cangnova.cangjie.cfir.resolve.providers.createExtendDeclarationSubstitution
 import org.cangnova.cangjie.cfir.resolve.providers.isExtendSuperTypeRefPredicateVisible
-import org.cangnova.cangjie.cfir.resolve.providers.ordinarySupertypeTypeOrNull
 import org.cangnova.cangjie.cfir.resolve.providers.ordinaryMemberSupertypeOrNull
+import org.cangnova.cangjie.cfir.resolve.providers.ordinarySupertypeTypeOrNull
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
+import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
+import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
-import org.cangnova.cangjie.cfir.session.typeAwareSupertypeProviderOrNull
-import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.session.extendProvider
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.session.typeAwareSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.session.typeResolver
+import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirInterfaceSymbol
-import org.cangnova.cangjie.cfir.symbols.ConeClassifierLookupTagWithFixedSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
+import org.cangnova.cangjie.cfir.symbols.ConeClassifierLookupTagWithFixedSymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.symbols.toLookupTag
+import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.type.model.TypeConstructorMarker
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 为类型系统提供“具体类型 -> 已实例化父类型”的统一入口。
@@ -94,11 +91,14 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
     constructor(session: CfirSession) : this(session, null)
 
     private val sourceProviders = mutableMapOf<CfirTypeAwareSupertypeSources, CfirTypeAwareSupertypeProviderImpl>()
+
     /** 实际读取的 Source 声明拥有图；use-site 的图版本不能代替 refinement 声明的原图版本。 */
     private val declarationSessions = linkedSetOf<CfirSession>()
+
     /** 只在新增 ownerSession 时发布的不可变快照，避免高频读取 `inputStamp` 反复加锁拷贝。 */
     @Volatile
     private var declarationSessionsSnapshot: List<CfirSession> = emptyList()
+
     /** 另一直接图是显式父边查询源；默认 session 图保留既有声明 AST 生产合同。 */
     private val declaredFromGraph = boundSources != null && boundSources.directSupertypes !== session.directSupertypeProviderOrNull
 
@@ -162,9 +162,10 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
             val bound = boundSources
             val symbols = bound?.symbols ?: session.symbolProvider
             val extends = bound?.extends ?: session.extendProvider
-            val graph = checkNotNull(if (bound == null) session.directSupertypeProviderOrNull else bound.directSupertypes) {
-                "The completed source-publication graph cannot be removed from a live semantic session"
-            }
+            val graph =
+                checkNotNull(if (bound == null) session.directSupertypeProviderOrNull else bound.directSupertypes) {
+                    "The completed source-publication graph cannot be removed from a live semantic session"
+                }
             val extendMod = extends?.modificationCount
             val graphMod = graph.modificationCount
             val canonicalSymbols = session.symbolProvider
@@ -195,9 +196,10 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
                 var declMatched = true
                 for (i in declSessions.indices) {
                     val ownerSession = declSessions[i]
-                    val ownerGraph = checkNotNull(ownerSession.directSupertypeProviderOrNull) {
-                        "An original Source supertype provider was removed"
-                    }
+                    val ownerGraph =
+                        checkNotNull(ownerSession.directSupertypeProviderOrNull) {
+                            "An original Source supertype provider was removed"
+                        }
                     if (ownerSession.symbolProvider !== cached.declSymbols[i] ||
                         ownerGraph !== cached.declGraphs[i] ||
                         ownerGraph.modificationCount != cached.declGraphModCounts[i]
@@ -212,10 +214,14 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
             val sources = bound ?: CfirTypeAwareSupertypeSources(session, symbols, extends, graph)
             val revision = CfirTypeAwareSupertypeInputRevision(extendMod, graphMod, 0L)
             val canonicalSources = CfirTypeAwareSupertypeSources(session, canonicalSymbols, canonicalExtends, canonicalGraph)
-            val dependencies = linkedSetOf(CfirTypeAwareSupertypeInputDependency(
-                null, canonicalSources,
-                CfirTypeAwareSupertypeInputRevision(canonicalExtendMod, canonicalGraphMod, 0L),
-            ))
+            val dependencies =
+                linkedSetOf(
+                    CfirTypeAwareSupertypeInputDependency(
+                        null,
+                        canonicalSources,
+                        CfirTypeAwareSupertypeInputRevision(canonicalExtendMod, canonicalGraphMod, 0L),
+                    ),
+                )
             if (canonical != null && canonical !== this && canonicalStamp != null) {
                 dependencies += CfirTypeAwareSupertypeInputDependency(canonical, canonicalStamp.sources, canonicalStamp.revision)
                 dependencies += canonicalStamp.dependencies
@@ -227,40 +233,44 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
             for (i in 0 until declCount) {
                 val ownerSession = declSessions[i]
                 val ownerSymbols = ownerSession.symbolProvider
-                val ownerGraph = checkNotNull(ownerSession.directSupertypeProviderOrNull) {
-                    "An original Source supertype provider was removed"
-                }
+                val ownerGraph =
+                    checkNotNull(ownerSession.directSupertypeProviderOrNull) {
+                        "An original Source supertype provider was removed"
+                    }
                 val ownerGraphMod = ownerGraph.modificationCount
                 declSymbols[i] = ownerSymbols
                 declGraphs[i] = ownerGraph
                 declGraphModCounts[i] = ownerGraphMod
                 val ownerSources = CfirTypeAwareSupertypeSources(ownerSession, ownerSymbols, null, ownerGraph)
-                dependencies += CfirTypeAwareSupertypeInputDependency(
-                    null, ownerSources,
-                    CfirTypeAwareSupertypeInputRevision(null, ownerGraphMod, 0L),
-                )
+                dependencies +=
+                    CfirTypeAwareSupertypeInputDependency(
+                        null,
+                        ownerSources,
+                        CfirTypeAwareSupertypeInputRevision(null, ownerGraphMod, 0L),
+                    )
             }
             val stamp = CfirTypeAwareSupertypeInputStamp(sources, revision, dependencies)
             @Suppress("UNCHECKED_CAST")
-            lastCachedStamp = CachedInputStamp(
-                stamp = stamp,
-                symbols = symbols,
-                extends = extends,
-                graph = graph,
-                extendModCount = extendMod,
-                graphModCount = graphMod,
-                canonicalSymbols = canonicalSymbols,
-                canonicalExtends = canonicalExtends,
-                canonicalGraph = canonicalGraph,
-                canonicalExtendModCount = canonicalExtendMod,
-                canonicalGraphModCount = canonicalGraphMod,
-                canonicalProvider = canonical,
-                canonicalStamp = canonicalStamp,
-                declSessions = declSessions,
-                declSymbols = declSymbols as Array<CfirSymbolProvider>,
-                declGraphs = declGraphs as Array<CfirDirectSupertypeProvider>,
-                declGraphModCounts = declGraphModCounts,
-            )
+            lastCachedStamp =
+                CachedInputStamp(
+                    stamp = stamp,
+                    symbols = symbols,
+                    extends = extends,
+                    graph = graph,
+                    extendModCount = extendMod,
+                    graphModCount = graphMod,
+                    canonicalSymbols = canonicalSymbols,
+                    canonicalExtends = canonicalExtends,
+                    canonicalGraph = canonicalGraph,
+                    canonicalExtendModCount = canonicalExtendMod,
+                    canonicalGraphModCount = canonicalGraphMod,
+                    canonicalProvider = canonical,
+                    canonicalStamp = canonicalStamp,
+                    declSessions = declSessions,
+                    declSymbols = declSymbols as Array<CfirSymbolProvider>,
+                    declGraphs = declGraphs as Array<CfirDirectSupertypeProvider>,
+                    declGraphModCounts = declGraphModCounts,
+                )
             return stamp
         }
 
@@ -299,9 +309,7 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
      * 这与官方 `TypeManager::IsSubtype` 先把 `(leaf, root, ...)` 以 `false`
      * 预置进 `subtypeCache`、再用真实结果覆盖的做法语义一致。
      */
-    override fun getDirectSupertypeDescriptors(
-        type: ConeCangJieType,
-    ): List<CfirInstantiatedSupertypeDescriptor> {
+    override fun getDirectSupertypeDescriptors(type: ConeCangJieType): List<CfirInstantiatedSupertypeDescriptor> {
         while (true) {
             val revision = inputStamp
             val state = ensureCacheFreshState(revision)
@@ -312,11 +320,12 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
             if (semanticType.isSupertypeComputationReentry(computingTypes)) return emptyList()
 
             computingTypes += semanticType
-            val computed = try {
-                computeDirectSupertypeDescriptors(semanticType)
-            } finally {
-                computingTypes -= semanticType
-            }
+            val computed =
+                try {
+                    computeDirectSupertypeDescriptors(semanticType)
+                } finally {
+                    computingTypes -= semanticType
+                }
 
             // 正规解析回调可能发布新的完成图；跨代结果重新计算，不能写入新代缓存。
             val afterState = ensureCacheFreshState(inputStamp)
@@ -421,35 +430,44 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
     /**
      * 解析声明头中写出的直接父类型，并代入 use-site 类型实参。
      */
-    private fun resolveDeclaredDirectSupertypeDescriptors(
-        type: ConeCangJieType,
-    ): List<CfirInstantiatedSupertypeDescriptor> {
+    private fun resolveDeclaredDirectSupertypeDescriptors(type: ConeCangJieType): List<CfirInstantiatedSupertypeDescriptor> {
         val declaration = resolveClassLikeDeclaration(type) ?: return emptyList()
         val substitutor = declaration.createDeclarationSubstitutor(type)
 
-        val refs = if (declaredFromGraph) {
-            checkNotNull(checkNotNull(currentSources().directSupertypes).getCompletedSupertypeProduct(declaration.symbol)) {
-                "The selected supertype source has no completed product for ${declaration.symbol}"
-            }.declaredSuperTypes.map { it.typeRef }
-        } else if (declaration.origin.fromSource) {
-            val ownerSession = declaration.moduleData.session
-            val ownerGraph = checkNotNull(ownerSession.directSupertypeProviderOrNull) {
-                "A Source declaration requires its original completed supertype source"
+        val refs =
+            if (declaredFromGraph) {
+                checkNotNull(checkNotNull(currentSources().directSupertypes).getCompletedSupertypeProduct(declaration.symbol)) {
+                    "The selected supertype source has no completed product for ${declaration.symbol}"
+                }.declaredSuperTypes.map { it.typeRef }
+            } else if (declaration.origin.fromSource) {
+                val ownerSession = declaration.moduleData.session
+                val ownerGraph =
+                    checkNotNull(ownerSession.directSupertypeProviderOrNull) {
+                        "A Source declaration requires its original completed supertype source"
+                    }
+                recordDeclarationSession(ownerSession)
+                checkNotNull(ownerGraph.getCompletedSupertypeProduct(declaration.symbol)) {
+                    "The original Source declaration has no completed supertype product: ${declaration.symbol}"
+                }.superTypeRefs
+            } else {
+                declaration.superTypeRefs
             }
-            recordDeclarationSession(ownerSession)
-            checkNotNull(ownerGraph.getCompletedSupertypeProduct(declaration.symbol)) {
-                "The original Source declaration has no completed supertype product: ${declaration.symbol}"
-            }.superTypeRefs
-        } else declaration.superTypeRefs
-        val declaredSupertypes = refs.mapNotNull { superTypeRef ->
-            val semanticType = superTypeRef.ordinaryMemberSupertypeOrNull(declaration, session, ::expandForSources,
-                symbolProvider, ::isCycleTargetForSources) ?: return@mapNotNull null
-            CfirInstantiatedSupertypeDescriptor(
-                type = substitutor?.substituteOrSelf(semanticType) ?: semanticType,
-                provenanceType = semanticType,
-                origin = CfirInstantiatedSupertypeOrigin.Declared(superTypeRef),
-            )
-        }
+        val declaredSupertypes =
+            refs.mapNotNull { superTypeRef ->
+                val semanticType =
+                    superTypeRef.ordinaryMemberSupertypeOrNull(
+                        declaration,
+                        session,
+                        ::expandForSources,
+                        symbolProvider,
+                        ::isCycleTargetForSources,
+                    ) ?: return@mapNotNull null
+                CfirInstantiatedSupertypeDescriptor(
+                    type = substitutor?.substituteOrSelf(semanticType) ?: semanticType,
+                    provenanceType = semanticType,
+                    origin = CfirInstantiatedSupertypeOrigin.Declared(superTypeRef),
+                )
+            }
         return declaredSupertypes
     }
 
@@ -694,13 +712,18 @@ class CfirTypeAwareSupertypeProviderImpl private constructor(
         if (alias.origin.fromSource) {
             if (boundSources == null) alias.lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
             val ownerSession = alias.moduleData.session
-            val graph = if (declaredFromGraph) checkNotNull(currentSources().directSupertypes)
-                else checkNotNull(ownerSession.directSupertypeProviderOrNull) {
-                    "A Source alias requires its original completed supertype source"
-                }.also { recordDeclarationSession(ownerSession) }
-            val product = checkNotNull(graph.getCompletedSupertypeProduct(alias.symbol)) {
-                "A Source alias has no completed RHS product: ${alias.symbol}"
-            }
+            val graph =
+                if (declaredFromGraph) {
+                    checkNotNull(currentSources().directSupertypes)
+                } else {
+                    checkNotNull(ownerSession.directSupertypeProviderOrNull) {
+                        "A Source alias requires its original completed supertype source"
+                    }.also { recordDeclarationSession(ownerSession) }
+                }
+            val product =
+                checkNotNull(graph.getCompletedSupertypeProduct(alias.symbol)) {
+                    "A Source alias has no completed RHS product: ${alias.symbol}"
+                }
             return checkNotNull(product.superTypeRefs.singleOrNull() as? CfirResolvedTypeRef) {
                 "An alias product requires exactly one completed RHS"
             }.coneType

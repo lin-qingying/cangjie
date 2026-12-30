@@ -155,56 +155,69 @@ object CDocRenderer {
         }
     }
 
-    private fun CDocReference.resolveToElement(): PsiElement? =
-        multiResolve(false).firstOrNull()?.element
+    private fun CDocReference.resolveToElement(): PsiElement? = multiResolve(false).firstOrNull()?.element
 
     /**
      * 链接目标的行内属性（对位上游 `textAttributesKeyForKtElement(element)?.attributesKey`）。
      */
-    internal fun getTargetLinkElementAttributes(element: PsiElement?): TextAttributes {
-        return element
+    internal fun getTargetLinkElementAttributes(element: PsiElement?): TextAttributes =
+        element
             ?.let { textAttributesKeyForCjElement(it)?.attributesKey }
             ?.let { getTargetLinkElementAttributes(it) }
             ?: TextAttributes().apply {
-                foregroundColor = EditorColorsManager.getInstance().globalScheme
-                    .getColor(DefaultLanguageHighlighterColors.DOC_COMMENT_LINK)
+                foregroundColor =
+                    EditorColorsManager
+                        .getInstance()
+                        .globalScheme
+                        .getColor(DefaultLanguageHighlighterColors.DOC_COMMENT_LINK)
             }
-    }
 
-    internal fun getTargetLinkElementAttributes(key: TextAttributesKey): TextAttributes {
-        return tuneAttributesForLink(EditorColorsManager.getInstance().globalScheme.getAttributes(key))
-    }
+    internal fun getTargetLinkElementAttributes(key: TextAttributesKey): TextAttributes =
+        tuneAttributesForLink(EditorColorsManager.getInstance().globalScheme.getAttributes(key))
 
     /**
      * 按链接目标 PSI 的真实声明类别（类、函数、属性、包等）生成带链接配色调整的高亮文本，
      * 供 IDE 宿主 `DocumentationLinkSupport` 复用，避免所有文档链接硬编码为类名样式。
      */
-    fun highlightLinkTarget(label: String, target: PsiElement?): String =
-        highlightQualifiedName(label, getTargetLinkElementAttributes(target))
+    fun highlightLinkTarget(
+        label: String,
+        target: PsiElement?,
+    ): String = highlightQualifiedName(label, getTargetLinkElementAttributes(target))
 
     /**
      * 按显式 [TextAttributesKey]（如由 `CaSymbol` 推导的高亮键）生成带链接配色调整的高亮文本，
      * 使宿主在无需物化 `.cjo` 反编译 PSI 的前提下保持与 PSI 目标完全一致的语义着色。
      */
-    fun highlightLinkTarget(label: String, attributesKey: TextAttributesKey?): String {
-        val attributes = attributesKey?.let(::getTargetLinkElementAttributes)
-            ?: TextAttributes().apply {
-                foregroundColor = EditorColorsManager.getInstance().globalScheme
-                    .getColor(DefaultLanguageHighlighterColors.DOC_COMMENT_LINK)
-            }
+    fun highlightLinkTarget(
+        label: String,
+        attributesKey: TextAttributesKey?,
+    ): String {
+        val attributes =
+            attributesKey?.let(::getTargetLinkElementAttributes)
+                ?: TextAttributes().apply {
+                    foregroundColor =
+                        EditorColorsManager
+                            .getInstance()
+                            .globalScheme
+                            .getColor(DefaultLanguageHighlighterColors.DOC_COMMENT_LINK)
+                }
         return highlightQualifiedName(label, attributes)
     }
 
-    internal fun highlightQualifiedName(qualifiedName: String, lastSegmentAttributes: TextAttributes): String {
+    internal fun highlightQualifiedName(
+        qualifiedName: String,
+        lastSegmentAttributes: TextAttributes,
+    ): String {
         val linkComponents = qualifiedName.split(".")
         val qualifiedPath = linkComponents.subList(0, linkComponents.lastIndex)
         val elementName = linkComponents.last()
         return buildString {
             for (pathSegment in qualifiedPath) {
-                val segmentAttributes = when {
-                    pathSegment.isEmpty() || pathSegment.first().isLowerCase() -> DefaultLanguageHighlighterColors.IDENTIFIER
-                    else -> DefaultLanguageHighlighterColors.CLASS_NAME
-                }
+                val segmentAttributes =
+                    when {
+                        pathSegment.isEmpty() || pathSegment.first().isLowerCase() -> DefaultLanguageHighlighterColors.IDENTIFIER
+                        else -> DefaultLanguageHighlighterColors.CLASS_NAME
+                    }
                 appendStyledLinkFragment(pathSegment, segmentAttributes)
                 appendStyledLinkFragment(".", DefaultLanguageHighlighterColors.DOT)
             }
@@ -548,9 +561,9 @@ object CDocRenderer {
      */
     private fun tuneAttributesForLink(attributes: TextAttributes): TextAttributes {
         val globalScheme = EditorColorsManager.getInstance().globalScheme
-        if (attributes.foregroundColor == null
-            || attributes.foregroundColor == globalScheme.getAttributes(HighlighterColors.TEXT).foregroundColor
-            || attributes.foregroundColor == globalScheme.getAttributes(DefaultLanguageHighlighterColors.IDENTIFIER).foregroundColor
+        if (attributes.foregroundColor == null ||
+            attributes.foregroundColor == globalScheme.getAttributes(HighlighterColors.TEXT).foregroundColor ||
+            attributes.foregroundColor == globalScheme.getAttributes(DefaultLanguageHighlighterColors.IDENTIFIER).foregroundColor
         ) {
             val tuned = attributes.clone()
             tuned.foregroundColor = globalScheme.getAttributes(CodeInsightColors.HYPERLINK_ATTRIBUTES).foregroundColor

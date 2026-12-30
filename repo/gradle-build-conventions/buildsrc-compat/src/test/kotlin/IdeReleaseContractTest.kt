@@ -1,4 +1,6 @@
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -11,7 +13,11 @@ class IdeReleaseContractTest {
     @get:Rule val temporary = TemporaryFolder()
     private val identity = mapOf("schemaVersion" to "1", "platform" to "262", "sdk" to "262.13339.17", "buildId" to "run.123")
 
-    private fun jar(id: String, metadata: Map<String, String> = identity, classBytes: String = "same"): File {
+    private fun jar(
+        id: String,
+        metadata: Map<String, String> = identity,
+        classBytes: String = "same",
+    ): File {
         val file = temporary.newFile("$id-${temporary.root.listFiles()!!.size}.jar")
         ZipOutputStream(file.outputStream()).use { zip ->
             zip.putNextEntry(ZipEntry("${IdeReleaseContract.METADATA_ROOT}/$id.properties"))

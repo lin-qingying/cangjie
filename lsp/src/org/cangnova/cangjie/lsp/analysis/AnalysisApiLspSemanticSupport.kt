@@ -1,43 +1,43 @@
 package org.cangnova.cangjie.lsp.analysis
 
 import com.intellij.model.psi.PsiSymbolService
-import com.intellij.openapi.application.ReadAction
 import com.intellij.model.psi.impl.targetDeclarationAndReferenceSymbols
+import com.intellij.openapi.application.ReadAction
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiElementResolveResult
 import com.intellij.psi.PsiNameIdentifierOwner
-import org.cangnova.cangjie.analysis.api.CaPlatformInterface
+import com.intellij.psi.PsiPolyVariantReference
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
+import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.analyze
+import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
 import org.cangnova.cangjie.analysis.api.resolution.CaSymbolResolutionSuccess
 import org.cangnova.cangjie.analysis.api.restoreSymbol
-import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
-import org.cangnova.cangjie.analysis.api.symbols.markers.CaNamedSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaPatternVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaPatternVariableSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
+import org.cangnova.cangjie.analysis.api.symbols.markers.CaNamedSymbol
 import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
 import org.cangnova.cangjie.analysis.api.symbols.symbol
-import com.intellij.psi.PsiPolyVariantReference
-import com.intellij.psi.PsiElementResolveResult
-import org.cangnova.cangjie.psi.cangJieCanonicalTarget
 import org.cangnova.cangjie.lsp.state.LspTextDocument
+import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
 import org.cangnova.cangjie.psi.CjBasicType
 import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjDeclaration
 import org.cangnova.cangjie.psi.CjDeclarationContainer
+import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjExpression
 import org.cangnova.cangjie.psi.CjFile
-import org.cangnova.cangjie.psi.CjElement
-import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
 import org.cangnova.cangjie.psi.CjMacroCodeFragment
 import org.cangnova.cangjie.psi.CjNamedDeclaration
 import org.cangnova.cangjie.psi.CjReferenceExpression
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
-import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.psi.cangJieCanonicalTarget
 import org.cangnova.cangjie.psi.psiUtil.collectDescendantsOfType
 import org.eclipse.lsp4j.Location
 import org.eclipse.lsp4j.Position
@@ -446,24 +446,34 @@ internal class AnalysisApiLspSemanticSupport(
     fun CaSession.referenceDeclarationTargets(
         element: PsiElement,
         targets: Collection<AnalysisApiLspTargetKey>,
-    ): List<PsiElement> = referenceNavigationTargets(element, targets)
-        .map { (it as? PsiNameIdentifierOwner)?.nameIdentifier ?: it }
-        .distinct()
+    ): List<PsiElement> =
+        referenceNavigationTargets(element, targets)
+            .map { (it as? PsiNameIdentifierOwner)?.nameIdentifier ?: it }
+            .distinct()
 
     /** 声明和 references 消费同一决议，类型、initializer 和 constructor 使用均不是变量声明名。 */
     private fun namedDeclarationTarget(element: PsiElement): PsiNameIdentifierOwner? =
         CangJieReferenceProvidersService.getInstance(element.project).getNamedDeclarationTarget(element)
 
     /** 枚举规范具名声明，包含模式叶子及宿主绑定，排除没有真实 binder 的模式。 */
-    fun namedDeclarationElements(file: CjFile, searchNames: Set<String>? = null): Sequence<PsiNameIdentifierOwner> =
-        file.collectDescendantsOfType<PsiNameIdentifierOwner>().asSequence()
+    fun namedDeclarationElements(
+        file: CjFile,
+        searchNames: Set<String>? = null,
+    ): Sequence<PsiNameIdentifierOwner> =
+        file
+            .collectDescendantsOfType<PsiNameIdentifierOwner>()
+            .asSequence()
             // binder 的 canonical 查询可能需要正文；名字缩圈必须发生在这一步之前。
             .filter { searchNames == null || it.name in searchNames }
-            .mapNotNull(::namedDeclarationTarget).distinct()
+            .mapNotNull(::namedDeclarationTarget)
+            .distinct()
 
     /** 按正式导入作用域的目标身份扩展可见名，覆盖 public 重导出改名、再次别名与星号导入。 */
     @OptIn(CaExperimentalApi::class)
-    fun CaSession.referenceSearchNames(file: CjFile, targets: Collection<AnalysisApiLspTargetKey>): Set<String> {
+    fun CaSession.referenceSearchNames(
+        file: CjFile,
+        targets: Collection<AnalysisApiLspTargetKey>,
+    ): Set<String> {
         val names = targets.flatMapTo(linkedSetOf()) { it.searchNames }
         val targetFqNames = targets.flatMapTo(linkedSetOf()) { it.importableFqNames }
         if (targetFqNames.isEmpty()) return names // 局部声明与类型参数不能通过 import 引入。
@@ -471,9 +481,10 @@ internal class AnalysisApiLspSemanticSupport(
         for (entry in file.importingScopeContext.scopes.filter { it.kind.isExplicitImporting }) {
             val scope = entry.scope
             for (name in if (targets.any { it.includesClassifierImports }) scope.getPossibleClassifierNames() else emptySet()) {
-                val matches = scope.classifiers(listOf(name)).any { symbol ->
-                    (symbol as? CaClassLikeSymbol)?.classId?.asSingleFqName()?.asString() in targetFqNames
-                }
+                val matches =
+                    scope.classifiers(listOf(name)).any { symbol ->
+                        (symbol as? CaClassLikeSymbol)?.classId?.asSingleFqName()?.asString() in targetFqNames
+                    }
                 if (matches) names += name.asString()
             }
             for (name in if (targets.any { it.includesCallableImports }) scope.getPossibleCallableNames() else emptySet()) {
@@ -542,23 +553,48 @@ internal class AnalysisApiLspSemanticSupport(
             pointer = symbol.createPointer(),
             packageSymbol = symbol is CaPackageSymbol,
             patternDeclaration = symbol is CaPatternVariableSymbol,
-            typeClassId = when (symbol) {
-                // 类型声明与它的构造器共享 ClassId：构造调用（`Point()`）与类型声明应视作同一目标。
-                is CaClassLikeSymbol -> symbol.classId
-                is CaConstructorSymbol -> symbol.containingClassId
-                else -> null
-            },
-            searchNames = buildSet {
-                (symbol as? CaNamedSymbol)?.name?.asString()?.let(::add)
-                (symbol as? CaConstructorSymbol)?.containingClassId?.shortClassName?.asString()?.let(::add)
-                (symbol as? CaPackageSymbol)?.fqName?.shortName()?.asString()?.let(::add)
-            },
-            importableFqNames = buildSet {
-                (symbol as? CaClassLikeSymbol)?.classId?.asSingleFqName()?.asString()?.let(::add)
-                (symbol as? CaCallableSymbol)?.callableId?.asSingleFqName()?.asString()?.let(::add)
-                (symbol as? CaConstructorSymbol)?.containingClassId?.asSingleFqName()?.asString()?.let(::add)
-                (symbol as? CaPackageSymbol)?.fqName?.asString()?.let(::add)
-            },
+            typeClassId =
+                when (symbol) {
+                    // 类型声明与它的构造器共享 ClassId：构造调用（`Point()`）与类型声明应视作同一目标。
+                    is CaClassLikeSymbol -> symbol.classId
+
+                    is CaConstructorSymbol -> symbol.containingClassId
+
+                    else -> null
+                },
+            searchNames =
+                buildSet {
+                    (symbol as? CaNamedSymbol)?.name?.asString()?.let(::add)
+                    (symbol as? CaConstructorSymbol)
+                        ?.containingClassId
+                        ?.shortClassName
+                        ?.asString()
+                        ?.let(::add)
+                    (symbol as? CaPackageSymbol)
+                        ?.fqName
+                        ?.shortName()
+                        ?.asString()
+                        ?.let(::add)
+                },
+            importableFqNames =
+                buildSet {
+                    (symbol as? CaClassLikeSymbol)
+                        ?.classId
+                        ?.asSingleFqName()
+                        ?.asString()
+                        ?.let(::add)
+                    (symbol as? CaCallableSymbol)
+                        ?.callableId
+                        ?.asSingleFqName()
+                        ?.asString()
+                        ?.let(::add)
+                    (symbol as? CaConstructorSymbol)
+                        ?.containingClassId
+                        ?.asSingleFqName()
+                        ?.asString()
+                        ?.let(::add)
+                    (symbol as? CaPackageSymbol)?.fqName?.asString()?.let(::add)
+                },
             includesClassifierImports = symbol is CaClassLikeSymbol || symbol is CaConstructorSymbol,
             includesCallableImports = symbol is CaCallableSymbol && symbol !is CaConstructorSymbol,
         )

@@ -16,15 +16,16 @@ class CangjieLspDiagnosticDataTest {
      */
     @Test
     fun `diagnostic data round trips through json`() {
-        val data = CangjieLspDiagnosticData(
-            documentUri = "file:///workspace/main.cj",
-            documentVersion = 3,
-            diagnosticClass = "org.example.DiagnosticImpl",
-            factoryName = "RETURN_TYPE_MISMATCH",
-            severityName = "ERROR",
-            psiStartOffset = 42,
-            psiEndOffset = 48,
-        )
+        val data =
+            CangjieLspDiagnosticData(
+                documentUri = "file:///workspace/main.cj",
+                documentVersion = 3,
+                diagnosticClass = "org.example.DiagnosticImpl",
+                factoryName = "RETURN_TYPE_MISMATCH",
+                severityName = "ERROR",
+                psiStartOffset = 42,
+                psiEndOffset = 48,
+            )
 
         assertEquals(data, CangjieLspDiagnosticData.parse(data.toJson()))
         assertEquals(
@@ -48,15 +49,16 @@ class CangjieLspDiagnosticDataTest {
      */
     @Test
     fun `malformed diagnostic data is rejected`() {
-        val valid = CangjieLspDiagnosticData(
-            "file:///a.cj",
-            1,
-            "C",
-            "F",
-            "WARNING",
-            0,
-            1,
-        ).toJson()
+        val valid =
+            CangjieLspDiagnosticData(
+                "file:///a.cj",
+                1,
+                "C",
+                "F",
+                "WARNING",
+                0,
+                1,
+            ).toJson()
 
         assertNull(CangjieLspDiagnosticData.parse(null))
         assertNull(CangjieLspDiagnosticData.parse("not-an-object"))

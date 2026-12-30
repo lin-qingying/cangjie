@@ -9,8 +9,8 @@ import com.intellij.util.containers.ContainerUtil
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.FileStructureCache
-import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
+import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.resolve.providers.macro.macroSemanticAvailabilityOrNull
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjFile
@@ -66,9 +66,12 @@ internal class DiagnosticsCollector(
         compute: () -> FileStructureElementDiagnosticList,
     ): FileStructureElementDiagnosticList {
         val key = ContextualDiagnosticsKey(diagnostics, filter, checkerKind)
+
         fun token(): Pair<Pair<Long, Boolean>?, Pair<Long, Boolean>?> =
-            diagnostics.macroDiagnosticToken() to checkerComponents.session.macroSemanticAvailabilityOrNull
-                ?.current()?.let { it.token to it.isComplete }
+            diagnostics.macroDiagnosticToken() to
+                checkerComponents.session.macroSemanticAvailabilityOrNull
+                    ?.current()
+                    ?.let { it.token to it.isComplete }
         val before = token()
         contextualDiagnostics[key]?.takeIf { it.token == before }?.let { return it.diagnostics }
         val result = compute()

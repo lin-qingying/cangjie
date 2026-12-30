@@ -22,11 +22,10 @@ context(context: CheckerContext)
 internal fun hasResolvedTerminalImportTarget(
     import: CfirImport,
     importBindingsByImport: Map<CfirImport, CfirResolvedImportBinding>,
-): Boolean {
-    return checkNotNull(importBindingsByImport[import]) {
+): Boolean =
+    checkNotNull(importBindingsByImport[import]) {
         "Import bindings must be available before diagnostics: ${import.importedFqName}"
     }.targets.isNotEmpty()
-}
 
 /**
  * 识别平台 annotation 的稳定 class identity。
@@ -39,7 +38,9 @@ internal fun CfirAnnotation.platformAnnotationClassIdOrNull(): ClassId? {
     val resolvedClassId = annotationClassIdOrNull()
     if (resolvedClassId == CfirPlatformAnnotationClassIds.API_LEVEL ||
         resolvedClassId == CfirPlatformAnnotationClassIds.HIDE
-    ) return resolvedClassId
+    ) {
+        return resolvedClassId
+    }
 
     val call = this as? CfirAnnotationCall ?: return null
     if (!call.forcedCustom) return null
@@ -48,13 +49,17 @@ internal fun CfirAnnotation.platformAnnotationClassIdOrNull(): ClassId? {
     // fallback is restricted to forced custom syntax and the two exact
     // imported ClassIds; it does not promote arbitrary short names.
     return when (call.annotationSourceName?.removePrefix("@")?.removePrefix("!")) {
-        CfirPlatformAnnotationClassIds.API_LEVEL.shortClassName.asString() ->
+        CfirPlatformAnnotationClassIds.API_LEVEL.shortClassName.asString() -> {
             CfirPlatformAnnotationClassIds.API_LEVEL
+        }
 
-        CfirPlatformAnnotationClassIds.HIDE.shortClassName.asString() ->
+        CfirPlatformAnnotationClassIds.HIDE.shortClassName.asString() -> {
             CfirPlatformAnnotationClassIds.HIDE
+        }
 
-        else -> null
+        else -> {
+            null
+        }
     }
 }
 
@@ -76,35 +81,43 @@ internal fun CfirAnnotation.annotationClassIdOrNull(): ClassId? =
  */
 internal fun CfirFile.hasPlatformAnnotationUsage(import: CfirImport): Boolean {
     val importedFqName = import.importedFqName ?: return false
-    val targetNames = when {
-        import.isAllUnder && importedFqName == CfirPlatformAnnotationClassIds.API_LEVEL.packageFqName ->
-            setOf(
-                CfirPlatformAnnotationClassIds.API_LEVEL.shortClassName,
-                CfirPlatformAnnotationClassIds.HIDE.shortClassName,
-            )
+    val targetNames =
+        when {
+            import.isAllUnder && importedFqName == CfirPlatformAnnotationClassIds.API_LEVEL.packageFqName -> {
+                setOf(
+                    CfirPlatformAnnotationClassIds.API_LEVEL.shortClassName,
+                    CfirPlatformAnnotationClassIds.HIDE.shortClassName,
+                )
+            }
 
-        !import.isAllUnder && importedFqName == CfirPlatformAnnotationClassIds.API_LEVEL ->
-            setOf(CfirPlatformAnnotationClassIds.API_LEVEL.shortClassName)
+            !import.isAllUnder && importedFqName == CfirPlatformAnnotationClassIds.API_LEVEL -> {
+                setOf(CfirPlatformAnnotationClassIds.API_LEVEL.shortClassName)
+            }
 
-        !import.isAllUnder && importedFqName == CfirPlatformAnnotationClassIds.HIDE ->
-            setOf(CfirPlatformAnnotationClassIds.HIDE.shortClassName)
+            !import.isAllUnder && importedFqName == CfirPlatformAnnotationClassIds.HIDE -> {
+                setOf(CfirPlatformAnnotationClassIds.HIDE.shortClassName)
+            }
 
-        else -> return false
-    }
+            else -> {
+                return false
+            }
+        }
 
     var found = false
-    accept(object : CfirDefaultVisitorVoid() {
-        override fun visitElement(element: CfirElement) {
-            if (!found) element.acceptChildren(this)
-        }
-
-        override fun visitAnnotation(annotation: CfirAnnotation) {
-            if (annotation.platformAnnotationClassIdOrNull()?.shortClassName in targetNames) {
-                found = true
-                return
+    accept(
+        object : CfirDefaultVisitorVoid() {
+            override fun visitElement(element: CfirElement) {
+                if (!found) element.acceptChildren(this)
             }
-            super.visitAnnotation(annotation)
-        }
-    })
+
+            override fun visitAnnotation(annotation: CfirAnnotation) {
+                if (annotation.platformAnnotationClassIdOrNull()?.shortClassName in targetNames) {
+                    found = true
+                    return
+                }
+                super.visitAnnotation(annotation)
+            }
+        },
+    )
     return found
 }

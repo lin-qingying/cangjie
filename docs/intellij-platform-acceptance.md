@@ -101,4 +101,4 @@
 
 主仓执行了三平台完整发布集构建和针对性测试，未执行主仓全仓测试。宿主正式发布运行执行了三个平台的完整 `test`、产品装配、真实宏与 Plugin Verifier。Unix PTY 改动已通过三平台编译、装配与 Verifier，其原生 Unix 运行路径尚未执行。
 
-详细日志、产品测试报告和 ZIP 链接见 [本地平台矩阵报告](../intellij-ide/build/plugin-verification-261-262-263-20261229/PLATFORM-MATRIX.md)。正式与夜间发布、PR 产品验收均已接入 Windows 真实宏矩阵，SDK 固定为官方 1.1.3，两项用例必须实际执行且全部通过。
+主仓 main 整合及定向测试见 [main 整合记录](intellij-platform-main-integration.md)。本地历史日志、产品测试报告和 ZIP 位于 `intellij-ide/build/plugin-verification-261-262-263-20261229/`。正式与夜间发布、PR 产品验收均已接入 Windows 真实宏矩阵，SDK 固定为官方 1.1.3，两项用例必须实际执行且全部通过。

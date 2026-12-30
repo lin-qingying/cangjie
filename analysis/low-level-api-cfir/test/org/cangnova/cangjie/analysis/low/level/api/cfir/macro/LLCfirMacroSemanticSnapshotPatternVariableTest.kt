@@ -42,12 +42,13 @@ import java.util.IdentityHashMap
  * 绝不把占位名 `<pattern-variable>` 或外层 `CfirPatternVariableSymbol` 泄漏到包级作用域
  * （否则遍历包作用域或生成 UnresolvedReference 重命名修复时会触发 `Unsupported variable public symbol mapping`）。
  */
-class LLCfirMacroSemanticSnapshotPatternVariableTest : CjParsingTestCase(
-    dataPath = "",
-    fileExt = "cj",
-    fileType = CangJieFileType.INSTANCE,
-    CangJieParserDefinition(),
-) {
+class LLCfirMacroSemanticSnapshotPatternVariableTest :
+    CjParsingTestCase(
+        dataPath = "",
+        fileExt = "cj",
+        fileType = CangJieFileType.INSTANCE,
+        CangJieParserDefinition(),
+    ) {
     @BeforeEach
     fun setUpFixture() = setUp()
 
@@ -63,66 +64,72 @@ class LLCfirMacroSemanticSnapshotPatternVariableTest : CjParsingTestCase(
         val moduleData = StubModuleData()
 
         val sourceElement = sourcePsi.toCjPsiSourceElement()
-        val binding = buildPatternBindingVariable {
-            source = sourceElement
-            this.moduleData = moduleData
-            resolvePhase = CfirResolvePhase.RAW_CFIR
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = false
-            status = CfirDeclarationStatusImpl()
-            isVar = false
-            symbol = CfirPatternBindingSymbol(CallableId(pkg, bindingName))
-            returnTypeRef = buildImplicitTypeRef()
-            name = bindingName
-        }
-        val patternVariable = buildPatternVariable {
-            source = sourceElement
-            this.moduleData = moduleData
-            resolvePhase = CfirResolvePhase.RAW_CFIR
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = false
-            status = CfirDeclarationStatusImpl()
-            returnTypeRef = buildImplicitTypeRef()
-            symbol = CfirPatternVariableSymbol(CallableId(pkg, placeholderName))
-            pattern = buildBindingPattern {
+        val binding =
+            buildPatternBindingVariable {
                 source = sourceElement
+                this.moduleData = moduleData
+                resolvePhase = CfirResolvePhase.RAW_CFIR
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = false
+                status = CfirDeclarationStatusImpl()
+                isVar = false
+                symbol = CfirPatternBindingSymbol(CallableId(pkg, bindingName))
+                returnTypeRef = buildImplicitTypeRef()
                 name = bindingName
-                bindingVariable = binding
             }
-            isVar = false
-        }
-        val cfirFile = buildFile {
-            source = sourceElement
-            this.moduleData = moduleData
-            resolvePhase = CfirResolvePhase.RAW_CFIR
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            packageDirective = buildPackageDirective { packageFqName = pkg }
-            name = "sample.cj"
-            symbol = CfirFileSymbol()
-            declarations += patternVariable
-        }
+        val patternVariable =
+            buildPatternVariable {
+                source = sourceElement
+                this.moduleData = moduleData
+                resolvePhase = CfirResolvePhase.RAW_CFIR
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = false
+                status = CfirDeclarationStatusImpl()
+                returnTypeRef = buildImplicitTypeRef()
+                symbol = CfirPatternVariableSymbol(CallableId(pkg, placeholderName))
+                pattern =
+                    buildBindingPattern {
+                        source = sourceElement
+                        name = bindingName
+                        bindingVariable = binding
+                    }
+                isVar = false
+            }
+        val cfirFile =
+            buildFile {
+                source = sourceElement
+                this.moduleData = moduleData
+                resolvePhase = CfirResolvePhase.RAW_CFIR
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                packageDirective = buildPackageDirective { packageFqName = pkg }
+                name = "sample.cj"
+                symbol = CfirFileSymbol()
+                declarations += patternVariable
+            }
 
-        val snapshot = LLCfirMacroSemanticSnapshot(
-            sourceFiles = listOf(sourcePsi),
-            files = listOf(cfirFile),
-            registry = MacroExpansionRegistry(),
-            constructionInputs = LLCfirMacroSemanticSnapshotConstructionInputs(
-                declarationsByFile = IdentityHashMap(),
-                fileByElement = IdentityHashMap(),
-                declarationPsiByCfir = IdentityHashMap(),
-                compilationFiles = IdentityHashMap(),
-                grammarCorrespondences = IdentityHashMap(),
-                reparsedPsiFiles = IdentityHashMap(),
-                reparsedPsiOwners = IdentityHashMap(),
-                canonicalPsiByReparsedPsi = IdentityHashMap(),
-                macroGeneratedDeclarations = setOf(patternVariable),
-                declarationReplacementSources = emptyList(),
-                expressionReplacementSources = emptyList(),
-            ),
-        )
+        val snapshot =
+            LLCfirMacroSemanticSnapshot(
+                sourceFiles = listOf(sourcePsi),
+                files = listOf(cfirFile),
+                registry = MacroExpansionRegistry(),
+                constructionInputs =
+                    LLCfirMacroSemanticSnapshotConstructionInputs(
+                        declarationsByFile = IdentityHashMap(),
+                        fileByElement = IdentityHashMap(),
+                        declarationPsiByCfir = IdentityHashMap(),
+                        compilationFiles = IdentityHashMap(),
+                        grammarCorrespondences = IdentityHashMap(),
+                        reparsedPsiFiles = IdentityHashMap(),
+                        reparsedPsiOwners = IdentityHashMap(),
+                        canonicalPsiByReparsedPsi = IdentityHashMap(),
+                        macroGeneratedDeclarations = setOf(patternVariable),
+                        declarationReplacementSources = emptyList(),
+                        expressionReplacementSources = emptyList(),
+                    ),
+            )
 
         assertEquals(setOf(bindingName), snapshot.callableNames(pkg))
         assertEquals(setOf(bindingName), snapshot.macroGeneratedCallableNames(pkg))
@@ -145,6 +152,7 @@ class LLCfirMacroSemanticSnapshotPatternVariableTest : CjParsingTestCase(
         override val isCommon: Boolean = false
         override val stableModuleName: String = "macro-snapshot-pattern-test"
         override val session: CfirSession = object : CfirSession(Kind.Source) {}
+
         init {
             bindSession(session)
         }

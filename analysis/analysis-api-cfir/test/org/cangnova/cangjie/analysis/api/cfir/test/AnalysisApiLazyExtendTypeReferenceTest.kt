@@ -28,17 +28,19 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** extend 的 inheritedTypes 消费真实接口；Option 语法糖中的 T 仍消费类型参数自己的声明身份。 */
-class AnalysisApiLazyExtendTypeReferenceTest : AbstractAnalysisApiExecutionTest(
-    "analysis/analysis-api-cfir/testData/lazyExtendTypeReferences",
-) {
-    override val configurator = CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
-        AnalysisApiTestConfiguratorFactoryData(
-            frontend = FrontendKind.Cfir,
-            moduleKind = TestModuleKind.Source,
-            analysisSessionMode = AnalysisSessionMode.Normal,
-            analysisApiMode = AnalysisApiMode.Ide,
-        ),
-    )
+class AnalysisApiLazyExtendTypeReferenceTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/analysis-api-cfir/testData/lazyExtendTypeReferences",
+    ) {
+    override val configurator =
+        CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
+            AnalysisApiTestConfiguratorFactoryData(
+                frontend = FrontendKind.Cfir,
+                moduleKind = TestModuleKind.Source,
+                analysisSessionMode = AnalysisSessionMode.Normal,
+                analysisApiMode = AnalysisApiMode.Ide,
+            ),
+        )
 
     /** 冷态下名称解析与 PSI reference 解析都必须登记到本文件真实声明，并保留视口外正文惰性。 */
     @Test
@@ -46,19 +48,24 @@ class AnalysisApiLazyExtendTypeReferenceTest : AbstractAnalysisApiExecutionTest(
         val declaration = mainFile.declarations.filterIsInstance<CjInterface>().single()
         val typeParameter = declaration.typeParameters.single()
         val extend = mainFile.declarations.filterIsInstance<CjExtend>().single()
-        val interfaceName = PsiTreeUtil.findChildrenOfType(extend, CjUserType::class.java)
-            .single { it.referencedName == "MariaBinary" }
-            .referenceExpression!!
-        val parameterNames = PsiTreeUtil.findChildrenOfType(declaration, CjUserType::class.java)
-            .filter { it.referencedName == "T" }
-            .map { requireNotNull(it.referenceExpression) }
+        val interfaceName =
+            PsiTreeUtil
+                .findChildrenOfType(extend, CjUserType::class.java)
+                .single { it.referencedName == "MariaBinary" }
+                .referenceExpression!!
+        val parameterNames =
+            PsiTreeUtil
+                .findChildrenOfType(declaration, CjUserType::class.java)
+                .filter { it.referencedName == "T" }
+                .map { requireNotNull(it.referenceExpression) }
         assertEquals(3, parameterNames.size, "夹具必须同时覆盖 ?T 与 ??T 中的三个引用")
 
         analyzeForTest(mainFile) {
             val cfirFile = mainFile.getOrBuildCfirFile((this as CaCfirSession).resolutionFacade)
             val cfirExtend = cfirFile.declarations.filterIsInstance<CfirExtend>().single()
-            val bodies = cfirExtend.declarations.filterIsInstance<CfirNamedFunction>() +
-                cfirFile.declarations.filterIsInstance<CfirNamedFunction>()
+            val bodies =
+                cfirExtend.declarations.filterIsInstance<CfirNamedFunction>() +
+                    cfirFile.declarations.filterIsInstance<CfirNamedFunction>()
             assertEquals(3, bodies.size)
 
             val byElement = (interfaceName.tryResolveSymbols() as CaSymbolResolutionSuccess).symbols.single()

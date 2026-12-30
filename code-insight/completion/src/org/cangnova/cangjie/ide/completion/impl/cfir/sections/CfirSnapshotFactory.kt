@@ -4,14 +4,16 @@ import com.intellij.openapi.diagnostic.Logger
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.components.asSignature
-import org.cangnova.cangjie.analysis.api.symbols.CaSymbolUnavailableException
+import org.cangnova.cangjie.analysis.api.symbols.CaAnnotatedSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaClassKind
+import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassifierSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaClassKind
-import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaEnumConstructorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaLocalVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
@@ -19,15 +21,13 @@ import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertyAccessorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaSymbolUnavailableException
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeAliasSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaEnumConstructorSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaNamedSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaAnnotatedSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaTypeParameterOwnerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaValueParameterOwnerSymbol
 import org.cangnova.cangjie.analysis.api.types.CaType
@@ -184,16 +184,17 @@ internal fun CaSession.classifierSnapshot(
     // 只给一个 `Foo` 会让用户无从选择调用哪一种。
     // 类型参数进尾文本：`Box` 与 `Box<Int64>` 对用户是两种写法，
     // 不显示可用的类型参数，他就只能凭记忆写。
-    val typeParameterPrefix = if (includeTypeParameters) {
-        (classifier as? CaTypeParameterOwnerSymbol)
-            ?.typeParameters
-            ?.mapNotNull { it.name?.asString() }
-            ?.takeIf { it.isNotEmpty() }
-            ?.joinToString(", ", prefix = "<", postfix = ">")
-            .orEmpty()
-    } else {
-        ""
-    }
+    val typeParameterPrefix =
+        if (includeTypeParameters) {
+            (classifier as? CaTypeParameterOwnerSymbol)
+                ?.typeParameters
+                ?.mapNotNull { it.name?.asString() }
+                ?.takeIf { it.isNotEmpty() }
+                ?.joinToString(", ", prefix = "<", postfix = ">")
+                .orEmpty()
+        } else {
+            ""
+        }
     val tailText = typeParameterPrefix + constructor?.let { renderConstructorTail(this, it.symbol) }.orEmpty()
     return completionSnapshot(
         lookupString = name.ifEmpty { handle },
@@ -256,19 +257,21 @@ internal fun packageSnapshot(
         insertParenthesis = false,
     ).apply {
         this.symbolKind = CompletionSymbolKind.PACKAGE
-        this.identity = CompletionIdentityData(
-            kind = CompletionIdentityKind.PACKAGE,
-            handle = fqName,
-            name = shortName,
-            qualifiedName = fqName,
-            deduplicationKey = "package:$fqName",
-        )
-        this.sort = CompletionSortDataImpl(
-            origin = origin,
-            importCost = ImportCost.DIRECT,
-            isDeprecated = false,
-            kind = CompletionItemKind.PACKAGE,
-        )
+        this.identity =
+            CompletionIdentityData(
+                kind = CompletionIdentityKind.PACKAGE,
+                handle = fqName,
+                name = shortName,
+                qualifiedName = fqName,
+                deduplicationKey = "package:$fqName",
+            )
+        this.sort =
+            CompletionSortDataImpl(
+                origin = origin,
+                importCost = ImportCost.DIRECT,
+                isDeprecated = false,
+                kind = CompletionItemKind.PACKAGE,
+            )
     }.build()
 }
 
@@ -345,7 +348,10 @@ internal fun CaSymbol.completionSymbolKind(): CompletionSymbolKind = when (this)
  * 全部构造器都不可用则退回不带括号的类型候选——「参数未知」不能伪装成「没有参数」。
  */
 @OptIn(CaExperimentalApi::class)
-private fun renderConstructorTail(session: CaSession, constructor: CaConstructorSymbol): String {
+private fun renderConstructorTail(
+    session: CaSession,
+    constructor: CaConstructorSymbol,
+): String {
     val parameters = constructor.valueParameters.map { renderParameter(session, it) }
     return "(${parameters.joinToString(", ")})"
 }
@@ -356,11 +362,12 @@ private fun renderConstructorTail(session: CaSession, constructor: CaConstructor
  * 函数、方法、构造器以及带 payload 的枚举构造器按调用形态补全括号；
  * 字段、属性、局部变量、形参以及无 payload 枚举构造器是值访问而非调用，禁止自动插入 `()`。
  */
-private fun CaCallableSymbol.shouldInsertParenthesis(): Boolean = when (this) {
-    is CaValueParameterOwnerSymbol -> true
-    is CaEnumConstructorSymbol -> payloadTypes.isNotEmpty()
-    else -> false
-}
+private fun CaCallableSymbol.shouldInsertParenthesis(): Boolean =
+    when (this) {
+        is CaValueParameterOwnerSymbol -> true
+        is CaEnumConstructorSymbol -> payloadTypes.isNotEmpty()
+        else -> false
+    }
 
 /**
  * 渲染签名尾文本。
@@ -375,20 +382,29 @@ private fun CaCallableSymbol.shouldInsertParenthesis(): Boolean = when (this) {
  * - `vararg` 前缀表示可变长；
  * - `= ...` 表示声明了默认值。
  */
-private fun renderSignatureTail(session: CaSession, symbol: CaCallableSymbol, returnType: CaType): String = when (symbol) {
-    is CaEnumConstructorSymbol -> {
-        if (symbol.payloadTypes.isEmpty()) {
+private fun renderSignatureTail(
+    session: CaSession,
+    symbol: CaCallableSymbol,
+    returnType: CaType,
+): String =
+    when (symbol) {
+        is CaEnumConstructorSymbol -> {
+            if (symbol.payloadTypes.isEmpty()) {
+                ": $returnType"
+            } else {
+                "(${symbol.payloadTypes.joinToString(", ")}): $returnType"
+            }
+        }
+
+        is CaValueParameterOwnerSymbol -> {
+            val parameters = symbol.valueParameters.map { renderParameter(session, it) }
+            "(${parameters.joinToString(", ")}): $returnType"
+        }
+
+        else -> {
             ": $returnType"
-        } else {
-            "(${symbol.payloadTypes.joinToString(", ")}): $returnType"
         }
     }
-    is CaValueParameterOwnerSymbol -> {
-        val parameters = symbol.valueParameters.map { renderParameter(session, it) }
-        "(${parameters.joinToString(", ")}): $returnType"
-    }
-    else -> ": $returnType"
-}
 
 /**
  * 渲染单个形参。

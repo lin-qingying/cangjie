@@ -504,9 +504,10 @@ private sealed interface LLModificationLocality {
          * 模块按需惰性计算，保证同一写动作内重复访问时不会多次查询项目结构服务。
          */
         val module: CaModule
-            get() = cachedModule ?: CangJieProjectStructureProvider.getModule(project, affectedElement, useSiteModule = null).also {
-                cachedModule = it
-            }
+            get() =
+                cachedModule ?: CangJieProjectStructureProvider.getModule(project, affectedElement, useSiteModule = null).also {
+                    cachedModule = it
+                }
 
         /**
          * 按修改类型和 PSI 锚点合并重复延迟项。

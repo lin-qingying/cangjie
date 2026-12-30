@@ -253,19 +253,24 @@ companion object{
      * 供 `createPackageSymbolIfOneExists` 与 `CaCfirScopeProvider.getPackageScope` 共享单一包存在性口径。
      */
     @OptIn(CaPlatformInterface::class)
-    fun packageExists(packageFqName: FqName, organizationName: Name? = null): Boolean {
+    fun packageExists(
+        packageFqName: FqName,
+        organizationName: Name? = null,
+    ): Boolean {
         if (packageFqName.isRoot) return true
         if (organizationName == null && packageProvider.doesPackageExist(packageFqName)) {
             return true
         }
-        val cfirNamespaceExists = analysisSession.cfirSession.symbolProvider
-            .getImportNamespace(
-                org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext(packageFqName, organizationName),
-            )
-            .hasPackage(includeSubpackages = true)
+        val cfirNamespaceExists =
+            analysisSession.cfirSession.symbolProvider
+                .getImportNamespace(
+                    org.cangnova.cangjie.cfir.resolve.providers
+                        .CfirImportNamespaceContext(packageFqName, organizationName),
+                ).hasPackage(includeSubpackages = true)
         if (cfirNamespaceExists) return true
         if (organizationName != null) {
-            return org.cangnova.cangjie.psi.CangJiePsiFacade.getInstance(analysisSession.project)
+            return org.cangnova.cangjie.psi.CangJiePsiFacade
+                .getInstance(analysisSession.project)
                 .findPackage(packageFqName, analysisSession.analysisScope, organizationName) != null
         }
         return false
@@ -275,7 +280,10 @@ companion object{
      * 仅当包真实存在时构造公开包符号。
      */
     @OptIn(CaPlatformInterface::class)
-    fun createPackageSymbolIfOneExists(packageFqName: FqName, organizationName: Name? = null): CaPackageSymbol? {
+    fun createPackageSymbolIfOneExists(
+        packageFqName: FqName,
+        organizationName: Name? = null,
+    ): CaPackageSymbol? {
         if (!packageExists(packageFqName, organizationName)) {
             return null
         }
@@ -424,27 +432,31 @@ companion object{
             backingSymbol: CfirCallableSymbol<*>,
             ownerSymbol: CaPropertySymbol,
             kind: CaCfirPropertyAccessorKind,
-        ): CaSymbol = when (kind) {
-            CaCfirPropertyAccessorKind.GETTER ->
-                CaCfirPropertyGetterSymbol(ownerSymbol)
+        ): CaSymbol =
+            when (kind) {
+                CaCfirPropertyAccessorKind.GETTER -> {
+                    CaCfirPropertyGetterSymbol(ownerSymbol)
+                }
 
-            CaCfirPropertyAccessorKind.SETTER ->
-                CaCfirPropertySetterSymbol(ownerSymbol)
-        }
+                CaCfirPropertyAccessorKind.SETTER -> {
+                    CaCfirPropertySetterSymbol(ownerSymbol)
+                }
+            }
 
         /**
          * 按 CFIR callable 符号实际类型构造公开函数类符号。
          */
-        fun buildFunctionSymbol(symbol: CfirCallableSymbol<*>): CaFunctionSymbol = when (symbol) {
-            is CfirAnonymousFunctionSymbol -> CaCfirAnonymousFunctionSymbol(symbol, analysisSession)
-            is CfirMainFunctionSymbol -> CaCfirMainFunctionSymbol(symbol, analysisSession)
-            is CfirMacroDeclarationSymbol -> CaCfirMacroSymbol(symbol, analysisSession)
-            is CfirFinalizerSymbol -> CaCfirFinalizerSymbol(symbol, analysisSession)
-            is CfirPropertyAccessorSymbol -> buildPropertyAccessorSymbol(symbol)
-            is CfirConstructorSymbol -> buildConstructorSymbol(symbol)
-            is CfirNamedFunctionSymbol -> buildNamedFunctionSymbol(symbol)
-            else -> error("Unsupported function public symbol mapping for `${symbol::class.simpleName}`")
-        }
+        fun buildFunctionSymbol(symbol: CfirCallableSymbol<*>): CaFunctionSymbol =
+            when (symbol) {
+                is CfirAnonymousFunctionSymbol -> CaCfirAnonymousFunctionSymbol(symbol, analysisSession)
+                is CfirMainFunctionSymbol -> CaCfirMainFunctionSymbol(symbol, analysisSession)
+                is CfirMacroDeclarationSymbol -> CaCfirMacroSymbol(symbol, analysisSession)
+                is CfirFinalizerSymbol -> CaCfirFinalizerSymbol(symbol, analysisSession)
+                is CfirPropertyAccessorSymbol -> buildPropertyAccessorSymbol(symbol)
+                is CfirConstructorSymbol -> buildConstructorSymbol(symbol)
+                is CfirNamedFunctionSymbol -> buildNamedFunctionSymbol(symbol)
+                else -> error("Unsupported function public symbol mapping for `${symbol::class.simpleName}`")
+            }
 
         /**
          * 构造公开函数签名。
@@ -651,53 +663,92 @@ companion object{
         fun buildType(coneType: ConeCangJieType): CaType {
             val expandedConeType = coneType.fullyExpandedType(analysisSession.cfirSession)
             // 与 Kotlin TypeBuilder 的 integer-literal 近似保持同一投影边界；公开 API 不暴露推断期 Ideal 标记。
-            val publicConeType = IdealTypeResolver.resolveIfIdeal(expandedConeType)
-                .withoutAbbreviation()
+            val publicConeType =
+                IdealTypeResolver
+                    .resolveIfIdeal(expandedConeType)
+                    .withoutAbbreviation()
 
             return when (publicConeType) {
                 is ConeClassLikeType,
                 is ConeStructType,
                 is ConeEnumType,
                 is ConeTypeAliasType,
-                -> buildClassLikeOrUnresolvedErrorType(publicConeType)
+                -> {
+                    buildClassLikeOrUnresolvedErrorType(publicConeType)
+                }
 
-                is ConePrimitiveType -> CaCfirPrimitiveType(publicConeType, analysisSession)
-                is ConeFunctionType -> CaCfirFunctionType(publicConeType, analysisSession)
-                is ConeTupleType -> CaCfirTupleType(publicConeType, analysisSession)
-                is ConeIntersectionType -> CaCfirIntersectionType(publicConeType, analysisSession)
-                is ConeUnionType -> CaCfirUnionType(publicConeType, analysisSession)
-                is ConeTypeParameterType -> CaCfirTypeParameterType(publicConeType, this@CaSymbolByCfirBuilder)
-                is ConeErrorType ->
+                is ConePrimitiveType -> {
+                    CaCfirPrimitiveType(publicConeType, analysisSession)
+                }
+
+                is ConeFunctionType -> {
+                    CaCfirFunctionType(publicConeType, analysisSession)
+                }
+
+                is ConeTupleType -> {
+                    CaCfirTupleType(publicConeType, analysisSession)
+                }
+
+                is ConeIntersectionType -> {
+                    CaCfirIntersectionType(publicConeType, analysisSession)
+                }
+
+                is ConeUnionType -> {
+                    CaCfirUnionType(publicConeType, analysisSession)
+                }
+
+                is ConeTypeParameterType -> {
+                    CaCfirTypeParameterType(publicConeType, this@CaSymbolByCfirBuilder)
+                }
+
+                is ConeErrorType -> {
                     when (val diagnostic = publicConeType.diagnostic) {
                         is ConeUnresolvedError, is ConeUnmatchedTypeArgumentsError -> {
                             CaCfirClassErrorType(publicConeType, diagnostic, this@CaSymbolByCfirBuilder)
                         }
 
-                        else -> CaCfirErrorType(publicConeType, this@CaSymbolByCfirBuilder)
+                        else -> {
+                            CaCfirErrorType(publicConeType, this@CaSymbolByCfirBuilder)
+                        }
                     }
+                }
 
+                is ConeQuestType -> {
+                    CaCfirNonClassErrorType(
+                        coneType = publicConeType,
+                        analysisSession = analysisSession,
+                        errorMessageImpl = "Quest type cannot be exposed as a stable public type",
+                        presentableTextImpl = publicConeType.renderForDebugging(),
+                    )
+                }
 
-                    is ConeQuestType -> CaCfirNonClassErrorType(
-                    coneType = publicConeType,
-                    analysisSession = analysisSession,
-                    errorMessageImpl = "Quest type cannot be exposed as a stable public type",
-                    presentableTextImpl = publicConeType.renderForDebugging(),
-                )
-                ConeAnyType -> buildClassLikeOrUnresolvedErrorType(
-                    StdlibClassIds.Any.toLookupTag().constructClassType(),
-                )
-                is ConeCStringType -> buildClassLikeOrUnresolvedErrorType(
-                    ClassId(StandardNames.FqNames.core, StandardNames.CSTRING).toLookupTag().constructClassType(),
-                )
+                ConeAnyType -> {
+                    buildClassLikeOrUnresolvedErrorType(
+                        StdlibClassIds.Any.toLookupTag().constructClassType(),
+                    )
+                }
 
-                is ConePointerType -> buildClassLikeOrUnresolvedErrorType(
-                    ClassId(StandardNames.FqNames.core, StandardNames.CPOINTER).toLookupTag().constructClassType(
-                        typeArguments = listOf(publicConeType.pointeeType),
-                    ),
-                )
+                is ConeCStringType -> {
+                    buildClassLikeOrUnresolvedErrorType(
+                        ClassId(StandardNames.FqNames.core, StandardNames.CSTRING).toLookupTag().constructClassType(),
+                    )
+                }
 
-                is ConeVArrayType -> CaCfirVArrayType(publicConeType, analysisSession)
-                else -> error("Unsupported CFIR public type projection: ${publicConeType::class.qualifiedName}")
+                is ConePointerType -> {
+                    buildClassLikeOrUnresolvedErrorType(
+                        ClassId(StandardNames.FqNames.core, StandardNames.CPOINTER).toLookupTag().constructClassType(
+                            typeArguments = listOf(publicConeType.pointeeType),
+                        ),
+                    )
+                }
+
+                is ConeVArrayType -> {
+                    CaCfirVArrayType(publicConeType, analysisSession)
+                }
+
+                else -> {
+                    error("Unsupported CFIR public type projection: ${publicConeType::class.qualifiedName}")
+                }
             }
         }
 
@@ -707,27 +758,30 @@ companion object{
          * 避免后续渲染 qualifiers 时抛出未解析符号异常。
          */
         private fun buildClassLikeOrUnresolvedErrorType(coneType: ConeCangJieType): CaType {
-            val isResolved = when (coneType) {
-                is ConeClassifierType -> coneType.lookupTag.toSymbol(analysisSession.cfirSession) != null
-                is ConeTypeAliasType -> coneType.classId.toSymbol(analysisSession.cfirSession) != null
-                else -> true
-            }
+            val isResolved =
+                when (coneType) {
+                    is ConeClassifierType -> coneType.lookupTag.toSymbol(analysisSession.cfirSession) != null
+                    is ConeTypeAliasType -> coneType.classId.toSymbol(analysisSession.cfirSession) != null
+                    else -> true
+                }
             if (isResolved) {
                 return CaCfirUsualClassType(coneType, this@CaSymbolByCfirBuilder)
             }
             val classId = coneType.classIdOrPrimitiveClassId
-            val typeArguments = when (coneType) {
-                is ConeClassifierType -> coneType.typeArguments
-                is ConeTypeAliasType -> coneType.typeArguments
-                else -> emptyList()
-            }
+            val typeArguments =
+                when (coneType) {
+                    is ConeClassifierType -> coneType.typeArguments
+                    is ConeTypeAliasType -> coneType.typeArguments
+                    else -> emptyList()
+                }
             if (classId != null) {
                 val diagnostic = ConeUnresolvedSymbolError(classId)
-                val errorConeType = ConeErrorType(
-                    diagnostic = diagnostic,
-                    delegatedType = coneType,
-                    typeArguments = typeArguments,
-                )
+                val errorConeType =
+                    ConeErrorType(
+                        diagnostic = diagnostic,
+                        delegatedType = coneType,
+                        typeArguments = typeArguments,
+                    )
                 return CaCfirClassErrorType(errorConeType, diagnostic, this@CaSymbolByCfirBuilder)
             }
             return CaCfirNonClassErrorType(

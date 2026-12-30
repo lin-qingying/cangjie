@@ -36,11 +36,15 @@ private class CjPsiSourceViewImpl(
         check(lexicalInput.source === sourceContext.snapshot)
     }
 
-    fun belongsTo(node: ASTNode, modificationStamp: Long): Boolean =
-        root === node && stamp == modificationStamp && fileName == file.name && filePath == file.virtualFile?.path
+    fun belongsTo(
+        node: ASTNode,
+        modificationStamp: Long,
+    ): Boolean = root === node && stamp == modificationStamp && fileName == file.name && filePath == file.virtualFile?.path
 
-    fun hasInput(context: CjParserSourceContext, input: CjLexicalSourceInput): Boolean =
-        sourceContext === context && lexicalInput === input
+    fun hasInput(
+        context: CjParserSourceContext,
+        input: CjLexicalSourceInput,
+    ): Boolean = sourceContext === context && lexicalInput === input
 
     override fun isCurrent(): Boolean =
         file.isValid && file.sourceViewState().get() === this && belongsTo(file.node, file.modificationStamp)
@@ -81,8 +85,10 @@ internal fun CjFile.hasCurrentPsiSourceView(
 
 /** 首次建树或完整结果实际安装后初始化，不在候选 diff 中修改原文件。 */
 internal fun CjFile.publishPsiSourceBasis(input: CjParserSeed) {
-    putCopyableUserData(PSI_SOURCE_BASIS_KEY,
-        CjPsiSourceBasis(checkNotNull(input.sourceContext), checkNotNull(input.lexicalInput), name, virtualFile?.path))
+    putCopyableUserData(
+        PSI_SOURCE_BASIS_KEY,
+        CjPsiSourceBasis(checkNotNull(input.sourceContext), checkNotNull(input.lexicalInput), name, virtualFile?.path),
+    )
     sourceViewState().set(null)
 }
 

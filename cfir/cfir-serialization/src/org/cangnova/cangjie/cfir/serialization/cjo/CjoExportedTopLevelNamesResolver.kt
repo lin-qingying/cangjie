@@ -140,9 +140,15 @@ class CjoExportedTopLevelNamesResolver(
             callableNames += header.topLevelCallableNames
             classifierNames += header.topLevelClassNames
             for (name in header.topLevelCallableNames) {
-                callableTargets.putIfAbsent(name, CjoExportedTopLevelTarget(
-                    packageFqName, name, name in header.topLevelMacroNames, header.topLevelMacroSignatures[name].orEmpty(),
-                ))
+                callableTargets.putIfAbsent(
+                    name,
+                    CjoExportedTopLevelTarget(
+                        packageFqName,
+                        name,
+                        name in header.topLevelMacroNames,
+                        header.topLevelMacroSignatures[name].orEmpty(),
+                    ),
+                )
             }
             for (name in header.topLevelClassNames) {
                 classifierTargets.putIfAbsent(name, CjoExportedTopLevelTarget(packageFqName, name))

@@ -24,7 +24,9 @@ import java.util.concurrent.atomic.AtomicLong
  * 与 Kotlin CLI localfs 对应的核心只读文件系统，额外支持长期宿主的外部磁盘刷新。
  * 扫描阶段不修改已发布文件；取消或缓存发现竞争会舍弃草稿，完整批次在写动作中发布。
  */
-class CangJieLocalFileSystem : CoreLocalFileSystem(), Disposable {
+class CangJieLocalFileSystem :
+    CoreLocalFileSystem(),
+    Disposable {
     private val files = ConcurrentHashMap<Path, CangJieLocalVirtualFile>()
     private val generation = AtomicLong()
     private val stamps = AtomicLong()
@@ -37,10 +39,15 @@ class CangJieLocalFileSystem : CoreLocalFileSystem(), Disposable {
         val children: List<CangJieLocalVirtualFile>?,
     )
 
-    private data class Refresh(val generation: Long, val inputs: List<Input>)
+    private data class Refresh(
+        val generation: Long,
+        val inputs: List<Input>,
+    )
 
     override fun findFileByPath(path: String): CangJieLocalVirtualFile? = findFileByNioFile(Path.of(path))
+
     override fun findFileByIoFile(file: File): CangJieLocalVirtualFile? = findFileByNioFile(file.toPath())
+
     override fun findFileByNioFile(file: Path): CangJieLocalVirtualFile? {
         ensureActive()
         val path = file.toAbsolutePath().normalize()
@@ -70,18 +77,41 @@ class CangJieLocalFileSystem : CoreLocalFileSystem(), Disposable {
 
     internal fun children(file: CangJieLocalVirtualFile): Array<VirtualFile> {
         file.cachedChildren?.let { return it }
-        val children = Files.list(file.nioPath).use { paths ->
-            paths.sorted().map { path -> findFileByNioFile(path) }.filter { it != null }.toList()
-        }.filterNotNull().sortedBy { it.name }.toTypedArray<VirtualFile>()
+        val children =
+            Files
+                .list(file.nioPath)
+                .use { paths ->
+                    paths
+                        .sorted()
+                        .map { path -> findFileByNioFile(path) }
+                        .filter { it != null }
+                        .toList()
+                }.filterNotNull()
+                .sortedBy { it.name }
+                .toTypedArray<VirtualFile>()
         return file.initializeChildren(children)
     }
 
-    internal fun refreshFile(file: CangJieLocalVirtualFile, asynchronous: Boolean, recursive: Boolean, postRunnable: Runnable?) {
+    internal fun refreshFile(
+        file: CangJieLocalVirtualFile,
+        asynchronous: Boolean,
+        recursive: Boolean,
+        postRunnable: Runnable?,
+    ) {
         executeRefresh(asynchronous, postRunnable) { refreshNow(file, recursive) }
     }
 
-    private fun executeRefresh(asynchronous: Boolean, postRunnable: Runnable?, action: () -> Unit) {
-        val operation = Runnable { ensureActive(); action(); postRunnable?.run() }
+    private fun executeRefresh(
+        asynchronous: Boolean,
+        postRunnable: Runnable?,
+        action: () -> Unit,
+    ) {
+        val operation =
+            Runnable {
+                ensureActive()
+                action()
+                postRunnable?.run()
+            }
         if (!asynchronous) {
             operation.run()
             return
@@ -97,7 +127,10 @@ class CangJieLocalFileSystem : CoreLocalFileSystem(), Disposable {
         }
     }
 
-    private fun refreshNow(file: CangJieLocalVirtualFile, recursive: Boolean) {
+    private fun refreshNow(
+        file: CangJieLocalVirtualFile,
+        recursive: Boolean,
+    ) {
         while (true) {
             ensureActive()
             val prepared = prepare(file, recursive)
@@ -112,19 +145,21 @@ class CangJieLocalFileSystem : CoreLocalFileSystem(), Disposable {
             val abandoned = AtomicBoolean()
             val caller = Thread.currentThread()
             val indicator = ProgressManager.getInstance().progressIndicator
+
             fun cancelled(): Boolean = abandoned.get() || disposed.get() || caller.isInterrupted || indicator?.isCanceled == true
-            val publish = Runnable {
-                if (cancelled()) return@Runnable
-                application.runWriteAction {
-                    if (cancelled()) return@runWriteAction
-                    if (generation.get() != prepared.generation) return@runWriteAction
-                    ensureActive()
-                    ProgressManager.getInstance().executeNonCancelableSection {
-                        commit(prepared.inputs)
-                        published = true
+            val publish =
+                Runnable {
+                    if (cancelled()) return@Runnable
+                    application.runWriteAction {
+                        if (cancelled()) return@runWriteAction
+                        if (generation.get() != prepared.generation) return@runWriteAction
+                        ensureActive()
+                        ProgressManager.getInstance().executeNonCancelableSection {
+                            commit(prepared.inputs)
+                            published = true
+                        }
                     }
                 }
-            }
             try {
                 if (application.isWriteAccessAllowed) publish.run() else application.invokeAndWait(publish)
             } catch (failure: RuntimeException) {
@@ -137,57 +172,98 @@ class CangJieLocalFileSystem : CoreLocalFileSystem(), Disposable {
         }
     }
 
-    private fun prepare(root: CangJieLocalVirtualFile, recursive: Boolean): Refresh {
+    private fun prepare(
+        root: CangJieLocalVirtualFile,
+        recursive: Boolean,
+    ): Refresh {
         val capturedGeneration = generation.get()
         val inputs = LinkedHashMap<Path, Input>()
         val drafts = HashMap<Path, CangJieLocalVirtualFile>()
         val visitedDirectories = HashSet<Any>()
-        fun capture(file: CangJieLocalVirtualFile, descend: Boolean, refreshChildren: Boolean = true) {
+
+        fun capture(
+            file: CangJieLocalVirtualFile,
+            descend: Boolean,
+            refreshChildren: Boolean = true,
+        ) {
             ensureActive()
             val attributes = readAttributes(file.nioPath)
-            val children = if (attributes?.isDirectory == true && refreshChildren && (descend || file.cachedChildren != null)) {
-                Files.list(file.nioPath).use { stream ->
-                    stream.sorted().map { path ->
-                        val normalized = path.toAbsolutePath().normalize()
-                        val childAttributes = readAttributes(normalized)
-                        if (childAttributes == null) null else files[normalized]?.takeIf { it.isValid }
-                            ?: drafts.getOrPut(normalized) { newFile(normalized, childAttributes) }
-                    }.filter { it != null }.toList()
-                }.filterNotNull().sortedBy { it.name }
-            } else null
+            val children =
+                if (attributes?.isDirectory == true && refreshChildren && (descend || file.cachedChildren != null)) {
+                    Files
+                        .list(file.nioPath)
+                        .use { stream ->
+                            stream
+                                .sorted()
+                                .map { path ->
+                                    val normalized = path.toAbsolutePath().normalize()
+                                    val childAttributes = readAttributes(normalized)
+                                    if (childAttributes == null) {
+                                        null
+                                    } else {
+                                        files[normalized]?.takeIf { it.isValid }
+                                            ?: drafts.getOrPut(normalized) { newFile(normalized, childAttributes) }
+                                    }
+                                }.filter { it != null }
+                                .toList()
+                        }.filterNotNull()
+                        .sortedBy { it.name }
+                } else {
+                    null
+                }
             inputs[file.nioPath] = Input(file, attributes, children)
             if (children != null) {
                 val recurse = descend && visitedDirectories.add(attributes!!.fileKey() ?: file.nioPath.toRealPath())
                 children.forEach { capture(it, recurse && recursive, recurse && recursive) }
-                file.cachedChildren.orEmpty().filterIsInstance<CangJieLocalVirtualFile>()
-                    .filter { old -> children.none { it.nioPath == old.nioPath } }.forEach { capture(it, recurse && recursive, recurse && recursive) }
+                file.cachedChildren
+                    .orEmpty()
+                    .filterIsInstance<CangJieLocalVirtualFile>()
+                    .filter { old -> children.none { it.nioPath == old.nioPath } }
+                    .forEach {
+                        capture(
+                            it,
+                            recurse && recursive,
+                            recurse && recursive,
+                        )
+                    }
             }
         }
         capture(root, recursive)
         return Refresh(capturedGeneration, inputs.values.toList())
     }
 
-    private fun changed(input: Input): Boolean = files[input.file.nioPath] !== input.file ||
-        input.attributes == null && input.file.isValid ||
-        input.attributes != null && !sameAttributes(input.file.attributes, input.attributes) ||
-        input.children != null && input.file.cachedChildren?.map { it.path } != input.children.map { it.path }
+    private fun changed(input: Input): Boolean =
+        files[input.file.nioPath] !== input.file ||
+            (input.attributes == null && input.file.isValid) ||
+            (input.attributes != null && !sameAttributes(input.file.attributes, input.attributes)) ||
+            (input.children != null && input.file.cachedChildren?.map { it.path } != input.children.map { it.path })
 
     /** before/提交/after 为同一个不可取消写批次，回调观察到的目录对象与路径缓存始终一致。 */
     private fun commit(inputs: List<Input>) {
         val changed = inputs.filter(::changed)
         val changedFiles = changed.mapTo(HashSet()) { it.file }
         val removed = changed.filter { it.attributes == null && it.file.isValid }
-        val contents = changed.filter { it.attributes != null && files[it.file.nioPath] === it.file && !it.file.isDirectory &&
-            !sameAttributes(it.file.attributes, it.attributes) }
+        val contents =
+            changed.filter {
+                it.attributes != null && files[it.file.nioPath] === it.file && !it.file.isDirectory &&
+                    !sameAttributes(it.file.attributes, it.attributes)
+            }
         val created = inputs.filter { it.attributes != null && files[it.file.nioPath] !== it.file }
         val oldStamps = contents.associate { it.file to it.file.modificationStamp }
-        val deletedParents = removed.associate { it.file to checkNotNull(it.file.parent) { "A local filesystem root has no parent deletion event" } }
+        val deletedParents =
+            removed.associate {
+                it.file to
+                    checkNotNull(it.file.parent) { "A local filesystem root has no parent deletion event" }
+            }
         removed.forEach { fireBeforeFileDeletion(null, it.file) }
         contents.forEach { fireBeforeContentsChange(null, it.file) }
         for (input in inputs) {
             if (input.attributes != null) files[input.file.nioPath] = input.file else files.remove(input.file.nioPath, input.file)
-            input.file.publish(input.attributes, input.children?.toTypedArray<VirtualFile>(),
-                if (input.file in changedFiles) stamps.incrementAndGet() else input.file.modificationStamp)
+            input.file.publish(
+                input.attributes,
+                input.children?.toTypedArray<VirtualFile>(),
+                if (input.file in changedFiles) stamps.incrementAndGet() else input.file.modificationStamp,
+            )
         }
         // 目录删除也撤销已缓存的后代生命周期，不能保留 valid 恒 true 的旧文件。
         removed.filter { it.file.isDirectory }.forEach { root ->
@@ -202,16 +278,22 @@ class CangJieLocalFileSystem : CoreLocalFileSystem(), Disposable {
         contents.forEach { fireContentsChanged(null, it.file, oldStamps.getValue(it.file)) }
     }
 
-    private fun newFile(path: Path, attributes: BasicFileAttributes) =
-        CangJieLocalVirtualFile(path.toFile(), this, attributes, stamps.incrementAndGet())
+    private fun newFile(
+        path: Path,
+        attributes: BasicFileAttributes,
+    ) = CangJieLocalVirtualFile(path.toFile(), this, attributes, stamps.incrementAndGet())
 
-    private fun readAttributes(path: Path): BasicFileAttributes? = try {
-        Files.readAttributes(path, BasicFileAttributes::class.java)
-    } catch (_: NoSuchFileException) {
-        null
-    }
+    private fun readAttributes(path: Path): BasicFileAttributes? =
+        try {
+            Files.readAttributes(path, BasicFileAttributes::class.java)
+        } catch (_: NoSuchFileException) {
+            null
+        }
 
-    private fun sameAttributes(first: BasicFileAttributes, second: BasicFileAttributes): Boolean =
+    private fun sameAttributes(
+        first: BasicFileAttributes,
+        second: BasicFileAttributes,
+    ): Boolean =
         first.lastModifiedTime() == second.lastModifiedTime() && first.size() == second.size() &&
             first.isDirectory == second.isDirectory && first.isRegularFile == second.isRegularFile && first.fileKey() == second.fileKey()
 
@@ -230,5 +312,7 @@ class CangJieLocalFileSystem : CoreLocalFileSystem(), Disposable {
         files.clear()
     }
 
-    companion object { private val LOG = Logger.getInstance(CangJieLocalFileSystem::class.java) }
+    companion object {
+        private val LOG = Logger.getInstance(CangJieLocalFileSystem::class.java)
+    }
 }

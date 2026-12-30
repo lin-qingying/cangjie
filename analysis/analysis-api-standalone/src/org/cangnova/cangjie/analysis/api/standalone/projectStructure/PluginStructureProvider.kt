@@ -7,20 +7,20 @@ import com.intellij.mock.MockApplication
 import com.intellij.mock.MockComponentManager
 import com.intellij.mock.MockProject
 import com.intellij.openapi.extensions.DefaultPluginDescriptor
-import com.intellij.openapi.util.registry.Registry
-import com.intellij.openapi.util.registry.RegistryKeyDescriptor
 import com.intellij.openapi.extensions.ExtensionDescriptor
 import com.intellij.openapi.extensions.LoadingOrder
+import com.intellij.openapi.util.registry.Registry
+import com.intellij.openapi.util.registry.RegistryKeyDescriptor
 import com.intellij.platform.pluginSystem.parser.impl.PluginDescriptorReaderContext
 import com.intellij.platform.pluginSystem.parser.impl.RawPluginDescriptor
 import com.intellij.platform.pluginSystem.parser.impl.ScopedElementsContainer
-import com.intellij.util.messages.impl.MessageBusEx
-import com.intellij.util.messages.impl.PluginListenerDescriptor
 import com.intellij.platform.pluginSystem.parser.impl.elements.ExtensionElement
 import com.intellij.platform.pluginSystem.parser.impl.elements.ListenerElement
 import com.intellij.platform.pluginSystem.parser.impl.elements.OSValue
-import com.intellij.util.messages.ListenerDescriptor
 import com.intellij.util.containers.ContainerUtil
+import com.intellij.util.messages.ListenerDescriptor
+import com.intellij.util.messages.impl.MessageBusEx
+import com.intellij.util.messages.impl.PluginListenerDescriptor
 import com.intellij.util.xml.dom.NoOpXmlInterner
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.platform.analysisMessageBus
@@ -97,7 +97,10 @@ object PluginStructureProvider {
         /**
          * 加载指定 plugin XML 资源。
          */
-        override fun load(path: String, pluginDescriptorSourceOnly: Boolean): ByteArray? {
+        override fun load(
+            path: String,
+            pluginDescriptorSourceOnly: Boolean,
+        ): ByteArray? {
             val normalizedPath = path.removePrefix("/")
             return classLoader.getResourceAsStream(normalizedPath)?.use { it.readBytes() }
         }
@@ -175,15 +178,18 @@ object PluginStructureProvider {
             registryKeyElements.fold(contributed) { acc, element ->
                 val attributes = element.element ?: return@fold acc
                 val key = attributes.getAttributeValue(REGISTRY_KEY_NAME_ATTRIBUTE) ?: return@fold acc
-                acc + (key to RegistryKeyDescriptor(
-                    key,
-                    attributes.getAttributeValue(REGISTRY_KEY_DESCRIPTION_ATTRIBUTE).orEmpty(),
-                    attributes.getAttributeValue(REGISTRY_KEY_DEFAULT_ATTRIBUTE) ?: "false",
-                    attributes.getAttributeValue(REGISTRY_KEY_RESTART_REQUIRED_ATTRIBUTE).toBoolean(),
-                    false,
-                    pluginId,
-                    pluginRelativePath,
-                ))
+                acc + (
+                    key to
+                        RegistryKeyDescriptor(
+                            key,
+                            attributes.getAttributeValue(REGISTRY_KEY_DESCRIPTION_ATTRIBUTE).orEmpty(),
+                            attributes.getAttributeValue(REGISTRY_KEY_DEFAULT_ATTRIBUTE) ?: "false",
+                            attributes.getAttributeValue(REGISTRY_KEY_RESTART_REQUIRED_ATTRIBUTE).toBoolean(),
+                            false,
+                            pluginId,
+                            pluginRelativePath,
+                        )
+                )
             }
         }
     }
@@ -244,9 +250,10 @@ object PluginStructureProvider {
         val extensionPointImplementations = pluginDescriptor.extensions
         for (allowedExtensionPointName in allowedExtensionPointNames) {
             val point = componentManager.extensionArea.getExtensionPointIfRegistered<Any>(allowedExtensionPointName) ?: continue
-            val descriptors = extensionPointImplementations[allowedExtensionPointName]
-                ?.map { extensionElement -> extensionElement.toExtensionDescriptor() }
-                ?: continue
+            val descriptors =
+                extensionPointImplementations[allowedExtensionPointName]
+                    ?.map { extensionElement -> extensionElement.toExtensionDescriptor() }
+                    ?: continue
             CangJieStandalonePlatform.registerExtensions(point, descriptors, fakePluginDescriptor)
         }
     }
@@ -317,28 +324,28 @@ object PluginStructureProvider {
      * standalone 容器负责把 parser model 投影为运行时 descriptor。
      */
     private fun ListenerElement.toPluginListenerDescriptor(): PluginListenerDescriptor {
-        val listenerDescriptor = ListenerDescriptor(
-            os?.toPlatformOs(),
-            listenerClassName,
-            topicClassName,
-            activeInTestMode,
-            activeInHeadlessMode,
-        )
+        val listenerDescriptor =
+            ListenerDescriptor(
+                os?.toPlatformOs(),
+                listenerClassName,
+                topicClassName,
+                activeInTestMode,
+                activeInHeadlessMode,
+            )
         return PluginListenerDescriptor(listenerDescriptor, fakePluginDescriptor)
     }
 
     /**
      * 将 parser 层操作系统枚举映射为 runtime extension descriptor 使用的操作系统枚举。
      */
-    private fun OSValue.toPlatformOs(): ExtensionDescriptor.Os {
-        return when (this) {
+    private fun OSValue.toPlatformOs(): ExtensionDescriptor.Os =
+        when (this) {
             OSValue.MAC -> ExtensionDescriptor.Os.mac
             OSValue.LINUX -> ExtensionDescriptor.Os.linux
             OSValue.WINDOWS -> ExtensionDescriptor.Os.windows
             OSValue.UNIX -> ExtensionDescriptor.Os.unix
             OSValue.FREEBSD -> ExtensionDescriptor.Os.freebsd
         }
-    }
 
     /**
      * 统一规范 headless 插件 XML 路径。

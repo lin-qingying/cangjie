@@ -1,13 +1,10 @@
 package org.cangnova.cangjie.cfir.analysis.checkers.declaration
 
-import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
-
 import com.intellij.lang.LighterASTNode
-import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import com.intellij.openapi.util.Ref
 import com.intellij.psi.tree.IElementType
 import com.intellij.util.diff.FlyweightCapableTreeStructure
-import org.cangnova.cangjie.cfir.psi
+import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.context.accessContext
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
@@ -15,26 +12,27 @@ import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirImport
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
+import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
 import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult
+import org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.importPackageFqNameCandidates
+import org.cangnova.cangjie.cfir.resolve.providers.macro.ConeMacroSemanticIncompleteDiagnostic
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportBinding
 import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportTarget
 import org.cangnova.cangjie.cfir.resolve.services.collectImportedPackageFqNames
 import org.cangnova.cangjie.cfir.resolve.services.importBindingsOrNull
 import org.cangnova.cangjie.cfir.session.CfirCjmpLoadDiagnostic
-import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.session.accessibilityChecker
 import org.cangnova.cangjie.cfir.session.extendProviderOrNull
 import org.cangnova.cangjie.cfir.session.extendRuleQueryServiceOrNull
 import org.cangnova.cangjie.cfir.session.macroExpansionRegistry
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-import org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext
-import org.cangnova.cangjie.cfir.resolve.providers.importPackageFqNameCandidates
-import org.cangnova.cangjie.cfir.resolve.providers.macro.ConeMacroSemanticIncompleteDiagnostic
 import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerDisposition
 import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerSequenceConflict
-import org.cangnova.cangjie.cfir.types.expandedExtendTargetKey
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
+import org.cangnova.cangjie.cfir.types.expandedExtendTargetKey
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjNodeTypes
@@ -43,6 +41,7 @@ import org.cangnova.cangjie.source.CjSourceElement
 import org.cangnova.cangjie.source.psi
 import org.cangnova.cangjie.source.toCjLightSourceElement
 import org.cangnova.cangjie.source.toCjPsiSourceElement
+import org.cangnova.cangjie.util.ProgressIndicatorAndCompilationCanceledStatus
 
 /**
  * CFIR 文件级导入检查器。
@@ -106,22 +105,25 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
      */
     internal fun collectDuplicateImports(declaration: CfirFile): Set<CfirImport> {
         val resolvedImports = declaration.importBindingsOrNull()?.imports.orEmpty()
-        val conflictingNameImports = resolvedImports
-            .filter { it.targets.isNotEmpty() && it.importDirective.aliasName == null }
-            .filterNot { it.hasOnlyPackageTargets() }
-            .groupBy { it.effectiveName }
-            .collectCurrentConflictingImports()
-        val conflictingAliasImports = resolvedImports
-            .filter { it.targets.isNotEmpty() && it.importDirective.aliasName != null }
-            .filterNot { it.hasOnlyPackageTargets() }
-            .groupBy { it.importDirective.aliasName!! }
-            .collectCurrentConflictingImports()
+        val conflictingNameImports =
+            resolvedImports
+                .filter { it.targets.isNotEmpty() && it.importDirective.aliasName == null }
+                .filterNot { it.hasOnlyPackageTargets() }
+                .groupBy { it.effectiveName }
+                .collectCurrentConflictingImports()
+        val conflictingAliasImports =
+            resolvedImports
+                .filter { it.targets.isNotEmpty() && it.importDirective.aliasName != null }
+                .filterNot { it.hasOnlyPackageTargets() }
+                .groupBy { it.importDirective.aliasName!! }
+                .collectCurrentConflictingImports()
         return declaration.imports.filterTo(linkedSetOf()) { import ->
             import in conflictingNameImports || import in conflictingAliasImports
-        } + resolvedImports
-            .filter { it.targets.isNotEmpty() }
-            .allCurrentConflictingImports()
-            .toSet()
+        } +
+            resolvedImports
+                .filter { it.targets.isNotEmpty() }
+                .allCurrentConflictingImports()
+                .toSet()
     }
 
     /**
@@ -150,8 +152,7 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
                 .flatMap { packageFqName ->
                     ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
                     provider.getExtendsInPackage(packageFqName)
-                }
-                .distinctBy { it.symbol }
+                }.distinctBy { it.symbol }
                 .filter { extend ->
                     context.session.accessibilityChecker.checkExtend(extend, useSiteAccessContext) is CfirAccessibilityResult.Accessible
                 }
@@ -165,20 +166,23 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
                 ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
                 val importedContext = CfirImportedExtendCheckContext(participatingExtends, extend, declaration, context)
                 val ownerPackage = provider.getPackageFqName(extend)
-                val sequenceConflicts = group.mapNotNull { peer ->
-                    ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
-                    if (peer === extend || provider.getPackageFqName(peer) == ownerPackage) return@mapNotNull null
-                    val decision = query.extendMemberPeerDecision(extend, peer)
-                    if (decision.disposition != CfirExtendMemberPeerDisposition.UNDECIDABLE) return@mapNotNull null
-                    CfirExtendMemberPeerSequenceConflict(
-                        peerDeclaration = peer,
-                        witness = checkNotNull(decision.conflictWitness) {
-                            "Undecidable imported extend order must retain its interface witness"
-                        },
-                    )
-                }
-                val diagnosticSource = extend.source?.firstCharacterDiagnosticSource()
-                    ?: extend.extendedTypeRef.source?.firstCharacterDiagnosticSource()
+                val sequenceConflicts =
+                    group.mapNotNull { peer ->
+                        ProgressIndicatorAndCompilationCanceledStatus.checkCanceled()
+                        if (peer === extend || provider.getPackageFqName(peer) == ownerPackage) return@mapNotNull null
+                        val decision = query.extendMemberPeerDecision(extend, peer)
+                        if (decision.disposition != CfirExtendMemberPeerDisposition.UNDECIDABLE) return@mapNotNull null
+                        CfirExtendMemberPeerSequenceConflict(
+                            peerDeclaration = peer,
+                            witness =
+                                checkNotNull(decision.conflictWitness) {
+                                    "Undecidable imported extend order must retain its interface witness"
+                                },
+                        )
+                    }
+                val diagnosticSource =
+                    extend.source?.firstCharacterDiagnosticSource()
+                        ?: extend.extendedTypeRef.source?.firstCharacterDiagnosticSource()
                 reporter.reportExtendCheckSequenceConflicts(
                     conflicts = sequenceConflicts,
                     context = importedContext,
@@ -264,14 +268,22 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
         if (hasResolvedTerminalImportTarget(import, importBindingsByImport)) return
 
         val packageName = if (import.isAllUnder) importedFqName else importedFqName.parent()
-        val incomplete = importPackageFqNameCandidates(packageName, import.organizationName).flatMap { candidate ->
-            context.session.symbolProvider.getImportNamespace(CfirImportNamespaceContext(candidate, import.organizationName))
-                .incompleteDiagnostics(if (import.isAllUnder) null else importedFqName.shortName())
-        }.filterIsInstance<ConeMacroSemanticIncompleteDiagnostic>().firstOrNull()
+        val incomplete =
+            importPackageFqNameCandidates(packageName, import.organizationName)
+                .flatMap { candidate ->
+                    context.session.symbolProvider
+                        .getImportNamespace(CfirImportNamespaceContext(candidate, import.organizationName))
+                        .incompleteDiagnostics(if (import.isAllUnder) null else importedFqName.shortName())
+                }.filterIsInstance<ConeMacroSemanticIncompleteDiagnostic>()
+                .firstOrNull()
         if (incomplete != null) {
             // 真实导出域尚未完成时报告依赖原因，不把空候选解释为包/名称不存在。
-            reporter.reportOn(import.source, CfirErrors.MACRO_SEMANTICS_INCOMPLETE,
-                incomplete.dependency.macroName, incomplete.reason)
+            reporter.reportOn(
+                import.source,
+                CfirErrors.MACRO_SEMANTICS_INCOMPLETE,
+                incomplete.dependency.macroName,
+                incomplete.reason,
+            )
             return
         }
 
@@ -363,62 +375,77 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
         diagnostic: CfirCjmpLoadDiagnostic,
     ) {
         when (diagnostic) {
-            is CfirCjmpLoadDiagnostic.CjoVersion -> reporter.reportOn(
-                source,
-                CfirErrors.CJMP_COMMON_CJO_FORMAT_VERSION,
-                diagnostic.requestedPackageName,
-                diagnostic.actualVersion ?: "missing",
-                diagnostic.supportedMajor.toString(),
-                diagnostic.supportedMinor.toString(),
-            )
+            is CfirCjmpLoadDiagnostic.CjoVersion -> {
+                reporter.reportOn(
+                    source,
+                    CfirErrors.CJMP_COMMON_CJO_FORMAT_VERSION,
+                    diagnostic.requestedPackageName,
+                    diagnostic.actualVersion ?: "missing",
+                    diagnostic.supportedMajor.toString(),
+                    diagnostic.supportedMinor.toString(),
+                )
+            }
 
-            is CfirCjmpLoadDiagnostic.WrongPackage -> reporter.reportOn(
-                source,
-                CfirErrors.CJMP_COMMON_CJO_PACKAGE_MISMATCH,
-                diagnostic.requestedPackageName,
-                diagnostic.actualPackageName,
-            )
+            is CfirCjmpLoadDiagnostic.WrongPackage -> {
+                reporter.reportOn(
+                    source,
+                    CfirErrors.CJMP_COMMON_CJO_PACKAGE_MISMATCH,
+                    diagnostic.requestedPackageName,
+                    diagnostic.actualPackageName,
+                )
+            }
 
-            is CfirCjmpLoadDiagnostic.FeaturesNotSubset -> reporter.reportOn(
-                source,
-                CfirErrors.CJMP_COMMON_CJO_FEATURES_NOT_SUBSET,
-                diagnostic.requestedPackageName,
-                diagnostic.commonFileName,
-                diagnostic.extraFeatures,
-            )
+            is CfirCjmpLoadDiagnostic.FeaturesNotSubset -> {
+                reporter.reportOn(
+                    source,
+                    CfirErrors.CJMP_COMMON_CJO_FEATURES_NOT_SUBSET,
+                    diagnostic.requestedPackageName,
+                    diagnostic.commonFileName,
+                    diagnostic.extraFeatures,
+                )
+            }
 
-            is CfirCjmpLoadDiagnostic.OptionsMissing -> reporter.reportOn(
-                source,
-                CfirErrors.CJMP_COMMON_CJO_OPTIONS_MISSING,
-                diagnostic.requestedPackageName,
-            )
+            is CfirCjmpLoadDiagnostic.OptionsMissing -> {
+                reporter.reportOn(
+                    source,
+                    CfirErrors.CJMP_COMMON_CJO_OPTIONS_MISSING,
+                    diagnostic.requestedPackageName,
+                )
+            }
 
-            is CfirCjmpLoadDiagnostic.DebugMismatch -> reporter.reportOn(
-                source,
-                CfirErrors.CJMP_COMMON_CJO_DEBUG_MISMATCH,
-                diagnostic.requestedPackageName,
-                diagnostic.commonDebug.toDebugModeName(),
-                diagnostic.currentDebug.toDebugModeName(),
-            )
+            is CfirCjmpLoadDiagnostic.DebugMismatch -> {
+                reporter.reportOn(
+                    source,
+                    CfirErrors.CJMP_COMMON_CJO_DEBUG_MISMATCH,
+                    diagnostic.requestedPackageName,
+                    diagnostic.commonDebug.toDebugModeName(),
+                    diagnostic.currentDebug.toDebugModeName(),
+                )
+            }
 
-            is CfirCjmpLoadDiagnostic.OptLevelMismatch -> reporter.reportOn(
-                source,
-                CfirErrors.CJMP_COMMON_CJO_OPT_LEVEL_MISMATCH,
-                diagnostic.requestedPackageName,
-                diagnostic.commonOptLevel,
-                diagnostic.currentOptLevel,
-            )
+            is CfirCjmpLoadDiagnostic.OptLevelMismatch -> {
+                reporter.reportOn(
+                    source,
+                    CfirErrors.CJMP_COMMON_CJO_OPT_LEVEL_MISMATCH,
+                    diagnostic.requestedPackageName,
+                    diagnostic.commonOptLevel,
+                    diagnostic.currentOptLevel,
+                )
+            }
 
-            is CfirCjmpLoadDiagnostic.InputFileInvalid -> reporter.reportOn(
-                source,
-                CfirErrors.CJMP_COMMON_CJO_INPUT_FILE_INVALID,
-                diagnostic.requestedPackageName,
-                diagnostic.path,
-            )
+            is CfirCjmpLoadDiagnostic.InputFileInvalid -> {
+                reporter.reportOn(
+                    source,
+                    CfirErrors.CJMP_COMMON_CJO_INPUT_FILE_INVALID,
+                    diagnostic.requestedPackageName,
+                    diagnostic.path,
+                )
+            }
         }
     }
 
     private fun Boolean.toDebugModeName(): String = if (this) "enabled" else "disabled"
+
     /**
      * 查找 import 路径中「包名不再对应任何已声明包」的首个片段下标。
      *

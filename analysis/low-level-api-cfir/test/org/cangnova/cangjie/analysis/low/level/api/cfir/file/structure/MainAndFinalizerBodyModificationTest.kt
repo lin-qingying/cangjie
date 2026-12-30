@@ -23,18 +23,18 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirFinalizer
 import org.cangnova.cangjie.cfir.declarations.CfirMainFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
-import org.cangnova.cangjie.cfir.diagnostics.Severity
 import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
+import org.cangnova.cangjie.cfir.diagnostics.Severity
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
 import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
-import org.cangnova.cangjie.psi.CjFile
-import org.cangnova.cangjie.psi.CjFinalizer
 import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjConstantExpression
+import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjFinalizer
 import org.cangnova.cangjie.psi.CjMainFunction
 import org.cangnova.cangjie.psi.CjNameReferenceExpression
 import org.cangnova.cangjie.psi.CjNamedFunction
@@ -218,7 +218,8 @@ class MainAndFinalizerBodyModificationTest :
         assertSame(finalizerSymbol, finalizer.resolveToCfirSymbol(nextFacade, CfirResolvePhase.BODY_RESOLVE))
         assertNotSame(previousBody, finalizerDeclaration.body)
         val missing =
-            PsiTreeUtil.findChildrenOfType(finalizer, CjNameReferenceExpression::class.java)
+            PsiTreeUtil
+                .findChildrenOfType(finalizer, CjNameReferenceExpression::class.java)
                 .single { it.text == "missingInFinalizer" }
         val diagnostic = collectErrors(mainFile, nextFacade).single()
         assertSame(CfirErrors.UNRESOLVED_REFERENCE, diagnostic.factory)
@@ -237,7 +238,8 @@ class MainAndFinalizerBodyModificationTest :
         val call = PsiTreeUtil.findChildrenOfType(finalizer, CjCallExpression::class.java).single()
         assertTrue(call.getOrBuildCfir(facade) is CfirFunctionCall, "析构正文中的普通调用必须拥有 CFIR 调用节点")
         val local =
-            PsiTreeUtil.findChildrenOfType(finalizer, CjNameReferenceExpression::class.java)
+            PsiTreeUtil
+                .findChildrenOfType(finalizer, CjNameReferenceExpression::class.java)
                 .single { it.text == "local" && it.parent !is CjBindingPattern }
         assertTrue(local.getOrBuildCfir(facade) is CfirResolvable, "析构正文中的局部变量读取必须拥有 CFIR 引用节点")
         val missing =
@@ -250,7 +252,10 @@ class MainAndFinalizerBodyModificationTest :
     }
 
     /** 收集失败不能被“错误为空”掩盖；每轮验证同代诊断与全部 worker 的异常记录。 */
-    private fun collectErrors(file: CjFile, facade: LLResolutionFacade): List<CjPsiDiagnostic> {
+    private fun collectErrors(
+        file: CjFile,
+        facade: LLResolutionFacade,
+    ): List<CjPsiDiagnostic> {
         DiagnosticCollectionFailures.clearAll()
         val diagnostics = file.collectDiagnosticsForFile(facade, DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS)
         assertTrue(DiagnosticCollectionFailures.drain().isEmpty(), "诊断收集不能隔离任何解析或 PSI 代次异常")

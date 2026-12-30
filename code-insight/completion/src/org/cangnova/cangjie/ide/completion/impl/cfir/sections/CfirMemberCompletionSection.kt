@@ -1,11 +1,13 @@
 package org.cangnova.cangjie.ide.completion.impl.cfir.sections
 
+import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.analyze
 import org.cangnova.cangjie.analysis.api.completion.CaCompletionCandidateStatus
 import org.cangnova.cangjie.analysis.api.completion.CaExtensionApplicabilityResult
 import org.cangnova.cangjie.analysis.api.components.CaTypeAccessKind
+import org.cangnova.cangjie.analysis.api.components.type
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
@@ -25,19 +27,17 @@ import org.cangnova.cangjie.ide.completion.api.lookup.CompletionOrigin
 import org.cangnova.cangjie.ide.completion.api.lookup.ImportCost
 import org.cangnova.cangjie.ide.completion.api.lookup.ImportResolution
 import org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionSection
-import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
-import com.intellij.psi.util.PsiTreeUtil
+import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjDotQualifiedExpression
-import org.cangnova.cangjie.psi.CjSuperExpression
-import org.cangnova.cangjie.psi.CjTypeStatement
-import org.cangnova.cangjie.analysis.api.components.type
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjExpression
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjReferenceExpression
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
+import org.cangnova.cangjie.psi.CjSuperExpression
+import org.cangnova.cangjie.psi.CjTypeStatement
 
 /**
  * 显式接收者成员候选。
@@ -158,11 +158,12 @@ class CfirMemberCompletionSection :
      * 不得误判为包限定符。
      */
     private fun CaSession.resolvePackageTarget(receiver: CjElement): CaPackageSymbol? {
-        val target = when (receiver) {
-            is CjReferenceExpression -> receiver
-            is CjDotQualifiedExpression -> receiver.selectorExpression as? CjReferenceExpression
-            else -> null
-        } ?: return null
+        val target =
+            when (receiver) {
+                is CjReferenceExpression -> receiver
+                is CjDotQualifiedExpression -> receiver.selectorExpression as? CjReferenceExpression
+                else -> null
+            } ?: return null
         val symbols = target.resolveToSymbols()
         if (symbols.any { it is CaVariableSymbol || it is CaClassLikeSymbol }) return null
         return symbols.filterIsInstance<CaPackageSymbol>().singleOrNull()
@@ -187,36 +188,38 @@ class CfirMemberCompletionSection :
             for (classifier in packageScope.classifiers(nameFilter)) {
                 if (!visibilityChecker.isVisible(classifier)) continue
                 val classSymbol = classifier as? CaClassSymbol
-                val constructors = if (classSymbol != null &&
-                    classSymbol.modality != org.cangnova.cangjie.analysis.api.symbols.CaSymbolModality.ABSTRACT
-                ) {
-                    try {
-                        classSymbol.declaredMemberScope.constructors
-                            .filter { constructor -> visibilityChecker.isVisible(constructor) }
-                            .toList()
-                    } catch (unavailable: CaSymbolUnavailableException) {
-                        unavailable.logCompletionDegradation("package member constructors")
+                val constructors =
+                    if (classSymbol != null &&
+                        classSymbol.modality != org.cangnova.cangjie.analysis.api.symbols.CaSymbolModality.ABSTRACT
+                    ) {
+                        try {
+                            classSymbol.declaredMemberScope.constructors
+                                .filter { constructor -> visibilityChecker.isVisible(constructor) }
+                                .toList()
+                        } catch (unavailable: CaSymbolUnavailableException) {
+                            unavailable.logCompletionDegradation("package member constructors")
+                            emptyList()
+                        }
+                    } else {
                         emptyList()
                     }
-                } else {
-                    emptyList()
-                }
                 if (constructors.isNotEmpty()) {
-                    val snapshots = constructors.mapIndexedNotNull { ordinal, constructor ->
-                        try {
-                            classifierSnapshot(
-                                classifier = classifier,
-                                kind = CompletionItemKind.TOP_LEVEL,
-                                origin = CompletionOrigin.PACKAGE,
-                                importCost = ImportCost.DIRECT,
-                                documentStamp = request.documentStamp,
-                                constructor = ConstructorCompletionCandidate(constructor, ordinal),
-                            )
-                        } catch (unavailable: CaSymbolUnavailableException) {
-                            unavailable.logCompletionDegradation("package member constructor")
-                            null
+                    val snapshots =
+                        constructors.mapIndexedNotNull { ordinal, constructor ->
+                            try {
+                                classifierSnapshot(
+                                    classifier = classifier,
+                                    kind = CompletionItemKind.TOP_LEVEL,
+                                    origin = CompletionOrigin.PACKAGE,
+                                    importCost = ImportCost.DIRECT,
+                                    documentStamp = request.documentStamp,
+                                    constructor = ConstructorCompletionCandidate(constructor, ordinal),
+                                )
+                            } catch (unavailable: CaSymbolUnavailableException) {
+                                unavailable.logCompletionDegradation("package member constructor")
+                                null
+                            }
                         }
-                    }
                     if (snapshots.isNotEmpty()) {
                         addAll(snapshots)
                         continue

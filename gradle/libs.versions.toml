@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.4.21"
 kotlin-runtime = "2.3.20-RC2"
-kover = "0.9.1"
+kover = "0.9.11"
 shadow = "9.3.2"
 lsp4j = "1.0.0"
 # The version for foojay should be synced with the version in repo/gradle-settings-conventions/settings.gradle.kts

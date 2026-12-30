@@ -21,16 +21,22 @@ internal fun collectMacroConstructionDiagnostics(
 ): Collection<CjPsiDiagnostic> {
     ProgressManager.checkCanceled()
     val session = components.session
-    val reporter = LLCfirDiagnosticReporter(sourceMapper = { source ->
-        val origin = session.macroExpansionRegistry?.originSourceForGeneratedSource(source) ?: source
-        components.cache.originalSource(origin) ?: origin
-    })
+    val reporter =
+        LLCfirDiagnosticReporter(sourceMapper = { source ->
+            val origin = session.macroExpansionRegistry?.originSourceForGeneratedSource(source) ?: source
+            components.cache.originalSource(origin) ?: origin
+        })
     reporter.beginDiagnosticCollection()
     val holder = SessionHolderImpl(session, components.scopeSessionProvider.getScopeSession())
-    val context = PersistentCheckerContextFactory.createEmptyPersistenceCheckerContext(holder)
-        .addDeclaration(file).enterFile(file)
+    val context =
+        PersistentCheckerContextFactory
+            .createEmptyPersistenceCheckerContext(holder)
+            .addDeclaration(file)
+            .enterFile(file)
     MacroConstructionDiagnosticCollectorComponent(session, reporter).visitFile(file, context)
     file.source?.let { reporter.checkAndCommitReportsOn(it, context, commitEverything = true) }
     // 同包 registry 可包含其它文件的报告；每个 URI 只接收其实际原始 PSI 的诊断。
-    return reporter.committedDiagnostics.values.flatten().filter { it.psiFile === originalFile }
+    return reporter.committedDiagnostics.values
+        .flatten()
+        .filter { it.psiFile === originalFile }
 }

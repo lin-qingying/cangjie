@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.formatter
 
+import com.intellij.core.CoreApplicationEnvironment
 import com.intellij.formatting.Formatter
 import com.intellij.formatting.FormatterImpl
 import com.intellij.formatting.FormattingProgressCallbackFactory
@@ -7,30 +8,29 @@ import com.intellij.formatting.FormattingProgressTaskFactory
 import com.intellij.formatting.service.CoreFormattingService
 import com.intellij.formatting.service.FormattingService
 import com.intellij.lang.LanguageFormattingRestriction
+import com.intellij.mock.MockApplication
 import com.intellij.mock.MockProject
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.impl.DocumentWriteAccessGuard
-import com.intellij.openapi.project.Project
-import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.extensions.LoadingOrder
-import com.intellij.core.CoreApplicationEnvironment
-import com.intellij.mock.MockApplication
+import com.intellij.openapi.project.Project
 import com.intellij.pom.PomModel
 import com.intellij.pom.PomModelAspect
 import com.intellij.pom.core.impl.PomModelImpl
 import com.intellij.pom.event.PomModelEvent
 import com.intellij.pom.tree.TreeAspect
 import com.intellij.psi.PsiFile
-import com.intellij.psi.impl.source.PostprocessReformattingAspect
-import com.intellij.psi.impl.source.PostprocessReformattingAspectImpl
-import com.intellij.psi.codeStyle.CodeStyleSettingsManager
 import com.intellij.psi.codeStyle.AppCodeStyleSettingsManager
 import com.intellij.psi.codeStyle.CodeStyleManager
+import com.intellij.psi.codeStyle.CodeStyleSettingsManager
 import com.intellij.psi.codeStyle.ExternalFormatProcessor
 import com.intellij.psi.codeStyle.FileIndentOptionsProvider
 import com.intellij.psi.codeStyle.ProjectCodeStyleSettingsManager
-import com.intellij.psi.impl.source.codeStyle.IndentHelper
+import com.intellij.psi.impl.source.PostprocessReformattingAspect
+import com.intellij.psi.impl.source.PostprocessReformattingAspectImpl
 import com.intellij.psi.impl.source.codeStyle.CodeStyleManagerImpl
+import com.intellij.psi.impl.source.codeStyle.IndentHelper
 import com.intellij.psi.impl.source.codeStyle.PostFormatProcessor
 import com.intellij.psi.impl.source.codeStyle.PreFormatProcessor
 
@@ -131,8 +131,9 @@ object CangJieFormattingHeadlessRegistrar {
         ensureModifiablePsiProjectServices(project)
         project.getService(ProjectCodeStyleSettingsManager::class.java)?.let { return it }
 
-        val mockProject = project as? MockProject
-            ?: error("Headless formatting requires ProjectCodeStyleSettingsManager on project `${project.name}`")
+        val mockProject =
+            project as? MockProject
+                ?: error("Headless formatting requires ProjectCodeStyleSettingsManager on project `${project.name}`")
         mockProject.registerService(ProjectCodeStyleSettingsManager::class.java, ProjectCodeStyleSettingsManager::class.java)
         return mockProject.getService(ProjectCodeStyleSettingsManager::class.java)
             ?: error("Failed to register ProjectCodeStyleSettingsManager for project `${project.name}`")
@@ -146,8 +147,9 @@ object CangJieFormattingHeadlessRegistrar {
     private fun ensureProjectCodeStyleManager(project: com.intellij.openapi.project.Project) {
         if (project.getService(CodeStyleManager::class.java) != null) return
 
-        val mockProject = project as? MockProject
-            ?: error("Headless formatting requires CodeStyleManager on project `${project.name}`")
+        val mockProject =
+            project as? MockProject
+                ?: error("Headless formatting requires CodeStyleManager on project `${project.name}`")
         mockProject.registerService(CodeStyleManager::class.java, CodeStyleManagerImpl::class.java)
     }
 
@@ -156,8 +158,9 @@ object CangJieFormattingHeadlessRegistrar {
      * `CodeStyleManagerImpl` 在执行 whitespace 替换时也依赖同一组服务。
      */
     private fun ensureModifiablePsiProjectServices(project: com.intellij.openapi.project.Project) {
-        val mockProject = project as? MockProject
-            ?: error("Headless formatting requires modifiable PSI services on project `${project.name}`")
+        val mockProject =
+            project as? MockProject
+                ?: error("Headless formatting requires modifiable PSI services on project `${project.name}`")
         if (mockProject.getService(TreeAspect::class.java) == null) {
             mockProject.registerService(TreeAspect::class.java)
         }
@@ -209,12 +212,16 @@ object CangJieFormattingHeadlessRegistrar {
 
     /** formatter restriction 扩展点名称。 */
     private const val FORMATTER_RESTRICTION_EXTENSION_POINT = "com.intellij.lang.formatter.restriction"
+
     /** 外部格式化处理器扩展点名称。 */
     private const val EXTERNAL_FORMAT_PROCESSOR_EXTENSION_POINT = "com.intellij.externalFormatProcessor"
+
     /** 格式化前处理器扩展点名称。 */
     private const val PRE_FORMAT_PROCESSOR_EXTENSION_POINT = "com.intellij.preFormatProcessor"
+
     /** 格式化后处理器扩展点名称。 */
     private const val POST_FORMAT_PROCESSOR_EXTENSION_POINT = "com.intellij.postFormatProcessor"
+
     /** 文件缩进选项 provider 扩展点名称。 */
     private const val FILE_INDENT_OPTIONS_PROVIDER_EXTENSION_POINT = "com.intellij.fileIndentOptionsProvider"
 }
@@ -237,12 +244,19 @@ private class HeadlessIndentHelper : IndentHelper() {
     /**
      * 返回默认缩进值。
      */
-    override fun getIndent(file: PsiFile, element: com.intellij.lang.ASTNode): Int = 0
+    override fun getIndent(
+        file: PsiFile,
+        element: com.intellij.lang.ASTNode,
+    ): Int = 0
 
     /**
      * 返回默认缩进值，忽略非空白字符开关。
      */
-    override fun getIndent(file: PsiFile, element: com.intellij.lang.ASTNode, includeNonSpace: Boolean): Int = 0
+    override fun getIndent(
+        file: PsiFile,
+        element: com.intellij.lang.ASTNode,
+        includeNonSpace: Boolean,
+    ): Int = 0
 }
 
 /**
@@ -256,8 +270,8 @@ private class HeadlessFormattingPomModel(
 ) : PomModelImpl(project) {
     /**
      * headless formatter 需要额外暴露的 postprocess reformatting aspect。
+     * POM 与 ModCommand 共享已注册的真实 project aspect，不能各建一份格式化状态。
      */
-    // POM 与 ModCommand 共享已注册的真实 project aspect，不能各建一份格式化状态。
     private val postprocessAspect = checkNotNull(project.getService(PostprocessReformattingAspect::class.java))
 
     /**

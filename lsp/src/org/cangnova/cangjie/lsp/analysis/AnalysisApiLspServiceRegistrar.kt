@@ -3,39 +3,39 @@ package org.cangnova.cangjie.lsp.analysis
 import com.intellij.mock.MockApplication
 import com.intellij.mock.MockProject
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
-import org.cangnova.cangjie.analysis.api.standalone.projectStructure.PluginStructureProvider
+import org.cangnova.cangjie.analysis.api.impl.base.packages.CangJiePsiFacadeImpl
+import org.cangnova.cangjie.analysis.api.platform.CaPlatformSettings
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieAnnotationsResolverFactory
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProviderFactory
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProviderMerger
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDirectInheritorsProvider
-import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTracker
-import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieModuleDependentsProvider
-import org.cangnova.cangjie.analysis.api.platform.CaPlatformSettings
 import org.cangnova.cangjie.analysis.api.platform.index.CaSymbolIndexQueryService
-import org.cangnova.cangjie.analysis.api.platform.permissions.CaAnalysisPermissionChecker
-import org.cangnova.cangjie.analysis.api.platform.restrictedAnalysis.CaRestrictedAnalysisService
-import org.cangnova.cangjie.analysis.api.platform.statistics.CangJieGlobalOpenTelemetryProvider
-import org.cangnova.cangjie.analysis.api.platform.statistics.CangJieOpenTelemetryProvider
-import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleProvider
-import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
+import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTracker
 import org.cangnova.cangjie.analysis.api.platform.modification.CaSessionInvalidationService
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProviderFactory
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProviderMerger
+import org.cangnova.cangjie.analysis.api.platform.permissions.CaAnalysisPermissionChecker
+import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleProvider
+import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieModuleDependentsProvider
+import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
+import org.cangnova.cangjie.analysis.api.platform.restrictedAnalysis.CaRestrictedAnalysisService
+import org.cangnova.cangjie.analysis.api.platform.statistics.CangJieGlobalOpenTelemetryProvider
+import org.cangnova.cangjie.analysis.api.platform.statistics.CangJieOpenTelemetryProvider
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneAnnotationsResolverFactory
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDeclarationProviderFactory
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDeclarationProviderMerger
 import org.cangnova.cangjie.analysis.api.standalone.base.declarations.CangJieStandaloneDirectInheritorsProvider
-import org.cangnova.cangjie.codeinsight.navigation.CangJieNavigationHeadlessRegistrar
 import org.cangnova.cangjie.analysis.api.standalone.base.index.CaStandaloneSymbolIndexQueryService
 import org.cangnova.cangjie.analysis.api.standalone.base.packages.CangJieStandalonePackageProviderFactory
 import org.cangnova.cangjie.analysis.api.standalone.base.packages.CangJieStandalonePackageProviderMerger
-import org.cangnova.cangjie.analysis.api.impl.base.packages.CangJiePsiFacadeImpl
+import org.cangnova.cangjie.analysis.api.standalone.projectStructure.PluginStructureProvider
+import org.cangnova.cangjie.codeinsight.navigation.CangJieNavigationHeadlessRegistrar
 import org.cangnova.cangjie.codeinsight.refactoring.CangJieRefactoringHeadlessRegistrar
 import org.cangnova.cangjie.ide.completion.api.CangJieCompletionServiceRegistry
 import org.cangnova.cangjie.ide.completion.api.statistics.CangJieCompletionStatistics
+import org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionServiceProvider
 import org.cangnova.cangjie.ide.completion.impl.shared.resolve.CompletionDeclarationResolverRegistry
 import org.cangnova.cangjie.ide.completion.impl.shared.statistics.installOtelCompletionStatistics
-import org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionServiceProvider
 import org.cangnova.cangjie.ide.core.overrideImplement.CangJieMemberGenerationHeadlessRegistrar
 import org.cangnova.cangjie.lsp.CangjieLspEnvironment
 import org.cangnova.cangjie.psi.CangJiePsiFacade
@@ -123,7 +123,8 @@ internal object AnalysisApiLspServiceRegistrar {
         // 继承与重写导航服务（供 implementation 等共享查询使用）。
         CangJieNavigationHeadlessRegistrar.registerProjectServices(project)
         // ModCommand.psiUpdate 在生成编辑时已查询 POM postprocess aspect，必须在列表动作之前完成装配。
-        org.cangnova.cangjie.formatter.CangJieFormattingHeadlessRegistrar.registerProjectServices(project)
+        org.cangnova.cangjie.formatter.CangJieFormattingHeadlessRegistrar
+            .registerProjectServices(project)
 
         /*
          * LSP 运行时要保留自己的 project structure / modification 服务实现，

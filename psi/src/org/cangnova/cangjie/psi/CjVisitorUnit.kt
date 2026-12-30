@@ -103,7 +103,10 @@ open class CjVisitorUnit : CjVisitor<Unit, Unit?>() {
         super.visitOptionalExpression(expression, Unit)
     }
 
-    override fun visitOptionalExpression(expression: CjOptionalExpression, data: Unit?) = visitOptionalExpression(expression)
+    override fun visitOptionalExpression(
+        expression: CjOptionalExpression,
+        data: Unit?,
+    ) = visitOptionalExpression(expression)
 
     /**
      * 访问 `visitOptionalChainExpression` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。
@@ -112,14 +115,20 @@ open class CjVisitorUnit : CjVisitor<Unit, Unit?>() {
         super.visitOptionalChainExpression(expression, Unit)
     }
 
-    override fun visitOptionalChainExpression(expression: CjOptionalChainExpression, data: Unit?) = visitOptionalChainExpression(expression)
+    override fun visitOptionalChainExpression(
+        expression: CjOptionalChainExpression,
+        data: Unit?,
+    ) = visitOptionalChainExpression(expression)
 
     /** 访问 `IfAvailableExpr` 对应的 PSI 节点。 */
     open fun visitIfAvailableExpression(expression: CjIfAvailableExpression) {
         super.visitIfAvailableExpression(expression, Unit)
     }
 
-    override fun visitIfAvailableExpression(expression: CjIfAvailableExpression, data: Unit?) = visitIfAvailableExpression(expression)
+    override fun visitIfAvailableExpression(
+        expression: CjIfAvailableExpression,
+        data: Unit?,
+    ) = visitIfAvailableExpression(expression)
 
     /** 访问注解修饰的表达式。 */
     open fun visitAnnotatedExpression(expression: CjAnnotatedExpression) {
@@ -155,7 +164,10 @@ open class CjVisitorUnit : CjVisitor<Unit, Unit?>() {
     }
 
     /** 泛型访问必须转发到无数据入口，否则模式与字段的默认分派绕过语法高亮。 */
-    override fun visitVariable(variable: CjVariable<*>, data: Unit?) = visitVariable(variable)
+    override fun visitVariable(
+        variable: CjVariable<*>,
+        data: Unit?,
+    ) = visitVariable(variable)
 
     /**
      * 访问 `visitFieldVariable` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。
@@ -292,7 +304,10 @@ open class CjVisitorUnit : CjVisitor<Unit, Unit?>() {
         super.visitImportAlias(importAlias, Unit)
     }
 
-    override fun visitImportAlias(importAlias: CjImportAlias, data: Unit?) = visitImportAlias(importAlias)
+    override fun visitImportAlias(
+        importAlias: CjImportAlias,
+        data: Unit?,
+    ) = visitImportAlias(importAlias)
 
     /**
      * 访问 `visitImportDirective` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。
@@ -589,7 +604,6 @@ open class CjVisitorUnit : CjVisitor<Unit, Unit?>() {
         super.visitArrayAccessExpression(expression, Unit)
     }
 
-
     /**
      * 访问 `visitQualifiedExpression` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。
      */
@@ -682,8 +696,6 @@ open class CjVisitorUnit : CjVisitor<Unit, Unit?>() {
         super.visitParenthesizedExpression(expression, Unit)
     }
 
-
-
     /**
      * 访问 `visitTypeConstraintList` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。
      */
@@ -733,14 +745,12 @@ open class CjVisitorUnit : CjVisitor<Unit, Unit?>() {
         super.visitBinaryWithTypeRHSExpression(expression, Unit)
     }
 
-
     /**
      * 访问 `visitStringTemplateExpression` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。
      */
     open fun visitStringTemplateExpression(expression: CjStringTemplateExpression) {
         super.visitStringTemplateExpression(expression, Unit)
     }
-
 
     /**
      * 访问 `visitNamedDeclaration` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。
@@ -784,7 +794,6 @@ open class CjVisitorUnit : CjVisitor<Unit, Unit?>() {
         super.visitStringTemplateEntryWithExpression(entry, Unit)
     }
 
-
     /**
      * 访问 `visitBlockStringTemplateEntry` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。
      */
@@ -806,14 +815,12 @@ open class CjVisitorUnit : CjVisitor<Unit, Unit?>() {
         super.visitLiteralStringTemplateEntry(entry, Unit)
     }
 
-
     /**
      * 访问 `visitEscapeStringTemplateEntry` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。
      */
     open fun visitEscapeStringTemplateEntry(entry: CjEscapeStringTemplateEntry) {
         super.visitEscapeStringTemplateEntry(entry, Unit)
     }
-
 
     /**
      * 访问 `visitPackageDirective` 对应的 PSI 节点，作为 Unit visitor 的可覆写处理入口。

@@ -27,9 +27,10 @@ class LspBareEnumConstructorTest : AbstractLspIntegrationTest() {
                 connection.initialized()
                 val uri = fixture.uri("src/Main.cj")
                 connection.openDocument(uri, MAIN_SOURCE)
-                val published = connection.awaitPublishedDiagnostics(uri) { report ->
-                    report.version == 1 && report.diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" }
-                }
+                val published =
+                    connection.awaitPublishedDiagnostics(uri) { report ->
+                        report.version == 1 && report.diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" }
+                    }
                 assertFalse(published.diagnostics.any { it.code?.left?.startsWith("UNRESOLVED") == true }, published.diagnostics.toString())
                 assertEquals(1, published.diagnostics.count { it.code?.left == "RETURN_TYPE_MISMATCH" }, "独立 badReturn 必须保持完整正文检查")
                 val pull = connection.documentDiagnostic(connection.documentDiagnosticParams(uri))
@@ -39,16 +40,31 @@ class LspBareEnumConstructorTest : AbstractLspIntegrationTest() {
                 val main = LspTextDocument(uri, "cangjie", 1, MAIN_SOURCE)
                 val enumUri = fixture.uri("src/EnumFiles.cj")
                 val enums = LspTextDocument(enumUri, "cangjie", 0, ENUM_SOURCE)
-                val target = Location(enumUri, Range(enums.positionAt(ENUM_SOURCE.indexOf("Unsigned")), enums.positionAt(ENUM_SOURCE.indexOf("Unsigned") + "Unsigned".length)))
+                val target =
+                    Location(
+                        enumUri,
+                        Range(
+                            enums.positionAt(ENUM_SOURCE.indexOf("Unsigned")),
+                            enums.positionAt(ENUM_SOURCE.indexOf("Unsigned") + "Unsigned".length),
+                        ),
+                    )
                 val argumentOffset = MAIN_SOURCE.lastIndexOf("Unsigned")
                 val definition = connection.definition(DefinitionParams(TextDocumentIdentifier(uri), main.positionAt(argumentOffset + 1)))
                 val locations = if (definition.isLeft) definition.left else definition.right.map { Location(it.targetUri, it.targetRange) }
                 assertEquals(listOf(target), locations)
-                val expectedUses = listOf(MAIN_SOURCE.indexOf("Unsigned"), argumentOffset).map { offset ->
-                    Location(uri, Range(main.positionAt(offset), main.positionAt(offset + "Unsigned".length)))
-                }
+                val expectedUses =
+                    listOf(MAIN_SOURCE.indexOf("Unsigned"), argumentOffset).map { offset ->
+                        Location(uri, Range(main.positionAt(offset), main.positionAt(offset + "Unsigned".length)))
+                    }
                 for (includeDeclaration in listOf(false, true)) {
-                    val references = connection.references(ReferenceParams(TextDocumentIdentifier(uri), main.positionAt(argumentOffset + 1), ReferenceContext(includeDeclaration)))
+                    val references =
+                        connection.references(
+                            ReferenceParams(
+                                TextDocumentIdentifier(uri),
+                                main.positionAt(argumentOffset + 1),
+                                ReferenceContext(includeDeclaration),
+                            ),
+                        )
                     val expected = if (includeDeclaration) expectedUses + target else expectedUses
                     assertEquals(expected.size, references.size)
                     assertEquals(expected.toSet(), references.toSet())
@@ -58,13 +74,15 @@ class LspBareEnumConstructorTest : AbstractLspIntegrationTest() {
     }
 
     private companion object {
-        val ENUM_SOURCE = """
+        val ENUM_SOURCE =
+            """
             protected package enumprobe
             protected enum ColumnFlag {
                 | Unsigned
             }
-        """.trimIndent()
-        val MAIN_SOURCE = """
+            """.trimIndent()
+        val MAIN_SOURCE =
+            """
             protected package enumprobe
             protected class ColumnDefinition {
                 public func hasFlag(flag: ColumnFlag): Bool {
@@ -75,6 +93,6 @@ class LspBareEnumConstructorTest : AbstractLspIntegrationTest() {
                 return definition.hasFlag(Unsigned)
             }
             protected func badReturn(value: Bool): Int64 { return value }
-        """.trimIndent()
+            """.trimIndent()
     }
 }

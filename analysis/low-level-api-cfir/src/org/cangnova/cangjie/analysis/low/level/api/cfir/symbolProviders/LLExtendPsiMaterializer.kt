@@ -7,12 +7,12 @@ import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclaratio
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProviderFactory
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.moduleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
-import org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkCanceled
-import org.cangnova.cangjie.analysis.low.level.api.cfir.util.lockWithPCECheck
 import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.StubBasedAnnotationDeserializer
 import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.StubBasedCfirDeserializationContext
 import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.StubBasedCfirExtendBuilder
 import org.cangnova.cangjie.analysis.low.level.api.cfir.stubBased.deserialization.StubBasedCfirTypeDeserializer
+import org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkCanceled
+import org.cangnova.cangjie.analysis.low.level.api.cfir.util.lockWithPCECheck
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.name.FqName
@@ -45,28 +45,30 @@ internal class LLExtendPsiMaterializer(
     /**
      * 物化 [binaryExtend]；找不到对应 PSI 时返回 null（调用方保留二进制声明）。
      */
-    fun materialize(binaryExtend: CfirExtend): CfirExtend? = materializationLock.lockWithPCECheck {
-        if (binaryExtend.source != null) return@lockWithPCECheck binaryExtend
-        materialized[binaryExtend]?.let { return@lockWithPCECheck it }
-        val packageFqName = packageOf(binaryExtend) ?: return@lockWithPCECheck null
-        val ownerSession = binaryExtend.moduleData.session as? LLCfirSession ?: return@lockWithPCECheck null
-        val ownerModule = ownerSession.moduleData.caModule
-        val queue = psiExtends(ownerModule, packageFqName)[LLExtendStructuralKeys.of(binaryExtend)]
-            ?: return@lockWithPCECheck null
-        val psi = queue.pollFirst() ?: return@lockWithPCECheck null
-        try {
-            checkCanceled()
-            val context = createContext(ownerSession, packageFqName)
-            val built = StubBasedCfirExtendBuilder(context).build(psi, binaryExtend)
-            checkCanceled()
-            materialized[binaryExtend] = built
-            built
-        } catch (failure: Throwable) {
-            // 恢复精确消费的 PSI，不能在恢复中再检查取消或把失败发布为二进制成功缓存。
-            queue.addFirst(psi)
-            throw failure
+    fun materialize(binaryExtend: CfirExtend): CfirExtend? =
+        materializationLock.lockWithPCECheck {
+            if (binaryExtend.source != null) return@lockWithPCECheck binaryExtend
+            materialized[binaryExtend]?.let { return@lockWithPCECheck it }
+            val packageFqName = packageOf(binaryExtend) ?: return@lockWithPCECheck null
+            val ownerSession = binaryExtend.moduleData.session as? LLCfirSession ?: return@lockWithPCECheck null
+            val ownerModule = ownerSession.moduleData.caModule
+            val queue =
+                psiExtends(ownerModule, packageFqName)[LLExtendStructuralKeys.of(binaryExtend)]
+                    ?: return@lockWithPCECheck null
+            val psi = queue.pollFirst() ?: return@lockWithPCECheck null
+            try {
+                checkCanceled()
+                val context = createContext(ownerSession, packageFqName)
+                val built = StubBasedCfirExtendBuilder(context).build(psi, binaryExtend)
+                checkCanceled()
+                materialized[binaryExtend] = built
+                built
+            } catch (failure: Throwable) {
+                // 恢复精确消费的 PSI，不能在恢复中再检查取消或把失败发布为二进制成功缓存。
+                queue.addFirst(psi)
+                throw failure
+            }
         }
-    }
 
     /**
      * 返回 [ownerModule] 内 [packageFqName] 包中 `CjExtend` 的完整结构键索引。
@@ -119,5 +121,4 @@ internal class LLExtendPsiMaterializer(
             initialOrigin = CfirDeclarationOrigin.Library,
         )
     }
-
 }

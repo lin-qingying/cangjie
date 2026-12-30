@@ -42,20 +42,28 @@ object DeclarationModifierQuickFixFactories {
     val ignoreOpen: CangJieQuickFixFactory.ModCommandBased<CaCfirDiagnostic.IgnoreOpen> =
         CangJieQuickFixFactory.ModCommandBased { diagnostic ->
             val declaration = diagnostic.psi.containingCallableDeclaration()
-            if (declaration == null || !declaration.hasModifier(CjTokens.OPEN_KEYWORD)) emptyList()
-            else listOf(RemoveModifierQuickFix(declaration, CjTokens.OPEN_KEYWORD, "Remove modifier 'open'"))
+            if (declaration == null || !declaration.hasModifier(CjTokens.OPEN_KEYWORD)) {
+                emptyList()
+            } else {
+                listOf(RemoveModifierQuickFix(declaration, CjTokens.OPEN_KEYWORD, "Remove modifier 'open'"))
+            }
         }
 
-    private fun visibilityFixes(psi: PsiElement, memberName: Name, visibility: Visibility): List<ChangeVisibilityQuickFix> {
+    private fun visibilityFixes(
+        psi: PsiElement,
+        memberName: Name,
+        visibility: Visibility,
+    ): List<ChangeVisibilityQuickFix> {
         val declaration = psi.containingCallableDeclaration() ?: return emptyList()
         if (declaration.name != memberName.asString()) return emptyList()
-        val token = when (visibility) {
-            Visibilities.Public -> CjTokens.PUBLIC_KEYWORD
-            Visibilities.Protected -> CjTokens.PROTECTED_KEYWORD
-            Visibilities.Internal -> CjTokens.INTERNAL_KEYWORD
-            Visibilities.Private -> CjTokens.PRIVATE_KEYWORD
-            else -> return emptyList()
-        }
+        val token =
+            when (visibility) {
+                Visibilities.Public -> CjTokens.PUBLIC_KEYWORD
+                Visibilities.Protected -> CjTokens.PROTECTED_KEYWORD
+                Visibilities.Internal -> CjTokens.INTERNAL_KEYWORD
+                Visibilities.Private -> CjTokens.PRIVATE_KEYWORD
+                else -> return emptyList()
+            }
         if (declaration.hasModifier(token)) return emptyList()
         return listOf(ChangeVisibilityQuickFix(declaration, token))
     }
@@ -69,11 +77,21 @@ internal class ChangeVisibilityQuickFix(
     declaration: CjCallableDeclaration,
     private val visibilityToken: CjKeywordToken,
 ) : CangJiePsiUpdateQuickFix<CjCallableDeclaration>(declaration, RemoveModifierQuickFix.FAMILY_NAME) {
-    override fun getPresentation(context: ActionContext, element: CjCallableDeclaration): Presentation? =
-        if (element.hasModifier(visibilityToken)) null
-        else Presentation.of("Change visibility to '${visibilityToken.value}'")
+    override fun getPresentation(
+        context: ActionContext,
+        element: CjCallableDeclaration,
+    ): Presentation? =
+        if (element.hasModifier(visibilityToken)) {
+            null
+        } else {
+            Presentation.of("Change visibility to '${visibilityToken.value}'")
+        }
 
-    override fun invoke(context: ActionContext, element: CjCallableDeclaration, updater: ModPsiUpdater) {
+    override fun invoke(
+        context: ActionContext,
+        element: CjCallableDeclaration,
+        updater: ModPsiUpdater,
+    ) {
         addModifier(element, visibilityToken)
     }
 }

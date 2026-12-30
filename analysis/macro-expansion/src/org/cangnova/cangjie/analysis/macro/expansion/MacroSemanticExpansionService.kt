@@ -230,7 +230,8 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
                         if (module != null) {
                             val revision = environment.revision(module)
                             environment.barrier().publish {
-                                session.ensureMacroSemanticAvailability(module, environment, revision)
+                                session
+                                    .ensureMacroSemanticAvailability(module, environment, revision)
                                     .completed(revision, outcome, null)
                             }
                         }
@@ -320,15 +321,16 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
 
     override fun invalidate(module: CaSourceModule) {
         val state = stateFor(module)
-        val snapshotInvalidated = state.lock.withLock {
-            val wasPublished = state.publishedRevision != null
-            state.publishedRevision = null
-            state.failedRevision = null
-            state.completedSession = null
-            state.completedRevision = null
-            state.macroCallResolutionSites = emptyList()
-            wasPublished
-        }
+        val snapshotInvalidated =
+            state.lock.withLock {
+                val wasPublished = state.publishedRevision != null
+                state.publishedRevision = null
+                state.failedRevision = null
+                state.completedSession = null
+                state.completedRevision = null
+                state.macroCallResolutionSites = emptyList()
+                wasPublished
+            }
         if (snapshotInvalidated) {
             MacroSemanticExpansionEnvironment.getInstance(project)?.onSnapshotInvalidated(module)
         }
@@ -519,18 +521,28 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
         if (session.macroSemanticSnapshot != null) {
             // 后台执行体不持平台读锁或状态锁；快照、动态绑定、raw IR 与诊断结构同次退役。
             var retired = false
-            val retirementAccepted = environment.barrier().publish {
-                if (session.isValid && !project.isDisposed && session.macroSemanticSnapshot != null) {
-                    val retirementRevision = environment.revision(module)
-                    session.invalidateMacroSemanticSnapshot()
-                    session.ensureMacroSemanticAvailability(module, environment, retirementRevision)
-                        .pending(retirementRevision, invalidateAnalysis = false)
-                    retired = true
+            val retirementAccepted =
+                environment.barrier().publish {
+                    if (session.isValid && !project.isDisposed && session.macroSemanticSnapshot != null) {
+                        val retirementRevision = environment.revision(module)
+                        session.invalidateMacroSemanticSnapshot()
+                        session
+                            .ensureMacroSemanticAvailability(module, environment, retirementRevision)
+                            .pending(retirementRevision, invalidateAnalysis = false)
+                        retired = true
+                    }
+                    retired
                 }
-                retired
-            }
             if (retirementAccepted != true) {
-                taskTerminal.abandon(if (session.isValid && !project.isDisposed) MacroExpansionOutcome.INPUT_CHANGED else MacroExpansionOutcome.CANCELLED)
+                taskTerminal.abandon(
+                    if (session.isValid &&
+                        !project.isDisposed
+                    ) {
+                        MacroExpansionOutcome.INPUT_CHANGED
+                    } else {
+                        MacroExpansionOutcome.CANCELLED
+                    },
+                )
                 return
             }
             environment.onSnapshotInvalidated(module)
@@ -563,7 +575,8 @@ internal class MacroSemanticExpansionServiceImpl(private val project: Project) :
         }
         if (completion.outcome != MacroExpansionOutcome.PUBLISHED) {
             environment.barrier().publish {
-                session.ensureMacroSemanticAvailability(module, environment, outcomeRevision)
+                session
+                    .ensureMacroSemanticAvailability(module, environment, outcomeRevision)
                     .completed(inputRevision, completion.outcome, completion.registry)
             }
         }

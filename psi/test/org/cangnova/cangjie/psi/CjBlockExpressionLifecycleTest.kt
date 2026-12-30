@@ -12,6 +12,7 @@ import kotlin.test.assertSame
 /** 补全替换或异常诊断会读取已脱离 AST 的块，父节点必须遵守平台的可空契约。 */
 class CjBlockExpressionLifecycleTest : CjParsingTestCase("", "cj", CangJieFileType.INSTANCE, CangJieParserDefinition()) {
     @BeforeEach fun setUpFixture() = setUp()
+
     @AfterEach fun tearDownFixture() = tearDown()
 
     @Test

@@ -11,8 +11,8 @@ import com.intellij.diagnostic.LoadingState
 import com.intellij.diagnostic.PluginException
 import com.intellij.diagnostic.PluginProblemReporter
 import com.intellij.lang.ASTNode
-import com.intellij.lang.MetaLanguage
 import com.intellij.lang.LanguageExtensionPoint
+import com.intellij.lang.MetaLanguage
 import com.intellij.lang.impl.modcommand.ModCommandBatchExecutorImpl
 import com.intellij.lang.impl.modcommand.ModCommandServiceImpl
 import com.intellij.mock.MockApplication
@@ -25,9 +25,9 @@ import com.intellij.model.psi.PsiSymbolReferenceProviderBean
 import com.intellij.model.psi.PsiSymbolReferenceService
 import com.intellij.model.psi.PsiSymbolService
 import com.intellij.openapi.Disposable
-import com.intellij.openapi.application.AsyncExecutionService
 import com.intellij.openapi.application.AppUIExecutor
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.AsyncExecutionService
 import com.intellij.openapi.application.ExpirableExecutor
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.application.NonBlockingReadAction
@@ -41,25 +41,25 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Computable
 import com.intellij.openapi.util.ThrowableComputable
+import com.intellij.openapi.vfs.CompactVirtualFileSet
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileSet
-import com.intellij.openapi.vfs.CompactVirtualFileSet
 import com.intellij.openapi.vfs.VirtualFileSetFactory
 import com.intellij.platform.locking.impl.NestedLocksThreadingSupport
 import com.intellij.pom.PomModel
-import com.intellij.psi.codeStyle.CodeStyleManager
-import com.intellij.psi.impl.source.codeStyle.CodeStyleManagerImpl
 import com.intellij.pom.tree.TreeAspect
 import com.intellij.psi.FileContextProvider
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiReferenceContributor
 import com.intellij.psi.PsiTreeChangeListener
+import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.psi.impl.PsiTreeChangePreprocessor
 import com.intellij.psi.impl.search.PsiSearchHelperImpl
 import com.intellij.psi.impl.smartPointers.SmartPointerAnchorProvider
+import com.intellij.psi.impl.source.codeStyle.CodeStyleManagerImpl
 import com.intellij.psi.impl.source.codeStyle.IndentHelper
-import com.intellij.psi.impl.source.tree.TreeCopyHandler
 import com.intellij.psi.impl.source.resolve.reference.PsiReferenceContributorEP
+import com.intellij.psi.impl.source.tree.TreeCopyHandler
 import com.intellij.psi.meta.MetaDataContributor
 import com.intellij.psi.search.UseScopeEnlarger
 import com.intellij.psi.stubs.StubInconsistencyReporter
@@ -116,9 +116,7 @@ internal object CangJieHeadlessPlatformBootstrap {
     /**
      * 初始化 application 级扩展点、仓颉 PSI 基础设施和平台服务。
      */
-    fun initializeApplicationEnvironment(
-        applicationEnvironment: CangjieCoreApplicationEnvironment,
-    ) {
+    fun initializeApplicationEnvironment(applicationEnvironment: CangjieCoreApplicationEnvironment) {
         registerApplicationExtensionPoints(
             applicationEnvironment.application.extensionArea,
             applicationEnvironment.parentDisposable,
@@ -146,18 +144,14 @@ internal object CangJieHeadlessPlatformBootstrap {
      *
      * 当前没有 Java PSI 依赖，因此项目级只保留与 PSI 生命周期直接相关的 EP。
      */
-    fun preregisterProjectEnvironment(
-        projectEnvironment: CangjieCoreProjectEnvironment,
-    ) {
+    fun preregisterProjectEnvironment(projectEnvironment: CangjieCoreProjectEnvironment) {
         registerProjectExtensionPoints(projectEnvironment.project.extensionArea)
     }
 
     /**
      * 初始化 project 级服务和需要项目实例参与构造的平台服务。
      */
-    fun initializeProjectEnvironment(
-        projectEnvironment: CangjieCoreProjectEnvironment,
-    ) {
+    fun initializeProjectEnvironment(projectEnvironment: CangjieCoreProjectEnvironment) {
         val project = projectEnvironment.project
         if (project.getService(com.intellij.psi.search.PsiSearchHelper::class.java) == null) {
             project.registerService(com.intellij.psi.search.PsiSearchHelper::class.java, PsiSearchHelperImpl::class.java)
@@ -172,7 +166,10 @@ internal object CangJieHeadlessPlatformBootstrap {
     /**
      * 注册 application 级 IntelliJ 扩展点，覆盖仓颉引用、symbol 和 target 提取链路。
      */
-    private fun registerApplicationExtensionPoints(area: ExtensionsArea, parentDisposable: Disposable) {
+    private fun registerApplicationExtensionPoints(
+        area: ExtensionsArea,
+        parentDisposable: Disposable,
+    ) {
         registerExtensionPoint(area, "com.intellij.fileContextProvider", FileContextProvider::class.java)
         registerExtensionPoint(area, "com.intellij.psi.metaDataContributor", MetaDataContributor::class.java)
         registerExtensionPoint(area, "com.intellij.containerProvider", ContainerProvider::class.java)
@@ -185,7 +182,11 @@ internal object CangJieHeadlessPlatformBootstrap {
         registerExtensionPoint(area, "com.intellij.smartPointer.anchorProvider", SmartPointerAnchorProvider::class.java)
         registerExtensionPoint(area, TreeCopyHandler.EP_NAME.name, TreeCopyHandler::class.java)
         // PSI 重命名提交到 Document 时使用平台写入检查，headless 同样注册真实扩展点。
-        registerExtensionPoint(area, "com.intellij.documentWriteAccessGuard", com.intellij.openapi.editor.impl.DocumentWriteAccessGuard::class.java)
+        registerExtensionPoint(
+            area,
+            "com.intellij.documentWriteAccessGuard",
+            com.intellij.openapi.editor.impl.DocumentWriteAccessGuard::class.java,
+        )
 
         // References / Symbol / Target 提取链路直接依赖的 IntelliJ 平台扩展点。
         registerExtensionPoint(area, PsiReferenceContributor.EP_NAME.name, PsiReferenceContributorEP::class.java)
@@ -206,9 +207,7 @@ internal object CangJieHeadlessPlatformBootstrap {
     /**
      * 注册仓颉文件类型和 parser definition。
      */
-    private fun registerCangJiePsiInfrastructure(
-        applicationEnvironment: CangjieCoreApplicationEnvironment,
-    ) {
+    private fun registerCangJiePsiInfrastructure(applicationEnvironment: CangjieCoreApplicationEnvironment) {
         applicationEnvironment.registerFileType(CangJieFileType.INSTANCE, CangJieFileType.EXTENSION)
         applicationEnvironment.registerFileType(CangJieBuiltInFileType, CangJieBuiltInFileType.defaultExtension)
 
@@ -216,16 +215,15 @@ internal object CangJieHeadlessPlatformBootstrap {
         applicationEnvironment.addExplicitExtension(
             com.intellij.psi.tree.CustomLanguageASTComparator.EXTENSION_POINT_NAME,
             org.cangnova.cangjie.lang.CangJieLanguage,
-            org.cangnova.cangjie.parsing.CangJieParsingDataComparator(),
+            org.cangnova.cangjie.parsing
+                .CangJieParsingDataComparator(),
         )
     }
 
     /**
      * 注册 headless application 缺失但仓颉前端/Analysis API 需要的服务。
      */
-    private fun registerApplicationServices(
-        applicationEnvironment: CangjieCoreApplicationEnvironment,
-    ) {
+    private fun registerApplicationServices(applicationEnvironment: CangjieCoreApplicationEnvironment) {
         val application = applicationEnvironment.application
 
         ensureHeadlessStatisticsProperties()
@@ -291,7 +289,10 @@ internal object CangJieHeadlessPlatformBootstrap {
     /**
      * 仅在宿主未显式提供时写入 headless 统计系统属性。
      */
-    private fun setHeadlessStatisticsPropertyIfMissing(name: String, value: String) {
+    private fun setHeadlessStatisticsPropertyIfMissing(
+        name: String,
+        value: String,
+    ) {
         if (System.getProperty(name) == null) {
             System.setProperty(name, value)
         }
@@ -389,6 +390,7 @@ internal object CangJieHeadlessPlatformBootstrap {
         val constructor = implementationClass.getDeclaredConstructor(Project::class.java, coroutineScopeClass)
         constructor.isAccessible = true
         val coroutineScope = project::class.java.getMethod("getCoroutineScope").invoke(project)
+
         @Suppress("UNCHECKED_CAST")
         val serviceInstance = constructor.newInstance(project, coroutineScope) as EditorContextManager
         project.registerService(EditorContextManager::class.java, serviceInstance)
@@ -445,8 +447,7 @@ internal open class CangJieCoreHeadlessApplication(
         threadingSupport.runReadAction { action.run() }
     }
 
-    override fun <T : Any?> runReadAction(computation: Computable<T?>): T? =
-        threadingSupport.runReadAction { computation.compute() }
+    override fun <T : Any?> runReadAction(computation: Computable<T?>): T? = threadingSupport.runReadAction { computation.compute() }
 
     override fun <T : Any?, E : Throwable?> runReadAction(computation: ThrowableComputable<T?, E?>): T? =
         threadingSupport.runReadAction { computation.compute() }
@@ -463,12 +464,12 @@ internal open class CangJieCoreHeadlessApplication(
 
     override fun <T : Any?, E : Throwable?> runWriteAction(computation: ThrowableComputable<T?, E?>): T? =
         threadingSupport.runWriteActionBlocking { computation.compute() }
-
 }
 
 /** 保留 Kotlin 对应的单测 application 角色，读写行为与 Production 共享同一个实现。 */
-internal class CangJieCoreUnitTestApplication(parentDisposable: Disposable) :
-    CangJieCoreHeadlessApplication(parentDisposable, unitTestMode = true)
+internal class CangJieCoreUnitTestApplication(
+    parentDisposable: Disposable,
+) : CangJieCoreHeadlessApplication(parentDisposable, unitTestMode = true)
 
 /**
  * Headless 测试/服务宿主下的异步执行语义统一降为同步执行。
@@ -487,14 +488,14 @@ internal class CangJieTestAsyncExecutionService : AsyncExecutionService() {
     /**
      * 创建立即执行的写线程 executor。
      */
-    override fun createWriteThreadExecutor(modalityState: ModalityState): AppUIExecutor = CangJieImmediateAppUiExecutor(runAsWriteAction = true)
+    override fun createWriteThreadExecutor(modalityState: ModalityState): AppUIExecutor =
+        CangJieImmediateAppUiExecutor(runAsWriteAction = true)
 
     /**
      * 创建立即执行的 non-blocking read action。
      */
-    override fun <T> buildNonBlockingReadAction(computation: Callable<out T>): NonBlockingReadAction<T> {
-        return CangJieImmediateNonBlockingReadAction(computation)
-    }
+    override fun <T> buildNonBlockingReadAction(computation: Callable<out T>): NonBlockingReadAction<T> =
+        CangJieImmediateNonBlockingReadAction(computation)
 }
 
 /**
@@ -542,14 +543,13 @@ private class CangJieImmediateExpirableExecutor(
     /**
      * 提交 runnable，并以 `null` 作为成功结果。
      */
-    override fun submit(task: Runnable): CancellablePromise<Any?> {
-        return submit(
+    override fun submit(task: Runnable): CancellablePromise<Any?> =
+        submit(
             Callable {
                 task.run()
                 null
             },
         )
-    }
 }
 
 /**
@@ -618,14 +618,13 @@ private class CangJieImmediateAppUiExecutor(
     /**
      * 提交 runnable，并以 `null` 作为成功结果。
      */
-    override fun submit(task: Runnable): CancellablePromise<Any?> {
-        return submit(
+    override fun submit(task: Runnable): CancellablePromise<Any?> =
+        submit(
             Callable {
                 task.run()
                 null
             },
         )
-    }
 }
 
 /**
@@ -635,12 +634,19 @@ private class CangJieHeadlessIndentHelper : IndentHelper() {
     /**
      * Headless 缩进服务不计算实际缩进，统一返回 0。
      */
-    override fun getIndent(file: PsiFile, element: ASTNode): Int = 0
+    override fun getIndent(
+        file: PsiFile,
+        element: ASTNode,
+    ): Int = 0
 
     /**
      * Headless 缩进服务不区分是否包含非空白字符，统一返回 0。
      */
-    override fun getIndent(file: PsiFile, element: ASTNode, includeNonSpace: Boolean): Int = 0
+    override fun getIndent(
+        file: PsiFile,
+        element: ASTNode,
+        includeNonSpace: Boolean,
+    ): Int = 0
 }
 
 /**
@@ -677,7 +683,11 @@ private class CangJieHeadlessStubInconsistencyReporter : StubInconsistencyReport
     /**
      * 忽略 Kotlin 类名缺失报告，仓颉 headless 环境不依赖该描述符链路。
      */
-    override fun reportKotlinMissingClassName(project: Project, hasClassName: Boolean, hasFacadeClassName: Boolean) {
+    override fun reportKotlinMissingClassName(
+        project: Project,
+        hasClassName: Boolean,
+        hasFacadeClassName: Boolean,
+    ) {
     }
 
     /**
@@ -735,9 +745,10 @@ private class CangJieImmediateNonBlockingReadAction<T>(
     override fun finishOnUiThread(
         modalityState: ModalityState,
         uiThreadAction: Consumer<in T>,
-    ): NonBlockingReadAction<T> = apply {
-        uiCallback = uiThreadAction
-    }
+    ): NonBlockingReadAction<T> =
+        apply {
+            uiCallback = uiThreadAction
+        }
 
     /**
      * Headless 同步实现不做任务合并，直接返回自身。
@@ -786,16 +797,11 @@ internal object CangJieHeadlessVirtualFileSetFactory : VirtualFileSetFactory {
     /**
      * 创建空的紧凑虚拟文件集合。
      */
-    override fun createCompactVirtualFileSet(): VirtualFileSet {
-        return CompactVirtualFileSet()
-    }
+    override fun createCompactVirtualFileSet(): VirtualFileSet = CompactVirtualFileSet()
 
     /**
      * 基于已有虚拟文件集合创建紧凑虚拟文件集合。
      */
-    override fun createCompactVirtualFileSet(
-        files: MutableCollection<out VirtualFile>,
-    ): VirtualFileSet {
-        return CompactVirtualFileSet().apply { addAll(files) }
-    }
+    override fun createCompactVirtualFileSet(files: MutableCollection<out VirtualFile>): VirtualFileSet =
+        CompactVirtualFileSet().apply { addAll(files) }
 }

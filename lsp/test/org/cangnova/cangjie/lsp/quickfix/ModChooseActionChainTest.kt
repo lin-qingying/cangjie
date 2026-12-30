@@ -21,25 +21,28 @@ class ModChooseActionChainTest {
      */
     @Test
     fun `combined presentation names join steps and leaf in order`() {
-        val chain = ModChooseActionChain(
-            steps = listOf(
-                ModChooseActionChain.Step(
-                    action = TestAction(),
-                    presentation = Presentation.of("Fix import"),
-                    command = ModChooseAction("Fix import", emptyList()),
-                ),
-                ModChooseActionChain.Step(
-                    action = TestAction(),
-                    presentation = Presentation.of("From package"),
-                    command = ModChooseAction("From package", emptyList()),
-                ),
-            ),
-            leaf = ModChooseActionChain.Leaf(
-                action = TestAction(),
-                presentation = Presentation.of("sample.lib.helper"),
-                command = ModNothing.NOTHING,
-            ),
-        )
+        val chain =
+            ModChooseActionChain(
+                steps =
+                    listOf(
+                        ModChooseActionChain.Step(
+                            action = TestAction(),
+                            presentation = Presentation.of("Fix import"),
+                            command = ModChooseAction("Fix import", emptyList()),
+                        ),
+                        ModChooseActionChain.Step(
+                            action = TestAction(),
+                            presentation = Presentation.of("From package"),
+                            command = ModChooseAction("From package", emptyList()),
+                        ),
+                    ),
+                leaf =
+                    ModChooseActionChain.Leaf(
+                        action = TestAction(),
+                        presentation = Presentation.of("sample.lib.helper"),
+                        command = ModNothing.NOTHING,
+                    ),
+            )
 
         assertEquals("Fix import → From package → sample.lib.helper", chain.combinedPresentationNames())
     }

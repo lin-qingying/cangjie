@@ -22,7 +22,10 @@ object CangJieFormatter {
     }
 
     /** 复制原 PSI 并使用指定项目代码风格格式化，原文件和撤销状态由宿主管理。 */
-    fun format(file: CjFile, settings: CodeStyleSettings = CodeStyle.getSettings(file)): String =
+    fun format(
+        file: CjFile,
+        settings: CodeStyleSettings = CodeStyle.getSettings(file),
+    ): String =
         formatCopy(file, settings) { workingFile ->
             CodeStyleManager.getInstance(workingFile.project).reformat(workingFile)
         }
@@ -33,14 +36,18 @@ object CangJieFormatter {
         startOffset: Int,
         endOffset: Int,
         settings: CodeStyleSettings = CodeStyle.getSettings(file),
-    ): String = formatCopy(file, settings) { workingFile ->
-        val start = startOffset.coerceIn(0, workingFile.textLength)
-        val end = endOffset.coerceIn(start, workingFile.textLength)
-        CodeStyleManager.getInstance(workingFile.project).reformatRange(workingFile, start, end)
-    }
+    ): String =
+        formatCopy(file, settings) { workingFile ->
+            val start = startOffset.coerceIn(0, workingFile.textLength)
+            val end = endOffset.coerceIn(start, workingFile.textLength)
+            CodeStyleManager.getInstance(workingFile.project).reformatRange(workingFile, start, end)
+        }
 
     /** 成员修复修改可写 PSI 后，按宿主项目代码风格原地重排同一文件。 */
-    fun reformatInPlace(file: CjFile, settings: CodeStyleSettings = CodeStyle.getSettings(file)) {
+    fun reformatInPlace(
+        file: CjFile,
+        settings: CodeStyleSettings = CodeStyle.getSettings(file),
+    ) {
         ensureFormattingModelRegistered()
         runInEdtWriteAction(ApplicationManager.getApplication()) {
             CodeStyle.computeWithLocalSettings(file.project, settings) {
@@ -49,7 +56,11 @@ object CangJieFormatter {
         }
     }
 
-    private fun formatCopy(file: CjFile, settings: CodeStyleSettings, action: (CjFile) -> Unit): String {
+    private fun formatCopy(
+        file: CjFile,
+        settings: CodeStyleSettings,
+        action: (CjFile) -> Unit,
+    ): String {
         ensureFormattingModelRegistered()
         return runInEdtWriteAction(ApplicationManager.getApplication()) {
             val workingFile = file.copy() as CjFile
@@ -61,19 +72,28 @@ object CangJieFormatter {
     }
 
     /** 写动作、EDT 与 undo-transparent command 是两种宿主共同使用的编辑协议。 */
-    private fun <T> runInEdtWriteAction(application: Application, action: () -> T): T {
+    private fun <T> runInEdtWriteAction(
+        application: Application,
+        action: () -> T,
+    ): T {
         if (EventQueue.isDispatchThread()) return runUndoTransparentWriteAction(application, action)
         val result = AtomicReference<T>()
         val failure = AtomicReference<Throwable>()
         EventQueue.invokeAndWait {
-            try { result.set(runUndoTransparentWriteAction(application, action)) }
-            catch (throwable: Throwable) { failure.set(throwable) }
+            try {
+                result.set(runUndoTransparentWriteAction(application, action))
+            } catch (throwable: Throwable) {
+                failure.set(throwable)
+            }
         }
         failure.get()?.let { throw it }
         return result.get()
     }
 
-    private fun <T> runUndoTransparentWriteAction(application: Application, action: () -> T): T {
+    private fun <T> runUndoTransparentWriteAction(
+        application: Application,
+        action: () -> T,
+    ): T {
         val result = AtomicReference<T>()
         CommandProcessor.getInstance().runUndoTransparentAction {
             result.set(application.runWriteAction<T>(action))

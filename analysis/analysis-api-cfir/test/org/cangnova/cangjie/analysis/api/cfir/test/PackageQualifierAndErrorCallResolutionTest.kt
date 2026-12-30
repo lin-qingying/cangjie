@@ -13,9 +13,9 @@ import org.cangnova.cangjie.analysis.api.resolution.CaErrorCallInfo
 import org.cangnova.cangjie.analysis.api.resolution.CaFunctionCall
 import org.cangnova.cangjie.analysis.api.resolution.CaSuccessCallInfo
 import org.cangnova.cangjie.analysis.api.resolution.symbol
+import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolLocation
-import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CjCallExpression
@@ -31,9 +31,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @OptIn(CaExperimentalApi::class)
-class PackageQualifierAndErrorCallResolutionTest : AbstractAnalysisApiExecutionTest(
-    "analysis/analysis-api-cfir/testData/packageQualifier",
-) {
+class PackageQualifierAndErrorCallResolutionTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/analysis-api-cfir/testData/packageQualifier",
+    ) {
     override val configurator = CaCfirStandaloneAnalysisApiTestConfigurator
 
     @Test
@@ -42,8 +43,10 @@ class PackageQualifierAndErrorCallResolutionTest : AbstractAnalysisApiExecutionT
 
         analyze<Unit>(file) {
             // 1. `core.println("hello")` 中 `core` 必须解析为 `CaPackageSymbol(std.core)`
-            val corePrintlnDot = PsiTreeUtil.findChildrenOfType(file, CjDotQualifiedExpression::class.java)
-                .single { it.text == """core.println("hello")""" }
+            val corePrintlnDot =
+                PsiTreeUtil
+                    .findChildrenOfType(file, CjDotQualifiedExpression::class.java)
+                    .single { it.text == """core.println("hello")""" }
             val coreRef = corePrintlnDot.receiverExpression as CjNameReferenceExpression
             val coreSymbols = coreRef.resolveToSymbols()
             val corePkg = coreSymbols.filterIsInstance<CaPackageSymbol>().singleOrNull()
@@ -51,14 +54,18 @@ class PackageQualifierAndErrorCallResolutionTest : AbstractAnalysisApiExecutionT
             assertEquals(FqName("std.core"), corePkg!!.fqName)
 
             // 2. `values.add(1)` 的 resolveToCall 必须返回 CaErrorCallInfo，不得抛 CfirErrorFunctionSymbol 异常
-            val valuesAddCall = PsiTreeUtil.findChildrenOfType(file, CjCallExpression::class.java)
-                .single { it.text == "add(1)" }
+            val valuesAddCall =
+                PsiTreeUtil
+                    .findChildrenOfType(file, CjCallExpression::class.java)
+                    .single { it.text == "add(1)" }
             val valuesAddInfo = valuesAddCall.resolveToCall()
             assertTrue(valuesAddInfo is CaErrorCallInfo, "values.add(1) 应为 CaErrorCallInfo，实际 $valuesAddInfo")
 
             // 3. `println(values.size)` 在实参为错误类型时保留全部 std.core.println 候选
-            val printlnValuesSizeCall = PsiTreeUtil.findChildrenOfType(file, CjCallExpression::class.java)
-                .single { it.text == "println(values.size)" }
+            val printlnValuesSizeCall =
+                PsiTreeUtil
+                    .findChildrenOfType(file, CjCallExpression::class.java)
+                    .single { it.text == "println(values.size)" }
             val printlnInfo = printlnValuesSizeCall.resolveToCall()
             assertTrue(printlnInfo is CaErrorCallInfo, "println(values.size) 应返回带候选的 CaErrorCallInfo，实际 $printlnInfo")
             val candidateCalls = (printlnInfo as CaErrorCallInfo).candidateCalls
@@ -69,9 +76,12 @@ class PackageQualifierAndErrorCallResolutionTest : AbstractAnalysisApiExecutionT
             )
 
             // 4. `std.core.println("bare")`：首段 `std` 报错，同时 `std.core` 与 `println` 正常恢复解析
-            val barePrintlnDot = PsiTreeUtil.findChildrenOfType(file, CjDotQualifiedExpression::class.java)
-                .single { it.text == """std.core.println("bare")""" }
-            val bareCoreRef = (barePrintlnDot.receiverExpression as CjDotQualifiedExpression).selectorExpression as CjNameReferenceExpression
+            val barePrintlnDot =
+                PsiTreeUtil
+                    .findChildrenOfType(file, CjDotQualifiedExpression::class.java)
+                    .single { it.text == """std.core.println("bare")""" }
+            val bareCoreRef =
+                (barePrintlnDot.receiverExpression as CjDotQualifiedExpression).selectorExpression as CjNameReferenceExpression
             val bareCoreSymbols = bareCoreRef.resolveToSymbols()
             val bareCorePkg = bareCoreSymbols.filterIsInstance<CaPackageSymbol>().singleOrNull()
             assertNotNull(bareCorePkg, "std.core.println 中的 core 应恢复为 CaPackageSymbol(std.core)，实际 $bareCoreSymbols")
@@ -92,9 +102,10 @@ class PackageQualifierAndErrorCallResolutionTest : AbstractAnalysisApiExecutionT
                 "NOT_MEMBER_OF 诊断文案必须与官方 cjc 对齐，实际 $notMemberMessages",
             )
 
-            val unresolvedStdDiagnostics = diagnostics
-                .filterIsInstance<CaCfirDiagnostic.UnresolvedReference>()
-                .filter { it.psi.text == "std" }
+            val unresolvedStdDiagnostics =
+                diagnostics
+                    .filterIsInstance<CaCfirDiagnostic.UnresolvedReference>()
+                    .filter { it.psi.text == "std" }
             assertEquals(2, unresolvedStdDiagnostics.size, "两处裸 std.core.* 的首段 std 必须各报一次 UNRESOLVED_REFERENCE")
             assertFalse(
                 diagnostics.any { it.psi.text == "nonExistent" },
@@ -103,9 +114,10 @@ class PackageQualifierAndErrorCallResolutionTest : AbstractAnalysisApiExecutionT
 
             // 6. Quick Doc 渲染器：`internal open class Holder<T>` 中 `open` 必须带 KEYWORD 语义标注
             val holderClass = PsiTreeUtil.findChildrenOfType(file, CjClass::class.java).single { it.name == "Holder" }
-            val annotated = holderClass.symbol.renderAnnotated(
-                CaDeclarationRendererForQuickDocumentation.WITH_SHORT_NAMES.withSemanticAnnotations(),
-            )
+            val annotated =
+                holderClass.symbol.renderAnnotated(
+                    CaDeclarationRendererForQuickDocumentation.WITH_SHORT_NAMES.withSemanticAnnotations(),
+                )
             val openStart = annotated.text.indexOf("open")
             assertTrue(openStart >= 0, "Quick Doc 定义头应包含 open: ${annotated.text}")
             assertTrue(

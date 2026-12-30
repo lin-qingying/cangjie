@@ -29,9 +29,9 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.api
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
-import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
-import org.cangnova.cangjie.analysis.api.projectStructure.CaLibrarySourceModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaLibrarySourceModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
 import org.cangnova.cangjie.analysis.api.util.withPsiEntry
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.getNonLocalContainingOrThisElement
@@ -43,16 +43,16 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.symbols.getOrThrow
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbols.map
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.*
 import org.cangnova.cangjie.analysis.utils.errors.requireIsInstance
-import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.CfirElement
-import org.cangnova.cangjie.cfir.psi
-import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
-import org.cangnova.cangjie.cfir.ScopeSession
+import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
@@ -141,22 +141,29 @@ class LLResolutionFacade internal constructor(
      */
     internal fun getOrBuildCfirFor(element: CjElement): CfirElement? {
         if (element.containingCjFile.isCompiled) {
-            val typeReference = when (element) {
-                is CjTypeReference -> element
-                is CjTypeElement, is CjSimpleNameExpression -> element.parentOfType<CjTypeReference>()
-                else -> null
-            }
+            val typeReference =
+                when (element) {
+                    is CjTypeReference -> element
+                    is CjTypeElement, is CjSimpleNameExpression -> element.parentOfType<CjTypeReference>()
+                    else -> null
+                }
             if (typeReference != null) return findCompiledTypeRef(typeReference)
         }
-        val patternDeclaration: CjElement? = when (element) {
-            is CjNamedPattern, is CjPatternVariable, is CjFieldVariable, is CjEnumConstructor -> element
-            else -> when (val parent = element.parent) {
-                is CjBindingPattern -> parent.takeIf { it.expression === element }
-                is CjTypePattern -> parent.takeIf { it.reference === element }
-                is CjVarOrEnumPattern -> parent.takeIf { it.reference === element }
-                else -> null
+        val patternDeclaration: CjElement? =
+            when (element) {
+                is CjNamedPattern, is CjPatternVariable, is CjFieldVariable, is CjEnumConstructor -> {
+                    element
+                }
+
+                else -> {
+                    when (val parent = element.parent) {
+                        is CjBindingPattern -> parent.takeIf { it.expression === element }
+                        is CjTypePattern -> parent.takeIf { it.reference === element }
+                        is CjVarOrEnumPattern -> parent.takeIf { it.reference === element }
+                        else -> null
+                    }
+                }
             }
-        }
         val compiledDeclaration =
             (patternDeclaration ?: element as? CjDeclaration)
                 ?.takeIf { it.containingCjFile.isCompiled }
@@ -205,22 +212,25 @@ class LLResolutionFacade internal constructor(
     /**
      * @see LLDiagnosticProvider.getDiagnostics
      */
-    internal fun getDiagnostics(element: CjElement, filter: DiagnosticCheckerFilter): List<CjPsiDiagnostic> {
-        return diagnosticProvider.getDiagnostics(element, filter)
-    }
+    internal fun getDiagnostics(
+        element: CjElement,
+        filter: DiagnosticCheckerFilter,
+    ): List<CjPsiDiagnostic> = diagnosticProvider.getDiagnostics(element, filter)
 
     /**
      * @see LLDiagnosticProvider.collectDiagnostics
      */
-    internal fun collectDiagnosticsForFile(cjFile: CjFile, filter: DiagnosticCheckerFilter): Collection<CjPsiDiagnostic> {
-        return diagnosticProvider.collectDiagnostics(cjFile, filter)
-    }
+    internal fun collectDiagnosticsForFile(
+        cjFile: CjFile,
+        filter: DiagnosticCheckerFilter,
+    ): Collection<CjPsiDiagnostic> = diagnosticProvider.collectDiagnostics(cjFile, filter)
 
     /** 宏刷新消费已有 construction 诊断，普通 checker 与函数体解析不属于该查询。 */
     internal fun collectMacroConstructionDiagnosticsForFile(cjFile: CjFile): Collection<CjPsiDiagnostic> {
         val components = getModuleComponentsForElement(cjFile)
         val file = components.cfirFileBuilder.getOrBuildFileForResolution(cjFile)
-        return org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.collectMacroConstructionDiagnostics(file, cjFile, components)
+        return org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics
+            .collectMacroConstructionDiagnostics(file, cjFile, components)
     }
 
     /**

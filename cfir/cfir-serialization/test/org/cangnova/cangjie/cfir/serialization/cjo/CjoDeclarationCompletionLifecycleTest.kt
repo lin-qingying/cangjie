@@ -21,7 +21,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
-import org.cangnova.cangjie.cfir.declarations.hasInitialDefaultValue
 import org.cangnova.cangjie.cfir.declarations.annotationInfo
 import org.cangnova.cangjie.cfir.declarations.builder.buildClassCopy
 import org.cangnova.cangjie.cfir.declarations.builder.buildConstructorCopy
@@ -30,6 +29,7 @@ import org.cangnova.cangjie.cfir.declarations.builder.buildTypeParameterCopy
 import org.cangnova.cangjie.cfir.declarations.builder.buildValueParameterCopy
 import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.exportFacts
+import org.cangnova.cangjie.cfir.declarations.hasInitialDefaultValue
 import org.cangnova.cangjie.cfir.declarations.initializationDependencies
 import org.cangnova.cangjie.cfir.declarations.ownedGraphAnnotationsUnselected
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationArgumentStatus
@@ -46,12 +46,12 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirLibrarySessionProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
+import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
-import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoMetadataBinding
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentRoot
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceOwnershipPlan
@@ -225,7 +225,10 @@ class CjoDeclarationCompletionLifecycleTest {
             val readBatch = {
                 context.materialization.read {
                     context.materialization.completeMetadataRoot(context, roots.first())
-                    assertEquals(setOf(roots.first()), assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]))
+                    assertEquals(
+                        setOf(roots.first()),
+                        assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]),
+                    )
                     context.materialization.completeMetadataRoots(context, roots)
                     context.materialization.completeMetadataRoot(context, roots.last())
                     val registeredRoots = assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context])
@@ -248,31 +251,47 @@ class CjoDeclarationCompletionLifecycleTest {
                     assertSame(tag, context.preparedMetadataDeclaration(roots.first().declaration))
                     assertSame(relation, context.preparedMetadataDeclaration(roots.last().declaration))
 
-                    assertEquals(roots.toSet(), assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]),
-                        "完成已选 metadata 不能登记额外声明、函数正文或局部内容根")
+                    assertEquals(
+                        roots.toSet(),
+                        assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]),
+                        "完成已选 metadata 不能登记额外声明、函数正文或局部内容根",
+                    )
 
                     // 类型绑定增长不是目录增长；未选具名 F.body 中真实 local d 的 owning 发现才增加目录。
                     val batchGeneration = context.metadataGeneration
                     val batchRegistry = context.sourceHeaderRegistry
-                    val laterFunctionIndex = (0 until context.pkg.allDeclsLength).single { context.pkg.allDecls(it)?.identifier == "laterFunction" }
+                    val laterFunctionIndex =
+                        (0 until context.pkg.allDeclsLength).single {
+                            context.pkg.allDecls(it)?.identifier ==
+                                "laterFunction"
+                        }
                     val localIndex = (0 until context.pkg.allDeclsLength).single { context.pkg.allDecls(it)?.identifier == "laterLocal" }
                     val functionReference = (laterFunctionIndex + 1).toUInt()
                     val localReference = (localIndex + 1).toUInt()
-                    val functionBody = assertNotNull(assertIs<FuncInfo>(assertNotNull(context.pkg.allDecls(laterFunctionIndex)).info(FuncInfo())).funcBody)
+                    val functionBody =
+                        assertNotNull(assertIs<FuncInfo>(assertNotNull(context.pkg.allDecls(laterFunctionIndex)).info(FuncInfo())).funcBody)
                     assertFalse(localReference in batchRegistry.declarations, "未选具名正文中的局部声明尚未取得 owning 目录身份")
                     assertFalse(functionBody.body in batchRegistry.expressionContexts, "未选具名正文的 Block 尚未登记表达式上下文")
-                    val additionalContent = CjoSourceOwnershipPlan.discover(batchRegistry,
-                        listOf(CjoSourceContentRoot.FunctionBody(batchRegistry.functionByDeclaration.getValue(functionReference))))
+                    val additionalContent =
+                        CjoSourceOwnershipPlan.discover(
+                            batchRegistry,
+                            listOf(CjoSourceContentRoot.FunctionBody(batchRegistry.functionByDeclaration.getValue(functionReference))),
+                        )
                     assertNotSame(batchRegistry, additionalContent)
                     assertTrue(localReference in additionalContent.declarations, "实际正文拥有槽必须发现其 local d")
                     assertTrue(functionBody.body in additionalContent.expressionContexts)
                     context.materialize { context.registerDiscoveredHeaders(additionalContent) }
-                    assertEquals(roots.toSet(), assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]),
-                        "owning 目录发现不能把未选择的 FunctionBody 或 local d 登记为 metadata 请求根")
-                    stringType = assertIs<ConeStructType>(CfirTypeDeserializer(context).deserializeType(6))
-                    assertEquals(roots.toSet() + CjoSourceContentRoot.TypeMetadata(7u),
+                    assertEquals(
+                        roots.toSet(),
                         assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]),
-                        "后置实际 TypeMetadata 请求只添加其本身，不扩大原批请求权限")
+                        "owning 目录发现不能把未选择的 FunctionBody 或 local d 登记为 metadata 请求根",
+                    )
+                    stringType = assertIs<ConeStructType>(CfirTypeDeserializer(context).deserializeType(6))
+                    assertEquals(
+                        roots.toSet() + CjoSourceContentRoot.TypeMetadata(7u),
+                        assertIs<Set<*>>(reflectedMap(context.materialization, "metadataCompletions")[context]),
+                        "后置实际 TypeMetadata 请求只添加其本身，不扩大原批请求权限",
+                    )
                     assertTrue(context.metadataGeneration > batchGeneration, "必须由真实后置 metadata 请求增长目录，不能手改代次")
                     roots.forEach { metadataRoot ->
                         assertNull(context.materialization.completedMetadataWork(context, metadataRoot), "目录增长后旧批根不能提前取得新代凭据")
@@ -325,7 +344,10 @@ class CjoDeclarationCompletionLifecycleTest {
                 assertDeclarationIdentity(context, TAG, tag)
                 assertDeclarationIdentity(context, RELATION, relation)
                 assertMetadataContentUnselected(context, tag)
-                assertSame(org.cangnova.cangjie.cfir.CfirPublishedAnnotations.Unselected, context.publishedContentSource.snapshot().annotations(relation))
+                assertSame(
+                    org.cangnova.cangjie.cfir.CfirPublishedAnnotations.Unselected,
+                    context.publishedContentSource.snapshot().annotations(relation),
+                )
             }
             assertMetadataWorkCleared(context.materialization)
         }
@@ -486,7 +508,9 @@ class CjoDeclarationCompletionLifecycleTest {
 
     /** compiled stub 保留默认值标记；晚到的普通 signature reader 才消费原保存槽且不替换参数身份。 */
     @Test
-    fun compiledStubDefersOrdinaryDefaultsUntilTheSameSignatureReaderRequestsThem(@TempDir root: Path) {
+    fun compiledStubDefersOrdinaryDefaultsUntilTheSameSignatureReaderRequestsThem(
+        @TempDir root: Path,
+    ) {
         val original = fixture(root, Message.DEFAULT_STRING).context
         val context = original.withMode(CjoDeserializationMode.SIGNATURE_ONLY)
         val stubReader = CfirDeclDeserializer.forCompiledFileStub(original, original.createTypeDeserializer())
@@ -518,7 +542,9 @@ class CjoDeclarationCompletionLifecycleTest {
 
     /** stub 的注解默认参数仍是明确内容请求，真实参数与默认表达式共同形成 argumentView。 */
     @Test
-    fun compiledStubKeepsActualOmittedAnnotationDefaults(@TempDir root: Path) {
+    fun compiledStubKeepsActualOmittedAnnotationDefaults(
+        @TempDir root: Path,
+    ) {
         val original = fixture(root, Message.DEFAULT_STRING).context
         val context = original.withMode(CjoDeserializationMode.SIGNATURE_ONLY)
         val stubReader = CfirDeclDeserializer.forCompiledFileStub(original, original.createTypeDeserializer())
@@ -2367,12 +2393,31 @@ class CjoDeclarationCompletionLifecycleTest {
         var beforeMarkerHeader: (() -> Unit)? = null
     }
 
-    private fun fixture(root: Path, message: Message, editableWire: Boolean = false, withLateNamedBody: Boolean = false): Fixture {
-        val marker = CjoPackageMetadata("lifecycle.marker", "lifecycle-marker",
-            schemaProfile = CjoSchemaProfile.OFFICIAL_CJMP, allFiles = listOf("marker.cj"),
-            declarations = listOf(CjoPackageDeclaration("Marker", DeclKind.InterfaceDecl, type = 1u,
-                attributes = flags(Attribute.PUBLIC), exportId = "lifecycle.marker::Marker", info = CjoInterfaceInfo())),
-            types = listOf(nominal(TypeKind.Interface, 1u)))
+    private fun fixture(
+        root: Path,
+        message: Message,
+        editableWire: Boolean = false,
+        withLateNamedBody: Boolean = false,
+    ): Fixture {
+        val marker =
+            CjoPackageMetadata(
+                "lifecycle.marker",
+                "lifecycle-marker",
+                schemaProfile = CjoSchemaProfile.OFFICIAL_CJMP,
+                allFiles = listOf("marker.cj"),
+                declarations =
+                    listOf(
+                        CjoPackageDeclaration(
+                            "Marker",
+                            DeclKind.InterfaceDecl,
+                            type = 1u,
+                            attributes = flags(Attribute.PUBLIC),
+                            exportId = "lifecycle.marker::Marker",
+                            info = CjoInterfaceInfo(),
+                        ),
+                    ),
+                types = listOf(nominal(TypeKind.Interface, 1u)),
+            )
         val coreRoot = Files.createDirectories(root.resolve("core"))
         val markerRoot = Files.createDirectories(root.resolve("marker"))
         CjoPackageWriter.write(markerRoot.resolve("lifecycle.marker.cjo"), marker)
@@ -2425,62 +2470,128 @@ class CjoDeclarationCompletionLifecycleTest {
      * Tag.stamp 和 String.length 都有合法 literal 初值及已知空依赖。
      * 类型引用图为 String <: Relation<String> & Marker，Relation<T> where T <: Marker。
      */
-    private fun seed(message: Message): CjoPackageMetadata = CjoPackageMetadata(
-        fullPackageName = "std.core", moduleName = "declaration-completion-lifecycle",
-        schemaProfile = CjoSchemaProfile.OFFICIAL_CJMP, allFiles = listOf("completion.cj"),
-        imports = listOf("lifecycle.marker"),
-        declarations = listOf(
-            CjoPackageDeclaration("Marked", DeclKind.ClassDecl, type = 3u, attributes = flags(Attribute.PUBLIC),
-                info = CjoClassInfo(body = listOf(2u)), annotations = listOf(CjoAnnotationMetadata(AnnoKind.Custom, "Tag",
-                    arguments = when (message) {
-                        Message.DEFAULT_STRING -> emptyList()
-                        Message.EXPLICIT_STRING, Message.EXPLICIT_INTEGER -> listOf(CjoAnnotationArgumentMetadata("message", 8u))
-                    }, target = CjoAnnotationTargetMetadata(PackageIndex.CURRENT.value, index = 4u)))),
-            constructor(4u, 3u, body = 3u),
-            CjoPackageDeclaration("Tag", DeclKind.ClassDecl, type = 5u,
-                attributes = flags(Attribute.PUBLIC, Attribute.FROM_COMMON_PART),
-                info = CjoClassInfo(body = listOf(4u, 7u), isAnnotation = true, annotationTargets = 0xffu)),
-            constructor(6u, 5u, body = 4u, parameters = listOf(5u, 6u), isConst = true),
-            parameter("message", 2u, if (message == Message.DEFAULT_STRING) 1u else 0u),
-            parameter("rank", 1u, 2u),
-            field("stamp", initializer = 5u),
-            CjoPackageDeclaration("Any", DeclKind.InterfaceDecl, type = 2u,
-                attributes = flags(Attribute.PUBLIC), info = CjoInterfaceInfo()),
-            CjoPackageDeclaration("String", DeclKind.StructDecl, type = 7u,
-                attributes = flags(Attribute.PUBLIC, Attribute.FROM_COMMON_PART),
-                info = CjoStructInfo(inheritedTypes = listOf(10u, 8u), body = listOf(10u, 11u))),
-            field("length", initializer = 6u),
-            constructor(11u, 7u, body = 7u, isConst = true),
-            CjoPackageDeclaration("Relation", DeclKind.InterfaceDecl, type = 12u,
-                attributes = flags(Attribute.PUBLIC), info = CjoInterfaceInfo(),
-                generic = CjoGenericMetadata(listOf(13u), listOf(CjoConstraintMetadata(9u, listOf(8u))))),
-            CjoPackageDeclaration("T", DeclKind.GenericParamDecl, isTopLevel = false, type = 9u),
-        ),
-        types = listOf(
-            CjoTypeMetadata(TypeKind.Int64), nominal(TypeKind.Interface, 8u),
-            nominal(TypeKind.Class, 1u), functionType(emptyList(), 3u),
-            nominal(TypeKind.Class, 3u), functionType(listOf(2u, 1u), 5u),
-            nominal(TypeKind.Struct, 9u),
-            CjoTypeMetadata(TypeKind.Interface, semanticInfo = CjoCompositeTypeInfoMetadata(
-                declarationIndex = 0u, packageId = 0, declarationKey = "lifecycle.marker::Marker")),
-            CjoTypeMetadata(TypeKind.Generic, semanticInfo = CjoGenericTypeInfoMetadata(13u, listOf(8u))),
-            nominal(TypeKind.Interface, 12u, listOf(7u)), functionType(emptyList(), 7u),
-            nominal(TypeKind.Interface, 12u, listOf(9u)), CjoTypeMetadata(TypeKind.Unit),
-        ),
-        expressions = listOf(
-            CjoExpressionMetadata(ExprKind.LitConstExpr, type = 7u,
-                literal = CjoLiteralExpressionMetadata("ready中😀", LitConstKind.String)),
-            CjoExpressionMetadata(ExprKind.LitConstExpr, type = 1u,
-                literal = CjoLiteralExpressionMetadata("19", LitConstKind.Integer)),
-            emptyConstructorBlock(), // Marked.init 正文，独立 e 身份。
-            emptyConstructorBlock(), // Tag.const init 正文，独立 e 身份。
-            integer(), // Tag.stamp 初值，不借用 rank.default。
-            integer(), // String.length 初值，不借用 Tag.stamp。
-            emptyConstructorBlock(), // String.const init 正文，独立 e 身份。
-            if (message == Message.EXPLICIT_INTEGER) integer() else CjoExpressionMetadata(
-                ExprKind.LitConstExpr, type = 7u, literal = CjoLiteralExpressionMetadata("ready中😀", LitConstKind.String)),
-        ),
-    )
+    private fun seed(message: Message): CjoPackageMetadata =
+        CjoPackageMetadata(
+            fullPackageName = "std.core",
+            moduleName = "declaration-completion-lifecycle",
+            schemaProfile = CjoSchemaProfile.OFFICIAL_CJMP,
+            allFiles = listOf("completion.cj"),
+            imports = listOf("lifecycle.marker"),
+            declarations =
+                listOf(
+                    CjoPackageDeclaration(
+                        "Marked",
+                        DeclKind.ClassDecl,
+                        type = 3u,
+                        attributes = flags(Attribute.PUBLIC),
+                        info = CjoClassInfo(body = listOf(2u)),
+                        annotations =
+                            listOf(
+                                CjoAnnotationMetadata(
+                                    AnnoKind.Custom,
+                                    "Tag",
+                                    arguments =
+                                        when (message) {
+                                            Message.DEFAULT_STRING -> {
+                                                emptyList()
+                                            }
+
+                                            Message.EXPLICIT_STRING, Message.EXPLICIT_INTEGER -> {
+                                                listOf(
+                                                    CjoAnnotationArgumentMetadata("message", 8u),
+                                                )
+                                            }
+                                        },
+                                    target = CjoAnnotationTargetMetadata(PackageIndex.CURRENT.value, index = 4u),
+                                ),
+                            ),
+                    ),
+                    constructor(4u, 3u, body = 3u),
+                    CjoPackageDeclaration(
+                        "Tag",
+                        DeclKind.ClassDecl,
+                        type = 5u,
+                        attributes = flags(Attribute.PUBLIC, Attribute.FROM_COMMON_PART),
+                        info = CjoClassInfo(body = listOf(4u, 7u), isAnnotation = true, annotationTargets = 0xffu),
+                    ),
+                    constructor(6u, 5u, body = 4u, parameters = listOf(5u, 6u), isConst = true),
+                    parameter("message", 2u, if (message == Message.DEFAULT_STRING) 1u else 0u),
+                    parameter("rank", 1u, 2u),
+                    field("stamp", initializer = 5u),
+                    CjoPackageDeclaration(
+                        "Any",
+                        DeclKind.InterfaceDecl,
+                        type = 2u,
+                        attributes = flags(Attribute.PUBLIC),
+                        info = CjoInterfaceInfo(),
+                    ),
+                    CjoPackageDeclaration(
+                        "String",
+                        DeclKind.StructDecl,
+                        type = 7u,
+                        attributes = flags(Attribute.PUBLIC, Attribute.FROM_COMMON_PART),
+                        info = CjoStructInfo(inheritedTypes = listOf(10u, 8u), body = listOf(10u, 11u)),
+                    ),
+                    field("length", initializer = 6u),
+                    constructor(11u, 7u, body = 7u, isConst = true),
+                    CjoPackageDeclaration(
+                        "Relation",
+                        DeclKind.InterfaceDecl,
+                        type = 12u,
+                        attributes = flags(Attribute.PUBLIC),
+                        info = CjoInterfaceInfo(),
+                        generic = CjoGenericMetadata(listOf(13u), listOf(CjoConstraintMetadata(9u, listOf(8u)))),
+                    ),
+                    CjoPackageDeclaration("T", DeclKind.GenericParamDecl, isTopLevel = false, type = 9u),
+                ),
+            types =
+                listOf(
+                    CjoTypeMetadata(TypeKind.Int64),
+                    nominal(TypeKind.Interface, 8u),
+                    nominal(TypeKind.Class, 1u),
+                    functionType(emptyList(), 3u),
+                    nominal(TypeKind.Class, 3u),
+                    functionType(listOf(2u, 1u), 5u),
+                    nominal(TypeKind.Struct, 9u),
+                    CjoTypeMetadata(
+                        TypeKind.Interface,
+                        semanticInfo =
+                            CjoCompositeTypeInfoMetadata(declarationIndex = 0u, packageId = 0, declarationKey = "lifecycle.marker::Marker"),
+                    ),
+                    CjoTypeMetadata(TypeKind.Generic, semanticInfo = CjoGenericTypeInfoMetadata(13u, listOf(8u))),
+                    nominal(TypeKind.Interface, 12u, listOf(7u)),
+                    functionType(emptyList(), 7u),
+                    nominal(TypeKind.Interface, 12u, listOf(9u)),
+                    CjoTypeMetadata(TypeKind.Unit),
+                ),
+            expressions =
+                listOf(
+                    CjoExpressionMetadata(
+                        ExprKind.LitConstExpr,
+                        type = 7u,
+                        literal = CjoLiteralExpressionMetadata("ready中😀", LitConstKind.String),
+                    ),
+                    CjoExpressionMetadata(
+                        ExprKind.LitConstExpr,
+                        type = 1u,
+                        literal = CjoLiteralExpressionMetadata("19", LitConstKind.Integer),
+                    ),
+                    emptyConstructorBlock(), // Marked.init 正文，独立 e 身份。
+                    emptyConstructorBlock(), // Tag.const init 正文，独立 e 身份。
+                    integer(), // Tag.stamp 初值，不借用 rank.default。
+                    integer(), // String.length 初值，不借用 Tag.stamp。
+                    emptyConstructorBlock(), // String.const init 正文，独立 e 身份。
+                    if (message == Message.EXPLICIT_INTEGER) {
+                        integer()
+                    } else {
+                        CjoExpressionMetadata(
+                            ExprKind.LitConstExpr,
+                            type = 7u,
+                            literal = CjoLiteralExpressionMetadata("ready中😀", LitConstKind.String),
+                        )
+                    },
+                ),
+        )
 
     /** 复用 mixed Block 的正式 wire 槽格式；在编码前添加未选具名正文，不改 loaded Package 或既有声明索引。 */
     private fun withLateNamedFunctionBody(metadata: CjoPackageMetadata): CjoPackageMetadata {
@@ -2490,53 +2601,123 @@ class CjoDeclarationCompletionLifecycleTest {
         val valueReference = bodyReference + 1u
         val localInitializerReference = bodyReference + 2u
         return metadata.copy(
-            declarations = metadata.declarations + listOf(
-                CjoPackageDeclaration("laterFunction", type = functionTypeReference,
-                    attributes = flags(Attribute.PUBLIC, Attribute.GLOBAL),
-                    info = CjoFunctionInfo(body = CjoFunctionBodyInfo(
-                        parameterLists = listOf(emptyList()), desugaredParameterLists = listOf(emptyList()),
-                        returnType = 1u, body = bodyReference))),
-                CjoPackageDeclaration("laterLocal", DeclKind.VarDecl, isTopLevel = false, type = 1u,
-                    attributes = flags(Attribute.INITIALIZED), info = CjoVariableInfo(isVar = false, initializer = localInitializerReference)),
-            ),
+            declarations =
+                metadata.declarations +
+                    listOf(
+                        CjoPackageDeclaration(
+                            "laterFunction",
+                            type = functionTypeReference,
+                            attributes = flags(Attribute.PUBLIC, Attribute.GLOBAL),
+                            info =
+                                CjoFunctionInfo(
+                                    body =
+                                        CjoFunctionBodyInfo(
+                                            parameterLists = listOf(emptyList()),
+                                            desugaredParameterLists = listOf(emptyList()),
+                                            returnType = 1u,
+                                            body = bodyReference,
+                                        ),
+                                ),
+                        ),
+                        CjoPackageDeclaration(
+                            "laterLocal",
+                            DeclKind.VarDecl,
+                            isTopLevel = false,
+                            type = 1u,
+                            attributes = flags(Attribute.INITIALIZED),
+                            info = CjoVariableInfo(isVar = false, initializer = localInitializerReference),
+                        ),
+                    ),
             types = metadata.types + functionType(emptyList(), 1u),
-            expressions = metadata.expressions + listOf(
-                CjoExpressionMetadata(ExprKind.Block, type = 1u, operands = listOf(localReference, valueReference),
-                    additionalInfo = CjoAdditionalExpressionInfoMetadata.Block(listOf(false, true, false))),
-                integer(),
-                integer(),
-            ),
+            expressions =
+                metadata.expressions +
+                    listOf(
+                        CjoExpressionMetadata(
+                            ExprKind.Block,
+                            type = 1u,
+                            operands = listOf(localReference, valueReference),
+                            additionalInfo = CjoAdditionalExpressionInfoMetadata.Block(listOf(false, true, false)),
+                        ),
+                        integer(),
+                        integer(),
+                    ),
         )
     }
 
-    private fun constructor(type: UInt, result: UInt, body: UInt, parameters: List<UInt> = emptyList(), isConst: Boolean = false) =
-        CjoPackageDeclaration("init", isTopLevel = false, type = type,
-            attributes = flags(Attribute.PUBLIC, Attribute.CONSTRUCTOR),
-            info = CjoFunctionInfo(isConst = isConst, body = CjoFunctionBodyInfo(
-                parameterLists = listOf(parameters), desugaredParameterLists = listOf(parameters.map { 0u }),
-                returnType = result, body = body)))
+    private fun constructor(
+        type: UInt,
+        result: UInt,
+        body: UInt,
+        parameters: List<UInt> = emptyList(),
+        isConst: Boolean = false,
+    ) = CjoPackageDeclaration(
+        "init",
+        isTopLevel = false,
+        type = type,
+        attributes = flags(Attribute.PUBLIC, Attribute.CONSTRUCTOR),
+        info =
+            CjoFunctionInfo(
+                isConst = isConst,
+                body =
+                    CjoFunctionBodyInfo(
+                        parameterLists = listOf(parameters),
+                        desugaredParameterLists = listOf(parameters.map { 0u }),
+                        returnType = result,
+                        body = body,
+                    ),
+            ),
+    )
 
     /** 空 Block 的最后一个 false 是 native isExpr 的终止槽；Unit 是真实 t13，不是 wire0。 */
-    private fun emptyConstructorBlock() = CjoExpressionMetadata(ExprKind.Block, type = 13u,
-        additionalInfo = CjoAdditionalExpressionInfoMetadata.Block(listOf(false)))
+    private fun emptyConstructorBlock() =
+        CjoExpressionMetadata(
+            ExprKind.Block,
+            type = 13u,
+            additionalInfo = CjoAdditionalExpressionInfoMetadata.Block(listOf(false)),
+        )
 
-    private fun integer() = CjoExpressionMetadata(ExprKind.LitConstExpr, type = 1u,
-        literal = CjoLiteralExpressionMetadata("19", LitConstKind.Integer))
+    private fun integer() =
+        CjoExpressionMetadata(
+            ExprKind.LitConstExpr,
+            type = 1u,
+            literal = CjoLiteralExpressionMetadata("19", LitConstKind.Integer),
+        )
 
-    private fun parameter(name: String, type: UInt, default: UInt) = CjoPackageDeclaration(name, DeclKind.FuncParam,
-        isTopLevel = false, type = type,
+    private fun parameter(
+        name: String,
+        type: UInt,
+        default: UInt,
+    ) = CjoPackageDeclaration(
+        name,
+        DeclKind.FuncParam,
+        isTopLevel = false,
+        type = type,
         attributes = if (default == 0u) emptyList() else flags(Attribute.HAS_INITIAL),
-        info = CjoParameterInfo(isNamed = true, isMember = false, defaultValue = default))
+        info = CjoParameterInfo(isNamed = true, isMember = false, defaultValue = default),
+    )
 
-    private fun field(name: String, initializer: UInt) = CjoPackageDeclaration(name, DeclKind.VarDecl, isTopLevel = false, type = 1u,
+    private fun field(
+        name: String,
+        initializer: UInt,
+    ) = CjoPackageDeclaration(
+        name,
+        DeclKind.VarDecl,
+        isTopLevel = false,
+        type = 1u,
         attributes = flags(Attribute.PUBLIC, Attribute.FROM_COMMON_PART, Attribute.INITIALIZED),
-        info = CjoVariableInfo(isVar = false, initializer = initializer))
+        info = CjoVariableInfo(isVar = false, initializer = initializer),
+    )
 
-    private fun nominal(kind: UShort, declaration: UInt, arguments: List<UInt> = emptyList()) =
-        CjoTypeMetadata(kind, arguments, semanticInfo = CjoCompositeTypeInfoMetadata(declaration))
+    private fun nominal(
+        kind: UShort,
+        declaration: UInt,
+        arguments: List<UInt> = emptyList(),
+    ) = CjoTypeMetadata(kind, arguments, semanticInfo = CjoCompositeTypeInfoMetadata(declaration))
 
-    private fun functionType(parameters: List<UInt>, result: UInt) =
-        CjoTypeMetadata(TypeKind.Func, parameters, semanticInfo = CjoFunctionTypeInfoMetadata(result, false, false))
+    private fun functionType(
+        parameters: List<UInt>,
+        result: UInt,
+    ) = CjoTypeMetadata(TypeKind.Func, parameters, semanticInfo = CjoFunctionTypeInfoMetadata(result, false, false))
 
     private fun flags(vararg attributes: Attribute): List<ULong> =
         MutableList(attributes.maxOf { it.ordinal / 64 } + 1) { 0uL }.apply {

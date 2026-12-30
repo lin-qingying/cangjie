@@ -43,11 +43,11 @@ import org.cangnova.cangjie.cfir.resolve.calls.tower.TowerResolveManager
 import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessContext
 import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
 import org.cangnova.cangjie.cfir.scopes.CfirScope
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.scopes.impl.CfirLocalScope
 import org.cangnova.cangjie.cfir.scopes.impl.withCjmpActualization
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassifierSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
@@ -202,20 +202,17 @@ class CfirTowerResolver(
     /**
      * 在当前 tower 可见作用域中查找分类器符号。
      */
-    fun findClassifiers(name: Name): List<CfirClassifierSymbol<*>> {
-        return lookupClassifierCandidates(name).map { it.symbol }
-    }
+    fun findClassifiers(name: Name): List<CfirClassifierSymbol<*>> = lookupClassifierCandidates(name).map { it.symbol }
 
     /** 返回指定 classifier 在首个可见 tower scope 中携带的 use-site substitutor。 */
     fun findClassifierSubstitutor(
         name: Name,
         target: CfirClassifierSymbol<*>,
-    ): org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor {
-        return lookupClassifierCandidates(name)
+    ): org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor =
+        lookupClassifierCandidates(name)
             .firstOrNull { it.symbol == target }
             ?.substitutor
             ?: org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor.Empty
-    }
 
     /**
      * 仅在优先级不低于已有 callable 候选的 tower scope 前缀中查找可竞争的 classifier。
@@ -236,16 +233,21 @@ class CfirTowerResolver(
             if (priority < maxAllowedPriority) maxAllowedPriority = priority
         }
         if (maxAllowedPriority == Int.MAX_VALUE) return null
-        val prefixScopes = if (maxAllowedPriority + 1 < towerScopes.size) {
-            towerScopes.subList(0, maxAllowedPriority + 1)
-        } else {
-            towerScopes
-        }
+        val prefixScopes =
+            if (maxAllowedPriority + 1 < towerScopes.size) {
+                towerScopes.subList(0, maxAllowedPriority + 1)
+            } else {
+                towerScopes
+            }
         val collector = createTypeCandidateCollector()
         return when (val lookup = collector.lookupSimpleTypeName(prefixScopes, name, exemptDeclarationTypeRef = null)) {
-            is CfirTypeCandidateCollector.SimpleTypeNameLookup.Classifiers ->
+            is CfirTypeCandidateCollector.SimpleTypeNameLookup.Classifiers -> {
                 lookup.candidates.firstOrNull()?.symbol as? CfirClassLikeSymbol<*>
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     }
 

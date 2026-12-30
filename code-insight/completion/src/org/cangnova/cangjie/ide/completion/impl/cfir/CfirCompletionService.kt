@@ -4,6 +4,7 @@ import com.intellij.openapi.progress.ProgressManager
 import org.cangnova.cangjie.ide.completion.api.CangJieCompletionService
 import org.cangnova.cangjie.ide.completion.api.CompletionFilter
 import org.cangnova.cangjie.ide.completion.api.CompletionRequest
+import org.cangnova.cangjie.ide.completion.api.CompletionResultSink
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
 import org.cangnova.cangjie.ide.completion.api.statistics.CompletionStage
 import org.cangnova.cangjie.ide.completion.api.statistics.completionStatistics
@@ -19,7 +20,6 @@ import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirLocalScopeComp
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirMemberCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirNamedArgumentCompletionSection
 import org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirTopLevelCompletionSection
-import org.cangnova.cangjie.ide.completion.api.CompletionResultSink
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionRunner
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionSection
 import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
@@ -81,31 +81,44 @@ class CfirCompletionService private constructor(
      */
     override fun complete(request: CompletionRequest): List<CompletionSnapshot> {
         val collected = mutableListOf<CompletionSnapshot>()
-        complete(request, object : CompletionResultSink {
-            override fun consume(batch: List<CompletionSnapshot>, isLast: Boolean) {
-                collected += batch
-            }
-        })
+        complete(
+            request,
+            object : CompletionResultSink {
+                override fun consume(
+                    batch: List<CompletionSnapshot>,
+                    isLast: Boolean,
+                ) {
+                    collected += batch
+                }
+            },
+        )
         return collected.sortedByAnalysisWeight()
     }
 
     /** 全局去重后立即交付每批快照，快速候选不能被延迟索引阶段阻挡。 */
-    override fun complete(request: CompletionRequest, sink: CompletionResultSink) {
+    override fun complete(
+        request: CompletionRequest,
+        sink: CompletionResultSink,
+    ) {
         // 统计只记数值、不做 IO：弹窗路径上宁可少记，也不能因为埋点变慢（设计 §7.10）。
         val statistics = completionStatistics(request.completionPosition.project)
         val startedNanos = System.nanoTime()
         val seen = hashSetOf<String>()
         var producedCount = 0
         var deliveredCount = 0
-        val delivery = object : CompletionResultSink {
-            override fun consume(batch: List<CompletionSnapshot>, isLast: Boolean) {
-                producedCount += batch.size
-                val distinct = batch.filter { seen.add(it.identity.deduplicationKey) }
-                val delivered = filter.apply(request, distinct).sortedByAnalysisWeight()
-                deliveredCount += delivered.size
-                sink.consume(delivered, isLast)
+        val delivery =
+            object : CompletionResultSink {
+                override fun consume(
+                    batch: List<CompletionSnapshot>,
+                    isLast: Boolean,
+                ) {
+                    producedCount += batch.size
+                    val distinct = batch.filter { seen.add(it.identity.deduplicationKey) }
+                    val delivered = filter.apply(request, distinct).sortedByAnalysisWeight()
+                    deliveredCount += delivered.size
+                    sink.consume(delivered, isLast)
+                }
             }
-        }
         // 无进度上下文（无头宿主、测试）时退化为不可取消的空指示器：
         // 取消能力由宿主提供，没有它不该把一次补全变成 NPE。
         val indicator = ProgressManager.getInstance().progressIndicator ?: HeadlessIndicator

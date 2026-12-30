@@ -53,9 +53,10 @@ class CfirImplicitMemberCompletionSection :
         val file = position.containingCjFile ?: return emptyList()
         return analyze(file) {
             val scopeContext = file.scopeContext(position)
-            val memberScopes = scopeContext.scopes.filter {
-                it.kind == CaScopeKind.TYPE_SCOPE || it.kind == CaScopeKind.STATIC_MEMBER_SCOPE
-            }
+            val memberScopes =
+                scopeContext.scopes.filter {
+                    it.kind == CaScopeKind.TYPE_SCOPE || it.kind == CaScopeKind.STATIC_MEMBER_SCOPE
+                }
             val implicitReceivers = scopeContext.implicitReceivers
             if (memberScopes.isEmpty() && implicitReceivers.isEmpty()) return@analyze emptyList()
 
@@ -84,11 +85,12 @@ class CfirImplicitMemberCompletionSection :
                         if (!symbol.matchesPrefix(prefix)) continue
                         if (!visibilityChecker.isVisible(symbol)) continue
                         val fromExtend = !isStaticScope && callableIdentityKey(symbol) in extendMembers
-                        val itemKind = when {
-                            fromExtend -> CompletionItemKind.EXTEND_MEMBER
-                            isStaticScope -> CompletionItemKind.STATIC_MEMBER
-                            else -> CompletionItemKind.MEMBER
-                        }
+                        val itemKind =
+                            when {
+                                fromExtend -> CompletionItemKind.EXTEND_MEMBER
+                                isStaticScope -> CompletionItemKind.STATIC_MEMBER
+                                else -> CompletionItemKind.MEMBER
+                            }
                         val origin = if (fromExtend) CompletionOrigin.EXTEND else CompletionOrigin.MEMBER
                         snapshotOrNull {
                             callableSnapshot(
@@ -133,11 +135,12 @@ class CfirImplicitMemberCompletionSection :
         extend: CaExtendSymbol,
         receiverType: CaType,
         useSite: CjElement,
-    ): Boolean = when (checkExtensionApplicability(extend, receiverType, useSite)) {
-        is CaExtensionApplicabilityResult.ReceiverMismatch -> false
-        is CaExtensionApplicabilityResult.ConstraintUnsatisfied -> false
-        else -> true
-    }
+    ): Boolean =
+        when (checkExtensionApplicability(extend, receiverType, useSite)) {
+            is CaExtensionApplicabilityResult.ReceiverMismatch -> false
+            is CaExtensionApplicabilityResult.ConstraintUnsatisfied -> false
+            else -> true
+        }
 
     companion object {
         /** 区段标识。 */

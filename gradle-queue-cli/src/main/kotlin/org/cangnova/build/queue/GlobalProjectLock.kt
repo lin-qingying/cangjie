@@ -48,22 +48,24 @@ internal class GlobalProjectLock(
     private val projectDir: Path,
     private val ownerName: String = "pid@${ProcessHandleUtil.currentPid}",
 ) : AutoCloseable {
-
     private val lockDir: Path = projectDir.resolve(".gradle").resolve("queue")
     private val lockFile: Path = lockDir.resolve("queue.lock")
     private val ownerFile: Path = lockDir.resolve("owner.pid")
 
-    private val slot: JvmLockSlot = JvmLockSlot.REGISTRY.computeIfAbsent(projectDir.toAbsolutePath().normalize()) {
-        JvmLockSlot(it)
-    }
+    private val slot: JvmLockSlot =
+        JvmLockSlot.REGISTRY.computeIfAbsent(projectDir.toAbsolutePath().normalize()) {
+            JvmLockSlot(it)
+        }
 
     private var raf: RandomAccessFile? = null
     private var channel: FileChannel? = null
     private var javaLock: java.nio.channels.FileLock? = null
 
     private val reentrantCount = AtomicInteger(0)
+
     /** volatile: 允许 finally 与正常释放流程的跨线程可见（尽管实例不推荐跨线程）。 */
     @Volatile private var holdJvmLock: Boolean = false
+
     @Volatile private var holdOsLock: Boolean = false
 
     init {
@@ -73,7 +75,10 @@ internal class GlobalProjectLock(
     /**
      * 阻塞直到拿到锁。保证 InterruptedException 发生时恢复中断标志并释放资源。
      */
-    fun acquire(timeoutMs: Long = Long.MAX_VALUE, pollMs: Long = 200L) {
+    fun acquire(
+        timeoutMs: Long = Long.MAX_VALUE,
+        pollMs: Long = 200L,
+    ) {
         // ① 实例级重入
         if (reentrantCount.incrementAndGet() > 1) {
             log("reentrant acquire (instance): count=${reentrantCount.get()}")
@@ -83,17 +88,18 @@ internal class GlobalProjectLock(
         var interrupted = false
         try {
             // ② JVM 内 projectDir 级 ReentrantLock（响应中断）
-            val jvmLocked = try {
-                if (timeoutMs == Long.MAX_VALUE) {
-                    slot.jvmLock.lockInterruptibly()
-                    true
-                } else {
-                    slot.jvmLock.tryLock(timeoutMs, TimeUnit.MILLISECONDS)
+            val jvmLocked =
+                try {
+                    if (timeoutMs == Long.MAX_VALUE) {
+                        slot.jvmLock.lockInterruptibly()
+                        true
+                    } else {
+                        slot.jvmLock.tryLock(timeoutMs, TimeUnit.MILLISECONDS)
+                    }
+                } catch (ie: InterruptedException) {
+                    interrupted = true
+                    throw wrapInterrupt("interrupted while waiting JVM-level project lock", ie)
                 }
-            } catch (ie: InterruptedException) {
-                interrupted = true
-                throw wrapInterrupt("interrupted while waiting JVM-level project lock", ie)
-            }
             if (!jvmLocked) {
                 throw IllegalStateException(
                     "Failed to acquire JVM-level project lock within $timeoutMs ms for $projectDir",
@@ -213,13 +219,15 @@ internal class GlobalProjectLock(
         }
     }
 
-    private fun tryAcquireOsOnce(): Boolean {
-        return runCatching {
+    private fun tryAcquireOsOnce(): Boolean =
+        runCatching {
             val r = RandomAccessFile(lockFile.toFile(), "rw")
             val ch = r.channel
             val lock = ch.tryLock()
             if (lock != null) {
-                raf = r; channel = ch; javaLock = lock
+                raf = r
+                channel = ch
+                javaLock = lock
                 true
             } else {
                 runCatching { ch.close() }
@@ -229,23 +237,28 @@ internal class GlobalProjectLock(
         }.getOrElse { e ->
             if (e is OverlappingFileLockException) false else throw e
         }
-    }
 
     private fun writeOwner() {
-        val payload = buildString {
-            append(ProcessHandleUtil.currentPid).append('\n')
-            append(ownerName).append('\n')
-            append(System.currentTimeMillis()).append('\n')
-        }
+        val payload =
+            buildString {
+                append(ProcessHandleUtil.currentPid).append('\n')
+                append(ownerName).append('\n')
+                append(System.currentTimeMillis()).append('\n')
+            }
         val tmp = ownerFile.resolveSibling("owner.pid.tmp-${ProcessHandleUtil.currentPid}-${System.nanoTime()}")
         Files.writeString(
-            tmp, payload, StandardCharsets.UTF_8,
-            StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE,
+            tmp,
+            payload,
+            StandardCharsets.UTF_8,
+            StandardOpenOption.CREATE,
+            StandardOpenOption.TRUNCATE_EXISTING,
+            StandardOpenOption.WRITE,
         )
         var ok = false
         try {
             Files.move(
-                tmp, ownerFile,
+                tmp,
+                ownerFile,
                 java.nio.file.StandardCopyOption.REPLACE_EXISTING,
                 java.nio.file.StandardCopyOption.ATOMIC_MOVE,
             )
@@ -258,20 +271,26 @@ internal class GlobalProjectLock(
     private fun readOwnerPidOrNull(): Long? {
         if (!ownerFile.exists() || !ownerFile.isRegularFile()) return null
         return runCatching {
-            Files.readAllLines(ownerFile, StandardCharsets.UTF_8).firstOrNull()?.trim()?.toLongOrNull()
+            Files
+                .readAllLines(ownerFile, StandardCharsets.UTF_8)
+                .firstOrNull()
+                ?.trim()
+                ?.toLongOrNull()
         }.getOrNull()
     }
 
-    private fun readOwnerForDisplay(): String {
-        return runCatching {
+    private fun readOwnerForDisplay(): String =
+        runCatching {
             val lines = Files.readAllLines(ownerFile, StandardCharsets.UTF_8)
             val pid = lines.getOrNull(0)?.trim().orEmpty()
             val name = lines.getOrNull(1)?.trim().orEmpty()
             val ts = lines.getOrNull(2)?.trim()?.toLongOrNull()
-            if (ts == null) "pid=$pid name=$name"
-            else "pid=$pid name=$name since=${java.time.Instant.ofEpochMilli(ts)}"
+            if (ts == null) {
+                "pid=$pid name=$name"
+            } else {
+                "pid=$pid name=$name since=${java.time.Instant.ofEpochMilli(ts)}"
+            }
         }.getOrDefault("<no owner file>")
-    }
 
     private fun tryRecoverStaleOwner(): Boolean {
         val ownerPid = readOwnerPidOrNull() ?: return false
@@ -286,17 +305,21 @@ internal class GlobalProjectLock(
         return true
     }
 
-    private fun wrapInterrupt(msg: String, cause: InterruptedException): IllegalStateException {
-        return IllegalStateException(msg, cause)
-    }
+    private fun wrapInterrupt(
+        msg: String,
+        cause: InterruptedException,
+    ): IllegalStateException = IllegalStateException(msg, cause)
 
     private fun log(msg: String) {
         System.err.println("[GradleQueue] $msg")
     }
 
     /** 同 JVM 内按 projectDir 共享的互斥槽：避免 OverlappingFileLockException。 */
-    private class JvmLockSlot(@Suppress("unused") val key: Path) {
+    private class JvmLockSlot(
+        @Suppress("unused") val key: Path,
+    ) {
         val jvmLock: ReentrantLock = ReentrantLock(true)
+
         companion object {
             val REGISTRY: ConcurrentHashMap<Path, JvmLockSlot> = ConcurrentHashMap()
         }

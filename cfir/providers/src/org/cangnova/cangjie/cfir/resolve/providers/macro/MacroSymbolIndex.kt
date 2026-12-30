@@ -144,6 +144,7 @@ class MacroSymbolIndex internal constructor(
     /** 不变的声明索引一次建表；文件级导入绑定按包/名称查询，避免重复扫描全部外部宏。 */
     private val foreignCandidatesByFqName = foreignEntriesByName.values.flatten().groupBy(MacroDefinitionEntry::fqName)
     private val foreignEntriesByPackage = foreignEntriesByName.values.flatten().groupBy(MacroDefinitionEntry::packageFqName)
+
     /** 源包内宏定义条目（不能作为合法 lookup 目标）。 */
     val sources: List<MacroDefinitionEntry> get() = sourceEntries
 
@@ -156,22 +157,22 @@ class MacroSymbolIndex internal constructor(
      *
      * 这是 baseline 第 4 节"官方同包 macro def/call 禁止"的判定函数。
      */
-    fun samePackageMacroDef(callPackage: FqName, name: Name): MacroDefinitionEntry? =
-        sourceEntries.firstOrNull { it.packageFqName == callPackage && it.name == name }
+    fun samePackageMacroDef(
+        callPackage: FqName,
+        name: Name,
+    ): MacroDefinitionEntry? = sourceEntries.firstOrNull { it.packageFqName == callPackage && it.name == name }
 
     /** 查找全限定名匹配的合法宏定义。 */
     fun lookupByFqName(fqName: FqName): MacroDefinitionEntry? = foreignEntriesByFqName[fqName]
 
     /** 保留同一可见名的全部真实声明和调用形态，供唯一候选选择使用。 */
-    fun lookupCandidatesByFqName(fqName: FqName): List<MacroDefinitionEntry> =
-        foreignCandidatesByFqName[fqName].orEmpty()
+    fun lookupCandidatesByFqName(fqName: FqName): List<MacroDefinitionEntry> = foreignCandidatesByFqName[fqName].orEmpty()
 
     /** 查询单个导入包的宏声明，不访问模块中其它包。 */
     fun lookupByPackage(packageFqName: FqName): List<MacroDefinitionEntry> = foreignEntriesByPackage[packageFqName].orEmpty()
 
     /** 仅按短名查找；alias / wildcard import 由 [MacroResolutionContext] 解析后调用此入口。 */
-    fun lookupByShortName(name: Name): List<MacroDefinitionEntry> =
-        foreignEntriesByName[name].orEmpty()
+    fun lookupByShortName(name: Name): List<MacroDefinitionEntry> = foreignEntriesByName[name].orEmpty()
 
     /** 空 macro symbol index。 */
     companion object {
@@ -249,28 +250,37 @@ private fun buildMacroSymbolIndexContent(
     builtinMacros: List<Name>,
 ): MacroSymbolIndex {
     val sourceEntries = collectSourceMacroDefinitions(pre)
-    val builtinEntries = builtinMacros.map { name ->
-        MacroDefinitionEntry(
-            packageFqName = FqName.ROOT,
-            name = name,
-            source = MacroDefinitionEntry.Source.BUILTIN_MACRO,
-        )
-    }
+    val builtinEntries =
+        builtinMacros.map { name ->
+            MacroDefinitionEntry(
+                packageFqName = FqName.ROOT,
+                name = name,
+                source = MacroDefinitionEntry.Source.BUILTIN_MACRO,
+            )
+        }
 
     val artifactExecutables = macroArtifactDefinitions.mapTo(hashSetOf()) { it.executableFqName to it.parameterCount }
-    val baseForeignEntries: List<MacroDefinitionEntry> = buildList {
-        addAll(libraryDefinitions)
-        addAll(sharedBuiltinDefinitions)
-        addAll(macroArtifactDefinitions)
-        addAll(sourceEntries.filterNot { (it.executableFqName to it.parameterCount) in artifactExecutables })
-        addAll(builtinEntries)
-    }
-    val sourceReexportEntries = collectSourceMacroReexportDefinitions(pre, baseForeignEntries)
-    val foreignEntries = (baseForeignEntries + sourceReexportEntries)
-        .distinctBy {
-            listOf(it.fqName, it.executableFqName, it.parameterCount, it.declarationIdentity ?: it.declaration,
-                it.supportsForcedKind, it.supportsPlainAttrOverload)
+    val baseForeignEntries: List<MacroDefinitionEntry> =
+        buildList {
+            addAll(libraryDefinitions)
+            addAll(sharedBuiltinDefinitions)
+            addAll(macroArtifactDefinitions)
+            addAll(sourceEntries.filterNot { (it.executableFqName to it.parameterCount) in artifactExecutables })
+            addAll(builtinEntries)
         }
+    val sourceReexportEntries = collectSourceMacroReexportDefinitions(pre, baseForeignEntries)
+    val foreignEntries =
+        (baseForeignEntries + sourceReexportEntries)
+            .distinctBy {
+                listOf(
+                    it.fqName,
+                    it.executableFqName,
+                    it.parameterCount,
+                    it.declarationIdentity ?: it.declaration,
+                    it.supportsForcedKind,
+                    it.supportsPlainAttrOverload,
+                )
+            }
 
     val foreignByName = foreignEntries.groupBy(MacroDefinitionEntry::name)
     val foreignByFqName = foreignEntries.associateBy(MacroDefinitionEntry::fqName)
@@ -311,44 +321,51 @@ private fun collectSourceMacroReexportDefinitions(
     }
     val baseFqNames = baseEntries.mapTo(linkedSetOf(), MacroDefinitionEntry::fqName)
 
-    val reexportImports = pre.files
-        .filter(PreMacroCfirFile::isMacroPackage)
-        .flatMap { preFile ->
-            val packageFqName = preFile.cfirFile.packageDirective.packageFqName
-            preFile.cfirFile.imports.mapNotNull { import ->
-                if (!import.isReexportingSourceImport()) return@mapNotNull null
-                val reexport = import.reexportInfoOrNull() ?: return@mapNotNull null
-                packageFqName to reexport
+    val reexportImports =
+        pre.files
+            .filter(PreMacroCfirFile::isMacroPackage)
+            .flatMap { preFile ->
+                val packageFqName = preFile.cfirFile.packageDirective.packageFqName
+                preFile.cfirFile.imports.mapNotNull { import ->
+                    if (!import.isReexportingSourceImport()) return@mapNotNull null
+                    val reexport = import.reexportInfoOrNull() ?: return@mapNotNull null
+                    packageFqName to reexport
+                }
             }
-        }
 
     var changed = true
     while (changed) {
         changed = false
         for ((exportingPackage, reexport) in reexportImports) {
-            val targets = if (reexport.isAllUnder) {
-                knownEntries.values.flatten().filter { it.packageFqName == reexport.importedPackageFqName }
-            } else {
-                val importedName = reexport.importedName ?: continue
-                knownEntries[reexport.importedPackageFqName.child(importedName)].orEmpty().toList()
-            }
+            val targets =
+                if (reexport.isAllUnder) {
+                    knownEntries.values.flatten().filter { it.packageFqName == reexport.importedPackageFqName }
+                } else {
+                    val importedName = reexport.importedName ?: continue
+                    knownEntries[reexport.importedPackageFqName.child(importedName)].orEmpty().toList()
+                }
 
             for (target in targets) {
-                val visibleName = if (reexport.isAllUnder) {
-                    target.name
-                } else {
-                    reexport.exportedName ?: continue
-                }
-                val projected = target.copy(
-                    packageFqName = exportingPackage,
-                    name = visibleName,
-                )
+                val visibleName =
+                    if (reexport.isAllUnder) {
+                        target.name
+                    } else {
+                        reexport.exportedName ?: continue
+                    }
+                val projected =
+                    target.copy(
+                        packageFqName = exportingPackage,
+                        name = visibleName,
+                    )
                 // 包本地声明遮蔽重导出；其余路径保留所有真实声明和参数形态。
                 if (projected.fqName in baseFqNames) continue
                 val existing = knownEntries.getOrPut(projected.fqName) { mutableListOf() }
-                if (existing.none { it.executableFqName == projected.executableFqName &&
-                    it.parameterCount == projected.parameterCount &&
-                    it.declarationIdentity == projected.declarationIdentity && it.declaration === projected.declaration }) {
+                if (existing.none {
+                        it.executableFqName == projected.executableFqName &&
+                            it.parameterCount == projected.parameterCount &&
+                            it.declarationIdentity == projected.declarationIdentity && it.declaration === projected.declaration
+                    }
+                ) {
                     existing += projected
                     changed = true
                 }
@@ -369,27 +386,36 @@ private fun collectMacroDeclarationsInto(
         when (declaration) {
             is CfirMacroDeclaration -> {
                 if (declaration.status.visibility == Visibilities.Public) {
-                    out += MacroDefinitionEntry(
-                        packageFqName = packageFqName,
-                        name = declaration.name,
-                        source = MacroDefinitionEntry.Source.SOURCE_PACKAGE,
-                        declaration = declaration,
-                        parameterCount = declaration.valueParameters.size,
-                    )
+                    out +=
+                        MacroDefinitionEntry(
+                            packageFqName = packageFqName,
+                            name = declaration.name,
+                            source = MacroDefinitionEntry.Source.SOURCE_PACKAGE,
+                            declaration = declaration,
+                            parameterCount = declaration.valueParameters.size,
+                        )
                 }
             }
+
             is CfirClassLikeDeclaration -> {
-                val nested: List<CfirDeclaration> = when (declaration) {
-                    is CfirClass -> declaration.declarations
-                    is CfirInterface -> declaration.declarations
-                    is CfirStruct -> declaration.declarations
-                    is CfirEnum -> declaration.declarations
-                    else -> emptyList()
-                }
+                val nested: List<CfirDeclaration> =
+                    when (declaration) {
+                        is CfirClass -> declaration.declarations
+                        is CfirInterface -> declaration.declarations
+                        is CfirStruct -> declaration.declarations
+                        is CfirEnum -> declaration.declarations
+                        else -> emptyList()
+                    }
                 if (nested.isNotEmpty()) collectMacroDeclarationsInto(nested, packageFqName, out)
             }
-            is CfirFile -> collectMacroDeclarationsInto(declaration.declarations, packageFqName, out)
-            else -> Unit
+
+            is CfirFile -> {
+                collectMacroDeclarationsInto(declaration.declarations, packageFqName, out)
+            }
+
+            else -> {
+                Unit
+            }
         }
     }
 }

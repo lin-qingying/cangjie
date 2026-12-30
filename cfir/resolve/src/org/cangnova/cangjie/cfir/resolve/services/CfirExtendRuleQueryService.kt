@@ -2,54 +2,54 @@
 
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
-import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeDescriptor
-import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeOrigin
+import org.cangnova.cangjie.cfir.resolve.expandedConeTypeWithEnsuredPhase
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedTypeUsingAbbreviation
-import org.cangnova.cangjie.cfir.resolve.expandedConeTypeWithEnsuredPhase
-import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendMemberPeerPreparationInput
+import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeDescriptor
+import org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeOrigin
+import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeInputStamp
 import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirTypeAwareSupertypeSources
-import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.prepareExtendMemberTypeMapping
-import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
-import org.cangnova.cangjie.cfir.types.declarationTypeArguments
-import org.cangnova.cangjie.cfir.types.type
-import org.cangnova.cangjie.cfir.types.extendTargetKey
-import org.cangnova.cangjie.cfir.types.ConeLookupTagBasedType
-import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerFacts
-import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerRelation
-import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.session.services.CfirExtendRuleQueryService
-import org.cangnova.cangjie.cfir.session.services.CfirExtendInheritedInterfaceSemantic
-import org.cangnova.cangjie.cfir.session.services.CfirExtendInterfaceOccurrence
-import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerDisposition
-import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerDecision
-import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerConflictWitness
-import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerConflictChain
-import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerConflictRelation
-import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerSequenceConflict
-import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetKey
-import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetInterfaceView
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProviderOrNull
-import org.cangnova.cangjie.cfir.session.typeResolver
+import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
+import org.cangnova.cangjie.cfir.resolve.toSymbol
+import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.session.extendProvider
 import org.cangnova.cangjie.cfir.session.extendProviderOrNull
-import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
+import org.cangnova.cangjie.cfir.session.services.CfirExtendInheritedInterfaceSemantic
+import org.cangnova.cangjie.cfir.session.services.CfirExtendInterfaceOccurrence
+import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerConflictChain
+import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerConflictRelation
+import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerConflictWitness
+import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerDecision
+import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerDisposition
+import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerFacts
+import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerRelation
+import org.cangnova.cangjie.cfir.session.services.CfirExtendMemberPeerSequenceConflict
+import org.cangnova.cangjie.cfir.session.services.CfirExtendRuleQueryService
+import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetInterfaceView
+import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetKey
 import org.cangnova.cangjie.cfir.session.typeAwareSupertypeProviderOrNull
-import org.cangnova.cangjie.cfir.types.typeContext
+import org.cangnova.cangjie.cfir.session.typeResolver
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
+import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
+import org.cangnova.cangjie.cfir.types.ConeLookupTagBasedType
 import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
-import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.coneType
+import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.contains
-import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
-import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
+import org.cangnova.cangjie.cfir.types.declarationTypeArguments
+import org.cangnova.cangjie.cfir.types.extendTargetKey
+import org.cangnova.cangjie.cfir.types.type
+import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
@@ -91,23 +91,35 @@ class CfirExtendRuleQueryServiceImpl(
         val parameterBounds: Map<CfirTypeParameterSymbol, List<ConeCangJieType>>,
     )
 
-    private data class CompletedPeerComparison(val input: PeerComparisonInput, val facts: CfirExtendMemberPeerFacts)
+    private data class CompletedPeerComparison(
+        val input: PeerComparisonInput,
+        val facts: CfirExtendMemberPeerFacts,
+    )
+
     private val completedPeerComparisons = ConcurrentHashMap<Pair<CfirExtend, CfirExtend>, CompletedPeerComparison>()
 
     private fun peerTypeEnvironment(sources: CfirTypeAwareSupertypeSources): PeerTypeEnvironment {
-        val canonical = session.symbolProviderOrNull?.let { symbols ->
-            CfirTypeAwareSupertypeSources(session, symbols, session.extendProviderOrNull, session.directSupertypeProviderOrNull)
-        }
+        val canonical =
+            session.symbolProviderOrNull?.let { symbols ->
+                CfirTypeAwareSupertypeSources(session, symbols, session.extendProviderOrNull, session.directSupertypeProviderOrNull)
+            }
         val canonicalProvider = session.typeAwareSupertypeProviderOrNull
-        return PeerTypeEnvironment(sources.extends?.modificationCount, sources.directSupertypes?.modificationCount,
-            canonical, canonical?.extends?.modificationCount, canonical?.directSupertypes?.modificationCount,
-            canonicalProvider, canonicalProvider?.inputStamp)
+        return PeerTypeEnvironment(
+            sources.extends?.modificationCount,
+            sources.directSupertypes?.modificationCount,
+            canonical,
+            canonical?.extends?.modificationCount,
+            canonical?.directSupertypes?.modificationCount,
+            canonicalProvider,
+            canonicalProvider?.inputStamp,
+        )
     }
 
     /** 子类型比较会读接口实参中的 peer/游离类型参数上界，不能只以 owner 的归一化约束替代。 */
     private fun comparisonParameterBounds(types: List<ConeCangJieType>): Map<CfirTypeParameterSymbol, List<ConeCangJieType>> {
         val bounds = linkedMapOf<CfirTypeParameterSymbol, List<ConeCangJieType>>()
         val pending = ArrayDeque<CfirTypeParameterSymbol>()
+
         fun collect(type: ConeCangJieType) {
             type.contains { candidate ->
                 if (candidate is ConeTypeParameterType) pending.addLast(candidate.lookupTag.typeParameterSymbol)
@@ -328,44 +340,81 @@ class CfirExtendRuleQueryServiceImpl(
         if (initial != null) return CfirExtendMemberPeerFacts(owner, peer, initial, emptyList(), emptyList(), emptyList())
         checkNotNull(peerTarget)
         if (ownerTarget is ConeLookupTagBasedType || peerTarget is ConeLookupTagBasedType) {
-            check(ownerTarget is ConeLookupTagBasedType && peerTarget is ConeLookupTagBasedType) { "Peer target kinds do not describe the same declaration" }
+            check(ownerTarget is ConeLookupTagBasedType && peerTarget is ConeLookupTagBasedType) {
+                "Peer target kinds do not describe the same declaration"
+            }
             val declaration = checkNotNull(ownerTarget.lookupTag.toSymbol(session, input.sources.symbols))
-            if (declaration !== peerTarget.lookupTag.toSymbol(session, input.sources.symbols))
-                return CfirExtendMemberPeerFacts(owner, peer, CfirExtendMemberPeerDisposition.EXCLUDE, emptyList(), emptyList(), emptyList())
+            if (declaration !== peerTarget.lookupTag.toSymbol(session, input.sources.symbols)) {
+                return CfirExtendMemberPeerFacts(
+                    owner,
+                    peer,
+                    CfirExtendMemberPeerDisposition.EXCLUDE,
+                    emptyList(),
+                    emptyList(),
+                    emptyList(),
+                )
+            }
         } else if (ownerTarget::class != peerTarget::class) {
             return CfirExtendMemberPeerFacts(owner, peer, CfirExtendMemberPeerDisposition.EXCLUDE, emptyList(), emptyList(), emptyList())
         }
         val normalizer = CfirExtendTypeSemanticNormalizer(owner, input)
-        fun semantic(type: ConeCangJieType) = CfirExtendInheritedInterfaceSemantic(type.classIdOrPrimitiveClassId, normalizer.semanticKeyOrNull(type))
-        fun interfaces(types: List<ConeCangJieType>) = types.map(::expand).filter { type ->
-            type is ConeLookupTagBasedType && type.lookupTag.toSymbol(session, input.sources.symbols)?.cfir is CfirInterface
-        }
+
+        fun semantic(type: ConeCangJieType) =
+            CfirExtendInheritedInterfaceSemantic(type.classIdOrPrimitiveClassId, normalizer.semanticKeyOrNull(type))
+
+        fun interfaces(types: List<ConeCangJieType>) =
+            types.map(::expand).filter { type ->
+                type is ConeLookupTagBasedType && type.lookupTag.toSymbol(session, input.sources.symbols)?.cfir is CfirInterface
+            }
         var owners = interfaces(input.ownerInterfaces)
         val peers = interfaces(input.peerInterfaces)
         val ownerArgs = ownerTarget.declarationTypeArguments()
         val peerArgs = peerTarget.declarationTypeArguments()
-        if (ownerArgs.size == peerArgs.size) ownerArgs.indices.forEach { index ->
-            val mapping = prepareExtendMemberTypeMapping(session, ownerArgs[index].type, peerArgs[index].type, input.sources.symbols, input.aliasExpansion)
-            val step = createTypeSubstitutorByTypeConstructor(mapping, session.typeContext, false)
-            owners = owners.map { step.substituteOrSelf(it) }
+        if (ownerArgs.size == peerArgs.size) {
+            ownerArgs.indices.forEach { index ->
+                val mapping =
+                    prepareExtendMemberTypeMapping(
+                        session,
+                        ownerArgs[index].type,
+                        peerArgs[index].type,
+                        input.sources.symbols,
+                        input.aliasExpansion,
+                    )
+                val step = createTypeSubstitutorByTypeConstructor(mapping, session.typeContext, false)
+                owners = owners.map { step.substituteOrSelf(it) }
+            }
         }
         // 先完成原 alias/参数投影与语义键，依赖读取仍由本次调用登记；命中不缓存文件可见性或适用性。
         val ownerSemantics = owners.map(::semantic)
         val peerSemantics = peers.map(::semantic)
         val comparisonTypes = owners + peers + ownerTarget + peerTarget
         val parameterBounds = comparisonParameterBounds(comparisonTypes)
-        val comparison = PeerComparisonInput(input.sources, input.structuralProvider, peerTypeEnvironment(input.sources),
-            ownerTarget, peerTarget, owners, peers, ownerSemantics, peerSemantics, parameterBounds)
+        val comparison =
+            PeerComparisonInput(
+                input.sources,
+                input.structuralProvider,
+                peerTypeEnvironment(input.sources),
+                ownerTarget,
+                peerTarget,
+                owners,
+                peers,
+                ownerSemantics,
+                peerSemantics,
+                parameterBounds,
+            )
         val pair = owner to peer
         completedPeerComparisons[pair]?.takeIf { it.input == comparison }?.let { return it.facts }
-        val relations = owners.map { left -> peers.map { right ->
-            val equal = AbstractTypeChecker.equalTypes(session.typeContext, left, right)
-            CfirExtendMemberPeerRelation(
-                equal,
-                !equal && AbstractTypeChecker.isSubtypeOf(session.typeContext, right, left),
-                !equal && AbstractTypeChecker.isSubtypeOf(session.typeContext, left, right),
-            )
-        } }
+        val relations =
+            owners.map { left ->
+                peers.map { right ->
+                    val equal = AbstractTypeChecker.equalTypes(session.typeContext, left, right)
+                    CfirExtendMemberPeerRelation(
+                        equal,
+                        !equal && AbstractTypeChecker.isSubtypeOf(session.typeContext, right, left),
+                        !equal && AbstractTypeChecker.isSubtypeOf(session.typeContext, left, right),
+                    )
+                }
+            }
         val facts = CfirExtendMemberPeerFacts(owner, peer, null, ownerSemantics, peerSemantics, relations)
         // 父图在 subtype 查询期间可能首次发布新来源，旧输入不能登记为当前完成产品。
         if (comparison.environment == peerTypeEnvironment(input.sources) && parameterBounds == comparisonParameterBounds(comparisonTypes)) {

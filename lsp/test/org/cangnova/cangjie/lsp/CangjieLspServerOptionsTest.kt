@@ -66,38 +66,43 @@ class CangjieLspServerOptionsTest {
 
     @Test
     fun `invalid macro source compilation permission rejects startup`() {
-        val failure = assertThrows(IllegalArgumentException::class.java) {
-            lspServerOptionsFromArgs(
-                arrayOf("--sdk-home=/opt/cangjie", "--auto-compile-macros=truefalse"),
-                emptyMap(),
-            )
-        }
+        val failure =
+            assertThrows(IllegalArgumentException::class.java) {
+                lspServerOptionsFromArgs(
+                    arrayOf("--sdk-home=/opt/cangjie", "--auto-compile-macros=truefalse"),
+                    emptyMap(),
+                )
+            }
         assertEquals("--auto-compile-macros must be true or false", failure.message)
     }
 
     /** 用实际源码模块读取最终 frontend 配置，验证许可真正到达宏编译入口。 */
-    private fun assertMacroCompilationPermission(args: Array<String>, expected: Boolean) {
+    private fun assertMacroCompilationPermission(
+        args: Array<String>,
+        expected: Boolean,
+    ) {
         val options = lspServerOptionsFromArgs(arrayOf("--sdk-home=/opt/cangjie", *args), emptyMap())
         val macroOptions = checkNotNull(options.macroExpansion)
-        ServiceLoadedLspTestEnvironment.create(
-            mode = CangJieCoreEnvironmentMode.UnitTest,
-            macroExpansion = macroOptions,
-        ).use { environment ->
-            LspWorkspaceFixtureBuilder()
-                .source("Permission.cj", "package sample\npublic func probe(): Int64 { return 1 }\n")
-                .build()
-                .use { fixture ->
-                    val workspaceState = LspWorkspaceState().apply { initialize(fixture.initializeParams()) }
-                    val structureState = AnalysisApiLspProjectStructureState.getInstance(environment.project)
-                    structureState.configure(workspaceState)
-                    val sourcePath = fixture.workspaceRoot.resolve("src/Permission.cj")
-                    val file = checkNotNull(VirtualFileManager.getInstance().refreshAndFindFileByNioPath(sourcePath))
-                    val psiFile = checkNotNull(PsiManager.getInstance(environment.project).findFile(file) as? CjFile)
-                    val module = checkNotNull(structureState.getModuleForFile(psiFile)) as CaSourceModule
-                    val registered = checkNotNull(MacroSemanticExpansionEnvironment.getInstance(environment.project))
-                    val configuration = registered.compilerConfiguration(module, registered.roots(module), registered.sdk(module))
-                    assertEquals(expected, configuration.macroExpansionDemandAutoCompilationEnabled)
-                }
-        }
+        ServiceLoadedLspTestEnvironment
+            .create(
+                mode = CangJieCoreEnvironmentMode.UnitTest,
+                macroExpansion = macroOptions,
+            ).use { environment ->
+                LspWorkspaceFixtureBuilder()
+                    .source("Permission.cj", "package sample\npublic func probe(): Int64 { return 1 }\n")
+                    .build()
+                    .use { fixture ->
+                        val workspaceState = LspWorkspaceState().apply { initialize(fixture.initializeParams()) }
+                        val structureState = AnalysisApiLspProjectStructureState.getInstance(environment.project)
+                        structureState.configure(workspaceState)
+                        val sourcePath = fixture.workspaceRoot.resolve("src/Permission.cj")
+                        val file = checkNotNull(VirtualFileManager.getInstance().refreshAndFindFileByNioPath(sourcePath))
+                        val psiFile = checkNotNull(PsiManager.getInstance(environment.project).findFile(file) as? CjFile)
+                        val module = checkNotNull(structureState.getModuleForFile(psiFile)) as CaSourceModule
+                        val registered = checkNotNull(MacroSemanticExpansionEnvironment.getInstance(environment.project))
+                        val configuration = registered.compilerConfiguration(module, registered.roots(module), registered.sdk(module))
+                        assertEquals(expected, configuration.macroExpansionDemandAutoCompilationEnabled)
+                    }
+            }
     }
 }

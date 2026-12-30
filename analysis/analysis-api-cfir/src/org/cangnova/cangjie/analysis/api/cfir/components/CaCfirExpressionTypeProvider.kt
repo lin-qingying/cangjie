@@ -16,8 +16,8 @@ import org.cangnova.cangjie.analysis.api.resolution.CaEnumConstructorCall
 import org.cangnova.cangjie.analysis.api.resolution.CaFunctionCall
 import org.cangnova.cangjie.analysis.api.resolution.calls
 import org.cangnova.cangjie.analysis.api.resolution.successfulFunctionCallOrNull
-import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
 import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.resolveToCfirSymbolOrUnresolved
@@ -45,34 +45,34 @@ import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirVariableSymbol
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
-import org.cangnova.cangjie.cfir.types.contains
-import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.cfir.types.ConeStubType
 import org.cangnova.cangjie.cfir.types.ConeTypeVariableType
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
+import org.cangnova.cangjie.cfir.types.contains
+import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.cfir.types.resolvedType
+import org.cangnova.cangjie.lexer.CjTokens
+import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.psi.CjBinaryExpression
 import org.cangnova.cangjie.psi.CjBlockExpression
-import org.cangnova.cangjie.psi.CjDeclarationWithInitializer
-import org.cangnova.cangjie.psi.CjCallableDeclaration
 import org.cangnova.cangjie.psi.CjCallExpression
+import org.cangnova.cangjie.psi.CjCallableDeclaration
 import org.cangnova.cangjie.psi.CjConstantExpression
 import org.cangnova.cangjie.psi.CjContainerNode
 import org.cangnova.cangjie.psi.CjDeclarationWithBody
+import org.cangnova.cangjie.psi.CjDeclarationWithInitializer
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjExpression
 import org.cangnova.cangjie.psi.CjIfExpression
 import org.cangnova.cangjie.psi.CjMatchEntry
 import org.cangnova.cangjie.psi.CjMatchExpression
-import org.cangnova.cangjie.psi.CjWhileExpressionBase
-import org.cangnova.cangjie.lexer.CjTokens
-import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.psi.CjNamedFunction
-import org.cangnova.cangjie.psi.CjParameter
 import org.cangnova.cangjie.psi.CjOperationExpression
+import org.cangnova.cangjie.psi.CjParameter
 import org.cangnova.cangjie.psi.CjReturnExpression
 import org.cangnova.cangjie.psi.CjStringTemplateExpression
 import org.cangnova.cangjie.psi.CjValueArgument
+import org.cangnova.cangjie.psi.CjWhileExpressionBase
 import org.cangnova.cangjie.psi.psiUtil.getOutermostParenthesizerOrThis
 import org.cangnova.cangjie.psi.stubs.ConstantValueKind
 import org.cangnova.cangjie.psi.stubs.elements.CjStubElementTypes
@@ -284,23 +284,33 @@ internal class CaCfirExpressionTypeProvider(
                 }
 
                 // 各分支块继承 `match` 的外部约束。
-                is CjMatchEntry -> if (owner.body !== current) return null else current = owner
+                is CjMatchEntry -> {
+                    if (owner.body !== current) return null else current = owner
+                }
 
-                is CjMatchExpression -> current = owner
+                is CjMatchExpression -> {
+                    current = owner
+                }
 
-                is CjDeclarationWithInitializer -> return owner.declaredTypeOrNull()
+                is CjDeclarationWithInitializer -> {
+                    return owner.declaredTypeOrNull()
+                }
 
-                is CjParameter ->
+                is CjParameter -> {
                     return if (owner.isNamed && owner.defaultValue === current) {
                         with(analysisSession) { owner.typeReference?.type }
                     } else {
                         null
                     }
+                }
 
-                is CjReturnExpression ->
+                is CjReturnExpression -> {
                     return owner.expectedReturnValueType()
+                }
 
-                else -> return null
+                else -> {
+                    return null
+                }
             }
         }
     }
@@ -400,14 +410,15 @@ internal class CaCfirExpressionTypeProvider(
     }
 
     /** return 义务来自正式绑定的 target；构造器的源码返回值固定为 Unit，与 checker 一致。 */
-    private fun CjReturnExpression.expectedReturnValueType(): CaType? = with(analysisSession) {
-        val target = returnTargetSymbol ?: return null
-        if (target is CaConstructorSymbol) {
-            cfirSession.builtinTypes.unitType.asCaType()
-        } else {
-            target.returnType
+    private fun CjReturnExpression.expectedReturnValueType(): CaType? =
+        with(analysisSession) {
+            val target = returnTargetSymbol ?: return null
+            if (target is CaConstructorSymbol) {
+                cfirSession.builtinTypes.unitType.asCaType()
+            } else {
+                target.returnType
+            }
         }
-    }
 
     /**
      * 在进入完整符号解析前先用 PSI 做一层便宜推断。
@@ -504,8 +515,7 @@ internal class CaCfirExpressionTypeProvider(
     /**
      * 分组括号保持同一使用点；一元运算本身有独立类型义务，不能下钻成 operand。
      */
-    private fun PsiElement.unwrapExpectedTypeTarget(): PsiElement =
-        (this as? CjExpression)?.getOutermostParenthesizerOrThis() ?: this
+    private fun PsiElement.unwrapExpectedTypeTarget(): PsiElement = (this as? CjExpression)?.getOutermostParenthesizerOrThis() ?: this
 }
 
 /**

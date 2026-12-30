@@ -1,81 +1,78 @@
 package org.cangnova.cangjie.cfir.analysis.checkers.declaration
 
-import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
-import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhaseWithCallableMembers
-
-import org.cangnova.cangjie.cfir.types.asCone
-
 import org.cangnova.cangjie.cfir.CfirElement
-import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.analysis.checkers.CjmpGate
+import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.context.accessContext
 import org.cangnova.cangjie.cfir.analysis.checkers.firstCharacterDiagnosticSource
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.calls.resolvedQualifierClassifier
-import org.cangnova.cangjie.cfir.diagnostics.SourceElementPositioningStrategies
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.common.moduleData
 import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
-import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
-import org.cangnova.cangjie.cfir.declarations.isFromCommonPart
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
+import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRefsOwner
-import org.cangnova.cangjie.cfir.common.moduleData
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.isFromCommonPart
 import org.cangnova.cangjie.cfir.diagnostic.ConeDiagnosticWithSingleCandidate
-import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
-import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticRelatedInformation
-import org.cangnova.cangjie.cfir.diagnostics.reportOnWithRelatedInformation
 import org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder
+import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticRelatedInformation
+import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
+import org.cangnova.cangjie.cfir.diagnostics.SourceElementPositioningStrategies
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
+import org.cangnova.cangjie.cfir.diagnostics.reportOnWithRelatedInformation
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
 import org.cangnova.cangjie.cfir.references.CfirResolvedErrorReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.resolve.fullyExpandedTypeUsingAbbreviation
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult
+import org.cangnova.cangjie.cfir.resolve.providers.DeclaredSupertypeClassification
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.classifyDeclaredSupertype
 import org.cangnova.cangjie.cfir.resolve.providers.createExtendDeclarationSubstitution
 import org.cangnova.cangjie.cfir.resolve.providers.findExtendDeclarationSubstitution
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
+import org.cangnova.cangjie.cfir.resolve.substitution.asCone
+import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
+import org.cangnova.cangjie.cfir.resolve.toOwningClassLikeSymbol
+import org.cangnova.cangjie.cfir.resolve.toSymbol
+import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenance
+import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationScope
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationTable
 import org.cangnova.cangjie.cfir.scopes.CfirInstantiationMemberIdentity
-import org.cangnova.cangjie.cfir.scopes.instantiationExtendOwners
-import org.cangnova.cangjie.cfir.scopes.instantiationRelatedMemberExtends
-import org.cangnova.cangjie.cfir.types.areFunctionParameterTypesIdentical
-import org.cangnova.cangjie.cfir.resolve.providers.DeclaredSupertypeClassification
-import org.cangnova.cangjie.cfir.resolve.providers.classifyDeclaredSupertype
-import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessKind
-import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult
-import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
-import org.cangnova.cangjie.cfir.resolve.fullyExpandedTypeUsingAbbreviation
-import org.cangnova.cangjie.cfir.resolve.toOwningClassLikeSymbol
-import org.cangnova.cangjie.cfir.resolve.toSymbol
-import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
+import org.cangnova.cangjie.cfir.scopes.CfirMemberScopeOwner
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
+import org.cangnova.cangjie.cfir.scopes.impl.CfirCjmpMemberScopeView
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassSubstitutionScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassUseSiteMemberScope
-import org.cangnova.cangjie.cfir.scopes.impl.CfirCjmpMemberScopeView
-import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenance
-import org.cangnova.cangjie.cfir.scopes.CfirMemberScopeOwner
 import org.cangnova.cangjie.cfir.scopes.impl.typeAliasConstructorInfo
-import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
-import org.cangnova.cangjie.cfir.session.extendProvider
-import org.cangnova.cangjie.cfir.session.accessibilityChecker
-import org.cangnova.cangjie.cfir.session.extendRuleQueryService
+import org.cangnova.cangjie.cfir.scopes.instantiationExtendOwners
+import org.cangnova.cangjie.cfir.scopes.instantiationRelatedMemberExtends
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.accessibilityChecker
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.cjmpFamilyAggregate
 import org.cangnova.cangjie.cfir.session.cjmpSettings
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
+import org.cangnova.cangjie.cfir.session.extendProvider
+import org.cangnova.cangjie.cfir.session.extendRuleQueryService
 import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetKey
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
@@ -86,19 +83,20 @@ import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirInterfaceSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirStructSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
-import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterLookupTag
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
+import org.cangnova.cangjie.cfir.symbols.constructType
+import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhaseWithCallableMembers
 import org.cangnova.cangjie.cfir.symbols.toLookupTag
 import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.CfirUserTypeRef
+import org.cangnova.cangjie.cfir.types.ConeCStringType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
-import org.cangnova.cangjie.cfir.types.ConeCStringType
 import org.cangnova.cangjie.cfir.types.ConeClassifierType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
@@ -113,23 +111,23 @@ import org.cangnova.cangjie.cfir.types.ConeTupleType
 import org.cangnova.cangjie.cfir.types.ConeTypeVariableType
 import org.cangnova.cangjie.cfir.types.ConeUnionType
 import org.cangnova.cangjie.cfir.types.ConeVArrayType
-import org.cangnova.cangjie.cfir.resolve.substitution.asCone
-import org.cangnova.cangjie.cfir.types.containsErrorType
+import org.cangnova.cangjie.cfir.types.areFunctionParameterTypesIdentical
+import org.cangnova.cangjie.cfir.types.asCone
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
-import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
+import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.cfir.types.type
 import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.resolve.calls.inference.buildAbstractResultingSubstitutor
 import org.cangnova.cangjie.source.CjSourceElement
 import org.cangnova.cangjie.source.isInSameSourceTree
 import org.cangnova.cangjie.type.AbstractTypeChecker
-import org.cangnova.cangjie.resolve.calls.inference.buildAbstractResultingSubstitutor
 import org.cangnova.cangjie.type.model.TypeConstructorMarker
-import java.util.ArrayDeque
 import java.nio.file.Path
+import java.util.ArrayDeque
 import java.util.IdentityHashMap
 
 /**
@@ -167,7 +165,6 @@ private class GenericInstantiationAnalyzer(
      * 当前 checker 上下文。
      */
     private val checkerContext: CheckerContext,
-
     /**
      * 诊断报告器。
      */
@@ -233,7 +230,10 @@ private class GenericInstantiationAnalyzer(
                 for (trigger in triggersFor(declaration)) {
                     if (trigger.source == null || trigger.isNestedTypeArgument || trigger.builtinTargetKey != null ||
                         !trigger.checkMemberSignatures || trigger.typeArguments.isEmpty() ||
-                        trigger.typeArguments.any { it.containsErrorType() }) continue
+                        trigger.typeArguments.any { it.containsErrorType() }
+                    ) {
+                        continue
+                    }
                     val target = trigger.targetDeclaration as? CfirClassDeclaration ?: continue
                     if (target.typeParameters.size != trigger.typeArguments.size || !preparedTargets.add(target)) continue
                     target.lazyResolveToPhaseWithCallableMembers(CfirResolvePhase.IMPLICIT_TYPES)
@@ -264,7 +264,9 @@ private class GenericInstantiationAnalyzer(
         for (owner in family.packageDeclarationsForExport().filterIsInstance<CfirExtend>()) {
             if (owner.origin != CfirDeclarationOrigin.Library || owner.moduleData !in refinementModules ||
                 !owner.isFromCommonPart || owner.status.isCommon || owner.status.isSpecific || owner.typeParameters.isEmpty()
-            ) continue
+            ) {
+                continue
+            }
             val origin = owner.cjoDeclarationOrigin ?: continue
             if (!origin.isTopLevel || Path.of(origin.packagePath).toAbsolutePath().normalize() !in paths) continue
             val receiver = owner.extendedTypeRef.coneTypeOrNull ?: continue
@@ -352,9 +354,10 @@ private class GenericInstantiationAnalyzer(
             return
         }
 
-        val nestedSubstitutions = typeParameters
-            .zip(expandedArguments)
-            .associate { (typeParameter, argument) -> typeParameter.symbol to argument }
+        val nestedSubstitutions =
+            typeParameters
+                .zip(expandedArguments)
+                .associate { (typeParameter, argument) -> typeParameter.symbol to argument }
         if (trigger.checkStaticCompleteness) {
             checkStaticMemberCompleteness(trigger, typeParameters, expandedArguments, nestedSubstitutions)
         }
@@ -450,12 +453,14 @@ private class GenericInstantiationAnalyzer(
             // TYPE_IMPLEMENT_NON_INTERFACE）时不注册为有效继承关系，其上的实例化冲突 /
             // 无限实例化检查全部不运行（cjc 实测 `struct A<T> <: A<A<T>> & I<T>` 只报
             // type_implement_non_interface，不报 generic_infinite_instantiation）。
-            val isDeclaredSupertypeRef = genericOwnerStack.lastOrNull()
-                ?.superTypeRefs
-                ?.any { it === resolvedTypeRef } == true
+            val isDeclaredSupertypeRef =
+                genericOwnerStack
+                    .lastOrNull()
+                    ?.superTypeRefs
+                    ?.any { it === resolvedTypeRef } == true
             if (isDeclaredSupertypeRef &&
                 resolvedTypeRef.classifyDeclaredSupertype(checkerContext.session) is
-                DeclaredSupertypeClassification.InvalidTargetKind
+                    DeclaredSupertypeClassification.InvalidTargetKind
             ) {
                 super.visitResolvedTypeRef(resolvedTypeRef)
                 return
@@ -488,20 +493,23 @@ private class GenericInstantiationAnalyzer(
             val owner = genericOwnerStack.peekLast() ?: return false
             if (owner.superTypeRefs.none { it === this }) return false
             val typeArguments = explicitTypeArgumentsForForwarding() ?: return false
-            val forwardedParameters = typeArguments.map { typeArgument ->
-                typeArgument.declarationTypeParameterSymbolOrNull()
-                    ?.takeIf { it in owner.typeParameterSymbols }
-                    ?: return false
-            }
+            val forwardedParameters =
+                typeArguments.map { typeArgument ->
+                    typeArgument
+                        .declarationTypeParameterSymbolOrNull()
+                        ?.takeIf { it in owner.typeParameterSymbols }
+                        ?: return false
+                }
             return forwardedParameters.toSet().size == forwardedParameters.size
         }
 
         /** 获取父类型引用中显式写出的类型实参，优先使用保留语法身份的 user type。 */
         private fun CfirResolvedTypeRef.explicitTypeArgumentsForForwarding(): List<ConeCangJieType>? {
-            val userTypeArguments = (delegatedTypeRef as? CfirUserTypeRef)
-                ?.qualifier
-                ?.lastOrNull()
-                ?.typeArguments
+            val userTypeArguments =
+                (delegatedTypeRef as? CfirUserTypeRef)
+                    ?.qualifier
+                    ?.lastOrNull()
+                    ?.typeArguments
             if (!userTypeArguments.isNullOrEmpty()) {
                 return userTypeArguments.map { typeArgument -> typeArgument.coneTypeOrNull ?: return null }
             }
@@ -510,47 +518,61 @@ private class GenericInstantiationAnalyzer(
         }
 
         /** 保留当前类型引用中每个显式类型实参的源码位置。 */
-        private fun CfirResolvedTypeRef.explicitTypeArgumentSources(): List<CjSourceElement?> {
-            return (delegatedTypeRef as? CfirUserTypeRef)
+        private fun CfirResolvedTypeRef.explicitTypeArgumentSources(): List<CjSourceElement?> =
+            (delegatedTypeRef as? CfirUserTypeRef)
                 ?.qualifier
                 ?.lastOrNull()
                 ?.typeArguments
                 ?.map { it.source }
                 .orEmpty()
-        }
 
         /** 把直接类型参数或 fresh variable 恢复为声明类型参数身份。 */
-        private fun ConeCangJieType.declarationTypeParameterSymbolOrNull(): CfirTypeParameterSymbol? = when (this) {
-            is ConeTypeParameterType -> lookupTag.typeParameterSymbol
-            is ConeTypeVariableType ->
-                (typeConstructor.originalTypeParameter as? ConeTypeParameterLookupTag)?.typeParameterSymbol
-            else -> null
-        }
+        private fun ConeCangJieType.declarationTypeParameterSymbolOrNull(): CfirTypeParameterSymbol? =
+            when (this) {
+                is ConeTypeParameterType -> {
+                    lookupTag.typeParameterSymbol
+                }
 
-        private fun CfirElement.genericOwnerContextOrNull(): GenericOwnerContext? = when (this) {
-            is CfirClassDeclaration -> {
-                GenericOwnerContext(
-                    superTypeRefs = superTypeRefs,
-                    typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
-                    isTypeAlias = false,
-                )
+                is ConeTypeVariableType -> {
+                    (typeConstructor.originalTypeParameter as? ConeTypeParameterLookupTag)?.typeParameterSymbol
+                }
+
+                else -> {
+                    null
+                }
             }
 
-            // alias 保留自身泛型完整性检查，不借用展开目标的继承边。
-            is CfirTypeAlias -> {
-                GenericOwnerContext(
-                    superTypeRefs = emptyList(),
-                    typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
-                    isTypeAlias = true,
-                )
+        private fun CfirElement.genericOwnerContextOrNull(): GenericOwnerContext? =
+            when (this) {
+                is CfirClassDeclaration -> {
+                    GenericOwnerContext(
+                        superTypeRefs = superTypeRefs,
+                        typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
+                        isTypeAlias = false,
+                    )
+                }
+
+                // alias 保留自身泛型完整性检查，不借用展开目标的继承边。
+                is CfirTypeAlias -> {
+                    GenericOwnerContext(
+                        superTypeRefs = emptyList(),
+                        typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
+                        isTypeAlias = true,
+                    )
+                }
+
+                is CfirExtend -> {
+                    GenericOwnerContext(
+                        superTypeRefs = superTypeRefs,
+                        typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
+                        isTypeAlias = false,
+                    )
+                }
+
+                else -> {
+                    null
+                }
             }
-            is CfirExtend -> GenericOwnerContext(
-                superTypeRefs = superTypeRefs,
-                typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
-                isTypeAlias = false,
-            )
-            else -> null
-        }
 
         override fun visitQualifiedAccessExpression(qualifiedAccessExpression: CfirQualifiedAccessExpression) {
             collectQualifiedAccessTrigger(qualifiedAccessExpression)
@@ -586,15 +608,17 @@ private class GenericInstantiationAnalyzer(
             val callableSymbol = expression.resolvedCallableSymbolOrNull() ?: return
             val isConstructorLikeInstantiationCall = callableSymbol.isConstructorLikeInstantiationCall()
             val source = expression.calleeReference.source ?: expression.source
-            val ownMemberConflictSource = if (isConstructorLikeInstantiationCall && expression.typeArguments.isEmpty()) {
-                expression.source ?: source
-            } else {
-                source
-            }
+            val ownMemberConflictSource =
+                if (isConstructorLikeInstantiationCall && expression.typeArguments.isEmpty()) {
+                    expression.source ?: source
+                } else {
+                    source
+                }
             if (isConstructorLikeInstantiationCall && !hasUnsuccessfulResolvedCandidate) {
-                val constructedType = expression.coneTypeOrNull
-                    ?.takeUnless { it is ConeErrorType }
-                    ?: expression.inferredConstructedTypeFromCandidate()
+                val constructedType =
+                    expression.coneTypeOrNull
+                        ?.takeUnless { it is ConeErrorType }
+                        ?: expression.inferredConstructedTypeFromCandidate()
                 constructedType?.let {
                     collectTypeTriggers(
                         it,
@@ -611,17 +635,18 @@ private class GenericInstantiationAnalyzer(
             val declaration = callableSymbol.cfir as? CfirTypeParameterRefsOwner ?: return
             val typeArguments = expression.typeArguments.map { it.coneTypeOrNull ?: return }
             if (!hasUnsuccessfulResolvedCandidate) {
-                triggers += InstantiationTrigger(
-                    symbol = callableSymbol,
-                    declaration = declaration,
-                    typeArguments = typeArguments,
-                    typeArgumentSources = expression.typeArguments.map { typeArgument -> typeArgument.source ?: source },
-                    source = source,
-                    isNestedTypeArgument = false,
-                    checkStaticCompleteness = true,
-                    checkMemberSignatures = true,
-                    ownMemberConflictSource = ownMemberConflictSource,
-                )
+                triggers +=
+                    InstantiationTrigger(
+                        symbol = callableSymbol,
+                        declaration = declaration,
+                        typeArguments = typeArguments,
+                        typeArgumentSources = expression.typeArguments.map { typeArgument -> typeArgument.source ?: source },
+                        source = source,
+                        isNestedTypeArgument = false,
+                        checkStaticCompleteness = true,
+                        checkMemberSignatures = true,
+                        ownMemberConflictSource = ownMemberConflictSource,
+                    )
             }
             typeArguments.forEach {
                 collectTypeTriggers(
@@ -636,9 +661,10 @@ private class GenericInstantiationAnalyzer(
 
         /** 失败候选保留的推断实参不代表一次有效的泛型实例化。 */
         private fun CfirQualifiedAccessExpression.hasUnsuccessfulResolvedCandidate(): Boolean {
-            val diagnostic = (calleeReference as? CfirDiagnosticHolder)?.diagnostic
-                as? ConeDiagnosticWithSingleCandidate
-                ?: return false
+            val diagnostic =
+                (calleeReference as? CfirDiagnosticHolder)?.diagnostic
+                    as? ConeDiagnosticWithSingleCandidate
+                    ?: return false
             return !diagnostic.candidate.isSuccessful
         }
 
@@ -649,19 +675,23 @@ private class GenericInstantiationAnalyzer(
          * 冲突暂时保留错误类型，resolver 已完成的声明替换和约束系统结果仍是唯一权威来源。
          */
         private fun CfirQualifiedAccessExpression.inferredConstructedTypeFromCandidate(): ConeCangJieType? {
-            val diagnostic = (calleeReference as? CfirDiagnosticHolder)?.diagnostic
-                as? ConeDiagnosticWithSingleCandidate
-                ?: return null
+            val diagnostic =
+                (calleeReference as? CfirDiagnosticHolder)?.diagnostic
+                    as? ConeDiagnosticWithSingleCandidate
+                    ?: return null
             val candidate = diagnostic.candidate
             if (!candidate.isSuccessful) return null
             val constructor = candidate.symbol.cfir as? CfirConstructor ?: return null
             val declaredReturnType = constructor.returnTypeRef.coneTypeOrNull ?: return null
             val candidateSubstitutor = candidate.typeParameterSubstitutorOrNull ?: return null
             val candidateReturnType = candidateSubstitutor.substituteOrSelf(declaredReturnType)
-            val resultingSubstitutor = candidate.system.asReadOnlyStorage()
-                .buildAbstractResultingSubstitutor(checkerContext.session.typeContext)
-                .asCone()
-            return resultingSubstitutor.substituteOrSelf(candidateReturnType)
+            val resultingSubstitutor =
+                candidate.system
+                    .asReadOnlyStorage()
+                    .buildAbstractResultingSubstitutor(checkerContext.session.typeContext)
+                    .asCone()
+            return resultingSubstitutor
+                .substituteOrSelf(candidateReturnType)
                 .takeUnless { it is ConeErrorType || it.containsTypeParameterSymbol() }
         }
 
@@ -683,21 +713,22 @@ private class GenericInstantiationAnalyzer(
                     if (type.typeArguments.isNotEmpty()) {
                         val symbol = type.toSymbol(checkerContext.session) as? CfirClassLikeSymbol<*>
                         if (symbol != null) {
-                            triggers += InstantiationTrigger(
-                                symbol = symbol,
-                                declaration = symbol.cfir,
-                                typeArguments = type.typeArguments.map { it.type },
-                                typeArgumentSources = typeArgumentSources,
-                                source = source,
-                                isNestedTypeArgument = isNestedTypeArgument,
-                                propagateSourceAsRoot = propagateSourceAsRoot,
-                                checkExtendInterfaces = checkExtendInterfaces,
-                                duplicateSuperInterfaceSource = duplicateSuperInterfaceSource,
-                                checkDuplicateSupertypes = checkDuplicateSupertypes,
-                                checkStaticCompleteness = checkStaticCompleteness,
-                                checkMemberSignatures = checkMemberSignatures,
-                                ownMemberConflictSource = ownMemberConflictSource,
-                            )
+                            triggers +=
+                                InstantiationTrigger(
+                                    symbol = symbol,
+                                    declaration = symbol.cfir,
+                                    typeArguments = type.typeArguments.map { it.type },
+                                    typeArgumentSources = typeArgumentSources,
+                                    source = source,
+                                    isNestedTypeArgument = isNestedTypeArgument,
+                                    propagateSourceAsRoot = propagateSourceAsRoot,
+                                    checkExtendInterfaces = checkExtendInterfaces,
+                                    duplicateSuperInterfaceSource = duplicateSuperInterfaceSource,
+                                    checkDuplicateSupertypes = checkDuplicateSupertypes,
+                                    checkStaticCompleteness = checkStaticCompleteness,
+                                    checkMemberSignatures = checkMemberSignatures,
+                                    ownMemberConflictSource = ownMemberConflictSource,
+                                )
                         }
                     }
                     type.typeArguments.forEach {
@@ -737,9 +768,23 @@ private class GenericInstantiationAnalyzer(
                     )
                 }
 
-                is ConeTupleType -> type.elementTypes.forEach {
+                is ConeTupleType -> {
+                    type.elementTypes.forEach {
+                        collectTypeTriggers(
+                            it,
+                            source,
+                            isNestedTypeArgument = true,
+                            propagateSourceAsRoot = propagateSourceAsRoot,
+                            checkDuplicateSupertypes = checkDuplicateSupertypes,
+                            checkMemberSignatures = checkMemberSignatures,
+                            ownMemberConflictSource = ownMemberConflictSource,
+                        )
+                    }
+                }
+
+                is ConeVArrayType -> {
                     collectTypeTriggers(
-                        it,
+                        type.elementType,
                         source,
                         isNestedTypeArgument = true,
                         propagateSourceAsRoot = propagateSourceAsRoot,
@@ -749,26 +794,18 @@ private class GenericInstantiationAnalyzer(
                     )
                 }
 
-                is ConeVArrayType -> collectTypeTriggers(
-                    type.elementType,
-                    source,
-                    isNestedTypeArgument = true,
-                    propagateSourceAsRoot = propagateSourceAsRoot,
-                    checkDuplicateSupertypes = checkDuplicateSupertypes,
-                    checkMemberSignatures = checkMemberSignatures,
-                    ownMemberConflictSource = ownMemberConflictSource,
-                )
                 is ConePointerType -> {
-                    triggers += InstantiationTrigger(
-                        symbol = null,
-                        declaration = null,
-                        typeArguments = listOf(type.pointeeType),
-                        source = source,
-                        isNestedTypeArgument = isNestedTypeArgument,
-                        propagateSourceAsRoot = propagateSourceAsRoot,
-                        builtinTargetKey = CfirExtendTargetKey.CPointer,
-                        builtinInstantiatedType = type,
-                    )
+                    triggers +=
+                        InstantiationTrigger(
+                            symbol = null,
+                            declaration = null,
+                            typeArguments = listOf(type.pointeeType),
+                            source = source,
+                            isNestedTypeArgument = isNestedTypeArgument,
+                            propagateSourceAsRoot = propagateSourceAsRoot,
+                            builtinTargetKey = CfirExtendTargetKey.CPointer,
+                            builtinInstantiatedType = type,
+                        )
                     collectTypeTriggers(
                         type.pointeeType,
                         source,
@@ -779,40 +816,47 @@ private class GenericInstantiationAnalyzer(
                         ownMemberConflictSource = ownMemberConflictSource,
                     )
                 }
-                is ConeIntersectionType -> type.intersectedTypes.forEach {
-                    collectTypeTriggers(
-                        it,
-                        source,
-                        isNestedTypeArgument = true,
-                        propagateSourceAsRoot = propagateSourceAsRoot,
-                        checkDuplicateSupertypes = checkDuplicateSupertypes,
-                        checkMemberSignatures = checkMemberSignatures,
-                        ownMemberConflictSource = ownMemberConflictSource,
-                    )
+
+                is ConeIntersectionType -> {
+                    type.intersectedTypes.forEach {
+                        collectTypeTriggers(
+                            it,
+                            source,
+                            isNestedTypeArgument = true,
+                            propagateSourceAsRoot = propagateSourceAsRoot,
+                            checkDuplicateSupertypes = checkDuplicateSupertypes,
+                            checkMemberSignatures = checkMemberSignatures,
+                            ownMemberConflictSource = ownMemberConflictSource,
+                        )
+                    }
                 }
 
-                is ConeUnionType -> type.unionTypes.forEach {
-                    collectTypeTriggers(
-                        it,
-                        source,
-                        isNestedTypeArgument = true,
-                        propagateSourceAsRoot = propagateSourceAsRoot,
-                        checkDuplicateSupertypes = checkDuplicateSupertypes,
-                        checkMemberSignatures = checkMemberSignatures,
-                        ownMemberConflictSource = ownMemberConflictSource,
-                    )
+                is ConeUnionType -> {
+                    type.unionTypes.forEach {
+                        collectTypeTriggers(
+                            it,
+                            source,
+                            isNestedTypeArgument = true,
+                            propagateSourceAsRoot = propagateSourceAsRoot,
+                            checkDuplicateSupertypes = checkDuplicateSupertypes,
+                            checkMemberSignatures = checkMemberSignatures,
+                            ownMemberConflictSource = ownMemberConflictSource,
+                        )
+                    }
                 }
 
-                else -> type.typeArguments.forEach {
-                    collectTypeTriggers(
-                        it.type,
-                        source,
-                        isNestedTypeArgument = true,
-                        propagateSourceAsRoot = propagateSourceAsRoot,
-                        checkDuplicateSupertypes = checkDuplicateSupertypes,
-                        checkMemberSignatures = checkMemberSignatures,
-                        ownMemberConflictSource = ownMemberConflictSource,
-                    )
+                else -> {
+                    type.typeArguments.forEach {
+                        collectTypeTriggers(
+                            it.type,
+                            source,
+                            isNestedTypeArgument = true,
+                            propagateSourceAsRoot = propagateSourceAsRoot,
+                            checkDuplicateSupertypes = checkDuplicateSupertypes,
+                            checkMemberSignatures = checkMemberSignatures,
+                            ownMemberConflictSource = ownMemberConflictSource,
+                        )
+                    }
                 }
             }
         }
@@ -829,17 +873,18 @@ private class GenericInstantiationAnalyzer(
             if (qualifierPart.typeArguments.isEmpty()) return
             val typeArguments = qualifierPart.typeArguments.map { it.coneTypeOrNull ?: return }
             val symbol = classifierType.toSymbol(checkerContext.session) as? CfirClassLikeSymbol<*> ?: return
-            triggers += InstantiationTrigger(
-                symbol = symbol,
-                declaration = symbol.cfir,
-                typeArguments = typeArguments,
-                typeArgumentSources = qualifierPart.typeArguments.map { typeArgument -> typeArgument.source ?: source },
-                source = source,
-                isNestedTypeArgument = false,
-                checkStaticCompleteness = true,
-                checkDuplicateSupertypes = checkInstantiationConflicts,
-                checkMemberSignatures = checkInstantiationConflicts,
-            )
+            triggers +=
+                InstantiationTrigger(
+                    symbol = symbol,
+                    declaration = symbol.cfir,
+                    typeArguments = typeArguments,
+                    typeArgumentSources = qualifierPart.typeArguments.map { typeArgument -> typeArgument.source ?: source },
+                    source = source,
+                    isNestedTypeArgument = false,
+                    checkStaticCompleteness = true,
+                    checkDuplicateSupertypes = checkInstantiationConflicts,
+                    checkMemberSignatures = checkInstantiationConflicts,
+                )
             typeArguments.forEach {
                 collectTypeTriggers(
                     it,
@@ -850,7 +895,7 @@ private class GenericInstantiationAnalyzer(
                 )
             }
         }
-        }
+    }
 
     /**
      * 检查一次泛型实例化中每个具体类型实参的 static 成员完整性。
@@ -866,9 +911,10 @@ private class GenericInstantiationAnalyzer(
     ) {
         for ((index, pair) in typeParameters.zip(typeArguments).withIndex()) {
             val (typeParameter, typeArgument) = pair
-            val upperBounds = typeParameter.symbol.cfir.bounds
-                .mapNotNull { bound -> bound.coneTypeOrNull }
-                .map { bound -> substitute(bound, substitutions) }
+            val upperBounds =
+                typeParameter.symbol.cfir.bounds
+                    .mapNotNull { bound -> bound.coneTypeOrNull }
+                    .map { bound -> substitute(bound, substitutions) }
             if (upperBounds.isEmpty()) continue
             if (upperBounds.any { upperBound ->
                     !AbstractTypeChecker.isSubtypeOfWithoutOptionBoxing(
@@ -881,14 +927,17 @@ private class GenericInstantiationAnalyzer(
                 continue
             }
 
-            val hasStaticUpperBoundMember = context(checkerContext) {
-                CfirStaticMemberCompleteness.hasStaticMembers(upperBounds)
-            }
+            val hasStaticUpperBoundMember =
+                context(checkerContext) {
+                    CfirStaticMemberCompleteness.hasStaticMembers(upperBounds)
+                }
             if (!hasStaticUpperBoundMember) continue
 
-            val isIncomplete = typeArgument.isNothing || context(checkerContext) {
-                CfirStaticMemberCompleteness.unimplementedStaticRequirements(typeArgument).isNotEmpty()
-            }
+            val isIncomplete =
+                typeArgument.isNothing ||
+                    context(checkerContext) {
+                        CfirStaticMemberCompleteness.unimplementedStaticRequirements(typeArgument).isNotEmpty()
+                    }
             if (!isIncomplete) continue
 
             val diagnosticSource = trigger.typeArgumentSources.getOrNull(index) ?: trigger.source ?: continue
@@ -913,11 +962,12 @@ private class GenericInstantiationAnalyzer(
         substitutions: Map<CfirTypeParameterSymbol, ConeCangJieType>,
     ): List<ConeCangJieType> {
         if (substitutions.isEmpty()) return types
-        val substitutor = createTypeSubstitutorByTypeConstructor(
-            map = substitutions.mapKeys { (symbol, _) -> symbol.toLookupTag() as TypeConstructorMarker },
-            context = checkerContext.session.typeContext,
-            approximateIntegerLiterals = false,
-        )
+        val substitutor =
+            createTypeSubstitutorByTypeConstructor(
+                map = substitutions.mapKeys { (symbol, _) -> symbol.toLookupTag() as TypeConstructorMarker },
+                context = checkerContext.session.typeContext,
+                approximateIntegerLiterals = false,
+            )
         return types.map { substitutor.substituteOrSelf(it) }
     }
 
@@ -929,11 +979,12 @@ private class GenericInstantiationAnalyzer(
         substitutions: Map<CfirTypeParameterSymbol, ConeCangJieType>,
     ): ConeCangJieType {
         if (substitutions.isEmpty()) return type
-        val substitutor = createTypeSubstitutorByTypeConstructor(
-            map = substitutions.mapKeys { (symbol, _) -> symbol.toLookupTag() as TypeConstructorMarker },
-            context = checkerContext.session.typeContext,
-            approximateIntegerLiterals = false,
-        )
+        val substitutor =
+            createTypeSubstitutorByTypeConstructor(
+                map = substitutions.mapKeys { (symbol, _) -> symbol.toLookupTag() as TypeConstructorMarker },
+                context = checkerContext.session.typeContext,
+                approximateIntegerLiterals = false,
+            )
         return substitutor.substituteOrSelf(type)
     }
 
@@ -999,14 +1050,15 @@ private class GenericInstantiationAnalyzer(
         val source = duplicateSuperInterfaceSource ?: triggerSource ?: return
         val substitutor = substitutions.toConeSubstitutor()
         val instantiatedSelfType = declaration.instantiatedSelfType(substitutor)
-        val duplicatedInterface = context(checkerContext) {
-            declaration.findInstantiatedDuplicateSuperInterface(
-                substitutor = substitutor,
-                passedDeclarations = linkedSetOf(),
-                checkExtendInterfaces = checkExtendInterfaces,
-                instantiatedSelfType = instantiatedSelfType,
-            )
-        } ?: return
+        val duplicatedInterface =
+            context(checkerContext) {
+                declaration.findInstantiatedDuplicateSuperInterface(
+                    substitutor = substitutor,
+                    passedDeclarations = linkedSetOf(),
+                    checkExtendInterfaces = checkExtendInterfaces,
+                    instantiatedSelfType = instantiatedSelfType,
+                )
+            } ?: return
 
         context(checkerContext) {
             reporter.reportOn(
@@ -1111,12 +1163,15 @@ private class GenericInstantiationAnalyzer(
         return session.instantiationExtendOwners(instantiatedDirectExtends(extends, instantiatedType)).mapNotNull { owner ->
             val genericType = owner.extendedTypeRef.coneTypeOrNull ?: return@mapNotNull null
             val scopeOwner = CfirMemberScopeOwner.ExtendInstantiation(owner, owner.instantiatedRelatedMemberExtends(extends))
-            val genericScope = CfirClassUseSiteMemberScope.createForUseSiteType(
-                session = session, ownerType = genericType, scopeOwner = scopeOwner,
-                scopeSession = checkerContext.scopeSession,
-                memberScopeView = CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
-                memberRequiredPhase = CfirResolvePhase.CJMP_MATCHING,
-            ) ?: return@mapNotNull null
+            val genericScope =
+                CfirClassUseSiteMemberScope.createForUseSiteType(
+                    session = session,
+                    ownerType = genericType,
+                    scopeOwner = scopeOwner,
+                    scopeSession = checkerContext.scopeSession,
+                    memberScopeView = CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
+                    memberRequiredPhase = CfirResolvePhase.CJMP_MATCHING,
+                ) ?: return@mapNotNull null
             val substitution = findExtendDeclarationSubstitution(session, owner, instantiatedType) ?: return@mapNotNull null
             InstantiatedMemberSignatureGroup(
                 scopeOwner,
@@ -1139,9 +1194,11 @@ private class GenericInstantiationAnalyzer(
         val instantiatedType = instantiatedSelfType(substitutor) ?: return emptyList()
         val genericType = declarationSelfTypeForInstantiation() ?: return emptyList()
         val session = checkerContext.session
-        val nominalScope = instantiatedUseSiteMemberScopes(
-            instantiatedType = genericType, scopeOwner = CfirMemberScopeOwner.NominalInstantiation,
-        )?.substituted ?: return emptyList()
+        val nominalScope =
+            instantiatedUseSiteMemberScopes(
+                instantiatedType = genericType,
+                scopeOwner = CfirMemberScopeOwner.NominalInstantiation,
+            )?.substituted ?: return emptyList()
         val groups =
             mutableListOf(
                 InstantiatedMemberSignatureGroup(
@@ -1162,12 +1219,17 @@ private class GenericInstantiationAnalyzer(
             val scopeOwner = CfirMemberScopeOwner.ExtendInstantiation(owner, owner.instantiatedRelatedMemberExtends(extends))
             // 保留 extend 目标类型的真实声明。未配对 common extend 的固定 CJO 目标
             // 与触发实例化的 specific 声明可以同名，但属于不同的父图。
-            val ownerClass = ownerType.fullyExpandedTypeUsingAbbreviation(session)
-                .toOwningClassLikeSymbol(session)
-                ?.cfir as? CfirClassDeclaration ?: continue
-            val ownerScope = ownerClass.instantiatedUseSiteMemberScopes(
-                instantiatedType = ownerType, scopeOwner = scopeOwner,
-            )?.substituted ?: continue
+            val ownerClass =
+                ownerType
+                    .fullyExpandedTypeUsingAbbreviation(session)
+                    .toOwningClassLikeSymbol(session)
+                    ?.cfir as? CfirClassDeclaration ?: continue
+            val ownerScope =
+                ownerClass
+                    .instantiatedUseSiteMemberScopes(
+                        instantiatedType = ownerType,
+                        scopeOwner = scopeOwner,
+                    )?.substituted ?: continue
             val substitution = findExtendDeclarationSubstitution(session, owner, instantiatedType) ?: continue
             groups +=
                 InstantiatedMemberSignatureGroup(
@@ -1185,9 +1247,7 @@ private class GenericInstantiationAnalyzer(
     }
 
     /** 官方 `GetVisibleExtendsForInstantiation`：只为当前可见且泛型约束适用的 direct extend 建 owner 组。 */
-    private fun CfirClassDeclaration.instantiatedDirectExtends(
-        instantiatedType: ConeCangJieType,
-    ): List<CfirExtend> {
+    private fun CfirClassDeclaration.instantiatedDirectExtends(instantiatedType: ConeCangJieType): List<CfirExtend> {
         val classLikeSymbol = symbol as? CfirClassLikeSymbol<*> ?: return emptyList()
         return instantiatedDirectExtends(
             extends = checkerContext.session.extendProvider.getExtendsForClass(classLikeSymbol.classId),
@@ -1222,11 +1282,12 @@ private class GenericInstantiationAnalyzer(
     }
 
     /** owner/peer 装配规则由 providers 共享入口维护，checker 不重建继承顺序。 */
-    private fun CfirExtend.instantiatedRelatedMemberExtends(
-        directTargetExtends: List<CfirExtend>,
-    ): Set<CfirExtend> = checkerContext.session.instantiationRelatedMemberExtends(
-        this, directTargetExtends, checkerContext.accessContext(CfirAccessKind.EXTEND),
-    )
+    private fun CfirExtend.instantiatedRelatedMemberExtends(directTargetExtends: List<CfirExtend>): Set<CfirExtend> =
+        checkerContext.session.instantiationRelatedMemberExtends(
+            this,
+            directTargetExtends,
+            checkerContext.accessContext(CfirAccessKind.EXTEND),
+        )
 
     /** 从 providers 当前 MemberSignature.ty 读取参数，代换后直接加入晚期比较集合。 */
     private fun collectStoredInstantiationSignatures(
@@ -1236,11 +1297,13 @@ private class GenericInstantiationAnalyzer(
         scopeOwner: CfirMemberScopeOwner,
         includeConstructors: Boolean,
     ): List<InstantiatedMemberSignature> {
-        val storedScope = checkNotNull(scope as? CfirFunctionInstantiationScope) {
-            "Generic collision requires the provider's stored member table: $scope"
-        }
+        val storedScope =
+            checkNotNull(scope as? CfirFunctionInstantiationScope) {
+                "Generic collision requires the provider's stored member table: $scope"
+            }
         val signatures = mutableListOf<InstantiatedMemberSignature>()
         val ownerPackage = scopeOwner.extendOwner?.let(checkerContext.session.extendProvider::getPackageFqName)
+
         fun collect(table: CfirFunctionInstantiationTable) {
             for (member in table.members) {
                 if (member.hasOwnGeneric) continue
@@ -1248,21 +1311,26 @@ private class GenericInstantiationAnalyzer(
                 if (member.isPrivate && !isOwn) continue
                 if (scopeOwner.extendOwner != null && !isOwn &&
                     !checkerContext.session.accessibilityChecker.isCallableVisibleFromPackage(
-                        symbol = member.declaration, useSitePackage = ownerPackage,
+                        symbol = member.declaration,
+                        useSitePackage = ownerPackage,
                     )
-                ) continue
+                ) {
+                    continue
+                }
                 val function = member.declaration.cfir as CfirFunction
-                signatures += InstantiatedMemberSignature(
-                    function = function,
-                    name = function.instantiationMemberName(ownerName),
-                    isStatic = member.isStatic,
-                    parameterTypes = member.parameterTypes.map(substitutor::substituteOrSelf),
-                    hasGenericTypes = member.parameterTypes.any { it.containsTypeParameterSymbol() } ||
-                            member.returnType.containsTypeParameterSymbol(),
-                    inheritedMemberOrigin = InstantiatedMemberOrigin.Scope(member.identity),
-                    isOwnMember = isOwn,
-                    lookupProvenance = member.lookupProvenance,
-                )
+                signatures +=
+                    InstantiatedMemberSignature(
+                        function = function,
+                        name = function.instantiationMemberName(ownerName),
+                        isStatic = member.isStatic,
+                        parameterTypes = member.parameterTypes.map(substitutor::substituteOrSelf),
+                        hasGenericTypes =
+                            member.parameterTypes.any { it.containsTypeParameterSymbol() } ||
+                                member.returnType.containsTypeParameterSymbol(),
+                        inheritedMemberOrigin = InstantiatedMemberOrigin.Scope(member.identity),
+                        isOwnMember = isOwn,
+                        lookupProvenance = member.lookupProvenance,
+                    )
             }
         }
         for (name in scope.getCallableNames()) collect(storedScope.functionInstantiationTable(name))
@@ -1279,18 +1347,20 @@ private class GenericInstantiationAnalyzer(
     ): CfirCangJieScopeProvider.GenericInstantiationMemberScopes? {
         val classLike = symbol
         return session.cangjieScopeProvider.getGenericInstantiationMemberScopes(
-            classSymbol = classLike, useSiteSession = session, scopeSession = checkerContext.scopeSession,
-            instantiatedType = instantiatedType, inheritanceProvenanceType = inheritanceProvenanceType,
-            scopeOwner = scopeOwner, memberScopeView = CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
+            classSymbol = classLike,
+            useSiteSession = session,
+            scopeSession = checkerContext.scopeSession,
+            instantiatedType = instantiatedType,
+            inheritanceProvenanceType = inheritanceProvenanceType,
+            scopeOwner = scopeOwner,
+            memberScopeView = CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
         )
     }
 
     /**
      * 构造当前 class-like 声明在替换器作用下的 self type。
      */
-    private fun CfirClassLikeDeclaration.instantiatedSelfType(
-        substitutor: ConeSubstitutor,
-    ): ConeCangJieType? {
+    private fun CfirClassLikeDeclaration.instantiatedSelfType(substitutor: ConeSubstitutor): ConeCangJieType? {
         val selfType = declarationSelfTypeForInstantiation() ?: return null
         return substitutor.substituteOrSelf(selfType)
     }
@@ -1300,31 +1370,42 @@ private class GenericInstantiationAnalyzer(
      */
     private fun CfirClassLikeDeclaration.declarationSelfTypeForInstantiation(): ConeCangJieType? {
         val classLikeSymbol = symbol as? CfirClassLikeSymbol<*> ?: return null
-        val arguments = typeParameters.map { typeParameter ->
-            ConeTypeParameterTypeImpl(typeParameter.symbol.toLookupTag())
-        }
+        val arguments =
+            typeParameters.map { typeParameter ->
+                ConeTypeParameterTypeImpl(typeParameter.symbol.toLookupTag())
+            }
         return when (classLikeSymbol) {
-            is CfirInterfaceSymbol -> ConeClassLikeType(
-                lookupTag = classLikeSymbol.toLookupTag(),
-                typeArguments = arguments,
-                isInterface = true,
-            )
-            is CfirStructSymbol -> ConeStructType(
-                lookupTag = classLikeSymbol.toLookupTag(),
-                typeArguments = arguments,
-            )
-            is CfirEnumSymbol -> ConeEnumType(
-                lookupTag = classLikeSymbol.toLookupTag(),
-                typeArguments = arguments,
-                isRefEnum = classLikeSymbol.isRefEnum,
-            )
-            else -> ConeClassLikeType(
-                lookupTag = classLikeSymbol.toLookupTag(),
-                typeArguments = arguments,
-            )
+            is CfirInterfaceSymbol -> {
+                ConeClassLikeType(
+                    lookupTag = classLikeSymbol.toLookupTag(),
+                    typeArguments = arguments,
+                    isInterface = true,
+                )
+            }
+
+            is CfirStructSymbol -> {
+                ConeStructType(
+                    lookupTag = classLikeSymbol.toLookupTag(),
+                    typeArguments = arguments,
+                )
+            }
+
+            is CfirEnumSymbol -> {
+                ConeEnumType(
+                    lookupTag = classLikeSymbol.toLookupTag(),
+                    typeArguments = arguments,
+                    isRefEnum = classLikeSymbol.isRefEnum,
+                )
+            }
+
+            else -> {
+                ConeClassLikeType(
+                    lookupTag = classLikeSymbol.toLookupTag(),
+                    typeArguments = arguments,
+                )
+            }
         }
     }
-
 
     /**
      * 把类型参数替换表转换为 cone substitutor。
@@ -1341,26 +1422,28 @@ private class GenericInstantiationAnalyzer(
     /**
      * 取得实例化成员冲突诊断使用的成员名称。
      */
-    private fun CfirFunction.instantiationMemberName(ownerName: Name): Name =
-        if (this is CfirConstructor) ownerName else symbol.name
+    private fun CfirFunction.instantiationMemberName(ownerName: Name): Name = if (this is CfirConstructor) ownerName else symbol.name
 
     /** 原生晚期碰撞只比较 STATIC 与当前实例化参数，不按声明指针或旧签名排除。 */
     private fun InstantiatedMemberSignature.conflictsWith(other: InstantiatedMemberSignature): Boolean =
-        isStatic == other.isStatic && areFunctionParameterTypesIdentical(
-            parameterTypes, other.parameterTypes, ConeSubstitutor.Empty, ConeSubstitutor.Empty,
-            checkerContext.session.typeContext,
-        )
+        isStatic == other.isStatic &&
+            areFunctionParameterTypesIdentical(
+                parameterTypes,
+                other.parameterTypes,
+                ConeSubstitutor.Empty,
+                ConeSubstitutor.Empty,
+                checkerContext.session.typeContext,
+            )
 
     /**
      * 渲染 class-like 声明的实例化名称。
      */
-    private fun CfirClassLikeDeclaration.renderInstantiationName(
-        substitutions: Map<CfirTypeParameterSymbol, ConeCangJieType>,
-    ): Name {
-        val arguments = typeParameters.joinToString(", ") { typeParameter ->
-            substitutions[typeParameter.symbol]?.renderForInstantiationDiagnostic()
-                ?: typeParameter.symbol.name.asString()
-        }
+    private fun CfirClassLikeDeclaration.renderInstantiationName(substitutions: Map<CfirTypeParameterSymbol, ConeCangJieType>): Name {
+        val arguments =
+            typeParameters.joinToString(", ") { typeParameter ->
+                substitutions[typeParameter.symbol]?.renderForInstantiationDiagnostic()
+                    ?: typeParameter.symbol.name.asString()
+            }
         return Name.identifier("${name.asString()}<$arguments>")
     }
 
@@ -1372,9 +1455,10 @@ private class GenericInstantiationAnalyzer(
     ): DeclarationInstantiationFrame? {
         val owner = this as? CfirTypeParameterRefsOwner ?: return null
         if (owner.typeParameters.isEmpty()) return null
-        val arguments = owner.typeParameters.map { typeParameter ->
-            substitutions[typeParameter.symbol] ?: return null
-        }
+        val arguments =
+            owner.typeParameters.map { typeParameter ->
+                substitutions[typeParameter.symbol] ?: return null
+            }
         return DeclarationInstantiationFrame(this, arguments)
     }
 
@@ -1441,9 +1525,7 @@ private class GenericInstantiationAnalyzer(
     /**
      * 从类型结构中收集允许集合内出现的类型参数符号。
      */
-    private fun ConeCangJieType.collectTypeParameterSymbols(
-        allowed: Set<CfirTypeParameterSymbol>,
-    ): Set<CfirTypeParameterSymbol> {
+    private fun ConeCangJieType.collectTypeParameterSymbols(allowed: Set<CfirTypeParameterSymbol>): Set<CfirTypeParameterSymbol> {
         val result = linkedSetOf<CfirTypeParameterSymbol>()
         val visited = IdentityHashMap<ConeCangJieType, Unit>()
         val workList = ArrayDeque<TypeTraversalItem>()
@@ -1599,10 +1681,21 @@ private class GenericInstantiationAnalyzer(
                 unionTypes.toList().structurallyEqual(otherUnion.unionTypes.toList(), visited, depth + 1)
             }
 
-            is ConePrimitiveType -> other is ConePrimitiveType && kind == other.kind
-            is ConeCStringType -> other is ConeCStringType
-            is ConeQuestType -> other is ConeQuestType
-            else -> false
+            is ConePrimitiveType -> {
+                other is ConePrimitiveType && kind == other.kind
+            }
+
+            is ConeCStringType -> {
+                other is ConeCStringType
+            }
+
+            is ConeQuestType -> {
+                other is ConeQuestType
+            }
+
+            else -> {
+                false
+            }
         }
     }
 
@@ -1630,38 +1723,76 @@ private class GenericInstantiationAnalyzer(
         if (depth >= TYPE_KEY_MAX_DEPTH) return "..."
         if (!visited.add(this)) return "..."
         return when (this) {
-            is ConeLookupTagBasedType -> buildString {
-                append(lookupTag.name.asString())
-                if (typeArguments.isNotEmpty()) {
-                    append(typeArguments.joinToString(prefix = "<", postfix = ">") {
-                        it.type.renderForInstantiationDiagnostic(visited, depth + 1)
-                    })
+            is ConeLookupTagBasedType -> {
+                buildString {
+                    append(lookupTag.name.asString())
+                    if (typeArguments.isNotEmpty()) {
+                        append(
+                            typeArguments.joinToString(prefix = "<", postfix = ">") {
+                                it.type.renderForInstantiationDiagnostic(visited, depth + 1)
+                            },
+                        )
+                    }
                 }
             }
 
-            is ConeTypeParameterType -> lookupTag.typeParameterSymbol.name.asString()
-            is ConeTupleType -> elementTypes.joinToString(prefix = "(", postfix = ")") {
-                it.renderForInstantiationDiagnostic(visited, depth + 1)
+            is ConeTypeParameterType -> {
+                lookupTag.typeParameterSymbol.name.asString()
             }
-            is ConeFunctionType -> buildString {
-                append(parameterTypes.joinToString(prefix = "(", postfix = ")") {
+
+            is ConeTupleType -> {
+                elementTypes.joinToString(prefix = "(", postfix = ")") {
                     it.renderForInstantiationDiagnostic(visited, depth + 1)
-                })
-                append(" -> ")
-                append(returnType.renderForInstantiationDiagnostic(visited, depth + 1))
+                }
             }
-            is ConeVArrayType -> "VArray<${elementType.renderForInstantiationDiagnostic(visited, depth + 1)}, $size>"
-            is ConePointerType -> "CPointer<${pointeeType.renderForInstantiationDiagnostic(visited, depth + 1)}>"
-            is ConeIntersectionType -> intersectedTypes.joinToString(prefix = "(", postfix = ")", separator = " & ") {
-                it.renderForInstantiationDiagnostic(visited, depth + 1)
+
+            is ConeFunctionType -> {
+                buildString {
+                    append(
+                        parameterTypes.joinToString(prefix = "(", postfix = ")") {
+                            it.renderForInstantiationDiagnostic(visited, depth + 1)
+                        },
+                    )
+                    append(" -> ")
+                    append(returnType.renderForInstantiationDiagnostic(visited, depth + 1))
+                }
             }
-            is ConeUnionType -> unionTypes.joinToString(prefix = "(", postfix = ")", separator = " | ") {
-                it.renderForInstantiationDiagnostic(visited, depth + 1)
+
+            is ConeVArrayType -> {
+                "VArray<${elementType.renderForInstantiationDiagnostic(visited, depth + 1)}, $size>"
             }
-            is ConePrimitiveType -> kind.typeName
-            is ConeCStringType -> "CString"
-            is ConeQuestType -> "?"
-            else -> javaClass.simpleName
+
+            is ConePointerType -> {
+                "CPointer<${pointeeType.renderForInstantiationDiagnostic(visited, depth + 1)}>"
+            }
+
+            is ConeIntersectionType -> {
+                intersectedTypes.joinToString(prefix = "(", postfix = ")", separator = " & ") {
+                    it.renderForInstantiationDiagnostic(visited, depth + 1)
+                }
+            }
+
+            is ConeUnionType -> {
+                unionTypes.joinToString(prefix = "(", postfix = ")", separator = " | ") {
+                    it.renderForInstantiationDiagnostic(visited, depth + 1)
+                }
+            }
+
+            is ConePrimitiveType -> {
+                kind.typeName
+            }
+
+            is ConeCStringType -> {
+                "CString"
+            }
+
+            is ConeQuestType -> {
+                "?"
+            }
+
+            else -> {
+                javaClass.simpleName
+            }
         }
     }
 
@@ -1740,10 +1871,11 @@ private class GenericInstantiationAnalyzer(
         substitutions: Map<CfirTypeParameterSymbol, ConeCangJieType>,
     ): DeclarationInstantiationKey {
         if (substitutions.isEmpty()) return DeclarationInstantiationKey(symbol, emptyList())
-        val arguments = (this as? CfirTypeParameterRefsOwner)
-            ?.typeParameters
-            ?.map { typeParameter -> substitutions.getValue(typeParameter.symbol) }
-            .orEmpty()
+        val arguments =
+            (this as? CfirTypeParameterRefsOwner)
+                ?.typeParameters
+                ?.map { typeParameter -> substitutions.getValue(typeParameter.symbol) }
+                .orEmpty()
         return DeclarationInstantiationKey(symbol, arguments)
     }
 
@@ -1767,7 +1899,7 @@ private class GenericInstantiationAnalyzer(
             CfirDeclarationOrigin.Synthetic.BuiltinArrayConstructor,
             CfirDeclarationOrigin.Synthetic.BuiltinPointerConstructor,
             CfirDeclarationOrigin.Synthetic.BuiltinCStringConstructor,
-                -> true
+            -> true
 
             else -> false
         }
@@ -1776,8 +1908,7 @@ private class GenericInstantiationAnalyzer(
     /**
      * 取得无限实例化诊断的根触发 source。
      */
-    private fun InstantiationTrigger.infiniteInstantiationSource(): CjSourceElement? =
-        source.takeIf { propagateSourceAsRoot }
+    private fun InstantiationTrigger.infiniteInstantiationSource(): CjSourceElement? = source.takeIf { propagateSourceAsRoot }
 
     /**
      * 取得循环实例化诊断应使用的 source。
@@ -1836,10 +1967,8 @@ private class GenericInstantiationAnalyzer(
 private data class GenericOwnerContext(
     /** 只有列表中的对象本身才属于声明父类型边。 */
     val superTypeRefs: List<CfirTypeRef>,
-
     /** owner 自己声明的类型参数身份。 */
     val typeParameterSymbols: Set<CfirTypeParameterSymbol>,
-
     /** 当前类型引用是否位于 typealias 声明的 RHS。 */
     val isTypeAlias: Boolean,
 )
@@ -1852,74 +1981,60 @@ private data class InstantiationTrigger(
      * 触发点解析到的符号。
      */
     val symbol: CfirBasedSymbol<*>?,
-
     /**
      * 被实例化的类型参数拥有者。
      */
     val declaration: CfirTypeParameterRefsOwner?,
-
     /**
      * 本次实例化使用的类型实参。
      */
     val typeArguments: List<ConeCangJieType>,
-
     /**
      * 与 [typeArguments] 按索引对应的精确源码位置。
      */
     val typeArgumentSources: List<CjSourceElement?> = emptyList(),
-
     /**
      * 诊断归属的源码位置。
      */
     val source: CjSourceElement?,
-
     /**
      * 触发点是否位于嵌套类型实参中。
      */
     val isNestedTypeArgument: Boolean,
-
     /**
      * 当前触发点是否是官方实例化完整性检查认可的真实泛型引用。
      */
     val checkStaticCompleteness: Boolean = false,
-
     /**
      * 是否允许把 source 作为根实例化触发点传播。
      */
     val propagateSourceAsRoot: Boolean = true,
-
     /**
      * 实例化重复父类型检查是否需要纳入 extend 接口。
      */
     val checkExtendInterfaces: Boolean = false,
-
     /**
      * 重复父接口诊断优先使用的 source。
      */
     val duplicateSuperInterfaceSource: CjSourceElement? = source,
-
     /**
      * 是否对该触发点执行实例化重复父接口检查。
      *
      * 声明父类型的一对一类型参数转发边只传播泛型关系，尚未形成具体或合流实例化。
      */
     val checkDuplicateSupertypes: Boolean = true,
-
     /**
      * 是否对该触发点执行实例化成员签名冲突检查。
      */
     val checkMemberSignatures: Boolean = false,
-
     /**
      * 直接成员参与冲突时使用的诊断 source。
      */
     val ownMemberConflictSource: CjSourceElement? = source,
-
     /**
      * 内建 extend 目标 key。
      */
     val builtinTargetKey: CfirExtendTargetKey? = null,
-
     /**
      * 内建 extend 的具体实例化类型。
      */
@@ -1931,14 +2046,15 @@ private data class InstantiationTrigger(
      */
     val targetDeclaration: CfirDeclaration?
         get() {
-            val typeAlias = (declaration as? CfirConstructor)
-                ?.typeAliasConstructorInfo
-                ?.typeAliasSymbol
-                ?.cfir
+            val typeAlias =
+                (declaration as? CfirConstructor)
+                    ?.typeAliasConstructorInfo
+                    ?.typeAliasSymbol
+                    ?.cfir
             return typeAlias ?: (declaration as? CfirDeclaration)
                 ?.takeIf {
                     it.origin == CfirDeclarationOrigin.Source ||
-                            it.origin == CfirDeclarationOrigin.Library
+                        it.origin == CfirDeclarationOrigin.Library
                 }
         }
 }
@@ -1951,7 +2067,6 @@ private data class TypeParameterEdge(
      * 边指向的类型参数。
      */
     val to: CfirTypeParameterSymbol,
-
     /**
      * 该边是否表示扩张依赖。
      */
@@ -1966,7 +2081,6 @@ private data class TypeTraversalItem(
      * 待遍历类型。
      */
     val type: ConeCangJieType,
-
     /**
      * 当前递归深度。
      */
@@ -1981,7 +2095,6 @@ private data class DeclarationInstantiationFrame(
      * 当前正在处理的声明。
      */
     val declaration: CfirDeclaration,
-
     /**
      * 当前声明实例化类型实参。
      */
@@ -1996,17 +2109,14 @@ private data class InstantiationContext(
      * 触发实例化的源码位置。
      */
     val source: CjSourceElement,
-
     /**
      * 当前实例化目标声明。
      */
     val targetDeclaration: CfirDeclaration?,
-
     /**
      * 直接成员参与冲突时使用的诊断 source。
      */
     val ownMemberConflictSource: CjSourceElement,
-
     /**
      * 是否由具体构造调用建立，跨声明时诊断 source 应跟随当前扩张边。
      */
@@ -2021,7 +2131,6 @@ private class TypePairKey(
      * 左侧类型对象。
      */
     private val left: ConeCangJieType,
-
     /**
      * 右侧类型对象。
      */
@@ -2030,14 +2139,12 @@ private class TypePairKey(
     /**
      * 基于左右类型对象身份比较 key。
      */
-    override fun equals(other: Any?): Boolean =
-        other is TypePairKey && left === other.left && right === other.right
+    override fun equals(other: Any?): Boolean = other is TypePairKey && left === other.left && right === other.right
 
     /**
      * 基于左右类型对象身份计算 hash。
      */
-    override fun hashCode(): Int =
-        31 * System.identityHashCode(left) + System.identityHashCode(right)
+    override fun hashCode(): Int = 31 * System.identityHashCode(left) + System.identityHashCode(right)
 }
 
 /**
@@ -2048,37 +2155,30 @@ private data class InstantiatedMemberSignature(
      * 原始函数声明。
      */
     val function: CfirFunction,
-
     /**
      * 签名名称，构造器使用 owner 名称。
      */
     val name: Name,
-
     /**
      * 函数是否为 static。
      */
     val isStatic: Boolean,
-
     /**
      * 替换后的参数类型列表。
      */
     val parameterTypes: List<ConeCangJieType>,
-
     /**
      * 签名中是否仍含有泛型类型。
      */
     val hasGenericTypes: Boolean,
-
     /**
      * 继承成员在实例化前的稳定来源。
      */
     val inheritedMemberOrigin: InstantiatedMemberOrigin?,
-
     /**
      * 是否是当前 class-like/extend 自身声明的直接成员。
      */
     val isOwnMember: Boolean,
-
     /** scope 产生该签名时保留的 extend/interface 来源，供按 owner 构造实例化成员组。 */
     val lookupProvenance: CfirCallableLookupProvenance = CfirCallableLookupProvenance.None,
 )
@@ -2088,8 +2188,9 @@ private data class InstantiatedMemberSignature(
  */
 private sealed interface InstantiatedMemberOrigin {
     /** use-site scope 保留的直接输入成员/owner 实例身份。 */
-    data class Scope(val identity: CfirInstantiationMemberIdentity) : InstantiatedMemberOrigin
-
+    data class Scope(
+        val identity: CfirInstantiationMemberIdentity,
+    ) : InstantiatedMemberOrigin
 }
 
 /**
@@ -2100,7 +2201,6 @@ private data class DeclarationInstantiationKey(
      * 声明符号。
      */
     val symbol: CfirBasedSymbol<*>,
-
     /**
      * 类型实参 key 列表。
      */
@@ -2169,7 +2269,6 @@ private data class SourceKey(
      * 起始偏移。
      */
     val startOffset: Int,
-
     /**
      * 结束偏移。
      */

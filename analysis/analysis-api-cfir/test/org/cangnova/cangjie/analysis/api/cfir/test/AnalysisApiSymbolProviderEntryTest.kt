@@ -3,6 +3,7 @@ package org.cangnova.cangjie.analysis.api.cfir.test
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.CaSession
+import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.api.symbols.CaAnonymousFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaEnumConstructorSymbol
@@ -19,7 +20,6 @@ import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolLocation
 import org.cangnova.cangjie.analysis.api.symbols.name
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
-import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjDeclaration
@@ -146,11 +146,15 @@ class AnalysisApiSymbolProviderEntryTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun mainFunctionSymbolAndPropertyAccessorReturnType(mainFile: CjFile) {
         val mainFunction = PsiTreeUtil.findChildrenOfType(mainFile, CjMainFunction::class.java).single()
-        val getterDeclaration = PsiTreeUtil.findChildrenOfType(mainFile, CjPropertyAccessor::class.java)
-            .single { accessor -> accessor.isGetter }
-        val returnedExpression = PsiTreeUtil.findChildrenOfType(getterDeclaration, CjReturnExpression::class.java)
-            .single()
-            .returnedExpression
+        val getterDeclaration =
+            PsiTreeUtil
+                .findChildrenOfType(mainFile, CjPropertyAccessor::class.java)
+                .single { accessor -> accessor.isGetter }
+        val returnedExpression =
+            PsiTreeUtil
+                .findChildrenOfType(getterDeclaration, CjReturnExpression::class.java)
+                .single()
+                .returnedExpression
         assertNotNull(returnedExpression)
 
         analyzeForTest(mainFile) {

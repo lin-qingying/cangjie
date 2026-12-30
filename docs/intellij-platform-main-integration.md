@@ -1,6 +1,6 @@
 # IntelliJ 平台发布改造合并到 main
 
-2026 年 12 月 30 日，将 `release/cangjie-1.2.0-ij-matrix` 的平台构建与正式发布改造整合到主仓 `main`。采用一个 squash 整合提交，来源为发布分支 `53385b757f83fc1bc1cd2e144dd31b8fc69d2465` 和原 main `16f684be55a1e89d473c58c2dae426d533e51380`，发布分支保留原始提交记录。
+2026 年 12 月 30 日，将 `release/cangjie-1.2.0-ij-matrix` 的平台构建与正式发布改造整合为主仓 `main` 的 PR #53。采用一个 squash 整合提交，来源为发布分支 `53385b757f83fc1bc1cd2e144dd31b8fc69d2465` 和原 main `16f684be55a1e89d473c58c2dae426d533e51380`，发布分支保留原始提交记录。
 
 合并保留 main 的 PSI 修改、二进制声明隔离、并发容器查询、入口函数符号和宏需求运行期修复，并保留平台发布分支的 261/262/263 构建矩阵、完整工件契约及公共 Kotlin 编译器配置。八处冲突按语义处理，没有覆盖整边。main 的 Maven 镜像、flatc 下载和固定 stdx 直链/SHA 配置继续保留。`gradle.properties` 和 release-please manifest 统一记录主仓正式版本 `1.2.0`。
 

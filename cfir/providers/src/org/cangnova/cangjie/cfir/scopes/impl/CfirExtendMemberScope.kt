@@ -196,9 +196,24 @@ class CfirExtendMemberScope internal constructor(
     ) {
         // 准备阶段已冻结完整输入；缓存存取和 owner 登记不能反复遍历同一继承成员图。
         // equals 仍比较全部语义字段，copy 会为新输入重新计算，保留内容变化的失效契约。
-        private val inputHashCode = listOf(sources, structuralProvider, candidates, owners, inheritedInterfaces,
-            nominalScope, receivers, instantiationOwners, matchedPeers, peerDispositions, peerFacts, peerOwners,
-            peerInheritedInterfaces, nominalInheritanceMembers, eligiblePeers).hashCode()
+        private val inputHashCode =
+            listOf(
+                sources,
+                structuralProvider,
+                candidates,
+                owners,
+                inheritedInterfaces,
+                nominalScope,
+                receivers,
+                instantiationOwners,
+                matchedPeers,
+                peerDispositions,
+                peerFacts,
+                peerOwners,
+                peerInheritedInterfaces,
+                nominalInheritanceMembers,
+                eligiblePeers,
+            ).hashCode()
 
         override fun hashCode(): Int = inputHashCode
 
@@ -312,156 +327,341 @@ class CfirExtendMemberScope internal constructor(
                 // 同一稳定输入内，逻辑 owner→receiver 的完整替换与成员身份无关。
                 // 共享完成映射，成员仍分别复制并应用 physical→logical 参数投影。
                 val ownerMappings = linkedMapOf<ReceiverKey, SubstitutionInput?>()
-                fun ownerMapping(owner: CfirExtend, receiver: ConeCangJieType): SubstitutionInput? {
+
+                fun ownerMapping(
+                    owner: CfirExtend,
+                    receiver: ConeCangJieType,
+                ): SubstitutionInput? {
                     val key = ReceiverKey(owner, receiver)
                     if (ownerMappings.containsKey(key)) return ownerMappings[key]
-                    return captured(owner, findExtendDeclarationSubstitution(session, owner, receiver, sources.symbols, structuralProvider, aliasExpansion))
-                        .also { ownerMappings[key] = it }
+                    return captured(
+                        owner,
+                        findExtendDeclarationSubstitution(session, owner, receiver, sources.symbols, structuralProvider, aliasExpansion),
+                    ).also { ownerMappings[key] = it }
                 }
-                for (owner in owners) for (receiver in receiverTypes) {
-                    val input = completed.getValue(owner)
-                    val pattern = input.targetRef.coneTypeOrNull
-                    val direct = pattern?.let { createExtendDeclarationSubstitution(session, owner, it, receiver, sources.symbols, aliasExpansion) }
-                    val receiverOwner = (receiver as? ConeLookupTagBasedType)?.lookupTag?.toSymbol(session, sources.symbols) as? CfirClassLikeSymbol<*>
-                    val deferred = direct == null && allowBare && receiverOwner != null && pattern is ConeLookupTagBasedType && receiver is ConeLookupTagBasedType &&
-                        pattern.typeArguments.isNotEmpty() && pattern.classIdOrPrimitiveClassId == receiver.classIdOrPrimitiveClassId &&
-                        receiver.isBareOrDeclarationSelfTypeOf(receiverOwner)
-                    val state = if (direct != null) Applicability.EXACT else if (deferred) Applicability.DEFERRED_BARE else Applicability.INAPPLICABLE
-                    val resolvedOwnerMapping = ownerMapping(owner, receiver)
-                    val members = linkedMapOf<CfirBasedSymbol<*>, SubstitutionInput>()
-                    for (member in input.members) {
-                        val projection = input.snapshot?.ownerTypeParameterMappingFor(member).orEmpty()
-                        val logical = input.snapshot?.logicalOwnerFor(member) as? CfirExtend ?: owner
-                        val mapped = ownerMapping(logical, receiver)
-                        if (mapped == null && state == Applicability.INAPPLICABLE) continue
-                        check(mapped != null || state == Applicability.DEFERRED_BARE) {
-                            "An exact member requires its prepared logical owner mapping"
+                for (owner in owners) {
+                    for (receiver in receiverTypes) {
+                        val input = completed.getValue(owner)
+                        val pattern = input.targetRef.coneTypeOrNull
+                        val direct =
+                            pattern?.let {
+                                createExtendDeclarationSubstitution(
+                                    session,
+                                    owner,
+                                    it,
+                                    receiver,
+                                    sources.symbols,
+                                    aliasExpansion,
+                                )
+                            }
+                        val receiverOwner =
+                            (receiver as? ConeLookupTagBasedType)?.lookupTag?.toSymbol(
+                                session,
+                                sources.symbols,
+                            ) as? CfirClassLikeSymbol<*>
+                        val deferred =
+                            direct == null && allowBare && receiverOwner != null && pattern is ConeLookupTagBasedType &&
+                                receiver is ConeLookupTagBasedType &&
+                                pattern.typeArguments.isNotEmpty() &&
+                                pattern.classIdOrPrimitiveClassId == receiver.classIdOrPrimitiveClassId &&
+                                receiver.isBareOrDeclarationSelfTypeOf(receiverOwner)
+                        val state =
+                            if (direct !=
+                                null
+                            ) {
+                                Applicability.EXACT
+                            } else if (deferred) {
+                                Applicability.DEFERRED_BARE
+                            } else {
+                                Applicability.INAPPLICABLE
+                            }
+                        val resolvedOwnerMapping = ownerMapping(owner, receiver)
+                        val members = linkedMapOf<CfirBasedSymbol<*>, SubstitutionInput>()
+                        for (member in input.members) {
+                            val projection = input.snapshot?.ownerTypeParameterMappingFor(member).orEmpty()
+                            val logical = input.snapshot?.logicalOwnerFor(member) as? CfirExtend ?: owner
+                            val mapped = ownerMapping(logical, receiver)
+                            if (mapped == null && state == Applicability.INAPPLICABLE) continue
+                            check(mapped != null || state == Applicability.DEFERRED_BARE) {
+                                "An exact member requires its prepared logical owner mapping"
+                            }
+                            val values =
+                                if (mapped !=
+                                    null
+                                ) {
+                                    LinkedHashMap(mapped.replacements)
+                                } else {
+                                    linkedMapOf<TypeConstructorMarker, ConeCangJieType>().apply {
+                                        // 延后调用只保留声明模板；没有 receiver 匹配成功的承诺。
+                                        completed.getValue(logical).parameters.forEach { (parameter, _) ->
+                                            put(parameter.symbol.toLookupTag(), parameter.symbol.constructType())
+                                        }
+                                    }
+                                }
+                            if (projection.isNotEmpty()) {
+                                check(mapped != null || state == Applicability.DEFERRED_BARE) {
+                                    "A projected member requires its logical owner's completed receiver mapping"
+                                }
+                                val substitutor = mapped?.let(::runtime)
+                                projection.forEach { (physical, target) ->
+                                    values[physical.symbol.toLookupTag()] =
+                                        substitutor?.substituteOrSelf(target.symbol.constructType()) ?: target.symbol.constructType()
+                                }
+                            }
+                            members[member.symbol] = SubstitutionInput(immutableMap(values), mapped?.receiver ?: receiver)
                         }
-                        val values = if (mapped != null) LinkedHashMap(mapped.replacements) else linkedMapOf<TypeConstructorMarker, ConeCangJieType>().apply {
-                            // 延后调用只保留声明模板；没有 receiver 匹配成功的承诺。
-                            completed.getValue(logical).parameters.forEach { (parameter, _) -> put(parameter.symbol.toLookupTag(), parameter.symbol.constructType()) }
-                        }
-                        if (projection.isNotEmpty()) {
-                            check(mapped != null || state == Applicability.DEFERRED_BARE) { "A projected member requires its logical owner's completed receiver mapping" }
-                            val substitutor = mapped?.let(::runtime)
-                            projection.forEach { (physical, target) -> values[physical.symbol.toLookupTag()] =
-                                substitutor?.substituteOrSelf(target.symbol.constructType()) ?: target.symbol.constructType() }
-                        }
-                        members[member.symbol] = SubstitutionInput(immutableMap(values), mapped?.receiver ?: receiver)
+                        receivers[ReceiverKey(owner, receiver)] =
+                            ReceiverInput(
+                                state,
+                                captured(owner, direct),
+                                resolvedOwnerMapping,
+                                Collections.unmodifiableMap(members),
+                            )
                     }
-                    receivers[ReceiverKey(owner, receiver)] = ReceiverInput(state, captured(owner, direct), resolvedOwnerMapping,
-                        Collections.unmodifiableMap(members))
                 }
-                val replaced = completed.values.flatMap { input -> input.snapshot?.let { snapshot ->
-                    completed.keys.flatMap { snapshot.commonCounterpartsFor(it) }.filterIsInstance<CfirExtend>()
-                }.orEmpty() }.toSet()
+                val replaced =
+                    completed.values
+                        .flatMap { input ->
+                            input.snapshot
+                                ?.let { snapshot ->
+                                    completed.keys.flatMap { snapshot.commonCounterpartsFor(it) }.filterIsInstance<CfirExtend>()
+                                }.orEmpty()
+                        }.toSet()
                 val instantiationOwners = owners.filterNot { it in replaced }.toSet()
                 // 运行时表只消费已完成 receiver 判定中的有效候选；无效主行仍完整保留为 peer 列。
                 // 理想类型族必须读取每个候选自己的 concreteReceiverType，声明检查不受此限制。
-                val runtimePrimaryOwners = candidates.filter { candidate ->
-                    candidate.extend in instantiationOwners && scopeOwner.includesDirectExtend(candidate.extend) &&
-                        receivers.getValue(ReceiverKey(candidate.extend, candidate.concreteReceiverType)).applicability != Applicability.INAPPLICABLE
-                }.mapTo(linkedSetOf()) { it.extend }
+                val runtimePrimaryOwners =
+                    candidates
+                        .filter { candidate ->
+                            candidate.extend in instantiationOwners && scopeOwner.includesDirectExtend(candidate.extend) &&
+                                receivers.getValue(ReceiverKey(candidate.extend, candidate.concreteReceiverType)).applicability !=
+                                Applicability.INAPPLICABLE
+                        }.mapTo(linkedSetOf()) { it.extend }
                 val peers = linkedMapOf<CfirExtend, Set<CfirExtend>>()
                 val dispositions = linkedMapOf<Pair<CfirExtend, CfirExtend>, CfirExtendMemberPeerDisposition>()
                 val peerFacts = linkedMapOf<Pair<CfirExtend, CfirExtend>, CfirExtendMemberPeerFacts>()
                 val peerOwners = linkedMapOf<Pair<CfirExtend, CfirExtend>, PeerOwnerInput>()
                 // 普通查找只请求候选、声明头与 receiver 映射；peer 矩阵由实例化检查视图拥有。
                 // 实例化表入口核验视图与主 owner 域，不能把未请求的矩阵作为已完成空表读取。
-                if (memberScopeView == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) for (owner in owners) {
-                    // 完成矩阵按本作用域的实际主 owner 域准备；被排除的主 owner 仍完整保留为 peer 输入。
-                    // 同级可见/不可见、约束与接口关系不能因主域收窄而丢失。
-                    if (!scopeOwner.includesDirectExtend(owner) && owner !== instantiationOwner) continue
-                    if (scopeOwner !is CfirMemberScopeOwner.ExtendInstantiation && owner !== instantiationOwner && owner !in runtimePrimaryOwners) continue
-                    val ownerTarget = completed.getValue(owner).targetRef.coneTypeOrNull
-                    val semanticTarget = ownerTarget?.fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
-                    val bucket = semanticTarget?.extendTargetKey?.let { key ->
-                        extendsForTarget(key, extendProvider, semanticTarget).map { it.extend }.toSet()
-                    }.orEmpty()
-                    val matched = owners.filter { peer -> peer === owner ||
-                        if (memberScopeView == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) peer in bucket
-                        else ownerTarget?.let { receiver -> completed.getValue(peer).targetRef.coneTypeOrNull?.let { pattern ->
-                            createExtendDeclarationSubstitution(session, peer, pattern, receiver, sources.symbols, aliasExpansion)
-                        } } != null }.toSet()
-                    peers[owner] = Collections.unmodifiableSet(matched)
-                    if (memberScopeView == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) for (peer in matched) {
-                        val ownerInput = completed.getValue(owner)
-                        val peerInput = completed.getValue(peer)
-                        val input = CfirExtendMemberPeerPreparationInput(sources, checkNotNull(structuralProvider),
-                            ownerInput.targetRef.coneTypeOrNull, peerInput.targetRef.coneTypeOrNull,
-                            ownerInput.superTypeRefs.mapNotNull { it.coneTypeOrNull },
-                            peerInput.superTypeRefs.mapNotNull { it.coneTypeOrNull },
-                            ownerInput.parameters.map { it.first.symbol },
-                            ownerInput.parameters.associate { it.first.symbol to it.second.mapNotNull { bound -> bound.coneTypeOrNull } },
-                            aliasExpansion)
-                        val facts = session.extendRuleQueryService.prepareExtendMemberPeerFacts(owner, peer, input)
-                        peerFacts[owner to peer] = facts
-                        dispositions[owner to peer] = session.extendRuleQueryService.extendMemberPeerDecision(facts).disposition
-                        // inactive 与约束不可见分开：只对真实有资格的 peer 准备成员与接口图。
-                        if (peer !== owner && (peer !in instantiationOwners ||
-                            peer !in session.instantiationRelatedPreparedMemberExtends(owner, listOf(peer), CfirAccessContext(
-                                useSiteFile = owner.getContainingFile(), containingDeclarations = listOf(owner), receiverType = receiverType,
-                                lookupOrigin = CfirLookupOrigin.MEMBER, kind = CfirAccessKind.EXTEND,
-                            )) {
-                                dispositions.getValue(owner to it)
-                            })) continue
-                        if (ownerTarget == null || ownerTarget.containsErrorType() ||
-                            peerInput.targetRef.coneTypeOrNull == null || peerInput.targetRef.coneTypeOrNull?.containsErrorType() == true) continue
-                        val destination = checkNotNull(ownerTarget).fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
-                        val pattern = checkNotNull(peerInput.targetRef.coneTypeOrNull)
-                            .fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
-                        val structural = prepareExtendMemberTypeMapping(session, pattern, destination, sources.symbols, aliasExpansion)
-                        val projected = createTypeSubstitutorByTypeConstructor(structural, session.typeContext, false)
-                        val mapping = SubstitutionInput(structural, projected.substituteOrSelf(pattern))
-                        val visible = createExtendDeclarationSubstitution(session, peer, pattern, destination, sources.symbols, aliasExpansion) != null
-                        // peer 的每个成员消费同一逻辑 owner 的结构映射；映射产品只属于当前 destination。
-                        val logicalMappings = linkedMapOf<CfirExtend, Pair<ConeCangJieType, SubstitutionInput>>()
-                        logicalMappings[peer] = pattern to mapping
-                        val memberMappings = peerInput.members.associate { member ->
-                            val logical = peerInput.snapshot?.logicalOwnerFor(member) as? CfirExtend ?: peer
-                            // 成员映射与 peer 映射共用规范 owner 类型，不能把临时 alias 属性带入完成输入。
-                            val logicalMapping = logicalMappings.getOrPut(logical) {
-                                val logicalPattern = checkNotNull(completed.getValue(logical).targetRef.coneTypeOrNull)
-                                    .fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
-                                val replacements = immutableMap(prepareExtendMemberTypeMapping(session, logicalPattern, destination, sources.symbols, aliasExpansion))
-                                val substitutor = createTypeSubstitutorByTypeConstructor(replacements, session.typeContext, false)
-                                logicalPattern to SubstitutionInput(replacements, substitutor.substituteOrSelf(logicalPattern))
+                if (memberScopeView == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) {
+                    for (owner in owners) {
+                        // 完成矩阵按本作用域的实际主 owner 域准备；被排除的主 owner 仍完整保留为 peer 输入。
+                        // 同级可见/不可见、约束与接口关系不能因主域收窄而丢失。
+                        if (!scopeOwner.includesDirectExtend(owner) && owner !== instantiationOwner) continue
+                        if (scopeOwner !is CfirMemberScopeOwner.ExtendInstantiation && owner !== instantiationOwner &&
+                            owner !in runtimePrimaryOwners
+                        ) {
+                            continue
+                        }
+                        val ownerTarget = completed.getValue(owner).targetRef.coneTypeOrNull
+                        val semanticTarget = ownerTarget?.fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+                        val bucket =
+                            semanticTarget
+                                ?.extendTargetKey
+                                ?.let { key ->
+                                    extendsForTarget(key, extendProvider, semanticTarget).map { it.extend }.toSet()
+                                }.orEmpty()
+                        val matched =
+                            owners
+                                .filter { peer ->
+                                    peer === owner ||
+                                        if (memberScopeView == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) {
+                                            peer in bucket
+                                        } else {
+                                            ownerTarget?.let { receiver ->
+                                                completed.getValue(peer).targetRef.coneTypeOrNull?.let { pattern ->
+                                                    createExtendDeclarationSubstitution(
+                                                        session,
+                                                        peer,
+                                                        pattern,
+                                                        receiver,
+                                                        sources.symbols,
+                                                        aliasExpansion,
+                                                    )
+                                                }
+                                            } != null
+                                        }
+                                }.toSet()
+                        peers[owner] = Collections.unmodifiableSet(matched)
+                        if (memberScopeView == CfirCjmpMemberScopeView.CJMP_INSTANTIATION) {
+                            for (peer in matched) {
+                                val ownerInput = completed.getValue(owner)
+                                val peerInput = completed.getValue(peer)
+                                val input =
+                                    CfirExtendMemberPeerPreparationInput(
+                                        sources,
+                                        checkNotNull(structuralProvider),
+                                        ownerInput.targetRef.coneTypeOrNull,
+                                        peerInput.targetRef.coneTypeOrNull,
+                                        ownerInput.superTypeRefs.mapNotNull { it.coneTypeOrNull },
+                                        peerInput.superTypeRefs.mapNotNull { it.coneTypeOrNull },
+                                        ownerInput.parameters.map { it.first.symbol },
+                                        ownerInput.parameters.associate {
+                                            it.first.symbol to
+                                                it.second.mapNotNull { bound -> bound.coneTypeOrNull }
+                                        },
+                                        aliasExpansion,
+                                    )
+                                val facts = session.extendRuleQueryService.prepareExtendMemberPeerFacts(owner, peer, input)
+                                peerFacts[owner to peer] = facts
+                                dispositions[owner to peer] = session.extendRuleQueryService.extendMemberPeerDecision(facts).disposition
+                                // inactive 与约束不可见分开：只对真实有资格的 peer 准备成员与接口图。
+                                if (peer !== owner && (
+                                        peer !in instantiationOwners ||
+                                            peer !in
+                                            session.instantiationRelatedPreparedMemberExtends(
+                                                owner,
+                                                listOf(peer),
+                                                CfirAccessContext(
+                                                    useSiteFile = owner.getContainingFile(),
+                                                    containingDeclarations = listOf(owner),
+                                                    receiverType = receiverType,
+                                                    lookupOrigin = CfirLookupOrigin.MEMBER,
+                                                    kind = CfirAccessKind.EXTEND,
+                                                ),
+                                            ) {
+                                                dispositions.getValue(owner to it)
+                                            }
+                                    )
+                                ) {
+                                    continue
+                                }
+                                if (ownerTarget == null || ownerTarget.containsErrorType() ||
+                                    peerInput.targetRef.coneTypeOrNull == null ||
+                                    peerInput.targetRef.coneTypeOrNull?.containsErrorType() == true
+                                ) {
+                                    continue
+                                }
+                                val destination =
+                                    checkNotNull(
+                                        ownerTarget,
+                                    ).fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+                                val pattern =
+                                    checkNotNull(peerInput.targetRef.coneTypeOrNull)
+                                        .fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+                                val structural =
+                                    prepareExtendMemberTypeMapping(session, pattern, destination, sources.symbols, aliasExpansion)
+                                val projected = createTypeSubstitutorByTypeConstructor(structural, session.typeContext, false)
+                                val mapping = SubstitutionInput(structural, projected.substituteOrSelf(pattern))
+                                val visible =
+                                    createExtendDeclarationSubstitution(
+                                        session,
+                                        peer,
+                                        pattern,
+                                        destination,
+                                        sources.symbols,
+                                        aliasExpansion,
+                                    ) !=
+                                        null
+                                // peer 的每个成员消费同一逻辑 owner 的结构映射；映射产品只属于当前 destination。
+                                val logicalMappings = linkedMapOf<CfirExtend, Pair<ConeCangJieType, SubstitutionInput>>()
+                                logicalMappings[peer] = pattern to mapping
+                                val memberMappings =
+                                    peerInput.members.associate { member ->
+                                        val logical = peerInput.snapshot?.logicalOwnerFor(member) as? CfirExtend ?: peer
+                                        // 成员映射与 peer 映射共用规范 owner 类型，不能把临时 alias 属性带入完成输入。
+                                        val logicalMapping =
+                                            logicalMappings.getOrPut(logical) {
+                                                val logicalPattern =
+                                                    checkNotNull(completed.getValue(logical).targetRef.coneTypeOrNull)
+                                                        .fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+                                                val replacements =
+                                                    immutableMap(
+                                                        prepareExtendMemberTypeMapping(
+                                                            session,
+                                                            logicalPattern,
+                                                            destination,
+                                                            sources.symbols,
+                                                            aliasExpansion,
+                                                        ),
+                                                    )
+                                                val substitutor =
+                                                    createTypeSubstitutorByTypeConstructor(replacements, session.typeContext, false)
+                                                logicalPattern to
+                                                    SubstitutionInput(replacements, substitutor.substituteOrSelf(logicalPattern))
+                                            }
+                                        val values = LinkedHashMap(logicalMapping.second.replacements)
+                                        val logicalSubstitutor = createTypeSubstitutorByTypeConstructor(values, session.typeContext, false)
+                                        peerInput.snapshot?.ownerTypeParameterMappingFor(member).orEmpty().forEach { (physical, target) ->
+                                            values[physical.symbol.toLookupTag()] =
+                                                logicalSubstitutor.substituteOrSelf(target.symbol.constructType())
+                                        }
+                                        member.symbol to
+                                            SubstitutionInput(
+                                                immutableMap(values),
+                                                logicalSubstitutor.substituteOrSelf(logicalMapping.first),
+                                            )
+                                    }
+                                val interfaces =
+                                    peerInput.superTypeRefs.mapNotNull { ref ->
+                                        ref.coneTypeOrNull?.let { type ->
+                                            ref to
+                                                projected
+                                                    .substituteOrSelf(
+                                                        type,
+                                                    ).fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+                                        }
+                                    }
+                                val relationMapping =
+                                    generateGenericTypeMapping(destination, pattern, session.typeContext) {
+                                        it.fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+                                    }
+                                val leftInterfaces =
+                                    ownerInput.superTypeRefs.mapNotNull { it.coneTypeOrNull }.map {
+                                        relationMapping
+                                            .substituteOrSelf(
+                                                it,
+                                            ).fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+                                    }
+                                val rightInterfaces =
+                                    peerInput.superTypeRefs.mapNotNull { it.coneTypeOrNull }.map {
+                                        relationMapping
+                                            .substituteOrSelf(
+                                                it,
+                                            ).fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+                                    }
+                                val related =
+                                    leftInterfaces.any { left ->
+                                        rightInterfaces.any { right ->
+                                            AbstractTypeChecker.isSubtypeOf(session.typeContext, left, right) ||
+                                                AbstractTypeChecker.isSubtypeOf(session.typeContext, right, left)
+                                        }
+                                    }
+                                peerOwners[owner to peer] =
+                                    PeerOwnerInput(
+                                        visible,
+                                        related,
+                                        mapping,
+                                        peerInput.members,
+                                        Collections.unmodifiableMap(memberMappings),
+                                        Collections.unmodifiableList(interfaces),
+                                    )
                             }
-                            val values = LinkedHashMap(logicalMapping.second.replacements)
-                            val logicalSubstitutor = createTypeSubstitutorByTypeConstructor(values, session.typeContext, false)
-                            peerInput.snapshot?.ownerTypeParameterMappingFor(member).orEmpty().forEach { (physical, target) ->
-                                values[physical.symbol.toLookupTag()] = logicalSubstitutor.substituteOrSelf(target.symbol.constructType())
-                            }
-                            member.symbol to SubstitutionInput(immutableMap(values), logicalSubstitutor.substituteOrSelf(logicalMapping.first))
                         }
-                        val interfaces = peerInput.superTypeRefs.mapNotNull { ref -> ref.coneTypeOrNull?.let { type ->
-                            ref to projected.substituteOrSelf(type).fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
-                        } }
-                        val relationMapping = generateGenericTypeMapping(destination, pattern, session.typeContext) {
-                            it.fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
-                        }
-                        val leftInterfaces = ownerInput.superTypeRefs.mapNotNull { it.coneTypeOrNull }.map {
-                            relationMapping.substituteOrSelf(it).fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
-                        }
-                        val rightInterfaces = peerInput.superTypeRefs.mapNotNull { it.coneTypeOrNull }.map {
-                            relationMapping.substituteOrSelf(it).fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
-                        }
-                        val related = leftInterfaces.any { left -> rightInterfaces.any { right ->
-                            AbstractTypeChecker.isSubtypeOf(session.typeContext, left, right) ||
-                                AbstractTypeChecker.isSubtypeOf(session.typeContext, right, left)
-                        } }
-                        peerOwners[owner to peer] = PeerOwnerInput(visible, related, mapping, peerInput.members,
-                            Collections.unmodifiableMap(memberMappings), Collections.unmodifiableList(interfaces))
                     }
                 }
                 if (owners.associateWith(::capture) != completed) continue
-                return ScopeInput(sources, structuralProvider, Collections.unmodifiableList(candidates.toList()),
-                    Collections.unmodifiableMap(completed), emptyMap(), null, Collections.unmodifiableMap(receivers),
-                    Collections.unmodifiableSet(instantiationOwners), Collections.unmodifiableMap(peers), Collections.unmodifiableMap(dispositions),
-                    Collections.unmodifiableMap(peerFacts), Collections.unmodifiableMap(peerOwners), emptyMap(),
-                    eligiblePeers = Collections.unmodifiableMap(owners.associateWith { owner ->
-                        Collections.unmodifiableList(peerOwners.keys.filter { it.first === owner }.map { it.second })
-                    }))
+                return ScopeInput(
+                    sources,
+                    structuralProvider,
+                    Collections.unmodifiableList(candidates.toList()),
+                    Collections.unmodifiableMap(completed),
+                    emptyMap(),
+                    null,
+                    Collections.unmodifiableMap(receivers),
+                    Collections.unmodifiableSet(instantiationOwners),
+                    Collections.unmodifiableMap(peers),
+                    Collections.unmodifiableMap(dispositions),
+                    Collections.unmodifiableMap(peerFacts),
+                    Collections.unmodifiableMap(peerOwners),
+                    emptyMap(),
+                    eligiblePeers =
+                        Collections.unmodifiableMap(
+                            owners.associateWith { owner ->
+                                Collections.unmodifiableList(peerOwners.keys.filter { it.first === owner }.map { it.second })
+                            },
+                        ),
+                )
             }
         }
 
@@ -592,8 +792,12 @@ class CfirExtendMemberScope internal constructor(
             // matchedPeers 的键就是本次完整准备的主 owner 域；peer 身份不授予主行查询权限。
             check(owner in scopeInput.matchedPeers) { "Declaration inheritance requires a prepared primary owner" }
             val ownerInput = scopeInput.owners.getValue(owner)
-            val relatedExtends = scopeInput.peerOwners.filter { (pair, input) -> pair.first === owner && input.inRootInheritRelation }
-                .keys.map { it.second }.toSet()
+            val relatedExtends =
+                scopeInput.peerOwners
+                    .filter { (pair, input) -> pair.first === owner && input.inRootInheritRelation }
+                    .keys
+                    .map { it.second }
+                    .toSet()
             val visible = CfirDeclarationInheritanceTableBuilder(session, owner, relatedExtends)
             val invisible = CfirDeclarationInheritanceTableBuilder(session, owner, relatedExtends)
             val visibleDeclarations = CfirDeclarationInheritanceTableBuilder(session, owner, relatedExtends)

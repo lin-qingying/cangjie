@@ -68,13 +68,15 @@ internal class LLCfirModuleResolveComponents(
      * `LLCfirSessionInvalidationService` 整体重建当前 session 及本组件，而块内编辑与其它文件
      * 修改不会改变非局部声明/继承/扩展拓扑，保留 ScopeSession 可避免每次击键重建全部类型作用域。
      */
-    val scopeSessionProvider: LLCfirScopeSessionProvider = LLCfirScopeSessionProvider.create(
-        globalResolveComponents.project,
-        invalidationTrackers = listOf(
-            ProjectRootModificationTracker.getInstance(globalResolveComponents.project),
-            macroSemanticSnapshotStore,
+    val scopeSessionProvider: LLCfirScopeSessionProvider =
+        LLCfirScopeSessionProvider.create(
+            globalResolveComponents.project,
+            invalidationTrackers =
+                listOf(
+                    ProjectRootModificationTracker.getInstance(globalResolveComponents.project),
+                    macroSemanticSnapshotStore,
+                ),
         )
-    )
 
     /**
      * 文件结构缓存，用于按 PSI 定位可 lazy resolve 的 CFIR 结构元素。

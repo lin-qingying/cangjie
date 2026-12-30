@@ -2,17 +2,15 @@
 
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.analysis.checkers.CfirExtendSemantics
-import org.cangnova.cangjie.cfir.analysis.checkers.hasInvalidGenericTypeArgument
-import org.cangnova.cangjie.cfir.analysis.checkers.isUnresolvedCascadeAfterFailedImport
-import org.cangnova.cangjie.cfir.analysis.checkers.context.findClosestDeclaration
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
-import org.cangnova.cangjie.cfir.semantics.AbstractCallKind
-import org.cangnova.cangjie.cfir.analysis.checkers.hasUninferredOmittedLambdaParameterType
-import org.cangnova.cangjie.cfir.analysis.checkers.firstOmittedLambdaParameterForInferenceFailure
-import org.cangnova.cangjie.cfir.declarations.hasOmittedLambdaParameterType
-import org.cangnova.cangjie.cfir.analysis.checkers.isTypeParameterWithInvalidDeclaredUpperBoundsInCurrentContext
-import org.cangnova.cangjie.cfir.analysis.checkers.lambdaExpectedFunctionType
+import org.cangnova.cangjie.cfir.analysis.checkers.context.findClosestDeclaration
 import org.cangnova.cangjie.cfir.analysis.checkers.expression.isInvalidCompoundAssignmentCall
+import org.cangnova.cangjie.cfir.analysis.checkers.firstOmittedLambdaParameterForInferenceFailure
+import org.cangnova.cangjie.cfir.analysis.checkers.hasInvalidGenericTypeArgument
+import org.cangnova.cangjie.cfir.analysis.checkers.hasUninferredOmittedLambdaParameterType
+import org.cangnova.cangjie.cfir.analysis.checkers.isTypeParameterWithInvalidDeclaredUpperBoundsInCurrentContext
+import org.cangnova.cangjie.cfir.analysis.checkers.isUnresolvedCascadeAfterFailedImport
+import org.cangnova.cangjie.cfir.analysis.checkers.lambdaExpectedFunctionType
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.analysis.diagnostics.toCfirDiagnostics
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
@@ -25,14 +23,30 @@ import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.hasOmittedLambdaParameterType
 import org.cangnova.cangjie.cfir.declarations.isInsideFailedArgumentMapping
+import org.cangnova.cangjie.cfir.diagnostic.ConeAmbiguityError
+import org.cangnova.cangjie.cfir.diagnostic.ConeCannotInferValueParameterType
+import org.cangnova.cangjie.cfir.diagnostic.ConeConstraintSystemHasContradiction
+import org.cangnova.cangjie.cfir.diagnostic.ConeGenericTypeArgumentNotMatchConstraintError
+import org.cangnova.cangjie.cfir.diagnostic.ConeInapplicableCandidateError
+import org.cangnova.cangjie.cfir.diagnostic.ConeInvalidUnaryExprError
+import org.cangnova.cangjie.cfir.diagnostic.ConeInvalidUnaryExprWithTargetError
+import org.cangnova.cangjie.cfir.diagnostic.ConeNoMatchingFunctionCallError
+import org.cangnova.cangjie.cfir.diagnostic.ConeNoMatchingInvokeOperatorError
+import org.cangnova.cangjie.cfir.diagnostic.ConePostponedInferenceDiagnostic
+import org.cangnova.cangjie.cfir.diagnostic.ConeTypeMismatchError
+import org.cangnova.cangjie.cfir.diagnostic.ConeUnmatchedTypeArgumentsError
+import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedNameError
+import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedReferenceError
+import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedSymbolError
+import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedTypeQualifierError
 import org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.PendingDiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
-import org.cangnova.cangjie.cfir.expressions.CfirAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
-import org.cangnova.cangjie.cfir.expressions.isMacroOrBuiltinAnnotation
+import org.cangnova.cangjie.cfir.expressions.CfirAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirBinaryOp
 import org.cangnova.cangjie.cfir.expressions.CfirComparisonExpression
 import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
@@ -42,58 +56,44 @@ import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
 import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.CfirOptionalChainExpression
 import org.cangnova.cangjie.cfir.expressions.CfirOptionalExpression
-import org.cangnova.cangjie.cfir.expressions.optionalChainSubjects
 import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedQualifier
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSuperReceiverExpression
 import org.cangnova.cangjie.cfir.expressions.CfirWrappedExpression
+import org.cangnova.cangjie.cfir.expressions.isMacroOrBuiltinAnnotation
+import org.cangnova.cangjie.cfir.expressions.optionalChainSubjects
+import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
 import org.cangnova.cangjie.cfir.references.CfirErrorReference
 import org.cangnova.cangjie.cfir.references.CfirNamedReference
+import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
 import org.cangnova.cangjie.cfir.references.CfirReference
+import org.cangnova.cangjie.cfir.references.CfirResolvedErrorReference
 import org.cangnova.cangjie.cfir.references.CfirSuperReference
-import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroResolution
+import org.cangnova.cangjie.cfir.semantics.AbstractCallKind
 import org.cangnova.cangjie.cfir.semantics.InvalidCallableReturnTypeInOverloadSet
-import org.cangnova.cangjie.source.AbstractCjSourceElement
-import org.cangnova.cangjie.source.CjFakeSourceElementKind
-import org.cangnova.cangjie.source.CjSourceElementOffsetStrategy
-import org.cangnova.cangjie.source.CjSourceElement
-import org.cangnova.cangjie.source.fakeElement
-import org.cangnova.cangjie.source.realElement
+import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
-import org.cangnova.cangjie.cfir.types.coneTypeOrNull
-import org.cangnova.cangjie.cfir.diagnostic.ConeAmbiguityError
-import org.cangnova.cangjie.cfir.diagnostic.ConePostponedInferenceDiagnostic
-import org.cangnova.cangjie.cfir.diagnostic.ConeCannotInferValueParameterType
-import org.cangnova.cangjie.cfir.diagnostic.ConeConstraintSystemHasContradiction
-import org.cangnova.cangjie.cfir.diagnostic.ConeGenericTypeArgumentNotMatchConstraintError
-import org.cangnova.cangjie.cfir.diagnostic.ConeInvalidUnaryExprError
-import org.cangnova.cangjie.cfir.diagnostic.ConeInvalidUnaryExprWithTargetError
-import org.cangnova.cangjie.cfir.diagnostic.ConeNoMatchingInvokeOperatorError
-import org.cangnova.cangjie.cfir.diagnostic.ConeNoMatchingFunctionCallError
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeDiagnostic
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
-import org.cangnova.cangjie.cfir.diagnostic.ConeInapplicableCandidateError
-import org.cangnova.cangjie.cfir.diagnostic.ConeTypeMismatchError
-import org.cangnova.cangjie.cfir.diagnostic.ConeUnmatchedTypeArgumentsError
-import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedNameError
-import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedReferenceError
-import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedSymbolError
-import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedTypeQualifierError
-import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
-import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
-import org.cangnova.cangjie.cfir.references.CfirResolvedErrorReference
-import org.cangnova.cangjie.cfir.types.ConeDiagnostic
 import org.cangnova.cangjie.cfir.types.ConeUnreportedDuplicateDiagnostic
+import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.cfir.types.renderForDebugging
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroResolution
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.psi.CjNodeTypes
+import org.cangnova.cangjie.source.AbstractCjSourceElement
+import org.cangnova.cangjie.source.CjFakeSourceElementKind
+import org.cangnova.cangjie.source.CjSourceElement
+import org.cangnova.cangjie.source.CjSourceElementOffsetStrategy
+import org.cangnova.cangjie.source.fakeElement
+import org.cangnova.cangjie.source.realElement
 
 /**
  * 错误节点诊断收集组件（对应 Kotlin FIR 的 FirErrorNodeDiagnosticCollectorComponent）。
@@ -116,7 +116,6 @@ class ErrorNodeDiagnosticCollectorComponent(
     session: CfirSession,
     reporter: PendingDiagnosticReporter,
 ) : AbstractDiagnosticCollectorComponent(session, reporter) {
-
     /**
      * 已报告过的 [ConeDiagnostic] 的去重集合。
      *
@@ -127,9 +126,11 @@ class ErrorNodeDiagnosticCollectorComponent(
 
     // ── visit 入口：针对各类可能携带错误的节点 ────────────────────────────────
 
-
     /** 访问未解析命名引用，并把其携带的诊断转换为普通 CFIR 诊断。 */
-    override fun visitErrorNamedReference(errorNamedReference: CfirErrorNamedReference, data: CheckerContext) {
+    override fun visitErrorNamedReference(
+        errorNamedReference: CfirErrorNamedReference,
+        data: CheckerContext,
+    ) {
         processErrorReference(errorNamedReference, errorNamedReference.diagnostic, data)
     }
 
@@ -148,29 +149,34 @@ class ErrorNodeDiagnosticCollectorComponent(
         }
     }
 
-
-
-
-
     /**
      * 访问已解析的类型引用（[CfirResolvedTypeRef]）。
      *
      * 即使类型引用"已解析"，其内部的 [ConeErrorType] 也可能携带诊断信息
      * （例如类型参数不合法），需要在此一并处理。
      */
-    override fun visitResolvedTypeRef(resolvedTypeRef: CfirResolvedTypeRef, data: CheckerContext) {
+    override fun visitResolvedTypeRef(
+        resolvedTypeRef: CfirResolvedTypeRef,
+        data: CheckerContext,
+    ) {
         assert(resolvedTypeRef.coneType !is ConeErrorType) {
             "Instead use CfirErrorTypeRef for ${resolvedTypeRef.coneType.renderForDebugging()}"
         }
     }
 
     /** 访问已解析但仍表示错误的引用，并处理其保留的解析诊断。 */
-    override fun visitResolvedErrorReference(resolvedErrorReference: CfirResolvedErrorReference, data: CheckerContext) {
+    override fun visitResolvedErrorReference(
+        resolvedErrorReference: CfirResolvedErrorReference,
+        data: CheckerContext,
+    ) {
         processErrorReference(resolvedErrorReference, resolvedErrorReference.diagnostic, data)
     }
 
     /** 访问已解析限定符并报告其非致命诊断（例如未导入直接书写的裸包前缀 `std.core.println` 中的 `std`）。 */
-    override fun visitResolvedQualifier(resolvedQualifier: CfirResolvedQualifier, data: CheckerContext) {
+    override fun visitResolvedQualifier(
+        resolvedQualifier: CfirResolvedQualifier,
+        data: CheckerContext,
+    ) {
         if (resolvedQualifier.nonFatalDiagnostics.isEmpty()) return
         val source = resolvedQualifier.source ?: return
         for (diagnostic in resolvedQualifier.nonFatalDiagnostics) {
@@ -185,7 +191,10 @@ class ErrorNodeDiagnosticCollectorComponent(
      * 是错误类型，也可以是在保留真实解析类型时附带诊断的类型。
      */
 
-    override fun visitErrorTypeRef(errorTypeRef: CfirErrorTypeRef, data: CheckerContext) {
+    override fun visitErrorTypeRef(
+        errorTypeRef: CfirErrorTypeRef,
+        data: CheckerContext,
+    ) {
         if (errorTypeRef.isPostponedLambdaReturnTypeInFailedCall(data)) return
 //        if (errorTypeRef.hasExpandedTypeAliasDeclarationSiteError()) return
         if (errorTypeRef.isNestedTypeAliasDeclarationSiteCascade(data)) return
@@ -200,20 +209,23 @@ class ErrorNodeDiagnosticCollectorComponent(
 
         val source = errorTypeRef.source
         if (source != null) {
-            val key = ReportedConeDiagnosticKey(
-                reason = errorTypeRef.diagnostic.reason,
-                sourceStart = source.startOffset,
-                sourceEnd = source.endOffset,
-                callStart = null,
-                callEnd = null,
-            )
+            val key =
+                ReportedConeDiagnosticKey(
+                    reason = errorTypeRef.diagnostic.reason,
+                    sourceStart = source.startOffset,
+                    sourceEnd = source.endOffset,
+                    callStart = null,
+                    callEnd = null,
+                )
             if (!reportedConeDiagnostics.add(key)) return
         }
 
         reportCfirDiagnostic(
-            errorTypeRef.diagnostic, source, data,
+            errorTypeRef.diagnostic,
+            source,
+            data,
             // We provide a value parameter in case errorTypeRef is a type of this parameter
-            valueParameter = data.containingElements.getOrNull(data.containingElements.lastIndex - 1) as? CfirValueParameter
+            valueParameter = data.containingElements.getOrNull(data.containingElements.lastIndex - 1) as? CfirValueParameter,
         )
     }
 
@@ -238,8 +250,9 @@ class ErrorNodeDiagnosticCollectorComponent(
      * 报告其类型引用上的 unresolved 诊断。
      */
     private fun CfirErrorTypeRef.isMacroAnnotationTypeRef(context: CheckerContext): Boolean {
-        val annotation = context.annotationCallContainingTypeRef(this)
-            ?: return false
+        val annotation =
+            context.annotationCallContainingTypeRef(this)
+                ?: return false
         // 普通注解的身份由 TYPES 发布；构造期宏注册表不能重新按短名吞掉类型错误。
         if (annotation.isMacroOrBuiltinAnnotation(context.session)) return true
         // 自定义 annotation 的 callee 仍经过普通类型解析器。已解析到泛型 annotation
@@ -257,10 +270,9 @@ class ErrorNodeDiagnosticCollectorComponent(
     /** 查找当前错误类型引用所属的 annotation call。 */
     private fun CheckerContext.annotationCallContainingTypeRef(typeRef: CfirTypeRef): CfirAnnotationCall? =
         (
-                callsOrAssignments.asReversed().asSequence() +
-                        containingElements.asReversed().asSequence()
-                )
-            .filterIsInstance<CfirAnnotationCall>()
+            callsOrAssignments.asReversed().asSequence() +
+                containingElements.asReversed().asSequence()
+        ).filterIsInstance<CfirAnnotationCall>()
             .firstOrNull { it.typeRef.containsTypeRef(typeRef) }
 
     /**
@@ -273,18 +285,20 @@ class ErrorNodeDiagnosticCollectorComponent(
      */
     private fun CfirErrorTypeRef.reportUnresolvedAnnotationType(context: CheckerContext): Boolean {
         if (context.annotationCallContainingTypeRef(this) == null) return false
-        val unresolved = diagnostic.unwrapUnreportedDuplicateDiagnostic()
-            as? ConeUnresolvedTypeQualifierError
-            ?: return false
+        val unresolved =
+            diagnostic.unwrapUnreportedDuplicateDiagnostic()
+                as? ConeUnresolvedTypeQualifierError
+                ?: return false
         val qualifier = unresolved.qualifiers.lastOrNull() ?: return false
         val source = qualifier.source ?: this.source ?: return false
-        val key = ReportedConeDiagnosticKey(
-            reason = unresolved.reason,
-            sourceStart = source.startOffset,
-            sourceEnd = source.endOffset,
-            callStart = null,
-            callEnd = null,
-        )
+        val key =
+            ReportedConeDiagnosticKey(
+                reason = unresolved.reason,
+                sourceStart = source.startOffset,
+                sourceEnd = source.endOffset,
+                callStart = null,
+                callEnd = null,
+            )
         if (!reportedConeDiagnostics.add(key)) return true
         reporter.reportOn(
             source = source,
@@ -325,9 +339,10 @@ class ErrorNodeDiagnosticCollectorComponent(
             .filterIsInstance<CfirErrorTypeRef>()
             .any { parent ->
                 parent !== this &&
-                        parent.diagnostic is ConeUnresolvedTypeQualifierError
+                    parent.diagnostic is ConeUnresolvedTypeQualifierError
             }
     }
+
     /**
      * 访问错误表达式节点（[CfirErrorExpression]）。
      *
@@ -336,7 +351,10 @@ class ErrorNodeDiagnosticCollectorComponent(
      * `coneTypeOrNull` 间接读取；无内层 expression 的错误表达式会把类型建模为
      * `ConeUnreportedDuplicateDiagnostic`，该诊断在映射层会被跳过。
      */
-    override fun visitErrorExpression(errorExpression: CfirErrorExpression, data: CheckerContext) {
+    override fun visitErrorExpression(
+        errorExpression: CfirErrorExpression,
+        data: CheckerContext,
+    ) {
         if (errorExpression.diagnostic.isUnresolvedCascadeAfterFailedImport(data)) return
         val source = errorExpression.source as? CjSourceElement ?: return
         reportCfirDiagnostic(
@@ -347,8 +365,6 @@ class ErrorNodeDiagnosticCollectorComponent(
         )
     }
 
-
-
     // ── 错误引用处理 ──────────────────────────────────────────────────────────
 
     /**
@@ -358,7 +374,11 @@ class ErrorNodeDiagnosticCollectorComponent(
      * （即接收者类型为 [ConeErrorType] 且诊断为 unresolved 系列），
      * 则跳过——接收者错误已被单独报告，此处若再报会产生重复的级联错误信息。
      */
-    private fun processErrorReference(reference: CfirReference, diagnostic: ConeDiagnostic, context: CheckerContext) {
+    private fun processErrorReference(
+        reference: CfirReference,
+        diagnostic: ConeDiagnostic,
+        context: CheckerContext,
+    ) {
         var source = reference.source
         val callOrAssignment =
             context.callsOrAssignments.lastOrNull { it.toReferenceOrNull() == reference }
@@ -378,13 +398,17 @@ class ErrorNodeDiagnosticCollectorComponent(
         if (diagnostic.isUnresolvedCascadeAfterFailedImport(context)) return
         if (diagnostic.unwrapUnreportedDuplicateDiagnostic() is ConeTypeMismatchError &&
             context.isReturnResultElement(callOrAssignment)
-        ) return
+        ) {
+            return
+        }
         // 注解项上的 unresolved 已由其类型引用报告，保持与 Kotlin FIR 的去重位置一致。
         if (source?.elementType == CjNodeTypes.ANNOTATION && diagnostic is ConeUnresolvedNameError) return
         // Already reported in FirConventionFunctionCallChecker
         if (source?.kind == CjFakeSourceElementKind.ArrayAccessNameReference &&
             diagnostic is ConeUnresolvedNameError
-        ) return
+        ) {
+            return
+        }
 
         // If the receiver cannot be resolved, we skip reporting any further problems for this call.
         // If the receiver cannot be resolved, we skip reporting any further problems for this call.
@@ -392,19 +416,27 @@ class ErrorNodeDiagnosticCollectorComponent(
             if (diagnostic is ConeUnresolvedNameError &&
                 callOrAssignment.explicitReceiver is CfirSuperReceiverExpression &&
                 context.isInsideConstructorValueParameterDefaultValue()
-            ) return
+            ) {
+                return
+            }
             if (callOrAssignment.explicitReceiver is CfirSuperReceiverExpression &&
                 context.isInsideIllegalSuperReceiverOwner()
-            ) return
+            ) {
+                return
+            }
             if (callOrAssignment.dispatchReceiver.cannotBeResolved() ||
 //                callOrAssignment.extensionReceiver.cannotBeResolved() ||
                 callOrAssignment.explicitReceiver.cannotBeResolved()
-            ) return
+            ) {
+                return
+            }
         }
 
         if (callOrAssignment is CfirFunctionCall &&
             callOrAssignment.isInvalidCompoundAssignmentCall(context)
-        ) return
+        ) {
+            return
+        }
 
         // 官方从 IS_OUTERMOST 根按左优先 pivot 选择运算符及调用诊断；名称叶子仍独立解析。
         // external/cangjie_compiler/src/Sema/TypeCheckExpr/BinaryExpr.cpp:781-849、894-925。
@@ -428,17 +460,20 @@ class ErrorNodeDiagnosticCollectorComponent(
         currentOwner: CfirElement?,
         context: CheckerContext,
     ): Boolean {
-        val ancestors = buildList<CfirElement> {
-            addAll(context.callsOrAssignments)
-            addAll(context.containingElements)
-        }
+        val ancestors =
+            buildList<CfirElement> {
+                addAll(context.callsOrAssignments)
+                addAll(context.containingElements)
+            }
         return ancestors.asReversed().any { ancestor ->
             if (ancestor === currentOwner) return@any false
             val call = ancestor as? CfirFunctionCall ?: return@any false
-            val outerDiagnostic = (call.calleeReference as? CfirDiagnosticHolder)?.diagnostic
-                ?: return@any false
-            val ambiguity = outerDiagnostic.unwrapUnreportedDuplicateDiagnostic() as? ConeAmbiguityError
-                ?: return@any false
+            val outerDiagnostic =
+                (call.calleeReference as? CfirDiagnosticHolder)?.diagnostic
+                    ?: return@any false
+            val ambiguity =
+                outerDiagnostic.unwrapUnreportedDuplicateDiagnostic() as? ConeAmbiguityError
+                    ?: return@any false
             ambiguity.dominatedNestedDiagnostics.any { it === diagnostic }
         }
     }
@@ -455,7 +490,8 @@ class ErrorNodeDiagnosticCollectorComponent(
         context: CheckerContext,
     ): Boolean {
         val expression = owner as? CfirExpression ?: return false
-        val isBinaryOperatorFailure = diagnostic is ConeUnresolvedNameError &&
+        val isBinaryOperatorFailure =
+            diagnostic is ConeUnresolvedNameError &&
                 diagnostic.operator != null && expression.binaryDiagnosticOperandsOrNull() != null
         if (!isBinaryOperatorFailure && !diagnostic.isNoMatchingCallDiagnostic()) return false
 
@@ -469,7 +505,9 @@ class ErrorNodeDiagnosticCollectorComponent(
             if (access is CfirFunctionCall && access.origin == CfirFunctionCallOrigin.Operator) continue
             if (name == OperatorNameConventions.INVOKE ||
                 name == OperatorNameConventions.GET || name == OperatorNameConventions.SET
-            ) continue
+            ) {
+                continue
+            }
             val receiver = access.explicitReceiver ?: continue
             val index = bodyElements.indexOfFirst { it === receiver }
             if (index >= 0) receiverBoundary = maxOf(receiverBoundary, index)
@@ -478,18 +516,30 @@ class ErrorNodeDiagnosticCollectorComponent(
         val diagnosticPath = bodyElements.drop(receiverBoundary)
         return diagnosticPath.filterIsInstance<CfirExpression>().any { ancestor ->
             ancestor.isErrorBinaryOperand() && ancestor.binaryDiagnosticOperandsOrNull() != null &&
-                    !reachesBinaryDiagnostic(ancestor, expression, diagnosticPath)
+                !reachesBinaryDiagnostic(ancestor, expression, diagnosticPath)
         }
     }
 
     /** 候选集合失效与名称查找排空都属于调用级 no-match，必须经过相同的二元树选择。 */
-    private fun ConeDiagnostic.isNoMatchingCallDiagnostic(): Boolean = when (this) {
-        is ConeNoMatchingFunctionCallError -> true
-        is ConeInapplicableCandidateError -> InvalidCallableReturnTypeInOverloadSet in candidate.diagnostics
-        is ConeAmbiguityError -> isCallLike && candidatesWithErrors.isNotEmpty() &&
-                candidatesWithErrors.values.all { it?.isNoMatchingCallDiagnostic() == true }
-        else -> false
-    }
+    private fun ConeDiagnostic.isNoMatchingCallDiagnostic(): Boolean =
+        when (this) {
+            is ConeNoMatchingFunctionCallError -> {
+                true
+            }
+
+            is ConeInapplicableCandidateError -> {
+                InvalidCallableReturnTypeInOverloadSet in candidate.diagnostics
+            }
+
+            is ConeAmbiguityError -> {
+                isCallLike && candidatesWithErrors.isNotEmpty() &&
+                    candidatesWithErrors.values.all { it?.isNoMatchingCallDiagnostic() == true }
+            }
+
+            else -> {
+                false
+            }
+        }
 
     /**
      * 模拟官方左优先下降。左侧失效的二元节点会接管诊断；左侧失效但为普通表达式时，
@@ -500,8 +550,7 @@ class ErrorNodeDiagnosticCollectorComponent(
         target: CfirExpression,
         diagnosticPath: List<CfirElement>,
     ): Boolean {
-        fun containsTarget(operand: CfirExpression): Boolean =
-            operand === target || diagnosticPath.any { it === operand }
+        fun containsTarget(operand: CfirExpression): Boolean = operand === target || diagnosticPath.any { it === operand }
 
         var current = root
         while (true) {
@@ -530,20 +579,34 @@ class ErrorNodeDiagnosticCollectorComponent(
     }
 
     /** 对齐官方 BinaryExpr；下标和 invoke 是独立操作数，不属于二元树节点。 */
-    private fun CfirExpression.binaryDiagnosticOperandsOrNull(): Pair<CfirExpression, CfirExpression>? = when (this) {
-        is CfirBinaryOp -> left to right
-        is CfirComparisonExpression -> left to right
-        is CfirFunctionCall -> {
-            val name = (calleeReference as? CfirNamedReference)?.name
-            val left = explicitReceiver
-            val right = argumentList.arguments.singleOrNull()
-            if (origin == CfirFunctionCallOrigin.Operator && left != null && right != null &&
-                name != OperatorNameConventions.INVOKE && name != OperatorNameConventions.GET &&
-                name != OperatorNameConventions.SET
-            ) left to right else null
+    private fun CfirExpression.binaryDiagnosticOperandsOrNull(): Pair<CfirExpression, CfirExpression>? =
+        when (this) {
+            is CfirBinaryOp -> {
+                left to right
+            }
+
+            is CfirComparisonExpression -> {
+                left to right
+            }
+
+            is CfirFunctionCall -> {
+                val name = (calleeReference as? CfirNamedReference)?.name
+                val left = explicitReceiver
+                val right = argumentList.arguments.singleOrNull()
+                if (origin == CfirFunctionCallOrigin.Operator && left != null && right != null &&
+                    name != OperatorNameConventions.INVOKE && name != OperatorNameConventions.GET &&
+                    name != OperatorNameConventions.SET
+                ) {
+                    left to right
+                } else {
+                    null
+                }
+            }
+
+            else -> {
+                null
+            }
         }
-        else -> null
-    }
 
     /** 错误类型会使当前二元子树失效，但名称本身的诊断仍由各自 reference owner 报告。 */
     private fun CfirExpression.isErrorBinaryOperand(): Boolean = coneTypeOrNull?.containsErrorType() == true
@@ -559,9 +622,10 @@ class ErrorNodeDiagnosticCollectorComponent(
         if (diagnostic !is ConeAmbiguityError) return defaultSource
         val access = this as? CfirQualifiedAccessExpression ?: return defaultSource
         val referenceSource = reference.source ?: return defaultSource
-        val receiverSource = access.explicitReceiver?.source as? CjSourceElement
-            ?: access.dispatchReceiver?.source as? CjSourceElement
-            ?: return defaultSource
+        val receiverSource =
+            access.explicitReceiver?.source as? CjSourceElement
+                ?: access.dispatchReceiver?.source as? CjSourceElement
+                ?: return defaultSource
         if (receiverSource.startOffset >= referenceSource.startOffset) return defaultSource
         return referenceSource.realElement().fakeElement(
             CjFakeSourceElementKind.ReferenceInAtomicQualifiedAccess,
@@ -612,21 +676,32 @@ class ErrorNodeDiagnosticCollectorComponent(
      * 对于其他节点（如类型引用、子表达式），从上下文调用栈中取最近的宿主。
      * 宿主信息用于计算去重 key，将同一调用位置产生的重复诊断合并。
      */
-    private fun findOwningCallOrAssignment(owner: CfirElement, context: CheckerContext): CfirElement? {
-        return when (owner) {
+    private fun findOwningCallOrAssignment(
+        owner: CfirElement,
+        context: CheckerContext,
+    ): CfirElement? =
+        when (owner) {
             is CfirFunctionCall,
-            is CfirAssignment -> owner   // 节点本身就是调用/赋值，直接作为宿主
+            is CfirAssignment,
+            -> {
+                owner
+            }
+
+            // 节点本身就是调用/赋值，直接作为宿主
             is CfirNamedAccessExpression,
-            is CfirQualifiedAccessExpression -> {
+            is CfirQualifiedAccessExpression,
+            -> {
                 // callee 自身携带错误类型时，宿主仍应是外层调用；否则调用语境诊断会退化为普通引用诊断。
                 val ownerReference = owner.toReferenceOrNull()
                 context.callsOrAssignments.asReversed().firstOrNull { candidate ->
                     candidate is CfirFunctionCall && candidate.toReferenceOrNull() == ownerReference
                 } ?: owner
             }
-            else -> context.callsOrAssignments.lastOrNull()  // 从上下文栈中取最近宿主
+
+            else -> {
+                context.callsOrAssignments.lastOrNull()
+            } // 从上下文栈中取最近宿主
         }
-    }
 
     /**
      * 对诊断进行去重检查，通过后转发给 [reportCfirDiagnostic]。
@@ -650,7 +725,9 @@ class ErrorNodeDiagnosticCollectorComponent(
         if (diagnostic.isUnresolvedCascadeAfterFailedImport(context)) return
         if (diagnostic.unwrapUnreportedDuplicateDiagnostic() is ConeTypeMismatchError &&
             (context.isReturnResultSource(source) || context.isReturnResultSource(callOrAssignmentSource))
-        ) return
+        ) {
+            return
+        }
         if (diagnostic is ConeGenericTypeArgumentNotMatchConstraintError) {
             val containingExtend = context.findClosestDeclaration<CfirExtend>()
             if (
@@ -658,20 +735,21 @@ class ErrorNodeDiagnosticCollectorComponent(
                 (
                     containingExtend != null &&
                         CfirExtendSemantics.isSourceInsideImmutableMutInterfaceSupertype(context, containingExtend, source)
-                    )
+                )
             ) {
                 return
             }
         }
 
         // 构造去重 key：同一源码范围 + 同一宿主范围 + 相同错误原因 → 视为同一诊断。
-        val key = ReportedConeDiagnosticKey(
-            reason = diagnostic.reason,
-            sourceStart = source.startOffset,
-            sourceEnd = source.endOffset,
-            callStart = callOrAssignmentSource?.startOffset,
-            callEnd = callOrAssignmentSource?.endOffset,
-        )
+        val key =
+            ReportedConeDiagnosticKey(
+                reason = diagnostic.reason,
+                sourceStart = source.startOffset,
+                sourceEnd = source.endOffset,
+                callStart = callOrAssignmentSource?.startOffset,
+                callEnd = callOrAssignmentSource?.endOffset,
+            )
         // add() 返回 false 说明已报告过，直接跳过。
         if (!reportedConeDiagnostics.add(key)) return
 
@@ -684,13 +762,14 @@ class ErrorNodeDiagnosticCollectorComponent(
      * 从调用/赋值节点中提取其 callee 引用，用于在上下文调用栈中定位宿主。
      * 赋值的左值可能本身也是一个调用/访问节点，因此递归提取。
      */
-    private fun CfirElement.toReferenceOrNull(): CfirReference? = when (this) {
-        is CfirFunctionCall   -> calleeReference
-        is CfirNamedAccessExpression -> calleeReference
-        is CfirQualifiedAccessExpression -> calleeReference
-        is CfirAssignment     -> lValue.toReferenceOrNull()
-        else                  -> null
-    }
+    private fun CfirElement.toReferenceOrNull(): CfirReference? =
+        when (this) {
+            is CfirFunctionCall -> calleeReference
+            is CfirNamedAccessExpression -> calleeReference
+            is CfirQualifiedAccessExpression -> calleeReference
+            is CfirAssignment -> lValue.toReferenceOrNull()
+            else -> null
+        }
 
     /**
      * `super.member` 的 receiver 若已由非法声明上下文检查器报告，selector 上的未解析错误就是级联噪声。
@@ -710,12 +789,13 @@ class ErrorNodeDiagnosticCollectorComponent(
      * 表示接收者错误已被单独报告，下游依赖它的引用不必再重复报告。
      */
     private fun CfirExpression.hasUnresolvedReceiver(): Boolean {
-        val receiver = when (this) {
-            is CfirFunctionCall   -> explicitReceiver
-            is CfirNamedAccessExpression -> explicitReceiver
-            is CfirQualifiedAccessExpression -> explicitReceiver
-            else                  -> null
-        }
+        val receiver =
+            when (this) {
+                is CfirFunctionCall -> explicitReceiver
+                is CfirNamedAccessExpression -> explicitReceiver
+                is CfirQualifiedAccessExpression -> explicitReceiver
+                else -> null
+            }
         return receiver.cannotBeResolved()
     }
 
@@ -729,18 +809,27 @@ class ErrorNodeDiagnosticCollectorComponent(
      * null 表达式（无接收者）视为"可以解析"，返回 false。
      */
     private fun CfirExpression?.cannotBeResolved(): Boolean {
-        val diagnostic = this?.coneTypeOrNull?.expandedErrorDiagnosticOrNull()
-            ?: (this?.toReferenceOrNull() as? CfirDiagnosticHolder)?.diagnostic
+        val diagnostic =
+            this?.coneTypeOrNull?.expandedErrorDiagnosticOrNull()
+                ?: (this?.toReferenceOrNull() as? CfirDiagnosticHolder)?.diagnostic
         return when (val unwrappedDiagnostic = diagnostic.unwrapUnreportedDuplicateDiagnostic()) {
             is ConeUnresolvedNameError,
             is ConeUnresolvedReferenceError,
             is ConeUnresolvedSymbolError,
-            is ConeUnresolvedTypeQualifierError -> true
-            is org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic ->
+            is ConeUnresolvedTypeQualifierError,
+            -> {
+                true
+            }
+
+            is org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic -> {
                 unwrappedDiagnostic.kind == org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind.SuperNotAllowed ||
-                        unwrappedDiagnostic.kind == org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind.GenericTypeWithoutTypeArgument ||
-                        unwrappedDiagnostic.kind == org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind.EmptyArrayLiteralTypeUndefined
-            else -> false
+                    unwrappedDiagnostic.kind == org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind.GenericTypeWithoutTypeArgument ||
+                    unwrappedDiagnostic.kind == org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind.EmptyArrayLiteralTypeUndefined
+            }
+
+            else -> {
+                false
+            }
         }
     }
 
@@ -784,8 +873,7 @@ class ErrorNodeDiagnosticCollectorComponent(
     }
 
     /** 判断一个 source 范围是否完整包含另一个 source 范围。 */
-    private fun CjSourceElement.contains(other: CjSourceElement): Boolean =
-        startOffset <= other.startOffset && other.endOffset <= endOffset
+    private fun CjSourceElement.contains(other: CjSourceElement): Boolean = startOffset <= other.startOffset && other.endOffset <= endOffset
 
     /**
      * 判断当前 source 是否对应 `return expr` 的返回值根表达式。
@@ -847,10 +935,11 @@ class ErrorNodeDiagnosticCollectorComponent(
             ?: containingElements.asReversed().filterIsInstance<CfirReturnExpression>().firstOrNull()
 
     /** 去掉 CFIR wrapped expression，取得实际表达式根。 */
-    private tailrec fun CfirExpression.unwrapWrappedExpression(): CfirExpression = when (this) {
-        is CfirWrappedExpression -> expression.unwrapWrappedExpression()
-        else -> this
-    }
+    private tailrec fun CfirExpression.unwrapWrappedExpression(): CfirExpression =
+        when (this) {
+            is CfirWrappedExpression -> expression.unwrapWrappedExpression()
+            else -> this
+        }
 
     // ── 内部数据类 ────────────────────────────────────────────────────────────
 
@@ -907,7 +996,6 @@ class ErrorNodeDiagnosticCollectorComponent(
     // ── 静态核心报告逻辑 ──────────────────────────────────────────────────────
 
     companion object {
-
         /**
          * 将单个 [ConeDiagnostic] 转换为 CFIR 诊断并提交给 [reporter]。
          *
@@ -959,14 +1047,18 @@ class ErrorNodeDiagnosticCollectorComponent(
             // 独立 operator call。诊断 owner 仍是链节点时，用户可见范围必须提升到该
             // 直接前缀调用；这个归一化放在统一报告入口，覆盖 expression checker 和
             // 其他直接消费 ConeErrorType 的路径。
-            val effectiveSource = source?.sourceForOptionalChainNonOptional(diagnostic, owner, context)
-                ?.sourceForLambdaParameterInference(diagnostic, context)
+            val effectiveSource =
+                source
+                    ?.sourceForOptionalChainNonOptional(diagnostic, owner, context)
+                    ?.sourceForLambdaParameterInference(diagnostic, context)
             // 抑制规则 1：委托属性访问器的 unresolved/ambiguous/inapplicable 错误
             // 由 DelegatedPropertyChecker 处理。
             if (effectiveSource?.kind == CjFakeSourceElementKind.DelegatedPropertyAccessor &&
-                (diagnostic is ConeUnresolvedNameError ||
-                        diagnostic is ConeAmbiguityError      ||
-                        diagnostic is ConeInapplicableCandidateError)
+                (
+                    diagnostic is ConeUnresolvedNameError ||
+                        diagnostic is ConeAmbiguityError ||
+                        diagnostic is ConeInapplicableCandidateError
+                )
             ) {
                 return
             }
@@ -1004,7 +1096,7 @@ class ErrorNodeDiagnosticCollectorComponent(
             }
 
             // 抑制规则 6：泛型实例化违反声明上界时，官方不再从该类型派生值类型不匹配
-            //（对照实验见 CfirUpperBoundViolatedHelpers.violatesDeclaredGenericUpperBound 的 KDoc）。
+            // （对照实验见 CfirUpperBoundViolatedHelpers.violatesDeclaredGenericUpperBound 的 KDoc）。
             // 候选不适用只是失效实例化的级联，诊断由声明级/使用点上界检查器唯一承担。
             if (diagnostic is org.cangnova.cangjie.cfir.diagnostic.ConeInapplicableCandidateError &&
                 diagnostic.candidate.callInfo.semanticCallKind != AbstractCallKind.DelegatingConstructorCall &&
@@ -1033,7 +1125,7 @@ class ErrorNodeDiagnosticCollectorComponent(
                     (
                         context.hasGenericInstantiationMemberConflict(effectiveSource) ||
                             context.hasGenericInstantiationMemberConflict(callOrAssignmentSource)
-                        )
+                    )
                 ) {
                     continue
                 }
@@ -1042,7 +1134,7 @@ class ErrorNodeDiagnosticCollectorComponent(
                     (
                         context.hasStaticGenericDependency(effectiveSource) ||
                             context.hasStaticGenericDependency(callOrAssignmentSource)
-                        )
+                    )
                 ) {
                     continue
                 }
@@ -1085,41 +1177,49 @@ private fun CjSourceElement.sourceForOptionalChainNonOptional(
     }
 
     val checkedSubject = owner as? CfirOptionalExpression
-    val optionalChain = if (checkedSubject != null) {
-        context.containingElements.asReversed().filterIsInstance<CfirOptionalChainExpression>().firstOrNull()
-    } else (owner as? CfirOptionalChainExpression)?.takeIf { chain ->
-        val chainSource = chain.source ?: return@takeIf false
-        chainSource.startOffset == startOffset && chainSource.endOffset == endOffset
-    } ?: context.containingElements
-        .asReversed()
-        .filterIsInstance<CfirOptionalChainExpression>()
-        .firstOrNull { chain ->
-            val chainSource = chain.source ?: return@firstOrNull false
-            chainSource.startOffset == startOffset && chainSource.endOffset == endOffset
+    val optionalChain =
+        if (checkedSubject != null) {
+            context.containingElements
+                .asReversed()
+                .filterIsInstance<CfirOptionalChainExpression>()
+                .firstOrNull()
+        } else {
+            (owner as? CfirOptionalChainExpression)?.takeIf { chain ->
+                val chainSource = chain.source ?: return@takeIf false
+                chainSource.startOffset == startOffset && chainSource.endOffset == endOffset
+            } ?: context.containingElements
+                .asReversed()
+                .filterIsInstance<CfirOptionalChainExpression>()
+                .firstOrNull { chain ->
+                    val chainSource = chain.source ?: return@firstOrNull false
+                    chainSource.startOffset == startOffset && chainSource.endOffset == endOffset
+                }
+                ?: return this
         }
-        ?: return this
 
     // 第一层失败属于整个可选链；后续层失败属于对应 ? 之前已经求值的接收者前缀。
     // 对位官方外层 OptionalChainExpr 和内部 QUEST match 的 source 归属。
     if (optionalChain == null) return this
-    val boundarySource = if (checkedSubject != null &&
-        optionalChain.expression.optionalChainSubjects().firstOrNull() !== checkedSubject
-    ) {
-        checkedSubject.expression.source ?: this
-    } else {
-        optionalChain.source ?: this
-    }
+    val boundarySource =
+        if (checkedSubject != null &&
+            optionalChain.expression.optionalChainSubjects().firstOrNull() !== checkedSubject
+        ) {
+            checkedSubject.expression.source ?: this
+        } else {
+            optionalChain.source ?: this
+        }
     if (boundarySource !== optionalChain.source) return boundarySource
 
-    val prefixCall = context.callsOrAssignments
-        .asReversed()
-        .filterIsInstance<CfirFunctionCall>()
-        .firstOrNull { call ->
-            if (call.origin != CfirFunctionCallOrigin.Operator) return@firstOrNull false
-            val callee = call.calleeReference as? CfirNamedReference ?: return@firstOrNull false
-            callee.name == OperatorNameConventions.NOT && call.explicitReceiver === optionalChain
-        }
-        ?: return boundarySource
+    val prefixCall =
+        context.callsOrAssignments
+            .asReversed()
+            .filterIsInstance<CfirFunctionCall>()
+            .firstOrNull { call ->
+                if (call.origin != CfirFunctionCallOrigin.Operator) return@firstOrNull false
+                val callee = call.calleeReference as? CfirNamedReference ?: return@firstOrNull false
+                callee.name == OperatorNameConventions.NOT && call.explicitReceiver === optionalChain
+            }
+            ?: return boundarySource
 
     return prefixCall.source as? CjSourceElement ?: boundarySource
 }
@@ -1129,10 +1229,11 @@ private fun CjSourceElement.sourceForOptionalChainNonOptional(
  *
  * 命中这些诊断的调用属于静态泛型依赖链，按 lambda 体级联规则抑制重复上报。
  */
-private val STATIC_GENERIC_DEPENDENCY_CASCADE_DIAGNOSTICS = setOf(
-    "CFIR_GENERIC_NO_MEMBER_MATCH_IN_UPPER_BOUNDS",
-    "CFIR_GENERIC_NO_METHOD_MATCH_IN_UPPER_BOUNDS",
-)
+private val STATIC_GENERIC_DEPENDENCY_CASCADE_DIAGNOSTICS =
+    setOf(
+        "CFIR_GENERIC_NO_MEMBER_MATCH_IN_UPPER_BOUNDS",
+        "CFIR_GENERIC_NO_METHOD_MATCH_IN_UPPER_BOUNDS",
+    )
 
 /**
  * 官方 lambda 参数推断失败时只报告首个省略参数，body 内由该 placeholder
@@ -1167,8 +1268,9 @@ private fun ConeDiagnostic.isLambdaParameterInferenceCoveredByShapeDiagnostic(
     if (lambda.valueParameters.none { parameter -> parameter.source?.containsSource(source) == true }) return false
     if (context.hasLambdaParameterShapeDiagnostic(lambda)) return true
 
-    val expectedFunctionType = lambda.lambdaExpectedFunctionType(context)
-        ?: return false
+    val expectedFunctionType =
+        lambda.lambdaExpectedFunctionType(context)
+            ?: return false
     return lambda.valueParameters.size != expectedFunctionType.parameterTypes.size
 }
 
@@ -1184,7 +1286,9 @@ private fun ConeDiagnostic.isLambdaBodyCascadeDiagnostic(): Boolean =
         is ConeInvalidUnaryExprWithTargetError,
         is ConeUnresolvedNameError,
         is ConeUnresolvedReferenceError,
-        is ConeUnresolvedSymbolError -> true
+        is ConeUnresolvedSymbolError,
+        -> true
+
         else -> false
     }
 

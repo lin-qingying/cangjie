@@ -170,20 +170,24 @@ internal class ScopeBasedTowerLevel(
      *
      * blocker 不改变 tower level 的 FOUND/SCOPE_EMPTY 结果，也不创建伪候选。
      */
-    private fun ProcessResult.forwardMemberLookupBlockers(
-        processor: TowerLevelProcessor,
-    ): ProcessResult {
+    private fun ProcessResult.forwardMemberLookupBlockers(processor: TowerLevelProcessor): ProcessResult {
         if (this != ProcessResult.SCOPE_EMPTY) return this
-        (originalScope as? org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics(processor.callInfo.name)?.forEach {
-            processor.resultCollector.addForwardedDiagnostic(org.cangnova.cangjie.cfir.diagnostic.MacroLookupIncomplete(it))
-        }
+        (originalScope as? org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope)
+            ?.lookupIncompleteDiagnostics(
+                processor.callInfo.name,
+            )?.forEach {
+                processor.resultCollector.addForwardedDiagnostic(
+                    org.cangnova.cangjie.cfir.diagnostic
+                        .MacroLookupIncomplete(it),
+                )
+            }
         val completenessScope = originalScope as? CfirMemberLookupCompletenessScope ?: return this
         for (blocker in completenessScope.memberLookupBlockers) {
             processor.resultCollector.addForwardedDiagnostic(
                 MemberLookupBlockedByDeclaredSupertype(
                     ownerSymbol = blocker.ownerSymbol,
                     rootDiagnostic = blocker.rootDiagnostic,
-                )
+                ),
             )
         }
         return this

@@ -80,13 +80,23 @@ internal fun computeCangJiePatternUseScope(
     }
 
     return when (owner) {
-        is CjPatternVariable -> owner.useScope
-        is CjMatchEntry -> LocalSearchScope(owner)
+        is CjPatternVariable -> {
+            owner.useScope
+        }
+
+        is CjMatchEntry -> {
+            LocalSearchScope(owner)
+        }
+
         is CjForExpression -> {
             val targets = listOfNotNull(owner.patternGuard, owner.body)
             if (targets.isEmpty()) LocalSearchScope(owner) else LocalSearchScope(targets.toTypedArray())
         }
-        is CjLetExpression -> computeLetPatternUseScope(owner, defaultScope)
+
+        is CjLetExpression -> {
+            computeLetPatternUseScope(owner, defaultScope)
+        }
+
         else -> {
             val enclosingBlock = PsiTreeUtil.getParentOfType(pattern, CjBlockExpression::class.java, true)
             if (enclosingBlock != null) LocalSearchScope(enclosingBlock) else defaultScope
@@ -108,12 +118,19 @@ private fun computeLetPatternUseScope(
                 val targets = listOfNotNull(current.condition, current.then)
                 return if (targets.isEmpty()) LocalSearchScope(current) else LocalSearchScope(targets.toTypedArray())
             }
+
             is CjWhileExpression -> {
                 val targets = listOfNotNull(current.condition, current.body)
                 return if (targets.isEmpty()) LocalSearchScope(current) else LocalSearchScope(targets.toTypedArray())
             }
-            is CjBlockExpression -> return LocalSearchScope(current)
-            is CjDeclaration -> break
+
+            is CjBlockExpression -> {
+                return LocalSearchScope(current)
+            }
+
+            is CjDeclaration -> {
+                break
+            }
         }
         current = current.parent
     }

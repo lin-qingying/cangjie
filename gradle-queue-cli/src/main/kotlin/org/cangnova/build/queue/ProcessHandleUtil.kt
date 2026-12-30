@@ -16,7 +16,6 @@ import java.util.concurrent.TimeUnit
  * JDK9+ ProcessHandle 工具：PID 存活检查、整棵进程树清理、两阶段 kill(destroy → destroyForcibly)。
  */
 internal object ProcessHandleUtil {
-
     val currentPid: Long
         get() = ProcessHandle.current().pid()
 
@@ -33,7 +32,10 @@ internal object ProcessHandleUtil {
      * 因为 gradlew.bat → cmd → java(Gradle Daemon) 往往是三层进程，只杀锁持有者 java -jar 会留下 daemon。
      * 通过 [ProcessHandle.descendants] 递归收集后再杀，保证 `--kill-current` 能完整释放 Gradle。
      */
-    fun killPid(pid: Long, timeoutMs: Long = 3000): Boolean {
+    fun killPid(
+        pid: Long,
+        timeoutMs: Long = 3000,
+    ): Boolean {
         // ProcessHandle.of(pid) 返回 Java Optional<ProcessHandle>，但 runCatching 失败返回 null → 接收类型是 Optional?
         val maybe: java.util.Optional<ProcessHandle>? = runCatching { ProcessHandle.of(pid) }.getOrNull()
         if (maybe == null || maybe.isEmpty) return true

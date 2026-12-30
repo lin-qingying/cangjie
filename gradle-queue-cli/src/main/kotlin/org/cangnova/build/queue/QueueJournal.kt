@@ -23,8 +23,9 @@ import kotlin.streams.asSequence
  * 所有写操作失败只打 warning，绝不抛出。
  * 写入使用"临时文件 + ATOMIC_MOVE"避免半写入脏 JSON。
  */
-internal class QueueJournal(private val projectDir: Path) {
-
+internal class QueueJournal(
+    private val projectDir: Path,
+) {
     private val tasksDir: Path = projectDir.resolve(".gradle").resolve("queue").resolve("tasks")
 
     init {
@@ -36,10 +37,16 @@ internal class QueueJournal(private val projectDir: Path) {
     }
 
     fun markRunning(id: String) {
-        update(id) { it.startedAt = System.currentTimeMillis(); it.status = QueueEntry.Status.RUNNING }
+        update(id) {
+            it.startedAt = System.currentTimeMillis()
+            it.status = QueueEntry.Status.RUNNING
+        }
     }
 
-    fun markFinished(id: String, exitCode: Int) {
+    fun markFinished(
+        id: String,
+        exitCode: Int,
+    ) {
         update(id) {
             it.finishedAt = System.currentTimeMillis()
             it.exitCode = exitCode
@@ -52,12 +59,12 @@ internal class QueueJournal(private val projectDir: Path) {
         return runCatching {
             if (!Files.exists(tasksDir)) return emptyList()
             Files.list(tasksDir).use { stream ->
-                stream.asSequence()
+                stream
+                    .asSequence()
                     .filter { it.fileName.toString().endsWith(".json") }
                     .mapNotNull { p ->
                         runCatching { Files.readString(p, StandardCharsets.UTF_8).toQueueEntry() }.getOrNull()
-                    }
-                    .sortedWith(
+                    }.sortedWith(
                         compareBy<QueueEntry> {
                             when (it.status) {
                                 QueueEntry.Status.RUNNING -> 0
@@ -65,13 +72,15 @@ internal class QueueJournal(private val projectDir: Path) {
                                 QueueEntry.Status.DONE -> 2
                             }
                         }.thenBy { it.submitAt },
-                    )
-                    .toList()
+                    ).toList()
             }
         }.getOrDefault(emptyList())
     }
 
-    private fun update(id: String, block: (QueueEntry) -> Unit) {
+    private fun update(
+        id: String,
+        block: (QueueEntry) -> Unit,
+    ) {
         runCatching {
             val file = tasksDir.resolve("$id.json")
             if (!Files.exists(file)) return@runCatching
@@ -84,24 +93,33 @@ internal class QueueJournal(private val projectDir: Path) {
     }
 
     private fun pruneFinished(maxKeep: Int) {
-        val finished = snapshot()
-            .filter { it.status == QueueEntry.Status.DONE }
-            .sortedByDescending { it.finishedAt ?: 0L }
+        val finished =
+            snapshot()
+                .filter { it.status == QueueEntry.Status.DONE }
+                .sortedByDescending { it.finishedAt ?: 0L }
         if (finished.size <= maxKeep) return
         finished.drop(maxKeep).forEach { old ->
             runCatching { Files.deleteIfExists(tasksDir.resolve("${old.id}.json")) }
         }
     }
 
-    private fun writeAtomically(file: Path, content: String) {
+    private fun writeAtomically(
+        file: Path,
+        content: String,
+    ) {
         runCatching {
             val parent = file.parent
-            val tmp = parent.resolve(
-                ".${file.fileName}.tmp-${ProcessHandleUtil.currentPid}-${System.nanoTime()}",
-            )
+            val tmp =
+                parent.resolve(
+                    ".${file.fileName}.tmp-${ProcessHandleUtil.currentPid}-${System.nanoTime()}",
+                )
             Files.writeString(
-                tmp, content, StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE,
+                tmp,
+                content,
+                StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING,
+                StandardOpenOption.WRITE,
             )
             var ok = false
             try {

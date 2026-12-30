@@ -3,7 +3,6 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics
 
 import com.intellij.openapi.progress.ProgressManager
-import org.cangnova.cangjie.source.CjFakeSourceElementKind
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.cfir.PersistenceContextCollector
@@ -11,17 +10,18 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.cfir.Persist
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.declarationsToIgnore
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.forEachDeclaration
 import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContextForProvider
 import org.cangnova.cangjie.cfir.analysis.collectors.DiagnosticCollectorComponents
-import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.correspondingField
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.impl.CfirPrimaryConstructor
 import org.cangnova.cangjie.cfir.resolve.SessionHolderImpl
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
-import org.cangnova.cangjie.cfir.resolve.providers.requiresPackageImportUsageCheck
 import org.cangnova.cangjie.cfir.resolve.providers.macro.macroSemanticAvailabilityOrNull
+import org.cangnova.cangjie.cfir.resolve.providers.requiresPackageImportUsageCheck
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
+import org.cangnova.cangjie.source.CjFakeSourceElementKind
 import org.cangnova.cangjie.util.withSourceCodeAnalysisExceptionUnwrapping
 
 /**
@@ -46,7 +46,10 @@ internal sealed class FileStructureElementDiagnosticRetriever(
 ) {
     /** 当前依赖 token 是结果完成资格，Pending/NeedsBuild 不得成为永久 lazy 诊断。 */
     fun macroDiagnosticToken(): Pair<Long, Boolean>? =
-        moduleComponents.session.macroSemanticAvailabilityOrNull?.current()?.let { it.token to it.isComplete }
+        moduleComponents.session.macroSemanticAvailabilityOrNull
+            ?.current()
+            ?.let { it.token to it.isComplete }
+
     /**
      * 强制必要的 body resolve，恢复 checker context，并收集当前 structure element 的 diagnostics。
      */
@@ -58,11 +61,12 @@ internal sealed class FileStructureElementDiagnosticRetriever(
         forceBodyResolve(filter)
 
         val sessionHolder = SessionHolderImpl(checkerComponents.session, checkerComponents.scopeSessionProvider.getScopeSession())
-        val context = if (declaration is CfirFile) {
-            PersistentCheckerContextFactory.createEmptyPersistenceCheckerContext(sessionHolder)
-        } else {
-            PersistenceContextCollector.collectContext(sessionHolder, file, declaration)
-        }
+        val context =
+            if (declaration is CfirFile) {
+                PersistentCheckerContextFactory.createEmptyPersistenceCheckerContext(sessionHolder)
+            } else {
+                PersistenceContextCollector.collectContext(sessionHolder, file, declaration)
+            }
 
         return withSourceCodeAnalysisExceptionUnwrapping {
             collectForStructureElement(
@@ -79,7 +83,10 @@ internal sealed class FileStructureElementDiagnosticRetriever(
     /**
      * 基于持久 checker context 和 diagnostics 组件创建具体 visitor。
      */
-    abstract fun createVisitor(context: CheckerContextForProvider, components: DiagnosticCollectorComponents): LLCfirDiagnosticVisitor
+    abstract fun createVisitor(
+        context: CheckerContextForProvider,
+        components: DiagnosticCollectorComponents,
+    ): LLCfirDiagnosticVisitor
 
     /**
      * 仅对当前 structure element 自身拥有的声明执行 `BODY_RESOLVE`（对齐 Kotlin
@@ -104,16 +111,19 @@ internal sealed class FileStructureElementDiagnosticRetriever(
 
         declaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
 
-        val declarationContainer = when (declaration) {
-            is CfirFile, is CfirClassDeclaration, is CfirExtend -> declaration
-            else -> return
-        }
+        val declarationContainer =
+            when (declaration) {
+                is CfirFile, is CfirClassDeclaration, is CfirExtend -> declaration
+                else -> return
+            }
 
         if (declaration is CfirFile && filter.runExtraCheckers) {
             forceFullTreeBodyResolve(declaration)
             // internal import 在 noSubPackage 模式下按整个包统计使用，其他文件正文也必须完整。
             if (declaration.requiresPackageImportUsageCheck(moduleComponents.session)) {
-                for (packageFile in moduleComponents.session.cfirProvider.getCfirFilesByPackage(declaration.packageDirective.packageFqName)) {
+                for (packageFile in moduleComponents.session.cfirProvider.getCfirFilesByPackage(
+                    declaration.packageDirective.packageFqName,
+                )) {
                     if (packageFile === declaration) continue
                     ProgressManager.checkCanceled()
                     packageFile.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
@@ -159,9 +169,7 @@ private abstract class LLCfirContainerDiagnosticVisitor(
     /**
      * 跳过属于其它结构元素的嵌套声明。
      */
-    override fun shouldVisitDeclaration(declaration: CfirDeclaration): Boolean {
-        return declaration !in declarationsToIgnore
-    }
+    override fun shouldVisitDeclaration(declaration: CfirDeclaration): Boolean = declaration !in declarationsToIgnore
 }
 
 /**
@@ -178,7 +186,10 @@ internal class ClassDiagnosticRetriever(
     /**
      * 创建忽略子结构元素声明的 class diagnostics visitor。
      */
-    override fun createVisitor(context: CheckerContextForProvider, components: DiagnosticCollectorComponents): LLCfirDiagnosticVisitor {
+    override fun createVisitor(
+        context: CheckerContextForProvider,
+        components: DiagnosticCollectorComponents,
+    ): LLCfirDiagnosticVisitor {
         val regularClass = declaration as CfirClassDeclaration
         return Visitor(
             regularClass.declarationsToIgnore(moduleComponents.macroSemanticSnapshotStore.snapshot),
@@ -195,20 +206,21 @@ internal class ClassDiagnosticRetriever(
         context: CheckerContextForProvider,
         components: DiagnosticCollectorComponents,
     ) : LLCfirContainerDiagnosticVisitor(
-        declarationsToIgnore = declarationsToIgnore,
-        context = context,
-        components = components,
-    )
+            declarationsToIgnore = declarationsToIgnore,
+            context = context,
+            components = components,
+        )
 
     companion object {
         /**
          * 判断 fake-source 元素是否必须在 class diagnostics 中检查。
          */
-        fun shouldDiagnosticsAlwaysBeCheckedOn(cfirElement: CfirElement) = when (cfirElement.source?.kind) {
-            CjFakeSourceElementKind.FieldFromParameter -> true
-            CjFakeSourceElementKind.ImplicitConstructor -> true
-            else -> false
-        }
+        fun shouldDiagnosticsAlwaysBeCheckedOn(cfirElement: CfirElement) =
+            when (cfirElement.source?.kind) {
+                CjFakeSourceElementKind.FieldFromParameter -> true
+                CjFakeSourceElementKind.ImplicitConstructor -> true
+                else -> false
+            }
     }
 }
 
@@ -229,7 +241,10 @@ internal class ExtendDiagnosticRetriever(
     /**
      * 创建忽略成员声明的 extend diagnostics visitor。
      */
-    override fun createVisitor(context: CheckerContextForProvider, components: DiagnosticCollectorComponents): LLCfirDiagnosticVisitor {
+    override fun createVisitor(
+        context: CheckerContextForProvider,
+        components: DiagnosticCollectorComponents,
+    ): LLCfirDiagnosticVisitor {
         val extend = declaration as CfirExtend
         return Visitor(
             extend.declarationsToIgnore(moduleComponents.macroSemanticSnapshotStore.snapshot),
@@ -246,10 +261,10 @@ internal class ExtendDiagnosticRetriever(
         context: CheckerContextForProvider,
         components: DiagnosticCollectorComponents,
     ) : LLCfirContainerDiagnosticVisitor(
-        declarationsToIgnore = declarationsToIgnore,
-        context = context,
-        components = components,
-    )
+            declarationsToIgnore = declarationsToIgnore,
+            context = context,
+            components = components,
+        )
 }
 
 /**
@@ -263,9 +278,10 @@ internal class SingleNonLocalDeclarationDiagnosticRetriever(
     /**
      * 创建只检查当前非局部声明的 visitor。
      */
-    override fun createVisitor(context: CheckerContextForProvider, components: DiagnosticCollectorComponents): LLCfirDiagnosticVisitor {
-        return Visitor(context, components)
-    }
+    override fun createVisitor(
+        context: CheckerContextForProvider,
+        components: DiagnosticCollectorComponents,
+    ): LLCfirDiagnosticVisitor = Visitor(context, components)
 
     /**
      * 单声明 diagnostics visitor，额外处理主构造参数对应属性。
@@ -277,7 +293,10 @@ internal class SingleNonLocalDeclarationDiagnosticRetriever(
         /**
          * 主构造器 diagnostics 收集后，补充访问由构造参数生成的属性。
          */
-        override fun visitConstructor(constructor: CfirConstructor, data: Nothing?) {
+        override fun visitConstructor(
+            constructor: CfirConstructor,
+            data: Nothing?,
+        ) {
             super.visitConstructor(constructor, data)
 
             if (constructor is CfirPrimaryConstructor) {
@@ -304,9 +323,10 @@ internal class FileDiagnosticRetriever(
     /**
      * 创建忽略子结构元素声明的 file diagnostics visitor。
      */
-    override fun createVisitor(context: CheckerContextForProvider, components: DiagnosticCollectorComponents): LLCfirDiagnosticVisitor {
-        return Visitor(declaration as CfirFile, declarationsToIgnore, context, components)
-    }
+    override fun createVisitor(
+        context: CheckerContextForProvider,
+        components: DiagnosticCollectorComponents,
+    ): LLCfirDiagnosticVisitor = Visitor(declaration as CfirFile, declarationsToIgnore, context, components)
 
     /**
      * 文件级容器 diagnostics visitor。
@@ -317,8 +337,8 @@ internal class FileDiagnosticRetriever(
         context: CheckerContextForProvider,
         components: DiagnosticCollectorComponents,
     ) : LLCfirContainerDiagnosticVisitor(
-        declarationsToIgnore = declarationsToIgnore,
-        context = context,
-        components = components,
-    )
+            declarationsToIgnore = declarationsToIgnore,
+            context = context,
+            components = components,
+        )
 }

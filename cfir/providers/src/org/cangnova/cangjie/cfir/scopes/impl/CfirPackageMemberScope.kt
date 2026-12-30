@@ -44,16 +44,16 @@ class CfirPackageMemberScope(
      * 当前 scope 查询时需要排除的短名集合。
      */
     private val excludedNames: Set<Name> = emptySet(),
-
     /** 当前 package scope 是本包词法查询还是显式包限定查询。 */
     override val lookupOrigin: CfirLookupOrigin = CfirLookupOrigin.PACKAGE,
-
     /** 导入包限定符保留的组织身份；本包普通 scope 不额外施加组织限制。 */
     private val organizationName: Name? = null,
-
-) : CfirPackageScope(), CfirLookupOriginScope, org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope {
+) : CfirPackageScope(),
+    CfirLookupOriginScope,
+    org.cangnova.cangjie.cfir.scopes.CfirLookupCompletenessScope {
     private val namespace = symbolProvider.getImportNamespace(CfirImportNamespaceContext(packageFqName, organizationName))
     override val lookupIncompleteDiagnostics: List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> get() = namespace.incompleteDiagnostics()
+
     override fun lookupIncompleteDiagnostics(name: Name): List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> =
         if (name in excludedNames) emptyList() else namespace.incompleteDiagnostics(name)
 

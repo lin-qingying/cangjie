@@ -95,9 +95,10 @@ import java.util.IdentityHashMap
  * 因此空体与非空体互换必须同时失效声明及调用方的签名，不能只重建函数体。
  * 这里验证返回类型的依赖；CJMP 角色与诊断仍由整文件目标解析决定，显式签名不能证明角色稳定。
  */
-class FunctionBodyModificationTest : AbstractAnalysisApiExecutionTest(
-    "analysis/low-level-api-cfir/testData/functionBodyModification",
-) {
+class FunctionBodyModificationTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/low-level-api-cfir/testData/functionBodyModification",
+    ) {
     override val configurator = analysisApiCfirModifiablePsiSourceTestConfigurator(analyseInDependentSession = false)
 
     /** 连续查询只映射重建尾部，已解析局部变量及其被闭包捕获的身份必须保留。 */
@@ -700,24 +701,27 @@ class FunctionBodyModificationTest : AbstractAnalysisApiExecutionTest(
         val retainedStates = captureRetainedGraphStates(listOf(stableGraph, followingGraph)) + defaultStates
         val retainedNodes = retainedStates.flatMap { it.states }
         // 记录真实覆盖数量；未初始化的 flow 或不存在的跨图边不计为对象保留/退休执行证据。
-        println("CFG retention coverage: graphs=${retainedStates.size}, nodes=${retainedNodes.size}, " +
-            "initializedMainFlows=${retainedNodes.count { it.flowInitialized }}, " +
-            "alternateFlows=${retainedNodes.sumOf { it.alternateFlows.size }}, " +
-            "crossGraphAdjacencies=${retainedNodes.sumOf { state ->
-                state.node.previousNodes.count { it.owner !== state.node.owner } +
-                    state.node.followingNodes.count { it.owner !== state.node.owner }
-            }}")
+        println(
+            "CFG retention coverage: graphs=${retainedStates.size}, nodes=${retainedNodes.size}, " +
+                "initializedMainFlows=${retainedNodes.count { it.flowInitialized }}, " +
+                "alternateFlows=${retainedNodes.sumOf { it.alternateFlows.size }}, " +
+                "crossGraphAdjacencies=${retainedNodes.sumOf { state ->
+                    state.node.previousNodes.count { it.owner !== state.node.owner } +
+                        state.node.followingNodes.count { it.owner !== state.node.owner }
+                }}",
+        )
         assertEquals(CfirResolvePhase.BODY_RESOLVE, file.resolvePhase)
         assertEquals(CfirResolvePhase.BODY_RESOLVE, klass.resolvePhase)
         // 收窄后的类/文件 CFG 仅聚合初始化相关声明，普通成员函数与类型声明不再级联进入容器 CFG 闭包。
         val classDependsOnMember = memberGraphBefore in graphClosure(classGraphBefore)
         val fileDependsOnClass = classGraphBefore in graphClosure(fileGraphBefore)
-        val discarded = identitySet<ControlFlowGraph>().apply {
-            // 默认参数的独立正文不属于本次退休集合，不能把函数整棵子图无条件判为退休。
-            addAll(graphClosure(memberGraphBefore).filter { it !in defaultGraphs })
-            if (classDependsOnMember) add(classGraphBefore)
-            if (fileDependsOnClass && classDependsOnMember) add(fileGraphBefore)
-        }
+        val discarded =
+            identitySet<ControlFlowGraph>().apply {
+                // 默认参数的独立正文不属于本次退休集合，不能把函数整棵子图无条件判为退休。
+                addAll(graphClosure(memberGraphBefore).filter { it !in defaultGraphs })
+                if (classDependsOnMember) add(classGraphBefore)
+                if (fileDependsOnClass && classDependsOnMember) add(fileGraphBefore)
+            }
         assertTrue(defaultGraphs.none { it in discarded })
         assertTrue(retainedStates.none { it.graph in discarded })
 
@@ -788,14 +792,25 @@ class FunctionBodyModificationTest : AbstractAnalysisApiExecutionTest(
         val fileGraph = graphOf(file)
         val classGraph = graphOf(klass)
         val memberGraph = graphOf(declaration)
-        assertEquals(parameterBoundariesBefore, memberGraph.nodes
-            .filter { it is EnterValueParameterNode || it is ExitValueParameterNode }.map { it::class },
-            "保留默认图仍须为新函数图建立参数入口和出口")
+        assertEquals(
+            parameterBoundariesBefore,
+            memberGraph.nodes
+                .filter { it is EnterValueParameterNode || it is ExitValueParameterNode }
+                .map { it::class },
+            "保留默认图仍须为新函数图建立参数入口和出口",
+        )
         assertNotSame(memberGraphBefore, memberGraph)
         if (classDependsOnMember) assertNotSame(classGraphBefore, classGraph) else assertSame(classGraphBefore, classGraph)
-        if (fileDependsOnClass && classDependsOnMember) assertNotSame(fileGraphBefore, fileGraph) else assertSame(fileGraphBefore, fileGraph)
-        val retainedGraphs = graphClosure(fileGraph) + graphClosure(classGraph) + graphClosure(memberGraph) +
-            graphClosure(stableGraph) + graphClosure(followingGraph)
+        if (fileDependsOnClass &&
+            classDependsOnMember
+        ) {
+            assertNotSame(fileGraphBefore, fileGraph)
+        } else {
+            assertSame(fileGraphBefore, fileGraph)
+        }
+        val retainedGraphs =
+            graphClosure(fileGraph) + graphClosure(classGraph) + graphClosure(memberGraph) +
+                graphClosure(stableGraph) + graphClosure(followingGraph)
         assertTrue(retainedGraphs.none { it in discarded }, "当前完整 CFG 不得保留实际丢弃 graph identity")
         assertSame(stableSymbol, stable.resolveToCfirSymbol(facade, CfirResolvePhase.BODY_RESOLVE))
         assertSame(stableBody, stableDeclaration.body)

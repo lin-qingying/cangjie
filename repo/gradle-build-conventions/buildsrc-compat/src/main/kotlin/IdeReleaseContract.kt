@@ -4,7 +4,14 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
-import org.gradle.api.tasks.*
+import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
 import java.io.File
 import java.security.MessageDigest
 import java.util.Properties
@@ -15,8 +22,11 @@ object IdeReleaseContract {
     const val SCHEMA = "1"
     const val METADATA_ROOT = "META-INF/cangjie/intellij-platform"
 
-    fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
-        .digest(bytes).joinToString("") { "%02x".format(it) }
+    fun sha256(bytes: ByteArray): String =
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { "%02x".format(it) }
 
     fun read(file: File): Map<String, String> = file.reader(Charsets.UTF_8).use { read(it) }
 
@@ -25,7 +35,10 @@ object IdeReleaseContract {
         return properties.stringPropertyNames().associateWith { properties.getProperty(it) }
     }
 
-    fun write(file: File, values: Map<String, String>) {
+    fun write(
+        file: File,
+        values: Map<String, String>,
+    ) {
         require(values.keys.all { it.matches(Regex("[A-Za-z0-9._-]+")) })
         require(values.values.all { !it.contains('\n') && !it.contains('\r') && !it.contains('\\') })
         file.parentFile.mkdirs()
@@ -46,15 +59,23 @@ object IdeReleaseContract {
         jars.toSortedMap().forEach { (artifactId, file) ->
             ZipFile(file).use { zip ->
                 val metadataPath = "$METADATA_ROOT/$artifactId.properties"
-                val metadataPaths = zip.entries().asSequence().filter { it.name.startsWith("$METADATA_ROOT/") && !it.isDirectory }
-                    .map { it.name }.toSet()
+                val metadataPaths =
+                    zip
+                        .entries()
+                        .asSequence()
+                        .filter { it.name.startsWith("$METADATA_ROOT/") && !it.isDirectory }
+                        .map { it.name }
+                        .toSet()
                 require(metadataPaths == setOf(metadataPath)) { "$artifactId 包含其他工件的平台身份：$metadataPaths" }
                 val entry = requireNotNull(zip.getEntry(metadataPath)) { "$artifactId 缺少平台元数据 $metadataPath" }
                 val metadata = zip.getInputStream(entry).reader(Charsets.UTF_8).use { read(it) }
                 (identity + ("artifactId" to artifactId)).forEach { (key, value) ->
                     require(metadata[key] == value) { "$artifactId 的 $key=${metadata[key]}，预期 $value" }
                 }
-                zip.entries().asSequence().filter { it.name.endsWith(".class") && it.name != "module-info.class" }
+                zip
+                    .entries()
+                    .asSequence()
+                    .filter { it.name.endsWith(".class") && it.name != "module-info.class" }
                     .forEach { classEntry ->
                         val hash = zip.getInputStream(classEntry).use { sha256(it.readBytes()) }
                         val previous = classes.putIfAbsent(classEntry.name, artifactId to hash)
@@ -73,7 +94,9 @@ object IdeReleaseContract {
 @CacheableTask
 abstract class GenerateIdeArtifactMetadata : DefaultTask() {
     @get:Input abstract val identity: MapProperty<String, String>
+
     @get:Input abstract val artifactId: org.gradle.api.provider.Property<String>
+
     @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
     @TaskAction fun generate() {
@@ -88,17 +111,22 @@ abstract class GenerateIdeArtifactMetadata : DefaultTask() {
 @CacheableTask
 abstract class GenerateIdeReleaseSet : DefaultTask() {
     @get:Input abstract val identity: MapProperty<String, String>
+
     @get:Input abstract val artifactIds: ListProperty<String>
-    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY)
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
     abstract val jars: ConfigurableFileCollection
+
     @get:OutputFile abstract val outputFile: RegularFileProperty
 
     @TaskAction fun generate() {
         val version = identity.get().getValue("version")
-        val files = jars.files.associateBy { file ->
-            require(file.name.endsWith("-$version.jar")) { "工件文件版本错误：${file.name}" }
-            file.name.removeSuffix("-$version.jar")
-        }
+        val files =
+            jars.files.associateBy { file ->
+                require(file.name.endsWith("-$version.jar")) { "工件文件版本错误：${file.name}" }
+                file.name.removeSuffix("-$version.jar")
+            }
         require(files.size == jars.files.size) { "存在重复的 IDE 工件文件名" }
         IdeReleaseContract.write(outputFile.get().asFile, IdeReleaseContract.verify(files, artifactIds.get().toSet(), identity.get()))
     }

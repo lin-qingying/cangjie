@@ -181,9 +181,11 @@ class CfirTopLevelCompletionSectionTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun genericClassCandidateShowsTypeParameters(genericClassCandidateShowsTypeParameters: CjFile) {
-        val candidates = section.collectCandidates(
-            genericClassCandidateShowsTypeParameters.requestAtReference(TARGET),
-        ).filter { it.lookupString == "Box" }
+        val candidates =
+            section
+                .collectCandidates(
+                    genericClassCandidateShowsTypeParameters.requestAtReference(TARGET),
+                ).filter { it.lookupString == "Box" }
         assertEquals(1, candidates.size, candidates.joinToString { "${it.tailText}: ${it.identity.deduplicationKey}" })
         val candidate = candidates.single()
 

@@ -28,22 +28,43 @@ object LspCompletionItemKindProvider {
     fun kindOf(snapshot: CompletionSnapshot): LspCompletionItemKind =
         when (snapshot.identity.kind) {
             // 身份说是「类型」时按声明形态细分；形态未知/类型别名取中性的 Class。
-            CompletionIdentityKind.TYPE -> when (snapshot.symbolKind) {
-                CompletionSymbolKind.INTERFACE -> LspCompletionItemKind.Interface
-                CompletionSymbolKind.STRUCT -> LspCompletionItemKind.Struct
-                CompletionSymbolKind.ENUM -> LspCompletionItemKind.Enum
-                else -> LspCompletionItemKind.Class
+            CompletionIdentityKind.TYPE -> {
+                when (snapshot.symbolKind) {
+                    CompletionSymbolKind.INTERFACE -> LspCompletionItemKind.Interface
+                    CompletionSymbolKind.STRUCT -> LspCompletionItemKind.Struct
+                    CompletionSymbolKind.ENUM -> LspCompletionItemKind.Enum
+                    else -> LspCompletionItemKind.Class
+                }
             }
 
-            CompletionIdentityKind.PACKAGE -> LspCompletionItemKind.Module
-            CompletionIdentityKind.KEYWORD -> LspCompletionItemKind.Keyword
-            CompletionIdentityKind.NAMED_ARGUMENT -> LspCompletionItemKind.Property
-            CompletionIdentityKind.ENUM_ENTRY -> LspCompletionItemKind.EnumMember
-            CompletionIdentityKind.DECLARATION_SUGGESTION -> LspCompletionItemKind.Snippet
-            // 文档标签/引用不是语言符号，LSP 无对应类别：`Text` 在这里是**准确**而不是降级。
-            CompletionIdentityKind.DOCUMENTATION -> LspCompletionItemKind.Text
+            CompletionIdentityKind.PACKAGE -> {
+                LspCompletionItemKind.Module
+            }
 
-            CompletionIdentityKind.SYMBOL -> symbolKindOf(snapshot)
+            CompletionIdentityKind.KEYWORD -> {
+                LspCompletionItemKind.Keyword
+            }
+
+            CompletionIdentityKind.NAMED_ARGUMENT -> {
+                LspCompletionItemKind.Property
+            }
+
+            CompletionIdentityKind.ENUM_ENTRY -> {
+                LspCompletionItemKind.EnumMember
+            }
+
+            CompletionIdentityKind.DECLARATION_SUGGESTION -> {
+                LspCompletionItemKind.Snippet
+            }
+
+            // 文档标签/引用不是语言符号，LSP 无对应类别：`Text` 在这里是**准确**而不是降级。
+            CompletionIdentityKind.DOCUMENTATION -> {
+                LspCompletionItemKind.Text
+            }
+
+            CompletionIdentityKind.SYMBOL -> {
+                symbolKindOf(snapshot)
+            }
         }
 
     /**
@@ -60,24 +81,38 @@ object LspCompletionItemKindProvider {
             return LspCompletionItemKind.EnumMember
         }
         return when (snapshot.kind) {
-        CompletionItemKind.LOCAL -> LspCompletionItemKind.Variable
-        CompletionItemKind.TYPE_PARAMETER -> LspCompletionItemKind.TypeParameter
-        // 枚举项以 `SYMBOL` 身份到达时形状仍是 `ENUM_ENTRY`；带 payload 的枚举构造也是枚举项。
-        CompletionItemKind.ENUM_ENTRY -> LspCompletionItemKind.EnumMember
-        CompletionItemKind.MEMBER,
-        CompletionItemKind.STATIC_MEMBER,
-        CompletionItemKind.EXTEND_MEMBER,
-        CompletionItemKind.IMPORT_MEMBER,
-        -> if (snapshot.isCallableShape) LspCompletionItemKind.Method else LspCompletionItemKind.Field
+            CompletionItemKind.LOCAL -> {
+                LspCompletionItemKind.Variable
+            }
 
-        CompletionItemKind.TOP_LEVEL ->
-            if (snapshot.isCallableShape) LspCompletionItemKind.Function else LspCompletionItemKind.Variable
+            CompletionItemKind.TYPE_PARAMETER -> {
+                LspCompletionItemKind.TypeParameter
+            }
+
+            // 枚举项以 `SYMBOL` 身份到达时形状仍是 `ENUM_ENTRY`；带 payload 的枚举构造也是枚举项。
+            CompletionItemKind.ENUM_ENTRY -> {
+                LspCompletionItemKind.EnumMember
+            }
+
+            CompletionItemKind.MEMBER,
+            CompletionItemKind.STATIC_MEMBER,
+            CompletionItemKind.EXTEND_MEMBER,
+            CompletionItemKind.IMPORT_MEMBER,
+            -> {
+                if (snapshot.isCallableShape) LspCompletionItemKind.Method else LspCompletionItemKind.Field
+            }
+
+            CompletionItemKind.TOP_LEVEL -> {
+                if (snapshot.isCallableShape) LspCompletionItemKind.Function else LspCompletionItemKind.Variable
+            }
 
         /*
          * 其余形状不该以 SYMBOL 身份出现（身份与形状由同一批候选构造同时给出）。
          * 真出现时不假装认得：给 `Text` 并留下中性结果，比按形状硬套一个错类别好。
          */
-        else -> LspCompletionItemKind.Text
+            else -> {
+                LspCompletionItemKind.Text
+            }
         }
     }
 

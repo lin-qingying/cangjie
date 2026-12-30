@@ -81,26 +81,36 @@ class ScopedMacroFragmentParsingTest : CjParsingTestCase(
         val second = "interface TestPackageExtension_DriverTest {}"
         val third = "extend DriverTest <: TestPackageExtension_DriverTest {}"
         for (separator in listOf("\n", "\r\n", "\n\n", ";\n")) {
-            assertParse("$first$separator$second$separator$third", nodes(CjScopeKind.TOPLEVEL), listOf(
-                root(CjNodeTypes.CLASS, first),
-                root(CjNodeTypes.INTERFACE, second),
-                root(CjNodeTypes.EXTEND, third),
-            ))
+            assertParse(
+                "$first$separator$second$separator$third",
+                nodes(CjScopeKind.TOPLEVEL),
+                listOf(
+                    root(CjNodeTypes.CLASS, first),
+                    root(CjNodeTypes.INTERFACE, second),
+                    root(CjNodeTypes.EXTEND, third),
+                ),
+            )
         }
     }
 
     /** 官方 @Test 展开的 class/interface/extend 根用真实嵌套测试体复刻，不能被内部表达式吞掉换行状态。 */
     @Test
     fun realUnittestMacroExpansionKeepsItsThreeDeclarationRoots() {
-        val text = java.nio.file.Files.readString(java.nio.file.Path.of("psi/testData/realUnittestMacroFragment.cj")).trimEnd()
+        val text =
+            java.nio.file.Files
+                .readString(
+                    java.nio.file.Path
+                        .of("psi/testData/realUnittestMacroFragment.cj"),
+                ).trimEnd()
         val interfaceStart = text.indexOf("interface TestPackageExtension_DriverTest")
         val extendStart = text.indexOf("extend TestPackage <: TestPackageExtension_DriverTest")
         truth(interfaceStart > 0 && extendStart > interfaceStart)
-        val expected = listOf(
-            root(CjNodeTypes.CLASS, text.substring(0, interfaceStart).trimEnd()),
-            root(CjNodeTypes.INTERFACE, text.substring(interfaceStart, extendStart).trimEnd()),
-            root(CjNodeTypes.EXTEND, text.substring(extendStart)),
-        )
+        val expected =
+            listOf(
+                root(CjNodeTypes.CLASS, text.substring(0, interfaceStart).trimEnd()),
+                root(CjNodeTypes.INTERFACE, text.substring(interfaceStart, extendStart).trimEnd()),
+                root(CjNodeTypes.EXTEND, text.substring(extendStart)),
+            )
         assertParse(text, nodes(CjScopeKind.TOPLEVEL), expected)
     }
 

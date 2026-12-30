@@ -64,17 +64,18 @@ import org.cangnova.cangjie.psi.psiUtil.parentOfType
 internal class CangJieHierarchyNavigationServiceImpl(
     private val project: Project,
 ) : CangJieHierarchyNavigationService {
-
     override fun findDirectSuperTargets(declaration: CjDeclaration): List<CangJieHierarchyTarget> {
         ProgressManager.checkCanceled()
         return when (declaration) {
             is CjNamedFunction,
             is CjProperty,
             is CjPropertyAccessor,
-                -> findDirectSuperCallableTargets(declaration)
+            -> findDirectSuperCallableTargets(declaration)
 
             is CjExtend -> findDirectSuperExtendTargets(declaration)
+
             is CjTypeStatement -> findDirectSuperTypeTargets(declaration)
+
             else -> emptyList()
         }
     }
@@ -99,42 +100,43 @@ internal class CangJieHierarchyNavigationServiceImpl(
         while (queue.isNotEmpty()) {
             ProgressManager.checkCanceled()
             val current = queue.removeFirst()
-            val keepGoing = directProvider.processDirectCangJieInheritors(
-                baseDeclaration = current,
-                scope = scope,
-                includeLocalInheritors = true,
-            ) { inheritor ->
-                ProgressManager.checkCanceled()
-                if (inheritor == typeStatement) return@processDirectCangJieInheritors true
+            val keepGoing =
+                directProvider.processDirectCangJieInheritors(
+                    baseDeclaration = current,
+                    scope = scope,
+                    includeLocalInheritors = true,
+                ) { inheritor ->
+                    ProgressManager.checkCanceled()
+                    if (inheritor == typeStatement) return@processDirectCangJieInheritors true
 
-                if (visitedReported.add(inheritor)) {
-                    if (!processor(CangJieHierarchyTarget(inheritor, CangJieHierarchyRelationKind.SUBTYPES))) {
-                        return@processDirectCangJieInheritors false
-                    }
-                }
-
-                if (deep) {
-                    when (inheritor) {
-                        is CjClass,
-                        is CjInterface,
-                            -> {
-                            if (canBeInheritedSyntaxCheck(inheritor) && visitedExpanded.add(inheritor)) {
-                                queue.addLast(inheritor)
-                            }
+                    if (visitedReported.add(inheritor)) {
+                        if (!processor(CangJieHierarchyTarget(inheritor, CangJieHierarchyRelationKind.SUBTYPES))) {
+                            return@processDirectCangJieInheritors false
                         }
+                    }
 
-                        is CjExtend -> {
-                            // `extend Base <: I` 使 `Base` 的子类也间接实现了 `I`，需将可继承的 `Base` 入队继续向下发现。
-                            resolveExtendedInheritableClass(inheritor)?.let { extendedClass ->
-                                if (visitedExpanded.add(extendedClass)) {
-                                    queue.addLast(extendedClass)
+                    if (deep) {
+                        when (inheritor) {
+                            is CjClass,
+                            is CjInterface,
+                            -> {
+                                if (canBeInheritedSyntaxCheck(inheritor) && visitedExpanded.add(inheritor)) {
+                                    queue.addLast(inheritor)
+                                }
+                            }
+
+                            is CjExtend -> {
+                                // `extend Base <: I` 使 `Base` 的子类也间接实现了 `I`，需将可继承的 `Base` 入队继续向下发现。
+                                resolveExtendedInheritableClass(inheritor)?.let { extendedClass ->
+                                    if (visitedExpanded.add(extendedClass)) {
+                                        queue.addLast(extendedClass)
+                                    }
                                 }
                             }
                         }
                     }
+                    true
                 }
-                true
-            }
             if (!keepGoing) return false
             if (!deep) break
         }
@@ -147,11 +149,12 @@ internal class CangJieHierarchyNavigationServiceImpl(
         deep: Boolean,
         processor: (CangJieHierarchyTarget) -> Boolean,
     ): Boolean {
-        val normalizedMember = when (member) {
-            is CjPropertyAccessor -> member.parentOfType<CjProperty>() ?: return true
-            is CjNamedFunction, is CjProperty -> member
-            else -> return true
-        }
+        val normalizedMember =
+            when (member) {
+                is CjPropertyAccessor -> member.parentOfType<CjProperty>() ?: return true
+                is CjNamedFunction, is CjProperty -> member
+                else -> return true
+            }
         val memberName = normalizedMember.name ?: return true
         if (normalizedMember.hasModifier(CjTokens.PRIVATE_KEYWORD)) return true
 
@@ -160,26 +163,28 @@ internal class CangJieHierarchyNavigationServiceImpl(
             return true
         }
 
-        val memberDescriptor = analyze(normalizedMember) {
-            val baseSymbol = normalizedMember.symbol as? CaCallableSymbol ?: return@analyze null
-            if (baseSymbol.visibility == CaSymbolVisibility.PRIVATE) return@analyze null
-            val isStatic = baseSymbol.isStaticCallable()
-            val modality = baseSymbol.modality
-            // 仓颉中：interface 成员天然可被实现；class 的非 static 成员必须为 OPEN/ABSTRACT 才可被重写；
-            // static 成员在 open/abstract class 中只要非 private 即可被子类 redef。
-            val isOverridable = when {
-                ownerType is CjInterface -> true
-                isStatic -> true
-                modality == CaSymbolModality.OPEN || modality == CaSymbolModality.ABSTRACT -> true
-                else -> false
-            }
-            if (!isOverridable) return@analyze null
-            BaseMemberDescriptor(
-                symbolPointer = baseSymbol.createPointer(),
-                isStatic = isStatic,
-                isAbstract = modality == CaSymbolModality.ABSTRACT,
-            )
-        } ?: return true
+        val memberDescriptor =
+            analyze(normalizedMember) {
+                val baseSymbol = normalizedMember.symbol as? CaCallableSymbol ?: return@analyze null
+                if (baseSymbol.visibility == CaSymbolVisibility.PRIVATE) return@analyze null
+                val isStatic = baseSymbol.isStaticCallable()
+                val modality = baseSymbol.modality
+                // 仓颉中：interface 成员天然可被实现；class 的非 static 成员必须为 OPEN/ABSTRACT 才可被重写；
+                // static 成员在 open/abstract class 中只要非 private 即可被子类 redef。
+                val isOverridable =
+                    when {
+                        ownerType is CjInterface -> true
+                        isStatic -> true
+                        modality == CaSymbolModality.OPEN || modality == CaSymbolModality.ABSTRACT -> true
+                        else -> false
+                    }
+                if (!isOverridable) return@analyze null
+                BaseMemberDescriptor(
+                    symbolPointer = baseSymbol.createPointer(),
+                    isStatic = isStatic,
+                    isAbstract = modality == CaSymbolModality.ABSTRACT,
+                )
+            } ?: return true
 
         val reported = LinkedHashSet<CjDeclaration>()
         return processInheritors(ownerType, scope, deep = true) { target ->
@@ -189,24 +194,27 @@ internal class CangJieHierarchyNavigationServiceImpl(
                 ProgressManager.checkCanceled()
                 if (candidate == normalizedMember || candidate in reported) continue
 
-                val matches = analyze(candidate) {
-                    val restoredBase = memberDescriptor.symbolPointer.restoreSymbol(this) ?: return@analyze false
-                    val candidateSymbol = candidate.symbol as? CaCallableSymbol ?: return@analyze false
-                    val overridden = if (deep) {
-                        candidateSymbol.allOverriddenSymbols
-                    } else {
-                        candidateSymbol.directlyOverriddenSymbols
+                val matches =
+                    analyze(candidate) {
+                        val restoredBase = memberDescriptor.symbolPointer.restoreSymbol(this) ?: return@analyze false
+                        val candidateSymbol = candidate.symbol as? CaCallableSymbol ?: return@analyze false
+                        val overridden =
+                            if (deep) {
+                                candidateSymbol.allOverriddenSymbols
+                            } else {
+                                candidateSymbol.directlyOverriddenSymbols
+                            }
+                        overridden.any { it.isEquivalentTo(restoredBase) }
                     }
-                    overridden.any { it.isEquivalentTo(restoredBase) }
-                }
                 if (!matches) continue
 
                 reported.add(candidate)
-                val relationKind = when {
-                    memberDescriptor.isStatic -> CangJieHierarchyRelationKind.REDEFS
-                    memberDescriptor.isAbstract -> CangJieHierarchyRelationKind.IMPLEMENTS
-                    else -> CangJieHierarchyRelationKind.OVERRIDES
-                }
+                val relationKind =
+                    when {
+                        memberDescriptor.isStatic -> CangJieHierarchyRelationKind.REDEFS
+                        memberDescriptor.isAbstract -> CangJieHierarchyRelationKind.IMPLEMENTS
+                        else -> CangJieHierarchyRelationKind.OVERRIDES
+                    }
                 if (!processor(CangJieHierarchyTarget(candidate, relationKind))) {
                     return@processInheritors false
                 }
@@ -226,11 +234,12 @@ internal class CangJieHierarchyNavigationServiceImpl(
                 val targetPsi = overridden.psi as? CjDeclaration ?: continue
                 if (targetPsi == declaration || !seen.add(targetPsi)) continue
 
-                val relationKind = when {
-                    currentIsStatic || overridden.isStaticCallable() -> CangJieHierarchyRelationKind.REDEFS
-                    overridden.modality == CaSymbolModality.ABSTRACT -> CangJieHierarchyRelationKind.IMPLEMENTS
-                    else -> CangJieHierarchyRelationKind.OVERRIDES
-                }
+                val relationKind =
+                    when {
+                        currentIsStatic || overridden.isStaticCallable() -> CangJieHierarchyRelationKind.REDEFS
+                        overridden.modality == CaSymbolModality.ABSTRACT -> CangJieHierarchyRelationKind.IMPLEMENTS
+                        else -> CangJieHierarchyRelationKind.OVERRIDES
+                    }
                 result.add(CangJieHierarchyTarget(targetPsi, relationKind))
             }
             result
@@ -238,9 +247,11 @@ internal class CangJieHierarchyNavigationServiceImpl(
     }
 
     private fun findDirectSuperTypeTargets(typeStatement: CjTypeStatement): List<CangJieHierarchyTarget> {
-        val explicitSuperShortNames = typeStatement.getSuperNames()
-            .mapNotNull(::normalizeSuperTypeShortName)
-            .toSet()
+        val explicitSuperShortNames =
+            typeStatement
+                .getSuperNames()
+                .mapNotNull(::normalizeSuperTypeShortName)
+                .toSet()
         return analyze(typeStatement) {
             val classSymbol = typeStatement.symbol as? CaClassSymbol ?: return@analyze emptyList()
             val seen = LinkedHashSet<CjDeclaration>()
@@ -281,8 +292,9 @@ internal class CangJieHierarchyNavigationServiceImpl(
     private fun resolveExtendedInheritableClass(extend: CjExtend): CjClass? {
         return analyze(extend) {
             val extendSymbol = extend.symbol as? CaExtendSymbol ?: return@analyze null
-            val extendedClass = (extendSymbol.extendedType.classLikeSymbol as? CaClassSymbol)?.psi as? CjClass
-                ?: return@analyze null
+            val extendedClass =
+                (extendSymbol.extendedType.classLikeSymbol as? CaClassSymbol)?.psi as? CjClass
+                    ?: return@analyze null
             extendedClass.takeIf(::canBeInheritedSyntaxCheck)
         }
     }
@@ -301,21 +313,29 @@ internal class CangJieHierarchyNavigationServiceImpl(
         }
     }
 
-    private fun canBeInheritedSyntaxCheck(typeStatement: CjTypeStatement): Boolean {
-        return when (typeStatement) {
-            is CjInterface -> true
-            is CjClass -> typeStatement.hasModifier(CjTokens.OPEN_KEYWORD) ||
-                typeStatement.hasModifier(CjTokens.ABSTRACT_KEYWORD) ||
-                typeStatement.hasModifier(CjTokens.SEALED_KEYWORD)
+    private fun canBeInheritedSyntaxCheck(typeStatement: CjTypeStatement): Boolean =
+        when (typeStatement) {
+            is CjInterface -> {
+                true
+            }
+
+            is CjClass -> {
+                typeStatement.hasModifier(CjTokens.OPEN_KEYWORD) ||
+                    typeStatement.hasModifier(CjTokens.ABSTRACT_KEYWORD) ||
+                    typeStatement.hasModifier(CjTokens.SEALED_KEYWORD)
+            }
+
+            else -> {
+                false
+            }
+        }
+
+    private fun CaCallableSymbol.isStaticCallable(): Boolean =
+        when (this) {
+            is CaFunctionSymbol -> isStatic
+            is CaPropertySymbol -> isStatic
             else -> false
         }
-    }
-
-    private fun CaCallableSymbol.isStaticCallable(): Boolean = when (this) {
-        is CaFunctionSymbol -> isStatic
-        is CaPropertySymbol -> isStatic
-        else -> false
-    }
 
     private fun CaClassSymbol.isImplicitRootObject(): Boolean {
         val fqName = classId?.asSingleFqName() ?: return false

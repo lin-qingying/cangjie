@@ -372,29 +372,38 @@ class CjmpRoleFileStubTimingTest : CjParsingTestCase(
         val source = "common class Owner { specific func member(): Unit {} }"
         val file = createPsiFile("roleStubVisitor", source) as CjFile
         val captured = IdentityHashMap<StubElement<*>, List<CjmpParsedRoleEvent>>()
-        val builder = object : DefaultStubBuilder() {
-            override fun buildStubTree(file: PsiFile): StubElement<*> {
-                val rootNode = file.node
-                val root = createStubForFile(file)
-                rootNode.firstChildNode
-                val snapshot = requireNotNull((file as CjFile).parsedRoleSnapshot)
-                val visitor = object : StubBuildingWalkingVisitor(rootNode, root) {
-                    override fun visitNode(parentStub: StubElement<*>, node: ASTNode, immediateParentStubbed: Boolean) {
-                        val previousCount = parentStub.childrenStubs.size
-                        super.visitNode(parentStub, node, immediateParentStubbed)
-                        val children = parentStub.childrenStubs
-                        check(children.size in previousCount..previousCount + 1)
-                        if (children.size == previousCount) return
-                        val stub = children.last()
-                        val events = generateSequence(node.firstChildNode) { it.treeNext }
-                            .mapNotNull { it.cjmpDeclarationRoleEventsIn(snapshot) }.flatten().toList()
-                        if (events.isNotEmpty()) captured[stub] = events
-                    }
+        val builder =
+            object : DefaultStubBuilder() {
+                override fun buildStubTree(file: PsiFile): StubElement<*> {
+                    val rootNode = file.node
+                    val root = createStubForFile(file)
+                    rootNode.firstChildNode
+                    val snapshot = requireNotNull((file as CjFile).parsedRoleSnapshot)
+                    val visitor =
+                        object : StubBuildingWalkingVisitor(rootNode, root) {
+                            override fun visitNode(
+                                parentStub: StubElement<*>,
+                                node: ASTNode,
+                                immediateParentStubbed: Boolean,
+                            ) {
+                                val previousCount = parentStub.childrenStubs.size
+                                super.visitNode(parentStub, node, immediateParentStubbed)
+                                val children = parentStub.childrenStubs
+                                check(children.size in previousCount..previousCount + 1)
+                                if (children.size == previousCount) return
+                                val stub = children.last()
+                                val events =
+                                    generateSequence(node.firstChildNode) { it.treeNext }
+                                        .mapNotNull { it.cjmpDeclarationRoleEventsIn(snapshot) }
+                                        .flatten()
+                                        .toList()
+                                if (events.isNotEmpty()) captured[stub] = events
+                            }
+                        }
+                    visitor.buildStubTree()
+                    return root
                 }
-                visitor.buildStubTree()
-                return root
             }
-        }
         val root = builder.buildStubTree(file)
         val owner = root.childrenStubs.filterIsInstance<CangJieTypeStatementStub<*>>().single()
         val body = owner.childrenStubs.single { it.stubType == CjStubElementTypes.CLASS_BODY }

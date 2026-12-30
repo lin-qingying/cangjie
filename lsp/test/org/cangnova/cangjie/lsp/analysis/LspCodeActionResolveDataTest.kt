@@ -16,22 +16,24 @@ class LspCodeActionResolveDataTest {
      */
     @Test
     fun `resolve data parses from json and map`() {
-        val expected = LspCodeActionResolveData(
-            documentUri = "file:///workspace/main.cj",
-            diagnosticFactoryName = "UNRESOLVED_REFERENCE",
-            startLine = 2,
-            startCharacter = 27,
-            endLine = 2,
-            endCharacter = 32,
-        )
-        val json = JsonObject().apply {
-            addProperty("documentUri", expected.documentUri)
-            addProperty("diagnosticFactoryName", expected.diagnosticFactoryName)
-            addProperty("startLine", expected.startLine)
-            addProperty("startCharacter", expected.startCharacter)
-            addProperty("endLine", expected.endLine)
-            addProperty("endCharacter", expected.endCharacter)
-        }
+        val expected =
+            LspCodeActionResolveData(
+                documentUri = "file:///workspace/main.cj",
+                diagnosticFactoryName = "UNRESOLVED_REFERENCE",
+                startLine = 2,
+                startCharacter = 27,
+                endLine = 2,
+                endCharacter = 32,
+            )
+        val json =
+            JsonObject().apply {
+                addProperty("documentUri", expected.documentUri)
+                addProperty("diagnosticFactoryName", expected.diagnosticFactoryName)
+                addProperty("startLine", expected.startLine)
+                addProperty("startCharacter", expected.startCharacter)
+                addProperty("endLine", expected.endLine)
+                addProperty("endCharacter", expected.endCharacter)
+            }
 
         assertEquals(expected, LspCodeActionResolveData.parse(json))
         assertEquals(

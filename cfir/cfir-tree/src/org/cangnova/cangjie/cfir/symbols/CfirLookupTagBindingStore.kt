@@ -31,11 +31,12 @@ private val CfirSession.lookupTagBindingStoreOrNull: CfirLookupTagBindingStore?
 
 /** 所有动态赋值共用登记，包括 raw 深复制直接写入的绑定。 */
 internal fun CfirSession.registerLookupTagBinding(tag: ConeClassLikeLookupTagImpl) {
-    val store = lookupTagBindingStoreOrNull ?: synchronized(this) {
-        lookupTagBindingStoreOrNull ?: CfirLookupTagBindingStore().also {
-            register(CfirLookupTagBindingStore::class, it)
+    val store =
+        lookupTagBindingStoreOrNull ?: synchronized(this) {
+            lookupTagBindingStoreOrNull ?: CfirLookupTagBindingStore().also {
+                register(CfirLookupTagBindingStore::class, it)
+            }
         }
-    }
     store.register(tag)
 }
 

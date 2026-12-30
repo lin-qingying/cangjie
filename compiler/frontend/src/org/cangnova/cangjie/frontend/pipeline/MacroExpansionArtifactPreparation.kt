@@ -4,8 +4,8 @@ import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagno
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDefinitionEntry
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDemandClassification
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurface
-import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroRawBuildResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.PreArtifactSurfaceSnapshot
+import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroRawBuildResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.isOfficialStdlibMacroPackage
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.config.cangjieSourceRoots
@@ -75,90 +75,108 @@ fun prepareMacroArtifactDefinitionsForExpansion(
     val demandedMacroPackages = demandSurfacesByPackage.keys
     val snapshots = classifications.flatMap { it.preArtifactSnapshot.decisions }
     val requiredPackages = snapshots.flatMapTo(linkedSetOf()) { it.explicitPackageDemands + it.sourcePackageDemands }
-    val requiredMacroNames = buildMap<FqName, MutableSet<Name>> {
-        for (snapshot in snapshots) {
-            val required = snapshot.sourcePackageDemands +
-                snapshot.explicitPackageDemands.takeIf { snapshot.surface.hasParenthesis }.orEmpty()
-            for (packageFqName in required) {
-                getOrPut(packageFqName) { linkedSetOf() }.addAll(snapshot.externalCandidateNames[packageFqName].orEmpty())
+    val requiredMacroNames =
+        buildMap<FqName, MutableSet<Name>> {
+            for (snapshot in snapshots) {
+                val required =
+                    snapshot.sourcePackageDemands +
+                        snapshot.explicitPackageDemands.takeIf { snapshot.surface.hasParenthesis }.orEmpty()
+                for (packageFqName in required) {
+                    getOrPut(packageFqName) { linkedSetOf() }.addAll(snapshot.externalCandidateNames[packageFqName].orEmpty())
+                }
+            }
+            requiredPackages.forEach { getOrPut(it) { linkedSetOf() } }
+        }
+    val candidateNames =
+        buildMap<FqName, MutableSet<Name>> {
+            for (snapshot in snapshots) {
+                for ((packageFqName, names) in snapshot.externalCandidateNames) {
+                    getOrPut(packageFqName) { linkedSetOf() }.addAll(names)
+                }
             }
         }
-        requiredPackages.forEach { getOrPut(it) { linkedSetOf() } }
-    }
-    val candidateNames = buildMap<FqName, MutableSet<Name>> {
-        for (snapshot in snapshots) {
-            for ((packageFqName, names) in snapshot.externalCandidateNames) {
-                getOrPut(packageFqName) { linkedSetOf() }.addAll(names)
+    val parenthesizedNames =
+        buildMap<FqName, MutableSet<Name>> {
+            for (snapshot in snapshots.filter { it.surface.hasParenthesis }) {
+                for ((packageFqName, names) in snapshot.externalCandidateNames) {
+                    getOrPut(packageFqName) { linkedSetOf() }.addAll(names)
+                }
             }
         }
-    }
-    val parenthesizedNames = buildMap<FqName, MutableSet<Name>> {
-        for (snapshot in snapshots.filter { it.surface.hasParenthesis }) {
-            for ((packageFqName, names) in snapshot.externalCandidateNames) {
-                getOrPut(packageFqName) { linkedSetOf() }.addAll(names)
-            }
+    val nonMacroCandidateNames =
+        candidateNames.mapValues { (packageFqName, names) ->
+            names - parenthesizedNames[packageFqName].orEmpty()
         }
-    }
-    val nonMacroCandidateNames = candidateNames.mapValues { (packageFqName, names) ->
-        names - parenthesizedNames[packageFqName].orEmpty()
-    }
-    val candidateSurfacesByPackage = snapshots.flatMap { snapshot ->
-        snapshot.externalCandidateNames.keys.map { it to snapshot }
-    }.groupBy({ it.first }, { it.second }).mapValues { it.value.distinctBy { snapshot -> snapshot.surface.surfaceId } }
+    val candidateSurfacesByPackage =
+        snapshots
+            .flatMap { snapshot ->
+                snapshot.externalCandidateNames.keys.map { it to snapshot }
+            }.groupBy({ it.first }, { it.second })
+            .mapValues { it.value.distinctBy { snapshot -> snapshot.surface.surfaceId } }
     if (demandedMacroPackages.isEmpty() && candidateNames.isEmpty()) {
         return MacroExpansionArtifactPreparationResult(sdkSelection = sdkSelection)
     }
 
     val sdkHome = (sdkSelection as? MacroSdkSelection.Selected)?.home?.toString()
     val artifactLocator = MacroArtifactLocator(sdkHome)
-    val initialArtifacts = artifactLocator.locate(
-        packageDemands = demandedMacroPackages,
-        searchRoots = macroArtifactSearchRoots(configuration),
-        explicitArtifacts = configuration.macroArtifactPackages,
-    )
+    val initialArtifacts =
+        artifactLocator.locate(
+            packageDemands = demandedMacroPackages,
+            searchRoots = macroArtifactSearchRoots(configuration),
+            explicitArtifacts = configuration.macroArtifactPackages,
+        )
     // 包存在性由元数据发现证明；CJO 已存在而动态库缺失，仍交由 resolver 校验执行产物。
-    val initialMetadataArtifacts = artifactLocator.locateCandidates(
-        packageDemands = candidateNames.keys + requiredPackages,
-        searchRoots = macroArtifactSearchRoots(configuration),
-        explicitArtifacts = configuration.macroArtifactPackages,
-    )
-    val macroCompilation = compileRequiredMacroSourcePackages(
-        configuration = configuration,
-        preResults = preResults,
-        locatedArtifacts = initialArtifacts,
-        demandedMacroPackages = demandedMacroPackages,
-        requiredPackages = requiredPackages,
-        sdkSelection = sdkSelection,
-        knownMacroPackages = classifications.flatMapTo(linkedSetOf()) { it.knownMacroPackages } +
-            snapshots.flatMap { it.sourcePackageDemands } + configuration.macroSourcePackageCompilationRequests.map { it.packageFqName },
-        metadataPackageNames = initialMetadataArtifacts.mapTo(linkedSetOf()) { it.packageFqName },
-    )
-    val locatedArtifacts = artifactLocator.locateCandidates(
-        packageDemands = candidateNames.keys + requiredPackages,
-        searchRoots = macroArtifactSearchRoots(configuration) + macroCompilation.artifactSearchPaths,
-        explicitArtifacts = configuration.macroArtifactPackages,
-    )
+    val initialMetadataArtifacts =
+        artifactLocator.locateCandidates(
+            packageDemands = candidateNames.keys + requiredPackages,
+            searchRoots = macroArtifactSearchRoots(configuration),
+            explicitArtifacts = configuration.macroArtifactPackages,
+        )
+    val macroCompilation =
+        compileRequiredMacroSourcePackages(
+            configuration = configuration,
+            preResults = preResults,
+            locatedArtifacts = initialArtifacts,
+            demandedMacroPackages = demandedMacroPackages,
+            requiredPackages = requiredPackages,
+            sdkSelection = sdkSelection,
+            knownMacroPackages =
+                classifications.flatMapTo(linkedSetOf()) { it.knownMacroPackages } +
+                    snapshots.flatMap { it.sourcePackageDemands } +
+                    configuration.macroSourcePackageCompilationRequests.map { it.packageFqName },
+            metadataPackageNames = initialMetadataArtifacts.mapTo(linkedSetOf()) { it.packageFqName },
+        )
+    val locatedArtifacts =
+        artifactLocator.locateCandidates(
+            packageDemands = candidateNames.keys + requiredPackages,
+            searchRoots = macroArtifactSearchRoots(configuration) + macroCompilation.artifactSearchPaths,
+            explicitArtifacts = configuration.macroArtifactPackages,
+        )
     val artifactSearchRoots = macroArtifactSearchRoots(configuration) + macroCompilation.artifactSearchPaths
-    val unavailablePackages = macroCompilation.diagnostics.filter { it.kind == MacroConstructionDiagnostic.Kind.MACRO_ARTIFACT_UNAVAILABLE }
-        .mapNotNullTo(linkedSetOf()) { it.artifactPackage }
-    val artifactResolution = MacroArtifactResolver().resolve(
-        packages = locatedArtifacts,
-        languageVersionSettings = configuration.languageVersionSettings,
-        expectedExecutorAbiVersion = configuration.macroExecutorAbiVersion,
-        searchRoots = artifactSearchRoots,
-        sdkHome = sdkHome,
-        candidateMacroNames = candidateNames,
-        requiredPackages = requiredPackages - unavailablePackages,
-        nonMacroCandidateNames = nonMacroCandidateNames,
-        requiredMacroNames = requiredMacroNames.filterKeys { it !in unavailablePackages },
-    )
+    val unavailablePackages =
+        macroCompilation.diagnostics
+            .filter { it.kind == MacroConstructionDiagnostic.Kind.MACRO_ARTIFACT_UNAVAILABLE }
+            .mapNotNullTo(linkedSetOf()) { it.artifactPackage }
+    val artifactResolution =
+        MacroArtifactResolver().resolve(
+            packages = locatedArtifacts,
+            languageVersionSettings = configuration.languageVersionSettings,
+            expectedExecutorAbiVersion = configuration.macroExecutorAbiVersion,
+            searchRoots = artifactSearchRoots,
+            sdkHome = sdkHome,
+            candidateMacroNames = candidateNames,
+            requiredPackages = requiredPackages - unavailablePackages,
+            nonMacroCandidateNames = nonMacroCandidateNames,
+            requiredMacroNames = requiredMacroNames.filterKeys { it !in unavailablePackages },
+        )
     return MacroExpansionArtifactPreparationResult(
         sdkSelection = sdkSelection,
         definitions = artifactResolution.definitions,
-        diagnostics = attachDemandSurfaceOrigins(
-            diagnostics = macroCompilation.diagnostics + artifactResolution.diagnostics,
-            demandSurfacesByPackage = candidateSurfacesByPackage,
-        ),
+        diagnostics =
+            attachDemandSurfaceOrigins(
+                diagnostics = macroCompilation.diagnostics + artifactResolution.diagnostics,
+                demandSurfacesByPackage = candidateSurfacesByPackage,
+            ),
         locatedArtifacts = locatedArtifacts,
     )
 }
@@ -178,12 +196,15 @@ private fun attachDemandSurfaceOrigins(
         if (snapshots.isEmpty()) {
             listOf(diagnostic)
         } else {
-            snapshots.filter { snapshot ->
-                val requestedNames = snapshot.externalCandidateNames[packageFqName].orEmpty()
-                (diagnostic.relatedName == null || diagnostic.relatedName in requestedNames) &&
-                    (!diagnostic.requiresParenthesizedCall || snapshot.surface.hasParenthesis ||
-                        packageFqName in snapshot.sourcePackageDemands)
-            }.map { snapshot -> diagnostic.copy(originSurfaceId = snapshot.surface.surfaceId) }
+            snapshots
+                .filter { snapshot ->
+                    val requestedNames = snapshot.externalCandidateNames[packageFqName].orEmpty()
+                    (diagnostic.relatedName == null || diagnostic.relatedName in requestedNames) &&
+                        (
+                            !diagnostic.requiresParenthesizedCall || snapshot.surface.hasParenthesis ||
+                                packageFqName in snapshot.sourcePackageDemands
+                        )
+                }.map { snapshot -> diagnostic.copy(originSurfaceId = snapshot.surface.surfaceId) }
         }
     }
 }
@@ -205,51 +226,64 @@ private fun compileRequiredMacroSourcePackages(
     val missingDemandedPackages = demandedMacroPackages - locatedArtifacts.mapTo(linkedSetOf()) { it.packageFqName }
     if (missingDemandedPackages.isEmpty()) return MacroPackageCompilationResult()
     val absentPackageNames = missingDemandedPackages - metadataPackageNames
-    val knownMissingPackages = absentPackageNames.filterTo(linkedSetOf()) {
-        it in knownMacroPackages || isOfficialStdlibMacroPackage(it)
-    }
-    val unknownDiagnostics = (absentPackageNames - knownMissingPackages).intersect(requiredPackages).map { packageName ->
-        MacroConstructionDiagnostic(
-            severity = MacroConstructionDiagnostic.Severity.ERROR,
-            message = "Macro package `${packageName.asString()}` is not declared by source, configuration or located artifacts.",
-            kind = MacroConstructionDiagnostic.Kind.MACRO_UNDEFINED_PACKAGE,
-            artifactPackage = packageName,
-            diagnosticOrigin = MacroConstructionDiagnostic.Origin.ORCHESTRATION,
-        )
-    }
+    val knownMissingPackages =
+        absentPackageNames.filterTo(linkedSetOf()) {
+            it in knownMacroPackages || isOfficialStdlibMacroPackage(it)
+        }
+    val unknownDiagnostics =
+        (absentPackageNames - knownMissingPackages).intersect(requiredPackages).map { packageName ->
+            MacroConstructionDiagnostic(
+                severity = MacroConstructionDiagnostic.Severity.ERROR,
+                message = "Macro package `${packageName.asString()}` is not declared by source, configuration or located artifacts.",
+                kind = MacroConstructionDiagnostic.Kind.MACRO_UNDEFINED_PACKAGE,
+                artifactPackage = packageName,
+                diagnosticOrigin = MacroConstructionDiagnostic.Origin.ORCHESTRATION,
+            )
+        }
     if (!configuration.macroExpansionDemandAutoCompilationEnabled) {
         return MacroPackageCompilationResult(
-            diagnostics = unknownDiagnostics + knownMissingPackages.intersect(requiredPackages).map(::macroArtifactMissingWithAutoCompilationDisabled),
+            diagnostics =
+                unknownDiagnostics +
+                    knownMissingPackages
+                        .intersect(
+                            requiredPackages,
+                        ).map(::macroArtifactMissingWithAutoCompilationDisabled),
         )
     }
-    val requests = selectMacroSourcePackageCompilationRequestsForExpansion(
-        preResults = preResults,
-        requests = macroSourcePackageCompilationRequestsForExpansion(configuration, preResults),
-        suppliedArtifacts = locatedArtifacts,
-    )
+    val requests =
+        selectMacroSourcePackageCompilationRequestsForExpansion(
+            preResults = preResults,
+            requests = macroSourcePackageCompilationRequestsForExpansion(configuration, preResults),
+            suppliedArtifacts = locatedArtifacts,
+        )
     val requestedPackages = requests.mapTo(linkedSetOf()) { it.packageFqName }
-    val missingSourceRootDiagnostics = (knownMissingPackages - requestedPackages).intersect(requiredPackages)
-        .map(::macroSourceRootMissingDiagnostic)
+    val missingSourceRootDiagnostics =
+        (knownMissingPackages - requestedPackages)
+            .intersect(requiredPackages)
+            .map(::macroSourceRootMissingDiagnostic)
     if (requests.isEmpty()) {
         return MacroPackageCompilationResult(
             diagnostics = unknownDiagnostics + missingSourceRootDiagnostics,
         )
     }
 
-    val orchestrator = configuration.macroPackageCompilationOrchestrator
-        ?: return MacroPackageCompilationResult(
-            diagnostics = unknownDiagnostics + missingSourceRootDiagnostics + unresolvedMacroPackageCompilationDiagnostics(requests),
-        )
+    val orchestrator =
+        configuration.macroPackageCompilationOrchestrator
+            ?: return MacroPackageCompilationResult(
+                diagnostics = unknownDiagnostics + missingSourceRootDiagnostics + unresolvedMacroPackageCompilationDiagnostics(requests),
+            )
 
-    val result = orchestrator.compileMacroPackages(
-        requests = requests,
-        context = MacroPackageCompilationContext(
-            configuration = configuration,
-            executorAbiVersion = configuration.macroExecutorAbiVersion,
-            cacheContext = configuration.macroCompilationCacheContext,
-            sdkSelection = sdkSelection,
-        ),
-    )
+    val result =
+        orchestrator.compileMacroPackages(
+            requests = requests,
+            context =
+                MacroPackageCompilationContext(
+                    configuration = configuration,
+                    executorAbiVersion = configuration.macroExecutorAbiVersion,
+                    cacheContext = configuration.macroCompilationCacheContext,
+                    sdkSelection = sdkSelection,
+                ),
+        )
     return result.copy(diagnostics = unknownDiagnostics + missingSourceRootDiagnostics + result.diagnostics)
 }
 

@@ -8,10 +8,10 @@ import com.intellij.psi.search.SearchSession
 import com.intellij.psi.search.searches.ReferencesSearch
 import com.intellij.psi.util.PsiTreeUtil
 import com.intellij.util.Processor
+import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.cjTestModuleStructure
 import org.cangnova.cangjie.analysis.test.framework.services.expressionMarkerProvider
-import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.idea.search.CangJieReferencesSearchExecutor
 import org.cangnova.cangjie.idea.search.CjGeneratedReference
 import org.cangnova.cangjie.idea.search.CjGeneratedReferenceSearchProvider
@@ -143,8 +143,10 @@ class AnalysisApiFindUsagesTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun patternBindingUsages(mainFile: CjFile) {
-        val bindingPattern = PsiTreeUtil.findChildrenOfType(mainFile, CjBindingPattern::class.java)
-            .single { it.name == "value" }
+        val bindingPattern =
+            PsiTreeUtil
+                .findChildrenOfType(mainFile, CjBindingPattern::class.java)
+                .single { it.name == "value" }
 
         assertTrue(bindingPattern.references.isEmpty(), "CjBindingPattern 声明本身不应挂接假引用")
         assertNull(mainFile.findReferenceAt(bindingPattern.textOffset), "绑定声明名位置不应产出 PsiReference")
@@ -158,17 +160,21 @@ class AnalysisApiFindUsagesTest : AbstractAnalysisApiExecutionTest(
      * LocalSearchScope，声明位不挂假引用，且 Find Usages 与 resolve 身份一致。
      */
     @Test
-    fun nonVariablePatternBindingUseScopesAndUsages(mainFile: CjFile, testServices: TestServices) {
+    fun nonVariablePatternBindingUseScopesAndUsages(
+        mainFile: CjFile,
+        testServices: TestServices,
+    ) {
         val markers = testServices.expressionMarkerProvider
-        val expectations = listOf(
-            "localBinding" to 1,
-            "typedBinding" to 2,
-            "bareBinding" to 0,
-            "enumPayload" to 2,
-            "forBinding" to 2,
-            "ifLetBinding" to 2,
-            "whileLetBinding" to 1,
-        )
+        val expectations =
+            listOf(
+                "localBinding" to 1,
+                "typedBinding" to 2,
+                "bareBinding" to 0,
+                "enumPayload" to 2,
+                "forBinding" to 2,
+                "ifLetBinding" to 2,
+                "whileLetBinding" to 1,
+            )
 
         for ((caretTag, expectedCount) in expectations) {
             val pattern = markers.getBottommostElementOfTypeAtCaret<CjNamedPattern>(mainFile, caretTag)
@@ -186,14 +192,23 @@ class AnalysisApiFindUsagesTest : AbstractAnalysisApiExecutionTest(
 
     /** 全局 tuple 叶子必须按规范 PSI 搜索原名及全部别名，并排除被局部绑定遮盖的同名用法。 */
     @Test
-    fun globalPatternLeafWithMultipleAliases(mainFile: CjFile, testServices: TestServices) {
+    fun globalPatternLeafWithMultipleAliases(
+        mainFile: CjFile,
+        testServices: TestServices,
+    ) {
         val providerFile = testServices.cjTestModuleStructure.allCjFiles.single { it.name == "provider.cj" }
         val markers = testServices.expressionMarkerProvider
         val target = markers.getBottommostElementOfTypeAtCaret<CjBindingPattern>(providerFile, "target")
-        val expected = listOf(
-            "firstImport", "secondImport", "originalImport", "firstUse", "secondUse", "originalUse",
-        ).map { markers.getBottommostElementOfTypeAtCaret<CjSimpleNameExpression>(mainFile, it) } +
-            markers.getBottommostElementOfTypeAtCaret<CjSimpleNameExpression>(providerFile, "providerUse")
+        val expected =
+            listOf(
+                "firstImport",
+                "secondImport",
+                "originalImport",
+                "firstUse",
+                "secondUse",
+                "originalUse",
+            ).map { markers.getBottommostElementOfTypeAtCaret<CjSimpleNameExpression>(mainFile, it) } +
+                markers.getBottommostElementOfTypeAtCaret<CjSimpleNameExpression>(providerFile, "providerUse")
 
         val references = findUsages(target)
         assertEquals(expected.size, references.size, "全局叶子的原名、两个别名及导入引用必须完整且不重复")
@@ -215,10 +230,15 @@ class AnalysisApiFindUsagesTest : AbstractAnalysisApiExecutionTest(
      * - 查找无参 `init()` 必须仅命中 `Meter()`，不与有参重载混淆。
      */
     @Test
-    fun classAndConstructorUsages(mainFile: CjFile, testServices: TestServices) {
+    fun classAndConstructorUsages(
+        mainFile: CjFile,
+        testServices: TestServices,
+    ) {
         val modelFile = testServices.cjTestModuleStructure.allCjFiles.single { it.name == "model.cj" }
-        val meterClass = PsiTreeUtil.findChildrenOfType(modelFile, CjClass::class.java)
-            .single { it.name == "Meter" }
+        val meterClass =
+            PsiTreeUtil
+                .findChildrenOfType(modelFile, CjClass::class.java)
+                .single { it.name == "Meter" }
         val constructors = PsiTreeUtil.findChildrenOfType(meterClass, CjConstructor::class.java)
         val seedCtor = constructors.single { it.valueParameters.size == 1 }
         val emptyCtor = constructors.single { it.valueParameters.isEmpty() }
@@ -238,7 +258,10 @@ class AnalysisApiFindUsagesTest : AbstractAnalysisApiExecutionTest(
             "查找 class Meter 应命中别名构造调用 Counter(7)，实际=$classUsageTexts",
         )
         assertTrue(
-            classUsages.any { it.element.containingFile == mainFile && it.element.text == "Meter" && it.element.parent !is org.cangnova.cangjie.psi.CjCallExpression },
+            classUsages.any {
+                it.element.containingFile == mainFile && it.element.text == "Meter" &&
+                    it.element.parent !is org.cangnova.cangjie.psi.CjCallExpression
+            },
             "查找 class Meter 应同时保留类型引用与导入引用，实际=$classUsageTexts",
         )
 
@@ -258,7 +281,12 @@ class AnalysisApiFindUsagesTest : AbstractAnalysisApiExecutionTest(
 
         val emptyCtorUsages = findUsages(emptyCtor)
         assertEquals(1, emptyCtorUsages.size, "无参 init() 应精确命中 Meter() 一次")
-        assertEquals("Meter()", emptyCtorUsages.single().element.parent.text)
+        assertEquals(
+            "Meter()",
+            emptyCtorUsages
+                .single()
+                .element.parent.text,
+        )
     }
 
     /**

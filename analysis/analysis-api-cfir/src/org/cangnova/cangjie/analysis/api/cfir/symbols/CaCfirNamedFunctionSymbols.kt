@@ -1,7 +1,5 @@
 package org.cangnova.cangjie.analysis.api.cfir.symbols
 
-import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
-
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.CaImplementationDetail
 import org.cangnova.cangjie.analysis.api.annotations.CaAnnotationList
@@ -24,24 +22,25 @@ import org.cangnova.cangjie.analysis.api.lifetime.withValidityAssertion
 import org.cangnova.cangjie.analysis.api.symbols.CaFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaMainFunctionSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaModifierExplicitness
 import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolLocation
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolModality
-import org.cangnova.cangjie.analysis.api.symbols.CaModifierExplicitness
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolVisibility
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
 import org.cangnova.cangjie.analysis.api.types.CaType
+import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.CfirCallableSignature
 import org.cangnova.cangjie.cfir.containingClassLookupTag
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
-import org.cangnova.cangjie.cfir.declarations.util.isMut
-import org.cangnova.cangjie.cfir.declarations.util.isOperator
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.util.isMut
+import org.cangnova.cangjie.cfir.declarations.util.isOperator
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirMacroDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirMainFunctionSymbol
@@ -208,25 +207,35 @@ internal class CaCfirNamedFunctionSymbol private constructor(
     /**
      * 创建可恢复当前命名函数符号的 pointer。
      */
-    override fun createPointer(): CaSymbolPointer<CaNamedFunctionSymbol> = withValidityAssertion {
-        psiBasedSymbolPointerOfTypeIfSource<CaNamedFunctionSymbol> { psi ->
-            (psi as? CjNamedFunction)?.symbol
-        }?.let { return it }
+    override fun createPointer(): CaSymbolPointer<CaNamedFunctionSymbol> =
+        withValidityAssertion {
+            psiBasedSymbolPointerOfTypeIfSource<CaNamedFunctionSymbol> { psi ->
+                (psi as? CjNamedFunction)?.symbol
+            }?.let { return it }
 
-        when (val kind = location) {
-            CaSymbolLocation.TOP_LEVEL -> CaCfirTopLevelFunctionSymbolPointer(
-                cfirSymbol.callableId,
-                CfirCallableSignature.createSignature(cfirSymbol),
-                this,
-            )
+            when (val kind = location) {
+                CaSymbolLocation.TOP_LEVEL -> {
+                    CaCfirTopLevelFunctionSymbolPointer(
+                        cfirSymbol.callableId,
+                        CfirCallableSignature.createSignature(cfirSymbol),
+                        this,
+                    )
+                }
 
-            CaSymbolLocation.CLASS, CaSymbolLocation.EXTEND -> createMemberFunctionPointer()
+                CaSymbolLocation.CLASS, CaSymbolLocation.EXTEND -> {
+                    createMemberFunctionPointer()
+                }
 
-            CaSymbolLocation.LOCAL -> error("Local library named function cannot create stable pointer: ${callableId ?: name.asString()}")
+                CaSymbolLocation.LOCAL -> {
+                    error("Local library named function cannot create stable pointer: ${callableId ?: name.asString()}")
+                }
 
-            else -> error("Unsupported named function symbol location: $kind")
+                else -> {
+                    error("Unsupported named function symbol location: $kind")
+                }
+            }
         }
-    }
+
     /**
      * 函数是否为 static。
      */
@@ -250,6 +259,7 @@ internal class CaCfirNamedFunctionSymbol private constructor(
      */
     override val isOperator: Boolean
         get() = withValidityAssertion { status.isOperator }
+
     /**
      * 函数是否为 unsafe。
      */
@@ -355,9 +365,10 @@ internal class CaCfirMainFunctionSymbol private constructor(
      * main 函数显式 receiver 类型。
      */
     override val receiverType: CaType?
-        get() = withValidityAssertion {
-            analysisSession.getExplicitCallableReceiverType(backingPsi, builder) { cfirSymbolOrNull as? CfirCallableSymbol<*> }
-        }
+        get() =
+            withValidityAssertion {
+                analysisSession.getExplicitCallableReceiverType(backingPsi, builder) { cfirSymbolOrNull as? CfirCallableSymbol<*> }
+            }
 
     /**
      * main 函数返回类型。
@@ -375,11 +386,12 @@ internal class CaCfirMainFunctionSymbol private constructor(
      * main 函数可见性。
      */
     override val visibility: CaSymbolVisibility
-        get() = withValidityAssertion {
-            backingPsi?.psiBasedVisibility(::isOverride)?.asPublicVisibility()
-                ?: status?.visibility?.asPublicVisibility()
-                ?: CaSymbolVisibility.PUBLIC
-        }
+        get() =
+            withValidityAssertion {
+                backingPsi?.psiBasedVisibility(::isOverride)?.asPublicVisibility()
+                    ?: status?.visibility?.asPublicVisibility()
+                    ?: CaSymbolVisibility.PUBLIC
+            }
 
     /**
      * main 函数可见性是否显式声明。
@@ -458,22 +470,24 @@ internal class CaCfirMainFunctionSymbol private constructor(
      * main 函数类型参数列表。
      */
     override val typeParameters: List<CaTypeParameterSymbol>
-        get() = withValidityAssertion {
-            createCaTypeParameters() ?: (cfirSymbol.cfir as? CfirCallableDeclaration)
-                ?.typeParameters
-                ?.map { typeParameter -> builder.classifierBuilder.buildTypeParameterSymbol(typeParameter.symbol) }
-                .orEmpty()
-        }
+        get() =
+            withValidityAssertion {
+                createCaTypeParameters() ?: (cfirSymbol.cfir as? CfirCallableDeclaration)
+                    ?.typeParameters
+                    ?.map { typeParameter -> builder.classifierBuilder.buildTypeParameterSymbol(typeParameter.symbol) }
+                    .orEmpty()
+            }
 
     /**
      * main 函数值参数列表。
      */
     override val valueParameters: List<CaValueParameterSymbol>
-        get() = withValidityAssertion {
-            val main = cfirSymbol
-            main.lazyResolveToPhase(CfirResolvePhase.TYPES)
-            main.createCjValueParameters(builder)
-        }
+        get() =
+            withValidityAssertion {
+                val main = cfirSymbol
+                main.lazyResolveToPhase(CfirResolvePhase.TYPES)
+                main.createCjValueParameters(builder)
+            }
 
     /**
      * main 函数名称。

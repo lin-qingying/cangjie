@@ -106,8 +106,10 @@ interface CangjieAnalysisFacade : AutoCloseable {
     ): List<Diagnostic>
 
     /** 支持异步语义的后端同时返回完成资格；同步后端的 collectDiagnostics 已是完整结果。 */
-    fun collectDiagnosticReport(context: CangjieAnalysisRequestContext, document: LspTextDocument): CangjieDiagnosticReport =
-        CangjieDiagnosticReport(collectDiagnostics(context, document))
+    fun collectDiagnosticReport(
+        context: CangjieAnalysisRequestContext,
+        document: LspTextDocument,
+    ): CangjieDiagnosticReport = CangjieDiagnosticReport(collectDiagnostics(context, document))
 
     /**
      * 统一收集工作区级诊断。

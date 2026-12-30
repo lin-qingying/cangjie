@@ -39,23 +39,18 @@ internal class CangJieHeadlessPsiSymbolService : PsiSymbolService {
     /**
      * 将 PSI 元素包装为可被 IntelliJ Symbol API 识别的基础 symbol。
      */
-    override fun asSymbol(element: PsiElement): Symbol {
-        return PsiElementBackedSymbol(element)
-    }
+    override fun asSymbol(element: PsiElement): Symbol = PsiElementBackedSymbol(element)
 
     /**
      * 将传统 `PsiReference` 包装为 `PsiSymbolReference`。
      */
-    override fun asSymbolReference(reference: PsiReference): PsiSymbolReference {
-        return PsiReferenceBackedSymbolReference(reference.element, reference, this)
-    }
+    override fun asSymbolReference(reference: PsiReference): PsiSymbolReference =
+        PsiReferenceBackedSymbolReference(reference.element, reference, this)
 
     /**
      * 从本服务创建的 symbol 中取回原始 PSI 元素。
      */
-    override fun extractElementFromSymbol(symbol: Symbol): PsiElement? {
-        return (symbol as? PsiElementBackedSymbol)?.element
-    }
+    override fun extractElementFromSymbol(symbol: Symbol): PsiElement? = (symbol as? PsiElementBackedSymbol)?.element
 
     /**
      * 直接持有 PSI 元素的 headless symbol 实现。
@@ -69,9 +64,7 @@ internal class CangJieHeadlessPsiSymbolService : PsiSymbolService {
         /**
          * 创建硬引用指针，headless 环境中不做额外索引恢复。
          */
-        override fun createPointer(): Pointer<out Symbol> {
-            return Pointer.hardPointer(this)
-        }
+        override fun createPointer(): Pointer<out Symbol> = Pointer.hardPointer(this)
     }
 
     /**
@@ -97,27 +90,27 @@ internal class CangJieHeadlessPsiSymbolService : PsiSymbolService {
         /**
          * 返回 reference 在宿主元素中的文本范围。
          */
-        override fun getRangeInElement(): TextRange = delegate.rangeInElement.shiftRight(
-            delegate.element.textRange.startOffset - host.textRange.startOffset,
-        )
+        override fun getRangeInElement(): TextRange =
+            delegate.rangeInElement.shiftRight(
+                delegate.element.textRange.startOffset - host.textRange.startOffset,
+            )
 
         /**
          * 解析底层 reference，并把解析到的 PSI 元素转换为 Symbol 集合。
          */
-        override fun resolveReference(): Collection<Symbol> {
-            return delegate.cangJieCanonicalTargets().map(symbolService::asSymbol)
-        }
+        override fun resolveReference(): Collection<Symbol> = delegate.cangJieCanonicalTargets().map(symbolService::asSymbol)
     }
 
     /** headless 环境在服务层投影标准 PSI 引用，不要求 IDE PSI 覆写平台内部 Own API。 */
     internal fun referencesFor(element: PsiElement): List<PsiSymbolReference> {
         val direct = element.references
         if (direct.isNotEmpty()) return direct.map { PsiReferenceBackedSymbolReference(element, it, this) }
-        val referenceOwner = when (element) {
-            is CjUserType -> element.referenceExpression
-            is CjTypeReference -> (element.typeElement as? CjUserType)?.referenceExpression
-            else -> null
-        } ?: return emptyList()
+        val referenceOwner =
+            when (element) {
+                is CjUserType -> element.referenceExpression
+                is CjTypeReference -> (element.typeElement as? CjUserType)?.referenceExpression
+                else -> null
+            } ?: return emptyList()
         return referenceOwner.references.map { PsiReferenceBackedSymbolReference(element, it, this) }
     }
 }
@@ -135,9 +128,7 @@ internal class CangJieHeadlessPsiSymbolReferenceService : PsiSymbolReferenceServ
     /**
      * 使用空 hint 获取元素可见的全部 symbol reference。
      */
-    override fun getReferences(element: PsiElement): Collection<out PsiSymbolReference> {
-        return getReferences(element, EMPTY_HINTS)
-    }
+    override fun getReferences(element: PsiElement): Collection<out PsiSymbolReference> = getReferences(element, EMPTY_HINTS)
 
     /**
      * 获取指定 reference 类型的 symbol reference，并保持返回类型收窄。
@@ -146,9 +137,7 @@ internal class CangJieHeadlessPsiSymbolReferenceService : PsiSymbolReferenceServ
     override fun <T : PsiSymbolReference> getReferences(
         host: PsiElement,
         referenceClass: Class<T>,
-    ): Collection<T> {
-        return getReferences(host, PsiSymbolReferenceHints.referenceClassHint(referenceClass)) as Collection<T>
-    }
+    ): Collection<T> = getReferences(host, PsiSymbolReferenceHints.referenceClassHint(referenceClass)) as Collection<T>
 
     /**
      * 获取元素的 own/external symbol reference，并应用类型、offset 和 target 过滤条件。
@@ -158,13 +147,14 @@ internal class CangJieHeadlessPsiSymbolReferenceService : PsiSymbolReferenceServ
         hints: PsiSymbolReferenceHints,
     ): Collection<out PsiSymbolReference> {
         val ownReferences = doGetOwnReferences(element)
-        val references = if (ownReferences.isNotEmpty()) {
-            ownReferences
-        } else if (element is PsiExternalReferenceHost) {
-            doGetExternalReferences(element, hints)
-        } else {
-            emptyList()
-        }
+        val references =
+            if (ownReferences.isNotEmpty()) {
+                ownReferences
+            } else if (element is PsiExternalReferenceHost) {
+                doGetExternalReferences(element, hints)
+            } else {
+                emptyList()
+            }
 
         return applyHints(references, hints)
     }
@@ -175,16 +165,12 @@ internal class CangJieHeadlessPsiSymbolReferenceService : PsiSymbolReferenceServ
     override fun getExternalReferences(
         host: PsiExternalReferenceHost,
         hints: PsiSymbolReferenceHints,
-    ): Collection<out PsiSymbolReference> {
-        return applyHints(doGetExternalReferences(host, hints), hints)
-    }
+    ): Collection<out PsiSymbolReference> = applyHints(doGetExternalReferences(host, hints), hints)
 
     /**
      * 读取 PSI 元素自身暴露的 `ownReferences`，并按 PSI 修改计数缓存。
      */
-    private fun doGetOwnReferences(
-        element: PsiElement,
-    ): List<PsiSymbolReference> {
+    private fun doGetOwnReferences(element: PsiElement): List<PsiSymbolReference> {
         val cachedValuesManager = CachedValuesManager.getManager(element.project)
         return cachedValuesManager.getParameterizedCachedValue(
             element,
@@ -261,11 +247,10 @@ internal class CangJieHeadlessPsiSymbolReferenceService : PsiSymbolReferenceServ
     private fun matchesReferenceClass(
         bean: PsiSymbolReferenceProviderBean,
         requiredReferenceClass: Class<out PsiSymbolReference>,
-    ): Boolean {
-        return requiredReferenceClass == PsiSymbolReference::class.java ||
+    ): Boolean =
+        requiredReferenceClass == PsiSymbolReference::class.java ||
             bean.anyReferenceClass ||
             requiredReferenceClass.isAssignableFrom(bean.getReferenceClass())
-    }
 
     /**
      * 判断 provider 语言是否适用于当前元素语言，支持 meta-language 和 base-language 链。
@@ -343,8 +328,10 @@ internal class CangJieHeadlessPsiSymbolDeclarationProvider : PsiSymbolDeclaratio
         offsetInElement: Int,
     ): Collection<PsiSymbolDeclaration> {
         if (element !is CjElement) return emptyList()
-        val declaration = CangJieReferenceProvidersService.getInstance(element.project)
-            .getNamedDeclarationTarget(element) ?: return emptyList()
+        val declaration =
+            CangJieReferenceProvidersService
+                .getInstance(element.project)
+                .getNamedDeclarationTarget(element) ?: return emptyList()
         if (declaration !== element) return emptyList()
         val nameIdentifier = declaration.nameIdentifier ?: return emptyList()
         val range = nameIdentifier.textRange.shiftRight(-declaration.textRange.startOffset)

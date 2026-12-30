@@ -18,8 +18,8 @@ import org.cangnova.cangjie.frontend.pipeline.macroCompilerEnvironment
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionMode
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionReadAccess
 import org.cangnova.cangjie.frontend.pipeline.macroExecutorFactory
-import org.cangnova.cangjie.frontend.pipeline.macroSdkHome
 import org.cangnova.cangjie.frontend.pipeline.macroExpansionDemandAutoCompilationEnabled
+import org.cangnova.cangjie.frontend.pipeline.macroSdkHome
 import org.cangnova.cangjie.macro.expansion.MacroConstructionReadAccess
 import org.cangnova.cangjie.macro.expansion.ModuleRoots
 import org.cangnova.cangjie.macro.expansion.SdkHandle
@@ -39,7 +39,10 @@ import org.cangnova.cangjie.macro.process.LspMacroServerMacroExecutor
  * 通过 [LspMacroExpansionOptions] 注入；未配置时 LSP 不注册 environment，行为与之前一致。
  */
 @OptIn(CompilerConfiguration.Internals::class)
-fun frontendMacroExpansionOptions(sdk: SdkHandle, autoCompileMacroSource: Boolean = false): LspMacroExpansionOptions =
+fun frontendMacroExpansionOptions(
+    sdk: SdkHandle,
+    autoCompileMacroSource: Boolean = false,
+): LspMacroExpansionOptions =
     LspMacroExpansionOptions(
         engine = FrontendMacroSemanticExpansionEngine(),
         sdkProvider = { sdk },
@@ -64,34 +67,37 @@ private fun buildFrontendMacroConfiguration(
     roots: ModuleRoots,
     sdk: SdkHandle,
     autoCompileMacroSource: Boolean,
-): CompilerConfiguration = CompilerConfiguration().apply {
-    languageVersionSettings = module.languageVersionSettings
-    targetPlatform = module.targetPlatform
-    moduleName = module.name
-    useLightTree = false
-    initializeCfirFrontendMacroCompilationConfiguration()
-    // 编辑服务与 CLI 编译 invocation 分开：工具链可用不授予源码自动编译许可。
-    macroExpansionDemandAutoCompilationEnabled = autoCompileMacroSource
-    macroConstructionMode = org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService.Mode.DEGRADED
-    macroSdkHome = sdk.homePath
-    macroCompilerEnvironment = sdk.environment
-    macroCompilationCacheContext = MacroCompilationCacheContext(
-        targetPlatform = module.targetPlatform,
-        runtimeLoaderEnvironmentFingerprint = "${sdk.id}@${sdk.homePath}",
-    )
-    macroConstructionReadAccess = MacroConstructionReadAccess.Direct
-
-    roots.sourceRoots.forEach { addCangJieSourceRoot(it) }
-    roots.classpathRoots.forEach { addClasspathRoot(it) }
-    sdk.stdlibPath?.let { addClasspathRoot(it) }
-
-    sdk.macroServerPath?.let { serverPath ->
-        macroExecutorFactory = MacroExecutorFactory {
-            LspMacroServerMacroExecutor(
-                macroServerPath = serverPath,
-                sdkHome = sdk.homePath,
-                processEnvironment = sdk.environment,
+): CompilerConfiguration =
+    CompilerConfiguration().apply {
+        languageVersionSettings = module.languageVersionSettings
+        targetPlatform = module.targetPlatform
+        moduleName = module.name
+        useLightTree = false
+        initializeCfirFrontendMacroCompilationConfiguration()
+        // 编辑服务与 CLI 编译 invocation 分开：工具链可用不授予源码自动编译许可。
+        macroExpansionDemandAutoCompilationEnabled = autoCompileMacroSource
+        macroConstructionMode = org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService.Mode.DEGRADED
+        macroSdkHome = sdk.homePath
+        macroCompilerEnvironment = sdk.environment
+        macroCompilationCacheContext =
+            MacroCompilationCacheContext(
+                targetPlatform = module.targetPlatform,
+                runtimeLoaderEnvironmentFingerprint = "${sdk.id}@${sdk.homePath}",
             )
+        macroConstructionReadAccess = MacroConstructionReadAccess.Direct
+
+        roots.sourceRoots.forEach { addCangJieSourceRoot(it) }
+        roots.classpathRoots.forEach { addClasspathRoot(it) }
+        sdk.stdlibPath?.let { addClasspathRoot(it) }
+
+        sdk.macroServerPath?.let { serverPath ->
+            macroExecutorFactory =
+                MacroExecutorFactory {
+                    LspMacroServerMacroExecutor(
+                        macroServerPath = serverPath,
+                        sdkHome = sdk.homePath,
+                        processEnvironment = sdk.environment,
+                    )
+                }
         }
     }
-}

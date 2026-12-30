@@ -67,24 +67,30 @@ class CjFileStubBuilder : DefaultStubBuilder() {
         val sourceRoot = root as? CangJieFileStubImpl ?: return buildStubTreeFor(node, root)
         if (sourceRoot.cjmpRoleSnapshot == null) return buildStubTreeFor(node, root)
         val declarationOwners = mutableListOf<Pair<StubElement<*>, ASTNode>>()
-        val visitor = object : StubBuildingWalkingVisitor(node, root) {
-            override fun visitNode(parentStub: StubElement<*>, node: ASTNode, immediateParentStubbed: Boolean) {
-                val previousCount = parentStub.childrenStubs.size
-                super.visitNode(parentStub, node, immediateParentStubbed)
-                val children = parentStub.childrenStubs
-                check(children.size in previousCount..previousCount + 1) {
-                    "一次 AST 访问只能向实际父 stub 追加当前节点的唯一 stub。"
-                }
-                if (children.size == previousCount + 1 && node.psi is CjDeclaration) {
-                    declarationOwners += children[previousCount] to node
+        val visitor =
+            object : StubBuildingWalkingVisitor(node, root) {
+                override fun visitNode(
+                    parentStub: StubElement<*>,
+                    node: ASTNode,
+                    immediateParentStubbed: Boolean,
+                ) {
+                    val previousCount = parentStub.childrenStubs.size
+                    super.visitNode(parentStub, node, immediateParentStubbed)
+                    val children = parentStub.childrenStubs
+                    check(children.size in previousCount..previousCount + 1) {
+                        "一次 AST 访问只能向实际父 stub 追加当前节点的唯一 stub。"
+                    }
+                    if (children.size == previousCount + 1 && node.psi is CjDeclaration) {
+                        declarationOwners += children[previousCount] to node
+                    }
                 }
             }
-        }
         visitor.buildStubTree()
         // 遍历可能展开新的 parser 根；只能在真实 stub 结构完成后绑定最终事件及返回属性。
-        val snapshot = checkNotNull(file.collectParsedRoleSnapshot()) {
-            "A source stub build must retain the same parsed source input."
-        }
+        val snapshot =
+            checkNotNull(file.collectParsedRoleSnapshot()) {
+                "A source stub build must retain the same parsed source input."
+            }
         val bindings = linkedMapOf<List<Int>, List<CjmpParsedRoleEventId>>()
         val declarationModifiers = linkedMapOf<List<Int>, CjParsedDeclarationModifiers>()
         for ((stub, owner) in declarationOwners) {

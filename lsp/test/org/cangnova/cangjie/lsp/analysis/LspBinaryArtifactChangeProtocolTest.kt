@@ -47,7 +47,9 @@ class LspBinaryArtifactChangeProtocolTest : AbstractLspIntegrationTest() {
 
     /** 空库目录已进入 VFS 后，首次 CJO 创建与随后删除都只退休消费者，保留两个无关源码会话。 */
     @Test
-    fun `created and deleted real CJO refresh consumers without retiring independent modules`(@TempDir root: Path) {
+    fun `created and deleted real CJO refresh consumers without retiring independent modules`(
+        @TempDir root: Path,
+    ) {
         val sdk = CangjieSdkFixture.requireSdkHome("真实 CJO Created/Deleted LSP 协议")
         val staging = Files.createDirectories(root.resolve("compiled"))
         val watchedRoot = Files.createDirectories(root.resolve("watched")).toRealPath()
@@ -67,7 +69,8 @@ class LspBinaryArtifactChangeProtocolTest : AbstractLspIntegrationTest() {
             .sourceFromTestData("Consumer.cj", "realSemantics/binaryChanges/consumer/Consumer.cj")
             .fileFromTestData("dependency/src/Dependency.cj", "realSemantics/binaryChanges/dependency/Dependency.cj")
             .fileFromTestData("independent/src/Independent.cj", "realSemantics/binaryChanges/independent/Independent.cj")
-            .build().use { fixture ->
+            .build()
+            .use { fixture ->
                 LspIntegrationTestConnection.create(defaultServerOptions()).use { connection ->
                     connection.initialize(fixture.initializeParams())
                     connection.initialized()
@@ -88,47 +91,62 @@ class LspBinaryArtifactChangeProtocolTest : AbstractLspIntegrationTest() {
                     val state = context.projectStructureState
                     val modules = state.allSourceLikeModules.filterIsInstance<CaSourceModule>().associateBy { it.name }
                     assertEquals(setOf("consumer", "dependency", "independent"), modules.keys)
-                    val library = modules.getValue("consumer").directRegularDependencies.filterIsInstance<CaLibraryModule>()
-                        .single { module -> module.binaryRoots.any { Path.of(it.virtualFile.path).toRealPath() == watchedRoot.toRealPath() } }
+                    val library =
+                        modules
+                            .getValue("consumer")
+                            .directRegularDependencies
+                            .filterIsInstance<CaLibraryModule>()
+                            .single { module ->
+                                module.binaryRoots.any { Path.of(it.virtualFile.path).toRealPath() == watchedRoot.toRealPath() }
+                            }
                     val virtualRoot = library.binaryRoots.single().virtualFile
                     assertTrue(virtualRoot.children.isEmpty(), "创建前必须先缓存空目录的 VFS 子节点视图")
-                    val sessions = ReadAction.compute<Map<String, LLCfirSession>, RuntimeException> {
-                        modules.mapValues { (_, module) -> module.getResolutionFacade(project).useSiteCfirSession }
-                    }
+                    val sessions =
+                        ReadAction.compute<Map<String, LLCfirSession>, RuntimeException> {
+                            modules.mapValues { (_, module) -> module.getResolutionFacade(project).useSiteCfirSession }
+                        }
                     val counts = modules.mapValues { (_, module) -> state.getModuleModificationCount(module) }
                     val rootsCount = state.projectRootsModificationCount
                     val watchedCjo = watchedRoot.resolve(compiledCjo.fileName)
 
                     Files.copy(compiledCjo, watchedCjo)
                     connection.clearPublishedDiagnostics()
-                    connection.didChangeWatchedFiles(DidChangeWatchedFilesParams(listOf(FileEvent(watchedCjo.toUri().toString(), FileChangeType.Created))))
+                    connection.didChangeWatchedFiles(
+                        DidChangeWatchedFilesParams(listOf(FileEvent(watchedCjo.toUri().toString(), FileChangeType.Created))),
+                    )
                     connection.documentSymbol(connection.documentSymbolParams(consumerUri))
                     assertTrue(virtualRoot.children.any { it.name == compiledCjo.fileName.toString() }, "Created 必须更新实际 VFS 目录内容")
-                    val created = connection.awaitPublishedDiagnostics(consumerUri) { report ->
-                        report.diagnostics.none { it.severity == DiagnosticSeverity.Error }
-                    }
+                    val created =
+                        connection.awaitPublishedDiagnostics(consumerUri) { report ->
+                            report.diagnostics.none { it.severity == DiagnosticSeverity.Error }
+                        }
                     assertEquals(1, created.version, "磁盘库事件不得改变打开文档版本")
                     assertTrue(virtualRoot.children.any { it.name == compiledCjo.fileName.toString() }, "Created 通知必须刷新已经缓存的目录视图")
                     assertSame(library, modules.getValue("consumer").directRegularDependencies.single { it === library })
                     assertEquals(rootsCount, state.projectRootsModificationCount, "CJO 内容事件不得改变既有根图")
                     assertStableUnrelatedModules(connection, modules, sessions, counts)
-                    val createdConsumerSession = ReadAction.compute<LLCfirSession, RuntimeException> {
-                        modules.getValue("consumer").getResolutionFacade(project).useSiteCfirSession
-                    }
+                    val createdConsumerSession =
+                        ReadAction.compute<LLCfirSession, RuntimeException> {
+                            modules.getValue("consumer").getResolutionFacade(project).useSiteCfirSession
+                        }
                     assertNotSame(sessions.getValue("consumer"), createdConsumerSession)
                     assertTrue(state.getModuleModificationCount(modules.getValue("consumer")) > counts.getValue("consumer"))
-                    val position = LspTextDocument(consumerUri, "cangjie", 1, consumerText)
-                        .positionAt(consumerText.indexOf("externalValue()"))
+                    val position =
+                        LspTextDocument(consumerUri, "cangjie", 1, consumerText)
+                            .positionAt(consumerText.indexOf("externalValue()"))
                     val definition = connection.definition(DefinitionParams(TextDocumentIdentifier(consumerUri), position))
                     val targetUris = if (definition.isLeft) definition.left.map { it.uri } else definition.right.map { it.targetUri }
                     assertEquals(listOf(watchedCjo.toUri().toString()), targetUris.distinct(), "首次创建的实际 CJO 必须提供函数导航目标")
 
                     Files.delete(watchedCjo)
                     connection.clearPublishedDiagnostics()
-                    connection.didChangeWatchedFiles(DidChangeWatchedFilesParams(listOf(FileEvent(watchedCjo.toUri().toString(), FileChangeType.Deleted))))
-                    val deleted = connection.awaitPublishedDiagnostics(consumerUri) { report ->
-                        report.diagnostics.any { it.code?.left == "UNRESOLVED_IMPORT" }
-                    }
+                    connection.didChangeWatchedFiles(
+                        DidChangeWatchedFilesParams(listOf(FileEvent(watchedCjo.toUri().toString(), FileChangeType.Deleted))),
+                    )
+                    val deleted =
+                        connection.awaitPublishedDiagnostics(consumerUri) { report ->
+                            report.diagnostics.any { it.code?.left == "UNRESOLVED_IMPORT" }
+                        }
                     assertEquals(1, deleted.version)
                     assertFalse(virtualRoot.children.any { it.name == compiledCjo.fileName.toString() }, "Deleted 通知必须删除目录视图中的旧 CJO")
                     assertStableUnrelatedModules(connection, modules, sessions, counts)
@@ -163,22 +181,33 @@ class LspBinaryArtifactChangeProtocolTest : AbstractLspIntegrationTest() {
     }
 
     /** 官方 CJO 的生成与 consumer 独立编译都走既有 SDK 进程工具，不自行构造二进制元数据。 */
-    private fun official(sdk: Path, output: Path, sourceDirectory: String, libraryName: String, importRoot: Path? = null) {
-        val command = buildList {
-            add(CangjieSdkFixture.requireCompiler(sdk).toString())
-            addAll(listOf("-p", LspTestData.path("realSemantics/binaryChanges/$sourceDirectory").toString()))
-            if (importRoot != null) addAll(listOf("--import-path", importRoot.toString()))
-            addAll(listOf("--output-type=staticlib", "--output-dir", output.toString(), "-o", libraryName))
-        }
-        val result = SdkProcessRunner.run(
-            command = command,
-            timeout = Duration.ofSeconds(45),
-            workingDirectory = output,
-            environment = CangjieSdkFixture.processEnvironment(sdk) + mapOf(
-                "PATH" to listOf(sdk.resolve("bin"), sdk.resolve("runtime/lib/windows_x86_64_cjnative"), sdk.resolve("tools/bin"))
-                    .joinToString(";") + ";" + System.getenv("PATH"),
-            ),
-        )
+    private fun official(
+        sdk: Path,
+        output: Path,
+        sourceDirectory: String,
+        libraryName: String,
+        importRoot: Path? = null,
+    ) {
+        val command =
+            buildList {
+                add(CangjieSdkFixture.requireCompiler(sdk).toString())
+                addAll(listOf("-p", LspTestData.path("realSemantics/binaryChanges/$sourceDirectory").toString()))
+                if (importRoot != null) addAll(listOf("--import-path", importRoot.toString()))
+                addAll(listOf("--output-type=staticlib", "--output-dir", output.toString(), "-o", libraryName))
+            }
+        val result =
+            SdkProcessRunner.run(
+                command = command,
+                timeout = Duration.ofSeconds(45),
+                workingDirectory = output,
+                environment =
+                    CangjieSdkFixture.processEnvironment(sdk) +
+                        mapOf(
+                            "PATH" to
+                                listOf(sdk.resolve("bin"), sdk.resolve("runtime/lib/windows_x86_64_cjnative"), sdk.resolve("tools/bin"))
+                                    .joinToString(";") + ";" + System.getenv("PATH"),
+                        ),
+            )
         assertEquals(0, result.exitCode, "官方命令失败：$command\n${result.output}")
     }
 }

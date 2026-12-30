@@ -67,8 +67,9 @@ fun CangJieTypeStatementStub<*>.extractIndexedSuperTypeShortNames(): List<String
  */
 fun CangJieTypeAliasStub.extractExpandedShortName(): String? {
     val typeRefStub = findChildStubByType(CjStubElementTypes.TYPE_REFERENCE) ?: return null
-    val userTypeStub = typeRefStub.findChildStubByType(CjStubElementTypes.USER_TYPE) as? CangJieUserTypeStub
-        ?: return null
+    val userTypeStub =
+        typeRefStub.findChildStubByType(CjStubElementTypes.USER_TYPE) as? CangJieUserTypeStub
+            ?: return null
     return extractReferencedShortName(userTypeStub)
 }
 

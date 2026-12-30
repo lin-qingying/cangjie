@@ -38,8 +38,12 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
             assertEquals(DiagnosticSeverity.Error, diagnostic.severity)
             assertEquals("cangjie", diagnostic.source)
             assertTrue(
-                diagnostic.message.left.orEmpty().contains("expected 'Int64'") &&
-                    diagnostic.message.left.orEmpty().contains("String"),
+                diagnostic.message.left
+                    .orEmpty()
+                    .contains("expected 'Int64'") &&
+                    diagnostic.message.left
+                        .orEmpty()
+                        .contains("String"),
                 "消息应说明期望/实际类型，实际=${diagnostic.message.left}",
             )
             val doc = LspTextDocument(uri, "cangjie", 1, text)
@@ -70,7 +74,12 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
             warning!!
             assertEquals(DiagnosticSeverity.Warning, warning.severity)
             assertEquals("cangjie", warning.source)
-            assertTrue(warning.message.left.orEmpty().contains("unused variable"), "消息=${warning.message.left}")
+            assertTrue(
+                warning.message.left
+                    .orEmpty()
+                    .contains("unused variable"),
+                "消息=${warning.message.left}",
+            )
             val data = CangjieLspDiagnosticData.parse(warning.data)
             assertEquals("WARNING", data?.severityName, "data 中严重级别应为 WARNING")
         }
@@ -88,7 +97,12 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
             syntax!!
             assertEquals(DiagnosticSeverity.Error, syntax.severity)
             assertEquals("cangjie", syntax.source)
-            assertTrue(syntax.message.left.orEmpty().contains("Expecting"), "消息=${syntax.message.left}")
+            assertTrue(
+                syntax.message.left
+                    .orEmpty()
+                    .contains("Expecting"),
+                "消息=${syntax.message.left}",
+            )
             assertEquals(syntax.range.start, syntax.range.end, "缺失 token 诊断应为点范围，实际=${syntax.range}")
         }
     }
@@ -98,16 +112,22 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
      */
     @Test
     fun `missing member and non exhaustive match keep distinct codes and ranges`() {
-        val missingMemberSource = """
+        val missingMemberSource =
+            """
             package sample.diag
             class C { func a(): Int64 { return 1 } }
             func f(box: C): Int64 { return box.missing() }
-        """.trimIndent()
+            """.trimIndent()
         withPullDiagnostics(missingMemberSource) { uri, text, diagnostics ->
             val notMember = diagnostics.singleOrNull { it.code?.left == "NOT_MEMBER_OF" }
             assertNotNull(notMember, "必须报告 NOT_MEMBER_OF，实际=${describe(diagnostics)}")
             notMember!!
-            assertTrue(notMember.message.left.orEmpty().contains("missing"), "消息=${notMember.message.left}")
+            assertTrue(
+                notMember.message.left
+                    .orEmpty()
+                    .contains("missing"),
+                "消息=${notMember.message.left}",
+            )
             val doc = LspTextDocument(uri, "cangjie", 1, text)
             val missingOffset = text.indexOf("missing")
             assertEquals(doc.positionAt(missingOffset), notMember.range.start)
@@ -115,7 +135,8 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
             assertEquals(DiagnosticSeverity.Error, notMember.severity)
         }
 
-        val nonExhaustiveSource = """
+        val nonExhaustiveSource =
+            """
             package sample.diag
             enum Color { | Red | Green }
             func pick(c: Color): Int64 {
@@ -123,13 +144,15 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
                     case Red => 1
                 }
             }
-        """.trimIndent()
+            """.trimIndent()
         withPullDiagnostics(nonExhaustiveSource) { _, _, diagnostics ->
             val nonExhaustive = diagnostics.singleOrNull { it.code?.left == "NON_EXHAUSTIVE_MATCH" }
             assertNotNull(nonExhaustive, "必须报告 NON_EXHAUSTIVE_MATCH，实际=${describe(diagnostics)}")
             nonExhaustive!!
             assertTrue(
-                nonExhaustive.message.left.orEmpty().contains("Green"),
+                nonExhaustive.message.left
+                    .orEmpty()
+                    .contains("Green"),
                 "消息应列出缺失分支，实际=${nonExhaustive.message.left}",
             )
             assertEquals(DiagnosticSeverity.Error, nonExhaustive.severity)
@@ -146,12 +169,15 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
             createSession(fixture.initializeParams()).use { session ->
                 val uri = fixture.uri("src/main.cj")
                 session.openDocument(uri, fixture.text("src/main.cj"))
-                val published: PublishDiagnosticsParams = session.awaitPublishedDiagnostics(uri) { params ->
-                    params.diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" } &&
-                        params.diagnostics.any { it.code?.left == "UNUSED_VARIABLE" }
-                }
-                val pull = session.documentDiagnostic(session.documentDiagnosticParams(uri))
-                    .relatedFullDocumentDiagnosticReport.items
+                val published: PublishDiagnosticsParams =
+                    session.awaitPublishedDiagnostics(uri) { params ->
+                        params.diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" } &&
+                            params.diagnostics.any { it.code?.left == "UNUSED_VARIABLE" }
+                    }
+                val pull =
+                    session
+                        .documentDiagnostic(session.documentDiagnosticParams(uri))
+                        .relatedFullDocumentDiagnosticReport.items
 
                 assertEquals(
                     published.diagnostics.map(::view).toSet(),
@@ -213,17 +239,23 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
      */
     @Test
     fun `unused import and deprecated usage are warnings`() {
-        val deprecated = """
+        val deprecated =
+            """
             package sample.diag
             @Deprecated[message: "old"]
             func oldTwice(v: Int64): Int64 { return v * 2 }
             func use(): Int64 { return oldTwice(1) }
-        """.trimIndent()
+            """.trimIndent()
         withPullDiagnostics(deprecated) { _, _, diagnostics ->
             val warning = diagnostics.singleOrNull { it.code?.left == "DEPRECATED_WARNING" }
             assertNotNull(warning, "必须报告 DEPRECATED_WARNING，实际=${describe(diagnostics)}")
             assertEquals(DiagnosticSeverity.Warning, warning!!.severity)
-            assertTrue(warning.message.left.orEmpty().contains("deprecated"), "消息=${warning.message.left}")
+            assertTrue(
+                warning.message.left
+                    .orEmpty()
+                    .contains("deprecated"),
+                "消息=${warning.message.left}",
+            )
             assertTrue(warning.data != null, "弃用诊断应携带可解析 data")
             assertEquals(
                 listOf(DiagnosticTag.Deprecated),
@@ -234,16 +266,19 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
 
         val lib = "package sample.lib\npublic func helper(): Int64 { return 1 }"
         val unusedImport = "package sample.app\nimport sample.lib.helper\nfunc use(): Int64 { return 1 }"
-        val fixture = LspWorkspaceFixtureBuilder()
-            .source("lib.cj", lib)
-            .source("main.cj", unusedImport)
-            .build()
+        val fixture =
+            LspWorkspaceFixtureBuilder()
+                .source("lib.cj", lib)
+                .source("main.cj", unusedImport)
+                .build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
                 val uri = fixture.uri("src/main.cj")
                 session.openDocument(uri, fixture.text("src/main.cj"))
-                val diagnostics = session.documentDiagnostic(session.documentDiagnosticParams(uri))
-                    .relatedFullDocumentDiagnosticReport.items
+                val diagnostics =
+                    session
+                        .documentDiagnostic(session.documentDiagnosticParams(uri))
+                        .relatedFullDocumentDiagnosticReport.items
                 val warning = diagnostics.singleOrNull { it.code?.left == "UNUSED_IMPORT" }
                 assertNotNull(warning, "必须报告 UNUSED_IMPORT，实际=${describe(diagnostics)}")
                 assertEquals(DiagnosticSeverity.Warning, warning!!.severity)
@@ -260,13 +295,22 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
      */
     @Test
     fun `additional error codes map distinct diagnostics`() {
-        val cases = listOf(
-            Triple("package sample.diag\nfunc f(): Int64 { let x: Int64 = \"text\"; return 1 }", "TYPE_MISMATCH", "inferred type is"),
-            Triple("package sample.diag\nfunc f(): Int64 { return 1.5 }", "CANNOT_CONVERT_LITERAL", "cannot convert"),
-            Triple("package sample.diag\nprivate public func f(): Int64 { return 1 }", "INCOMPATIBLE_MODIFIERS", "Incompatible modifiers"),
-            Triple("package sample.diag\nfunc f(): Int64 { return 1 }\nfunc f(): Int64 { return 2 }", "CONFLICTING_OVERLOADS", "Conflicting overloads"),
-            Triple("package sample.diag\nfunc f(): Int64 { let x = 1 }", "TYPE_MISMATCH", "Unit"),
-        )
+        val cases =
+            listOf(
+                Triple("package sample.diag\nfunc f(): Int64 { let x: Int64 = \"text\"; return 1 }", "TYPE_MISMATCH", "inferred type is"),
+                Triple("package sample.diag\nfunc f(): Int64 { return 1.5 }", "CANNOT_CONVERT_LITERAL", "cannot convert"),
+                Triple(
+                    "package sample.diag\nprivate public func f(): Int64 { return 1 }",
+                    "INCOMPATIBLE_MODIFIERS",
+                    "Incompatible modifiers",
+                ),
+                Triple(
+                    "package sample.diag\nfunc f(): Int64 { return 1 }\nfunc f(): Int64 { return 2 }",
+                    "CONFLICTING_OVERLOADS",
+                    "Conflicting overloads",
+                ),
+                Triple("package sample.diag\nfunc f(): Int64 { let x = 1 }", "TYPE_MISMATCH", "Unit"),
+            )
         cases.forEach { (source, expectedCode, messagePart) ->
             withPullDiagnostics(source) { _, _, diagnostics ->
                 val diagnostic = diagnostics.firstOrNull { it.code?.left == expectedCode }
@@ -275,7 +319,9 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
                 assertEquals(DiagnosticSeverity.Error, diagnostic.severity, "$expectedCode 应为 Error")
                 assertEquals("cangjie", diagnostic.source)
                 assertTrue(
-                    diagnostic.message.left.orEmpty().contains(messagePart),
+                    diagnostic.message.left
+                        .orEmpty()
+                        .contains(messagePart),
                     "$expectedCode 消息应包含 `$messagePart`，实际=${diagnostic.message.left}",
                 )
             }
@@ -283,20 +329,28 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
 
         val lib = "package sample.lib\npublic func helper(): Int64 { return 1 }"
         val unresolvedImport = "package sample.app\nimport sample.lib.Missing\nfunc use(): Int64 { return 1 }"
-        val fixture = LspWorkspaceFixtureBuilder()
-            .source("lib.cj", lib)
-            .source("main.cj", unresolvedImport)
-            .build()
+        val fixture =
+            LspWorkspaceFixtureBuilder()
+                .source("lib.cj", lib)
+                .source("main.cj", unresolvedImport)
+                .build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
                 val uri = fixture.uri("src/main.cj")
                 session.openDocument(uri, fixture.text("src/main.cj"))
-                val diagnostics = session.documentDiagnostic(session.documentDiagnosticParams(uri))
-                    .relatedFullDocumentDiagnosticReport.items
+                val diagnostics =
+                    session
+                        .documentDiagnostic(session.documentDiagnosticParams(uri))
+                        .relatedFullDocumentDiagnosticReport.items
                 val diagnostic = diagnostics.singleOrNull { it.code?.left == "UNRESOLVED_IMPORT" }
                 assertNotNull(diagnostic, "必须报告 UNRESOLVED_IMPORT，实际=${describe(diagnostics)}")
                 assertEquals(DiagnosticSeverity.Error, diagnostic!!.severity)
-                assertTrue(diagnostic.message.left.orEmpty().contains("Missing"), "消息=${diagnostic.message.left}")
+                assertTrue(
+                    diagnostic.message.left
+                        .orEmpty()
+                        .contains("Missing"),
+                    "消息=${diagnostic.message.left}",
+                )
             }
         }
     }
@@ -306,18 +360,21 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
      */
     @Test
     fun `missing named argument prefix points at the argument`() {
-        val source = """
+        val source =
+            """
             package sample.diag
             func build(name!: String): Int64 { return 1 }
             func use(): Int64 { return build("x") }
-        """.trimIndent()
+            """.trimIndent()
         withPullDiagnostics(source) { uri, text, diagnostics ->
             val diagnostic = diagnostics.singleOrNull { it.code?.left == "NEED_NAMED_ARGUMENT" }
             assertNotNull(diagnostic, "必须报告 NEED_NAMED_ARGUMENT，实际=${describe(diagnostics)}")
             diagnostic!!
             assertEquals(DiagnosticSeverity.Error, diagnostic.severity)
             assertTrue(
-                diagnostic.message.left.orEmpty().contains("name"),
+                diagnostic.message.left
+                    .orEmpty()
+                    .contains("name"),
                 "消息应指出缺失前缀的参数名 name，实际=${diagnostic.message.left}",
             )
             val doc = LspTextDocument(uri, "cangjie", 1, text)
@@ -368,8 +425,10 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
                 val uri = fixture.uri("src/main.cj")
                 val text = fixture.text("src/main.cj")
                 session.openDocument(uri, text)
-                val diagnostics = session.documentDiagnostic(session.documentDiagnosticParams(uri))
-                    .relatedFullDocumentDiagnosticReport.items
+                val diagnostics =
+                    session
+                        .documentDiagnostic(session.documentDiagnosticParams(uri))
+                        .relatedFullDocumentDiagnosticReport.items
                 block(uri, text, diagnostics)
             }
         }
@@ -378,16 +437,17 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
     /**
      * 诊断归一化视图，用于 push/pull 对比。
      */
-    private fun view(diagnostic: Diagnostic): String = listOf(
-        diagnostic.range.start.line,
-        diagnostic.range.start.character,
-        diagnostic.range.end.line,
-        diagnostic.range.end.character,
-        diagnostic.severity,
-        diagnostic.code?.left,
-        diagnostic.source,
-        diagnostic.message.left,
-    ).joinToString("|")
+    private fun view(diagnostic: Diagnostic): String =
+        listOf(
+            diagnostic.range.start.line,
+            diagnostic.range.start.character,
+            diagnostic.range.end.line,
+            diagnostic.range.end.character,
+            diagnostic.severity,
+            diagnostic.code?.left,
+            diagnostic.source,
+            diagnostic.message.left,
+        ).joinToString("|")
 
     /**
      * 可读诊断列表，失败时定位缺失项。
@@ -399,5 +459,8 @@ class CangjieRealSemanticsDiagnosticsCoverageTest : AbstractLspIntegrationTest()
      * 构造点范围（供范围断言复用）。
      */
     @Suppress("unused")
-    private fun point(line: Int, character: Int): Range = Range(Position(line, character), Position(line, character))
+    private fun point(
+        line: Int,
+        character: Int,
+    ): Range = Range(Position(line, character), Position(line, character))
 }

@@ -24,18 +24,18 @@ import org.cangnova.cangjie.analysis.test.framework.test.configurators.TestModul
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.idea.references.mainReference
 import org.cangnova.cangjie.idea.search.CangJieReferencesSearchExecutor
+import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjCallableDeclaration
 import org.cangnova.cangjie.psi.CjClassLikeDeclaration
+import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjEnum
 import org.cangnova.cangjie.psi.CjFile
-import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjOptionType
 import org.cangnova.cangjie.psi.CjProperty
 import org.cangnova.cangjie.psi.CjStruct
 import org.cangnova.cangjie.psi.CjTypeParameter
 import org.cangnova.cangjie.psi.CjUserType
 import org.cangnova.cangjie.psi.packgae.CangJiePackage
-import org.cangnova.cangjie.name.Name
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -62,7 +62,9 @@ class AnalysisApiCompiledTypeReferenceTest :
     @Test
     fun compiledQualifiedTypeReferences(mainFile: CjFile) {
         val stdCoreFile =
-            BuiltinsVirtualFileProvider.getInstance().getBuiltinVirtualFiles(mainFile.project)
+            BuiltinsVirtualFileProvider
+                .getInstance()
+                .getBuiltinVirtualFiles(mainFile.project)
                 .mapNotNull { PsiManager.getInstance(mainFile.project).findFile(it) }
                 .filterIsInstance<CjFile>()
                 .single { it.name == "std.core.cjo" }
@@ -74,7 +76,8 @@ class AnalysisApiCompiledTypeReferenceTest :
                 listOfNotNull(declaration.typeReference) + declaration.valueParameters.mapNotNull { it.typeReference }
             }
         val qualifiedArrayTypes =
-            signatureReferences.flatMap { PsiTreeUtil.findChildrenOfType(it, CjUserType::class.java) }
+            signatureReferences
+                .flatMap { PsiTreeUtil.findChildrenOfType(it, CjUserType::class.java) }
                 .filter { type ->
                     generateSequence(type) { it.qualifier }.toList().asReversed().map { it.referencedName } ==
                         listOf("std", "core", "Array")
@@ -85,20 +88,21 @@ class AnalysisApiCompiledTypeReferenceTest :
             generateSequence(type) { it.qualifier }.toList().asReversed().map { requireNotNull(it.referenceExpression) }
         assertEquals(listOf("std", "core", "Array"), references.map { it.referencedName })
 
-        val sourceAnalysisReport = analyzeForTest(mainFile) {
-            for ((index, expectedPackage) in listOf("std", "std.core").withIndex()) {
-                val symbol = references[index].resolveToSymbols().single()
-                assertTrue(symbol is CaPackageSymbol, "$expectedPackage 必须解析为包符号，实际 ${symbol::class.simpleName}")
-                assertEquals(expectedPackage, (symbol as CaPackageSymbol).fqName.asString())
+        val sourceAnalysisReport =
+            analyzeForTest(mainFile) {
+                for ((index, expectedPackage) in listOf("std", "std.core").withIndex()) {
+                    val symbol = references[index].resolveToSymbols().single()
+                    assertTrue(symbol is CaPackageSymbol, "$expectedPackage 必须解析为包符号，实际 ${symbol::class.simpleName}")
+                    assertEquals(expectedPackage, (symbol as CaPackageSymbol).fqName.asString())
+                }
+                val symbol = references.last().resolveToSymbols().single()
+                assertTrue(symbol is CaClassSymbol, "Array 末段必须解析为实际 std.core.Array 类型")
+                assertEquals(StdlibClassIds.Array, (symbol as CaClassSymbol).classId)
+                assertSame(array, symbol.psi)
+                "sourceUseSite: symbol=${symbol::class.java.name}, name=${symbol.name.asString()}, " +
+                    "psi=${symbol.psi?.javaClass?.name}, " +
+                    "scopeContainsArray=${analysisScope.contains(array.containingCjFile.virtualFile)}"
             }
-            val symbol = references.last().resolveToSymbols().single()
-            assertTrue(symbol is CaClassSymbol, "Array 末段必须解析为实际 std.core.Array 类型")
-            assertEquals(StdlibClassIds.Array, (symbol as CaClassSymbol).classId)
-            assertSame(array, symbol.psi)
-            "sourceUseSite: symbol=${symbol::class.java.name}, name=${symbol.name.asString()}, " +
-                "psi=${symbol.psi?.javaClass?.name}, " +
-                "scopeContainsArray=${analysisScope.contains(array.containingCjFile.virtualFile)}"
-        }
 
         for ((index, expectedPackage) in listOf("std", "std.core").withIndex()) {
             val target = references[index].mainReference.resolve()
@@ -113,14 +117,15 @@ class AnalysisApiCompiledTypeReferenceTest :
             }
         }
         val target = references.last().mainReference.resolve()
-        val expressionAnalysisReport = analyzeForTest(references.last()) {
-            val symbols = references.last().resolveToSymbols().toList()
-            "compiledExpressionUseSite: count=${symbols.size}, " +
-                "symbols=${symbols.map { symbol ->
-                    "kind=${symbol::class.java.name}, name=${(symbol as? CaNamedSymbol)?.name?.asString()}, " +
-                        "psi=${symbol.psi?.javaClass?.name}, psiText=${symbol.psi?.text?.take(240)}"
-                }}, scopeContainsArray=${analysisScope.contains(array.containingCjFile.virtualFile)}"
-        }
+        val expressionAnalysisReport =
+            analyzeForTest(references.last()) {
+                val symbols = references.last().resolveToSymbols().toList()
+                "compiledExpressionUseSite: count=${symbols.size}, " +
+                    "symbols=${symbols.map { symbol ->
+                        "kind=${symbol::class.java.name}, name=${(symbol as? CaNamedSymbol)?.name?.asString()}, " +
+                            "psi=${symbol.psi?.javaClass?.name}, psiText=${symbol.psi?.text?.take(240)}"
+                    }}, scopeContainsArray=${analysisScope.contains(array.containingCjFile.virtualFile)}"
+            }
         assertTrue(
             target is CjClassLikeDeclaration,
             "Array 的 mainReference 必须导航到类型声明；targetClass=${target?.javaClass?.name}, " +
@@ -140,27 +145,47 @@ class AnalysisApiCompiledTypeReferenceTest :
     @Test
     fun optionSugarReferencesAndCompiledPropertyPointer(mainFile: CjFile) {
         val stdCoreFile =
-            BuiltinsVirtualFileProvider.getInstance().getBuiltinVirtualFiles(mainFile.project)
+            BuiltinsVirtualFileProvider
+                .getInstance()
+                .getBuiltinVirtualFiles(mainFile.project)
                 .mapNotNull { PsiManager.getInstance(mainFile.project).findFile(it) }
                 .filterIsInstance<CjFile>()
                 .single { it.name == "std.core.cjo" }
-        val optionEnum = PsiTreeUtil.findChildrenOfType(stdCoreFile, CjEnum::class.java)
-            .singleOrNull { it.getClassId() == StdlibClassIds.Option }
-            ?: error("std.core.cjo 中未找到 Option enum，实际 enums=${PsiTreeUtil.findChildrenOfType(stdCoreFile, CjEnum::class.java).map { it.name }}")
-        val arrayStruct = PsiTreeUtil.findChildrenOfType(stdCoreFile, CjStruct::class.java)
-            .singleOrNull { it.getClassId() == StdlibClassIds.Array }
-            ?: error("std.core.cjo 中未找到 Array struct")
-        val sizeProps = PsiTreeUtil.findChildrenOfType(stdCoreFile, CjProperty::class.java)
-            .filter { it.name == "size" }
+        val optionEnum =
+            PsiTreeUtil
+                .findChildrenOfType(stdCoreFile, CjEnum::class.java)
+                .singleOrNull { it.getClassId() == StdlibClassIds.Option }
+                ?: error(
+                    "std.core.cjo 中未找到 Option enum，实际 enums=${PsiTreeUtil.findChildrenOfType(
+                        stdCoreFile,
+                        CjEnum::class.java,
+                    ).map { it.name }}",
+                )
+        val arrayStruct =
+            PsiTreeUtil
+                .findChildrenOfType(stdCoreFile, CjStruct::class.java)
+                .singleOrNull { it.getClassId() == StdlibClassIds.Array }
+                ?: error("std.core.cjo 中未找到 Array struct")
+        val sizeProps =
+            PsiTreeUtil
+                .findChildrenOfType(stdCoreFile, CjProperty::class.java)
+                .filter { it.name == "size" }
         assertTrue(sizeProps.isNotEmpty(), "std.core.cjo 应包含至少一个名为 `size` 的反编译属性")
 
         // 1. 编译期属性 pointer 往返恢复（覆盖 class/struct/interface/extend 中的全部 `size` 属性）
         for (sizeProp in sizeProps) {
-            val ownerHeader = sizeProp.parent?.parent?.text?.lineSequence()?.firstOrNull().orEmpty()
-            val (sizePointer, callableIdText) = analyzeForTest(mainFile) {
-                val symbol = sizeProp.symbol as CaPropertySymbol
-                symbol.createPointer() to "${symbol.callableId} / loc=${symbol.location}"
-            }
+            val ownerHeader =
+                sizeProp.parent
+                    ?.parent
+                    ?.text
+                    ?.lineSequence()
+                    ?.firstOrNull()
+                    .orEmpty()
+            val (sizePointer, callableIdText) =
+                analyzeForTest(mainFile) {
+                    val symbol = sizeProp.symbol as CaPropertySymbol
+                    symbol.createPointer() to "${symbol.callableId} / loc=${symbol.location}"
+                }
             analyzeForTest(mainFile) {
                 val restored = sizePointer.restoreSymbol(this)
                 assertNotNull(
@@ -172,10 +197,14 @@ class AnalysisApiCompiledTypeReferenceTest :
         }
 
         // 2. `?T` / `??T` / `?Array<Byte>` 解析到真实内层类型而非 Option
-        val typeParamT = PsiTreeUtil.findChildrenOfType(mainFile, CjTypeParameter::class.java)
-            .single { it.name == "T" }
-        val tRefs = PsiTreeUtil.findChildrenOfType(mainFile, CjUserType::class.java)
-            .filter { it.referencedName == "T" }
+        val typeParamT =
+            PsiTreeUtil
+                .findChildrenOfType(mainFile, CjTypeParameter::class.java)
+                .single { it.name == "T" }
+        val tRefs =
+            PsiTreeUtil
+                .findChildrenOfType(mainFile, CjUserType::class.java)
+                .filter { it.referencedName == "T" }
         assertEquals(3, tRefs.size, "夹具应包含 3 处 `?T`/`??T` 中的 T 引用")
         for (tUserType in tRefs) {
             val refExpr = requireNotNull(tUserType.referenceExpression)
@@ -190,8 +219,10 @@ class AnalysisApiCompiledTypeReferenceTest :
             assertSame(typeParamT, refExpr.mainReference.resolve(), "`${tUserType.parent.text}` 的 T 必须跳转到类型参数 T")
         }
 
-        val arrayUserType = PsiTreeUtil.findChildrenOfType(mainFile, CjUserType::class.java)
-            .single { it.referencedName == "Array" }
+        val arrayUserType =
+            PsiTreeUtil
+                .findChildrenOfType(mainFile, CjUserType::class.java)
+                .single { it.referencedName == "Array" }
         val arrayRef = requireNotNull(arrayUserType.referenceExpression)
         assertSame(arrayStruct, arrayRef.mainReference.resolve(), "`?Array<Byte>` 中的 Array 必须跳转到 Array 而非 Option")
 
@@ -219,18 +250,25 @@ class AnalysisApiCompiledTypeReferenceTest :
         )
     }
 
-    private fun findLocalUsages(target: com.intellij.psi.PsiElement, file: CjFile): List<com.intellij.psi.PsiReference> {
-        val params = ReferencesSearch.SearchParameters(
-            target,
-            LocalSearchScope(file),
-            false,
-            SearchRequestCollector(SearchSession(target)),
-        )
+    private fun findLocalUsages(
+        target: com.intellij.psi.PsiElement,
+        file: CjFile,
+    ): List<com.intellij.psi.PsiReference> {
+        val params =
+            ReferencesSearch.SearchParameters(
+                target,
+                LocalSearchScope(file),
+                false,
+                SearchRequestCollector(SearchSession(target)),
+            )
         val results = mutableListOf<com.intellij.psi.PsiReference>()
-        CangJieReferencesSearchExecutor().execute(params, Processor { ref ->
-            results.add(ref)
-            true
-        })
+        CangJieReferencesSearchExecutor().execute(
+            params,
+            Processor { ref ->
+                results.add(ref)
+                true
+            },
+        )
         return results
     }
 }

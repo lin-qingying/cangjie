@@ -28,30 +28,38 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** 实际实例化生产服务，验证区段产物经过服务去重、过滤与排序后立即交付公共 sink。 */
-class CfirCompletionStreamingServiceTest :
-    CjParsingTestCase("", "cj", CangJieFileType.INSTANCE, CangJieParserDefinition()) {
+class CfirCompletionStreamingServiceTest : CjParsingTestCase("", "cj", CangJieFileType.INSTANCE, CangJieParserDefinition()) {
     @BeforeEach fun setUpFixture() = setUp()
+
     @AfterEach fun tearDownFixture() = tearDown()
 
     @Test
     fun fastCandidatesReachTheClientBeforeDelayedSectionStarts() {
         val sink = RecordingSink()
         val events = mutableListOf<String>()
-        val fast = Section("fast", 90, listOf(candidate("local", CompletionOrigin.LOCAL_SCOPE))) {
-            events += "fast"
-        }
-        val delayed = Section("delayed", 1, listOf(candidate("indexed", CompletionOrigin.TOP_LEVEL)), delayed = true) {
-            assertEquals(listOf("local"), sink.snapshots.map { it.lookupString }, "进入延迟区段之前客户端必须已经收到快速候选")
-            assertFalse(sink.lastFlags.any { it }, "快速阶段交付不能提前结束请求")
-            events += "delayed"
-        }
-        val service = service(listOf(delayed, fast))
-        service.complete(request(), object : CompletionResultSink {
-            override fun consume(batch: List<CompletionSnapshot>, isLast: Boolean) {
-                sink.consume(batch, isLast)
-                events += if (isLast) "finished" else "delivered:${batch.joinToString { it.lookupString }}"
+        val fast =
+            Section("fast", 90, listOf(candidate("local", CompletionOrigin.LOCAL_SCOPE))) {
+                events += "fast"
             }
-        })
+        val delayed =
+            Section("delayed", 1, listOf(candidate("indexed", CompletionOrigin.TOP_LEVEL)), delayed = true) {
+                assertEquals(listOf("local"), sink.snapshots.map { it.lookupString }, "进入延迟区段之前客户端必须已经收到快速候选")
+                assertFalse(sink.lastFlags.any { it }, "快速阶段交付不能提前结束请求")
+                events += "delayed"
+            }
+        val service = service(listOf(delayed, fast))
+        service.complete(
+            request(),
+            object : CompletionResultSink {
+                override fun consume(
+                    batch: List<CompletionSnapshot>,
+                    isLast: Boolean,
+                ) {
+                    sink.consume(batch, isLast)
+                    events += if (isLast) "finished" else "delivered:${batch.joinToString { it.lookupString }}"
+                }
+            },
+        )
         assertEquals(listOf("fast", "delivered:local", "delayed", "delivered:indexed", "finished"), events)
         assertEquals(listOf(false, false, true), sink.lastFlags)
     }
@@ -59,12 +67,16 @@ class CfirCompletionStreamingServiceTest :
     @Test
     fun duplicateIdentitiesAreFilteredOnceAcrossFastAndDelayedBatches() {
         val filteredBatches = mutableListOf<List<String>>()
-        val filter = object : CompletionFilter {
-            override fun apply(request: CompletionRequest, snapshots: List<CompletionSnapshot>): List<CompletionSnapshot> {
-                filteredBatches += snapshots.map { it.identity.deduplicationKey }
-                return snapshots
+        val filter =
+            object : CompletionFilter {
+                override fun apply(
+                    request: CompletionRequest,
+                    snapshots: List<CompletionSnapshot>,
+                ): List<CompletionSnapshot> {
+                    filteredBatches += snapshots.map { it.identity.deduplicationKey }
+                    return snapshots
+                }
             }
-        }
         val first = candidate("shared", CompletionOrigin.LOCAL_SCOPE)
         val duplicate = candidate("shared", CompletionOrigin.TOP_LEVEL)
         val sink = RecordingSink()
@@ -85,24 +97,31 @@ class CfirCompletionStreamingServiceTest :
         val indicator = EmptyProgressIndicator()
         val sink = RecordingSink()
         var delayedStarted = false
-        val service = service(
-            listOf(
-                Section("fast", 1, listOf(candidate("local", CompletionOrigin.LOCAL_SCOPE))),
-                Section("delayed", 2, listOf(candidate("indexed", CompletionOrigin.TOP_LEVEL)), delayed = true) {
-                    delayedStarted = true
-                },
-            ),
-        )
+        val service =
+            service(
+                listOf(
+                    Section("fast", 1, listOf(candidate("local", CompletionOrigin.LOCAL_SCOPE))),
+                    Section("delayed", 2, listOf(candidate("indexed", CompletionOrigin.TOP_LEVEL)), delayed = true) {
+                        delayedStarted = true
+                    },
+                ),
+            )
         val request = request()
         assertFailsWith<ProcessCanceledException> {
             ProgressManager.getInstance().runProcess(
                 {
-                    service.complete(request, object : CompletionResultSink {
-                        override fun consume(batch: List<CompletionSnapshot>, isLast: Boolean) {
-                            sink.consume(batch, isLast)
-                            indicator.cancel()
-                        }
-                    })
+                    service.complete(
+                        request,
+                        object : CompletionResultSink {
+                            override fun consume(
+                                batch: List<CompletionSnapshot>,
+                                isLast: Boolean,
+                            ) {
+                                sink.consume(batch, isLast)
+                                indicator.cancel()
+                            }
+                        },
+                    )
                 },
                 indicator,
             )
@@ -114,12 +133,13 @@ class CfirCompletionStreamingServiceTest :
 
     @Test
     fun listClientReceivesTheSameCandidatesInGlobalAnalysisOrder() {
-        val service = service(
-            listOf(
-                Section("fast", 1, listOf(candidate("global", CompletionOrigin.TOP_LEVEL))),
-                Section("delayed", 2, listOf(candidate("local", CompletionOrigin.LOCAL_SCOPE)), delayed = true),
-            ),
-        )
+        val service =
+            service(
+                listOf(
+                    Section("fast", 1, listOf(candidate("global", CompletionOrigin.TOP_LEVEL))),
+                    Section("delayed", 2, listOf(candidate("local", CompletionOrigin.LOCAL_SCOPE)), delayed = true),
+                ),
+            )
         val request = request()
         val stream = RecordingSink()
         service.complete(request, stream)
@@ -135,20 +155,31 @@ class CfirCompletionStreamingServiceTest :
         return file.requestAtReference("probe")
     }
 
-    private fun service(sections: List<CompletionSection>, filter: CompletionFilter = IdentityFilter): CfirCompletionService =
-        CfirCompletionService(sections, SerialCompletionRunner(), filter)
+    private fun service(
+        sections: List<CompletionSection>,
+        filter: CompletionFilter = IdentityFilter,
+    ): CfirCompletionService = CfirCompletionService(sections, SerialCompletionRunner(), filter)
 
-    private fun candidate(name: String, origin: CompletionOrigin): CompletionSnapshot =
-        completionSnapshot(name, CompletionItemKind.TOP_LEVEL, origin).build()
+    private fun candidate(
+        name: String,
+        origin: CompletionOrigin,
+    ): CompletionSnapshot = completionSnapshot(name, CompletionItemKind.TOP_LEVEL, origin).build()
 
     private object IdentityFilter : CompletionFilter {
-        override fun apply(request: CompletionRequest, snapshots: List<CompletionSnapshot>): List<CompletionSnapshot> = snapshots
+        override fun apply(
+            request: CompletionRequest,
+            snapshots: List<CompletionSnapshot>,
+        ): List<CompletionSnapshot> = snapshots
     }
 
     private class RecordingSink : CompletionResultSink {
         val snapshots = mutableListOf<CompletionSnapshot>()
         val lastFlags = mutableListOf<Boolean>()
-        override fun consume(batch: List<CompletionSnapshot>, isLast: Boolean) {
+
+        override fun consume(
+            batch: List<CompletionSnapshot>,
+            isLast: Boolean,
+        ) {
             snapshots += batch
             lastFlags += isLast
         }
@@ -163,7 +194,12 @@ class CfirCompletionStreamingServiceTest :
     ) : CompletionSection {
         override val supportedPositionKinds: Set<CompletionPositionKind> = CompletionPositionKind.entries.toSet()
         override val isDelayed: Boolean get() = delayed
-        override fun execute(request: CompletionRequest, sink: CompletionResultSink, indicator: ProgressIndicator) {
+
+        override fun execute(
+            request: CompletionRequest,
+            sink: CompletionResultSink,
+            indicator: ProgressIndicator,
+        ) {
             beforeExecution()
             sink.consume(batch, isLast = false)
         }

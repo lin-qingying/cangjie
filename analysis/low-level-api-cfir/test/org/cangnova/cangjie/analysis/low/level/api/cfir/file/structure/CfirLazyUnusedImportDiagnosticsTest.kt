@@ -46,9 +46,10 @@ import org.junit.jupiter.api.Test
  * 官方未使用导入在 PostTypeCheck 中消费完整引用图；IDE 文件头常规诊断不得提前消费惰性正文。
  * 使用源码包隔离导入目标，覆盖顶层函数、类成员及 extend 成员，不依赖本机标准库安装。
  */
-class CfirLazyUnusedImportDiagnosticsTest : AbstractAnalysisApiExecutionTest(
-    "analysis/low-level-api-cfir/testData/lazyUnusedImportDiagnostics",
-) {
+class CfirLazyUnusedImportDiagnosticsTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/low-level-api-cfir/testData/lazyUnusedImportDiagnostics",
+    ) {
     override val configurator = analysisApiCfirModifiablePsiSourceTestConfigurator(analyseInDependentSession = false)
 
     override val additionalServiceRegistrars: List<AnalysisApiServiceRegistrar<TestServices>>
@@ -105,7 +106,10 @@ class CfirLazyUnusedImportDiagnosticsTest : AbstractAnalysisApiExecutionTest(
 
     /** internal import 按包统计正文引用；同包另一文件的局部编辑必须使导入根的 extra 缓存失效。 */
     @Test
-    fun packageVisibleImportsFollowSiblingFileBodyReplacement(mainFile: CjFile, mainModule: CjTestModule) {
+    fun packageVisibleImportsFollowSiblingFileBodyReplacement(
+        mainFile: CjFile,
+        mainModule: CjTestModule,
+    ) {
         val importsFile = mainModule.cjFiles.single { it.name == "aImports.cj" }
         val session = mainFile.getResolvableSessionForTest()
         assertTrue(CfirDiagnosticsDirectives.NO_SUB_PKG in mainModule.testModule.directives)
@@ -113,7 +117,11 @@ class CfirLazyUnusedImportDiagnosticsTest : AbstractAnalysisApiExecutionTest(
         val cfirFile = mainFile.getOrBuildCfirFile(mainFile.getResolutionFacadeForTest())
         val cfirFunction = cfirFile.declarations.filterIsInstance<CfirNamedFunction>().single()
         val function = mainFile.declarations.filterIsInstance<CjNamedFunction>().single()
-        val item = importsFile.importDirectives.single().importItems.single()
+        val item =
+            importsFile.importDirectives
+                .single()
+                .importItems
+                .single()
 
         val common = item.getDiagnostics(importsFile.getResolutionFacadeForTest(), DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS)
         assertTrue(common.isEmpty(), "internal import 头应正常解析")
@@ -137,17 +145,22 @@ class CfirLazyUnusedImportDiagnosticsTest : AbstractAnalysisApiExecutionTest(
     }
 
     private fun unusedImports(mainFile: CjFile): List<CjPsiDiagnostic> {
-        val diagnostics = mainFile.collectDiagnosticsForFile(
-            mainFile.getResolutionFacadeForTest(),
-            DiagnosticCheckerFilter.ONLY_EXTRA_CHECKERS,
-        )
+        val diagnostics =
+            mainFile.collectDiagnosticsForFile(
+                mainFile.getResolutionFacadeForTest(),
+                DiagnosticCheckerFilter.ONLY_EXTRA_CHECKERS,
+            )
         val failures = DiagnosticCollectionFailures.drain()
         assertTrue(failures.isEmpty(), failures.joinToString("\n") { it.stackTraceToString() })
         return diagnostics.filter { it.factoryName == CfirErrors.UNUSED_IMPORT.name }
     }
 
     /** 通过生产块内修改协议提交替换，不能靠重新创建测试项目丢弃文件级诊断缓存。 */
-    private fun replaceBody(mainFile: CjFile, function: CjNamedFunction, bodyText: String) {
+    private fun replaceBody(
+        mainFile: CjFile,
+        function: CjNamedFunction,
+        bodyText: String,
+    ) {
         val service = LLCfirDeclarationModificationService.getInstance(mainFile.project)
         WriteCommandAction.runWriteCommandAction(mainFile.project) {
             val replacement = CjPsiFactory(mainFile.project).createFunction("func replacement(): Int64 $bodyText")
@@ -161,23 +174,33 @@ class CfirLazyUnusedImportDiagnosticsTest : AbstractAnalysisApiExecutionTest(
 
     /** CLI 的 NO_SUB_PKG 指令在本测试映射到同一个生产包配置组件，未标记的测试保持原模式。 */
     private object PackageCompilationSettingsRegistrar : AnalysisApiTestServiceRegistrar() {
-        override fun registerProjectExtensionPoints(project: MockProject, testServices: TestServices) {
+        override fun registerProjectExtensionPoints(
+            project: MockProject,
+            testServices: TestServices,
+        ) {
             LLCfirSessionConfigurator.registerExtensionPoint(project)
         }
 
-        override fun registerProjectServices(project: MockProject, testServices: TestServices) {
-            LLCfirSessionConfigurator.registerExtension(project, object : LLCfirSessionConfigurator {
-                override fun configure(session: LLCfirSession) {
-                    val module = testServices.cjTestModuleStructure.mainModules
-                        .singleOrNull { it.caModule === session.caModule } ?: return
-                    if (CfirDiagnosticsDirectives.NO_SUB_PKG in module.testModule.directives) {
-                        session.register(
-                            CfirPackageCompilationSettingsComponent::class,
-                            CfirPackageCompilationSettingsComponent(noSubPackage = true),
-                        )
+        override fun registerProjectServices(
+            project: MockProject,
+            testServices: TestServices,
+        ) {
+            LLCfirSessionConfigurator.registerExtension(
+                project,
+                object : LLCfirSessionConfigurator {
+                    override fun configure(session: LLCfirSession) {
+                        val module =
+                            testServices.cjTestModuleStructure.mainModules
+                                .singleOrNull { it.caModule === session.caModule } ?: return
+                        if (CfirDiagnosticsDirectives.NO_SUB_PKG in module.testModule.directives) {
+                            session.register(
+                                CfirPackageCompilationSettingsComponent::class,
+                                CfirPackageCompilationSettingsComponent(noSubPackage = true),
+                            )
+                        }
                     }
-                }
-            })
+                },
+            )
         }
     }
 }

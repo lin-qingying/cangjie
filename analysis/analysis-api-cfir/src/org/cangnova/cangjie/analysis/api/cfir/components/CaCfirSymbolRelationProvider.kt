@@ -337,35 +337,41 @@ internal class CaCfirSymbolRelationProvider(
     /**
      * 比较两个公开符号是否代表同一个底层声明实体。
      */
-    override fun CaSymbol.isEquivalentTo(other: CaSymbol): Boolean = withValidityAssertion {
-        this@isEquivalentTo === other ||
-            (this@isEquivalentTo.publicSymbolCacheKeyOrNull() != null &&
-                this@isEquivalentTo.publicSymbolCacheKeyOrNull() == other.publicSymbolCacheKeyOrNull())
-    }
+    override fun CaSymbol.isEquivalentTo(other: CaSymbol): Boolean =
+        withValidityAssertion {
+            this@isEquivalentTo === other ||
+                (
+                    this@isEquivalentTo.publicSymbolCacheKeyOrNull() != null &&
+                        this@isEquivalentTo.publicSymbolCacheKeyOrNull() == other.publicSymbolCacheKeyOrNull()
+                )
+        }
 
     /**
      * 计算 callable 直接覆盖的父级 callable 符号序列。
      */
     override val CaCallableSymbol.directlyOverriddenSymbols: Sequence<CaCallableSymbol>
-        get() = withValidityAssertion {
-            if (this@directlyOverriddenSymbols is CaPropertyAccessorSymbol) {
-                return@withValidityAssertion overriddenSymbolsForAccessor(this@directlyOverriddenSymbols) { property ->
-                    property.directlyOverriddenSymbols
+        get() =
+            withValidityAssertion {
+                if (this@directlyOverriddenSymbols is CaPropertyAccessorSymbol) {
+                    return@withValidityAssertion overriddenSymbolsForAccessor(this@directlyOverriddenSymbols) { property ->
+                        property.directlyOverriddenSymbols
+                    }
                 }
-            }
-            if (!mayHaveOverriddenSymbols()) {
-                return@withValidityAssertion emptySequence()
-            }
+                if (!mayHaveOverriddenSymbols()) {
+                    return@withValidityAssertion emptySequence()
+                }
 
-            val backingSymbol = (this@directlyOverriddenSymbols as? CaCfirSymbol<*>)
-                ?.cfirSymbolOrNull as? org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol<*>
-                ?: return@withValidityAssertion emptySequence()
+                val backingSymbol =
+                    (this@directlyOverriddenSymbols as? CaCfirSymbol<*>)
+                        ?.cfirSymbolOrNull as? org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol<*>
+                        ?: return@withValidityAssertion emptySequence()
 
-            analysisSession.collectDirectlyOverriddenCallableSymbols(backingSymbol)
-                .map { symbol -> analysisSession.cfirSymbolBuilder.buildSymbol(symbol) }
-                .filterIsInstance<CaCallableSymbol>()
-                .asSequence()
-        }
+                analysisSession
+                    .collectDirectlyOverriddenCallableSymbols(backingSymbol)
+                    .map { symbol -> analysisSession.cfirSymbolBuilder.buildSymbol(symbol) }
+                    .filterIsInstance<CaCallableSymbol>()
+                    .asSequence()
+            }
 
     /**
      * 返回交叉类型或多继承合并产生的覆盖符号。
@@ -377,25 +383,28 @@ internal class CaCfirSymbolRelationProvider(
      * 广度遍历 callable 的完整覆盖链，并按稳定身份去重。
      */
     override val CaCallableSymbol.allOverriddenSymbols: Sequence<CaCallableSymbol>
-        get() = withValidityAssertion {
-            if (this@allOverriddenSymbols is CaPropertyAccessorSymbol) {
-                return@withValidityAssertion overriddenSymbolsForAccessor(this@allOverriddenSymbols) { property ->
-                    property.allOverriddenSymbols
+        get() =
+            withValidityAssertion {
+                if (this@allOverriddenSymbols is CaPropertyAccessorSymbol) {
+                    return@withValidityAssertion overriddenSymbolsForAccessor(this@allOverriddenSymbols) { property ->
+                        property.allOverriddenSymbols
+                    }
                 }
-            }
-            if (!mayHaveOverriddenSymbols()) {
-                return@withValidityAssertion emptySequence()
-            }
+                if (!mayHaveOverriddenSymbols()) {
+                    return@withValidityAssertion emptySequence()
+                }
 
-            val backingSymbol = (this@allOverriddenSymbols as? CaCfirSymbol<*>)
-                ?.cfirSymbolOrNull as? CfirCallableSymbol<*>
-                ?: return@withValidityAssertion emptySequence()
+                val backingSymbol =
+                    (this@allOverriddenSymbols as? CaCfirSymbol<*>)
+                        ?.cfirSymbolOrNull as? CfirCallableSymbol<*>
+                        ?: return@withValidityAssertion emptySequence()
 
-            analysisSession.collectAllOverriddenCallableSymbols(backingSymbol)
-                .map { symbol -> analysisSession.cfirSymbolBuilder.buildSymbol(symbol) }
-                .filterIsInstance<CaCallableSymbol>()
-                .asSequence()
-        }
+                analysisSession
+                    .collectAllOverriddenCallableSymbols(backingSymbol)
+                    .map { symbol -> analysisSession.cfirSymbolBuilder.buildSymbol(symbol) }
+                    .filterIsInstance<CaCallableSymbol>()
+                    .asSequence()
+            }
 
     /**
      * 对齐 Kotlin `KaFirSymbolDeclarationOverridesProvider`：
@@ -581,11 +590,14 @@ internal class CaCfirSymbolRelationProvider(
         val ownerClassId =
             originalSymbol.callableId.classId
                 ?: cfirSession.cfirProvider.getContainingClass(originalSymbol)?.classId
-        val ownerClass = ownerClassId?.let {
-            cfirSession.symbolProvider.getClassLikeSymbolByClassId(it) as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
-        } ?: cfirSession.cfirProvider.getContainingClass(originalSymbol)
-            as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
-            ?: return null
+        val ownerClass =
+            ownerClassId?.let {
+                cfirSession.symbolProvider.getClassLikeSymbolByClassId(
+                    it,
+                ) as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
+            } ?: cfirSession.cfirProvider.getContainingClass(originalSymbol)
+                as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
+                ?: return null
         return ownerClass.cfir.unsubstitutedScope(
             cfirSession,
             getScopeSessionFor(cfirSession),

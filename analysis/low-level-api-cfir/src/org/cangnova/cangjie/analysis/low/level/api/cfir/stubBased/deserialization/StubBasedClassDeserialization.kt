@@ -191,98 +191,127 @@ internal fun deserializeClassToSymbol(
     bodyDeclarations.forEach { declaration ->
         when (declaration) {
             is CjEnumConstructor -> {
-                val enumSymbol = symbol as? CfirEnumSymbol
-                    ?: errorWithAttachment("Enum constructor is nested in a non-enum class-like declaration") {
-                        withPsiEntry("classOrObject", classOrObject)
-                        withPsiEntry("enumConstructor", declaration)
-                    }
+                val enumSymbol =
+                    symbol as? CfirEnumSymbol
+                        ?: errorWithAttachment("Enum constructor is nested in a non-enum class-like declaration") {
+                            withPsiEntry("classOrObject", classOrObject)
+                            withPsiEntry("enumConstructor", declaration)
+                        }
                 declarations += context.memberDeserializer.loadEnumConstructor(declaration, enumSymbol, typeParameters)
             }
-            is CjConstructor<*> -> declarations += context.memberDeserializer.loadConstructor(declaration, classOrObject, symbol, typeParameters)
-            is CjFieldVariable -> declarations += context.memberDeserializer.loadFieldVariable(declaration)
-            is CjNamedFunction -> declarations += context.memberDeserializer.loadFunction(declaration, symbol, session)
-            is CjProperty -> declarations += context.memberDeserializer.loadProperty(declaration, symbol,
-                binaryHeader = binaryPropertyHeaders.getValue(declaration))
+
+            is CjConstructor<*> -> {
+                declarations +=
+                    context.memberDeserializer.loadConstructor(declaration, classOrObject, symbol, typeParameters)
+            }
+
+            is CjFieldVariable -> {
+                declarations += context.memberDeserializer.loadFieldVariable(declaration)
+            }
+
+            is CjNamedFunction -> {
+                declarations += context.memberDeserializer.loadFunction(declaration, symbol, session)
+            }
+
+            is CjProperty -> {
+                declarations +=
+                    context.memberDeserializer.loadProperty(
+                        declaration,
+                        symbol,
+                        binaryHeader = binaryPropertyHeaders.getValue(declaration),
+                    )
+            }
         }
     }
 
-    val sortedDeclarations = declarations.sortedWith(
-        compareBy<CfirDeclaration> { declarationOrderKey(it) }
-    )
+    val sortedDeclarations =
+        declarations.sortedWith(
+            compareBy<CfirDeclaration> { declarationOrderKey(it) },
+        )
 
     when (symbol) {
-        is CfirClassSymbol -> buildClass {
-            source = CjRealPsiSourceElement(classOrObject)
-            this.moduleData = moduleData
-            resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
-            origin = initialOrigin
-            attributes = CfirDeclarationAttributes.EMPTY
-            deprecationsProvider = EmptyDeprecationsProvider
-            this.scopeProvider = scopeProvider
-            name = classId.shortClassName
-            this.status = status
-            this.symbol = symbol
-            this.typeParameters += typeParameters
-            this.superTypeRefs += superTypeRefs
-            this.declarations += sortedDeclarations
-            annotations += context.annotationDeserializer.loadAnnotations(classOrObject, symbol)
+        is CfirClassSymbol -> {
+            buildClass {
+                source = CjRealPsiSourceElement(classOrObject)
+                this.moduleData = moduleData
+                resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
+                origin = initialOrigin
+                attributes = CfirDeclarationAttributes.EMPTY
+                deprecationsProvider = EmptyDeprecationsProvider
+                this.scopeProvider = scopeProvider
+                name = classId.shortClassName
+                this.status = status
+                this.symbol = symbol
+                this.typeParameters += typeParameters
+                this.superTypeRefs += superTypeRefs
+                this.declarations += sortedDeclarations
+                annotations += context.annotationDeserializer.loadAnnotations(classOrObject, symbol)
+            }
         }
 
-        is CfirInterfaceSymbol -> buildInterface {
-            source = CjRealPsiSourceElement(classOrObject)
-            this.moduleData = moduleData
-            resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
-            origin = initialOrigin
-            attributes = CfirDeclarationAttributes.EMPTY
-            deprecationsProvider = EmptyDeprecationsProvider
-            this.scopeProvider = scopeProvider
-            name = classId.shortClassName
-            this.status = status
-            this.symbol = symbol
-            this.typeParameters += typeParameters
-            this.superTypeRefs += superTypeRefs
-            this.declarations += sortedDeclarations
-            annotations += context.annotationDeserializer.loadAnnotations(classOrObject, symbol)
+        is CfirInterfaceSymbol -> {
+            buildInterface {
+                source = CjRealPsiSourceElement(classOrObject)
+                this.moduleData = moduleData
+                resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
+                origin = initialOrigin
+                attributes = CfirDeclarationAttributes.EMPTY
+                deprecationsProvider = EmptyDeprecationsProvider
+                this.scopeProvider = scopeProvider
+                name = classId.shortClassName
+                this.status = status
+                this.symbol = symbol
+                this.typeParameters += typeParameters
+                this.superTypeRefs += superTypeRefs
+                this.declarations += sortedDeclarations
+                annotations += context.annotationDeserializer.loadAnnotations(classOrObject, symbol)
+            }
         }
 
-        is CfirStructSymbol -> buildStruct {
-            source = CjRealPsiSourceElement(classOrObject)
-            this.moduleData = moduleData
-            resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
-            origin = initialOrigin
-            attributes = CfirDeclarationAttributes.EMPTY
-            deprecationsProvider = EmptyDeprecationsProvider
-            this.scopeProvider = scopeProvider
-            name = classId.shortClassName
-            this.status = status
-            this.symbol = symbol
-            this.typeParameters += typeParameters
-            this.superTypeRefs += superTypeRefs
-            this.declarations += sortedDeclarations
-            annotations += context.annotationDeserializer.loadAnnotations(classOrObject, symbol)
+        is CfirStructSymbol -> {
+            buildStruct {
+                source = CjRealPsiSourceElement(classOrObject)
+                this.moduleData = moduleData
+                resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
+                origin = initialOrigin
+                attributes = CfirDeclarationAttributes.EMPTY
+                deprecationsProvider = EmptyDeprecationsProvider
+                this.scopeProvider = scopeProvider
+                name = classId.shortClassName
+                this.status = status
+                this.symbol = symbol
+                this.typeParameters += typeParameters
+                this.superTypeRefs += superTypeRefs
+                this.declarations += sortedDeclarations
+                annotations += context.annotationDeserializer.loadAnnotations(classOrObject, symbol)
+            }
         }
 
-        is CfirEnumSymbol -> buildEnum {
-            source = CjRealPsiSourceElement(classOrObject)
-            this.moduleData = moduleData
-            resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
-            origin = initialOrigin
-            attributes = CfirDeclarationAttributes.EMPTY
-            deprecationsProvider = EmptyDeprecationsProvider
-            this.scopeProvider = scopeProvider
-            name = classId.shortClassName
-            this.status = status
-            this.symbol = symbol
-            this.typeParameters += typeParameters
-            this.superTypeRefs += superTypeRefs
-            this.declarations += sortedDeclarations
-            this.isRefEnum = symbol.isRefEnum
-            this.isNonExhaustive = (classOrObject as? CjEnum)?.isNonExhaustive == true
-            annotations += context.annotationDeserializer.loadAnnotations(classOrObject, symbol)
+        is CfirEnumSymbol -> {
+            buildEnum {
+                source = CjRealPsiSourceElement(classOrObject)
+                this.moduleData = moduleData
+                resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
+                origin = initialOrigin
+                attributes = CfirDeclarationAttributes.EMPTY
+                deprecationsProvider = EmptyDeprecationsProvider
+                this.scopeProvider = scopeProvider
+                name = classId.shortClassName
+                this.status = status
+                this.symbol = symbol
+                this.typeParameters += typeParameters
+                this.superTypeRefs += superTypeRefs
+                this.declarations += sortedDeclarations
+                this.isRefEnum = symbol.isRefEnum
+                this.isNonExhaustive = (classOrObject as? CjEnum)?.isNonExhaustive == true
+                annotations += context.annotationDeserializer.loadAnnotations(classOrObject, symbol)
+            }
         }
 
-        else -> errorWithAttachment("Unexpected class-like symbol: ${symbol::class}") {
-            withPsiEntry("classOrObject", classOrObject)
+        else -> {
+            errorWithAttachment("Unexpected class-like symbol: ${symbol::class}") {
+                withPsiEntry("classOrObject", classOrObject)
+            }
         }
     }
 }

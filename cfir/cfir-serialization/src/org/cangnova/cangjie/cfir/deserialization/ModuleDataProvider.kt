@@ -170,6 +170,7 @@ class MultipleModuleDataProvider(
         normalizedPath ?: return null
         val matches = moduleDataWithFilters.entries.filter { it.value.accepts(normalizedPath) }
         if (matches.size <= 1) return matches.singleOrNull()?.key
+
         // 普通库可以嵌套登记目录。最具体的来源决定归属，同一深度的不同 owner 必须拒绝。
         fun ownershipDepth(filter: LibraryPathFilter): Int {
             val roots = checkNotNull(filter.registeredPaths) { "Overlapping library filters have no explicit root ownership" }
@@ -194,6 +195,7 @@ class MultipleModuleDataProvider(
                     depth = candidateDepth
                     ambiguousOwners = null
                 }
+
                 candidateDepth == depth -> {
                     val owners = ambiguousOwners ?: arrayListOf(owner).also { ambiguousOwners = it }
                     owners.add(candidate.key)
@@ -204,6 +206,5 @@ class MultipleModuleDataProvider(
         return owner
     }
 
-    override fun getModuleDataPaths(moduleData: CfirModuleData): Set<Path>? =
-        moduleDataWithFilters[moduleData]?.registeredPaths
+    override fun getModuleDataPaths(moduleData: CfirModuleData): Set<Path>? = moduleDataWithFilters[moduleData]?.registeredPaths
 }

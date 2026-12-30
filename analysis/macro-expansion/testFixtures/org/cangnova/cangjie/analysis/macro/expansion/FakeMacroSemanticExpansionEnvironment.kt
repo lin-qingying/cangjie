@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.analysis.macro.expansion
 
-import com.intellij.openapi.project.Project
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Computable
 import com.intellij.openapi.vfs.VirtualFile
 import org.cangnova.cangjie.analysis.api.projectStructure.CaSourceModule
@@ -97,17 +97,22 @@ class FakeMacroSemanticExpansionEnvironment : MacroSemanticExpansionEnvironment 
         constructionStartedCount++
     }
 
-    override fun onPublished(session: LLCfirResolvableModuleSession, files: Set<VirtualFile>) {
+    override fun onPublished(
+        session: LLCfirResolvableModuleSession,
+        files: Set<VirtualFile>,
+    ) {
         publishedFiles += session to files
     }
 
-    override fun onAbandoned(session: LLCfirResolvableModuleSession, outcome: MacroExpansionOutcome) {
+    override fun onAbandoned(
+        session: LLCfirResolvableModuleSession,
+        outcome: MacroExpansionOutcome,
+    ) {
         abandonedOutcomes += session to outcome
     }
 
     /** 直接执行的发布屏障。 */
     private object ImmediateBarrier : MacroExpansionBarrier {
-        override fun <T> publish(block: () -> T): T? =
-            ApplicationManager.getApplication().runWriteAction(Computable { block() })
+        override fun <T> publish(block: () -> T): T? = ApplicationManager.getApplication().runWriteAction(Computable { block() })
     }
 }

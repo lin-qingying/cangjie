@@ -25,13 +25,14 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `missing override target removes override and preserves function`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             open class Base {}
             class Child <: Base {
                 public override func absent(): Int64 { return 1 }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertAppliedFix(source, "NOTHING_TO_OVERRIDE", "Remove modifier 'override'") { applied ->
             assertTrue(applied.contains("public func absent(): Int64 { return 1 }"), applied)
             assertFalse(applied.contains("override"), applied)
@@ -40,13 +41,14 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `missing static redefine target removes redef and preserves static`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             open class Base {}
             class Child <: Base {
                 public static redef func absent(): Int64 { return 1 }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertAppliedFix(source, "NOTHING_TO_OVERRIDE", "Remove modifier 'redef'") { applied ->
             assertTrue(applied.contains("static func absent(): Int64 { return 1 }"), applied)
             assertFalse(applied.contains("redef"), applied)
@@ -55,12 +57,13 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `ignored open member removes only open`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             class FinalOwner {
                 public open func calculate(): Int64 { return 1 }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertAppliedFix(source, "IGNORE_OPEN", "Remove modifier 'open'") { applied ->
             assertTrue(applied.contains("public func calculate(): Int64 { return 1 }"), applied)
         }
@@ -68,13 +71,14 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `private interface implementation becomes public`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             interface Contract { func calculate(): Int64 }
             class Implementation <: Contract {
                 private func calculate(): Int64 { return 1 }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertAppliedFix(source, "CANNOT_WEAKEN_ACCESS_PRIVILEGE", "Change visibility to 'public'") { applied ->
             assertTrue(applied.contains("public func calculate(): Int64 { return 1 }"), applied)
             assertFalse(applied.contains("private func"), applied)
@@ -83,7 +87,8 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `private override uses protected base visibility`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             open class Base {
                 protected open func calculate(): Int64 { return 1 }
@@ -91,7 +96,7 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
             class Implementation <: Base {
                 private override func calculate(): Int64 { return 2 }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertAppliedFix(source, "CANNOT_WEAKEN_ACCESS_PRIVILEGE", "Change visibility to 'protected'") { applied ->
             assertTrue(applied.contains("protected override func calculate(): Int64 { return 2 }"), applied)
             assertFalse(applied.contains("private override"), applied)
@@ -100,14 +105,15 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `private extend implementation becomes public`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             interface Contract { func calculate(): Int64 }
             class Meter {}
             extend Meter <: Contract {
                 private func calculate(): Int64 { return 1 }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertAppliedFix(source, "WEAK_VISIBILITY", "Change visibility to 'public'") { applied ->
             assertTrue(applied.contains("extend Meter <: Contract"), applied)
             assertTrue(applied.contains("public func calculate(): Int64 { return 1 }"), applied)
@@ -116,7 +122,8 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `immutable property can become mutable without changing accessors`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             class Meter {
                 private var stored: Int64 = 0
@@ -126,7 +133,7 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
                     set(next) { stored = next }
                 }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertAppliedFix(source, "IMMUTABLE_PROPERTY_WITH_SETTER", "Make property mutable") { applied ->
             assertTrue(applied.contains("mut prop value: Int64"), applied)
             assertTrue(applied.contains("get() { return stored }"), applied)
@@ -138,7 +145,8 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
     /** 不可变父属性禁止 mut 子属性；修复只能保留 getter 并移除非法 setter。 */
     @Test
     fun `immutable inherited property does not offer incompatible mut modifier`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             open class Base {
                 public open prop value: Int64 { get() { return 1 } }
@@ -149,7 +157,7 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
                     set(next) { }
                 }
             }
-        """.trimIndent()
+            """.trimIndent()
         withActions(source, "IMMUTABLE_PROPERTY_WITH_SETTER") { session, uri, text, actions ->
             assertFalse(actions.any { it.title == "Make property mutable" }, actions.map { it.title }.toString())
             val applied = applyAndCheck(session, uri, text, actions, "IMMUTABLE_PROPERTY_WITH_SETTER", "Remove property setter")
@@ -162,7 +170,8 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
     /** enum 不允许 mut 属性，不能为了清除 setter 诊断引入非法 mut 修饰符。 */
     @Test
     fun `immutable enum property offers only removing setter`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             enum Choice {
                 A | B
@@ -171,7 +180,7 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
                     set(next) { }
                 }
             }
-        """.trimIndent()
+            """.trimIndent()
         withActions(source, "IMMUTABLE_PROPERTY_WITH_SETTER") { session, uri, text, actions ->
             assertEquals(listOf("Remove property setter"), actions.map { it.title })
             val applied = applyAndCheck(session, uri, text, actions, "IMMUTABLE_PROPERTY_WITH_SETTER", "Remove property setter")
@@ -182,7 +191,8 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `missing setter preserves getter and comment`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             class Meter {
                 public mut prop value: Int64 {
@@ -190,7 +200,7 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
                     get() { return 42 }
                 }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertAppliedFix(source, "PROPERTY_MUST_HAVE_ACCESSORS", "Add missing property accessors") { applied ->
             assertTrue(applied.contains("get() { return 42 }"), applied)
             assertTrue(applied.contains("// Keep the getter implementation."), applied)
@@ -201,7 +211,8 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `missing getter preserves setter implementation`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             class Meter {
                 private var stored: Int64 = 0
@@ -209,7 +220,7 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
                     set(next) { stored = next }
                 }
             }
-        """.trimIndent()
+            """.trimIndent()
         assertAppliedFix(source, "PROPERTY_MUST_HAVE_ACCESSORS", "Add missing property accessors") { applied ->
             assertTrue(applied.contains("set(next) { stored = next }"), applied)
             assertEquals(1, Regex("get\\(\\)").findAll(applied).count(), applied)
@@ -238,15 +249,24 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `conflicting alias removes selected import and keeps the other alias`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             import sample.lib.First as Shared
             import sample.lib.Second as Shared
             func use(): Int64 { return 1 }
-        """.trimIndent()
+            """.trimIndent()
         val library = "package sample.lib\npublic class First {}\npublic class Second {}"
         withActions(source, "IMPORT_ALIAS_CONFLICT", mapOf("library.cj" to library)) { session, uri, text, actions ->
-            val applied = applyAndCheck(session, uri, text, actions, "IMPORT_ALIAS_CONFLICT", "Remove conflicting import 'sample.lib.Second as Shared'")
+            val applied =
+                applyAndCheck(
+                    session,
+                    uri,
+                    text,
+                    actions,
+                    "IMPORT_ALIAS_CONFLICT",
+                    "Remove conflicting import 'sample.lib.Second as Shared'",
+                )
             assertTrue(applied.contains("import sample.lib.First as Shared"), applied)
             assertFalse(applied.contains("import sample.lib.Second"), applied)
             assertTrue(applied.contains("func use(): Int64 { return 1 }"), applied)
@@ -255,19 +275,29 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `conflicting grouped alias keeps remaining imports and call binding`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             import sample.lib.{First as Shared, Second as Shared, helper}
             func use(): Int64 { return helper() }
-        """.trimIndent()
-        val library = """
+            """.trimIndent()
+        val library =
+            """
             package sample.lib
             public class First {}
             public class Second {}
             public func helper(): Int64 { return 7 }
-        """.trimIndent()
+            """.trimIndent()
         withActions(source, "IMPORT_ALIAS_CONFLICT", mapOf("library.cj" to library)) { session, uri, text, actions ->
-            val applied = applyAndCheck(session, uri, text, actions, "IMPORT_ALIAS_CONFLICT", "Remove conflicting import 'sample.lib.Second as Shared'")
+            val applied =
+                applyAndCheck(
+                    session,
+                    uri,
+                    text,
+                    actions,
+                    "IMPORT_ALIAS_CONFLICT",
+                    "Remove conflicting import 'sample.lib.Second as Shared'",
+                )
             assertTrue(applied.contains("First as Shared"), applied)
             assertTrue(applied.contains("helper}"), applied)
             assertFalse(applied.contains("Second"), applied)
@@ -275,7 +305,12 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
         }
     }
 
-    private fun assertAppliedFix(source: String, code: String, title: String, assertText: (String) -> Unit) {
+    private fun assertAppliedFix(
+        source: String,
+        code: String,
+        title: String,
+        assertText: (String) -> Unit,
+    ) {
         withActions(source, code) { session, uri, text, actions ->
             assertText(applyAndCheck(session, uri, text, actions, code, title))
         }
@@ -290,12 +325,23 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
         code: String,
         title: String,
     ): String {
-        val action = actions.singleOrNull { it.title == title }
-            ?: error("缺少唯一修复 '$title'，实际=${actions.map { it.title }}")
+        val action =
+            actions.singleOrNull { it.title == title }
+                ?: error("缺少唯一修复 '$title'，实际=${actions.map { it.title }}")
         assertEquals(CodeActionKind.QuickFix, action.kind)
-        assertEquals(code, action.diagnostics?.single()?.code?.left)
+        assertEquals(
+            code,
+            action.diagnostics
+                ?.single()
+                ?.code
+                ?.left,
+        )
         val resolved = session.resolveCodeAction(action)
-        val edits = resolved.edit?.changes?.get(uri).orEmpty()
+        val edits =
+            resolved.edit
+                ?.changes
+                ?.get(uri)
+                .orEmpty()
         assertFalse(edits.isEmpty(), "修复必须产出实际编辑")
         val applied = LspEditApplicator.apply(text, edits, uri)
         session.changeDocument(uri, applied, version = 2)
@@ -319,16 +365,21 @@ class CangjieDeclarationQuickFixIntegrationTest : AbstractLspIntegrationTest() {
                 val uri = fixture.uri("src/main.cj")
                 val text = fixture.text("src/main.cj")
                 session.openDocument(uri, text)
-                val diagnostic = diagnostics(session, uri).firstOrNull { it.code?.left == code }
-                    ?: error("夹具必须产生 $code：${diagnostics(session, uri)}")
+                val diagnostic =
+                    diagnostics(session, uri).firstOrNull { it.code?.left == code }
+                        ?: error("夹具必须产生 $code：${diagnostics(session, uri)}")
                 val context = CodeActionContext(listOf(diagnostic)).apply { only = listOf(CodeActionKind.QuickFix) }
-                val actions = session.codeAction(CodeActionParams(TextDocumentIdentifier(uri), diagnostic.range, context))
-                    .mapNotNull { it.right }
+                val actions =
+                    session
+                        .codeAction(CodeActionParams(TextDocumentIdentifier(uri), diagnostic.range, context))
+                        .mapNotNull { it.right }
                 block(session, uri, text, actions)
             }
         }
     }
 
-    private fun diagnostics(session: LspIntegrationTestSession, uri: String): List<Diagnostic> =
-        session.documentDiagnostic(session.documentDiagnosticParams(uri)).relatedFullDocumentDiagnosticReport.items
+    private fun diagnostics(
+        session: LspIntegrationTestSession,
+        uri: String,
+    ): List<Diagnostic> = session.documentDiagnostic(session.documentDiagnosticParams(uri)).relatedFullDocumentDiagnosticReport.items
 }

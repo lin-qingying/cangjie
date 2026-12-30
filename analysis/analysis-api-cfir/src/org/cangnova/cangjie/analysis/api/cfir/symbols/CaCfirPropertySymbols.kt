@@ -525,36 +525,54 @@ internal class CaCfirPropertySymbol private constructor(
      * 创建属性符号 pointer：源码属性优先走 PSI 指针；反编译/二进制属性按位置与稳定身份创建可跨会话恢复的 pointer。
      */
     @OptIn(CaImplementationDetail::class)
-    override fun createPointer(): CaSymbolPointer<CaPropertySymbol> = withValidityAssertion {
-        psiBasedSymbolPointerOfTypeIfSource<CaPropertySymbol> { psi ->
-            (psi as? CjProperty)?.symbol
-        }?.let { return it }
+    override fun createPointer(): CaSymbolPointer<CaPropertySymbol> =
+        withValidityAssertion {
+            psiBasedSymbolPointerOfTypeIfSource<CaPropertySymbol> { psi ->
+                (psi as? CjProperty)?.symbol
+            }?.let { return it }
 
-        when (val key = cfirSymbol.publicSymbolCacheKeyOrNull(analysisSession)) {
-            is CaCfirCallableSymbolCacheKey -> return CaCfirCallableSymbolPointer(key, CaPropertySymbol::class.java)
-            is CaCfirExtendMemberCallableSymbolCacheKey -> return CaCfirExtendMemberCallableSymbolPointer(key, CaPropertySymbol::class.java)
-            else -> Unit
-        }
+            when (val key = cfirSymbol.publicSymbolCacheKeyOrNull(analysisSession)) {
+                is CaCfirCallableSymbolCacheKey -> return CaCfirCallableSymbolPointer(key, CaPropertySymbol::class.java)
 
-        when (val kind = location) {
-            CaSymbolLocation.TOP_LEVEL -> CaCfirTopLevelPropertySymbolPointer(cfirSymbol.callableId, this)
-            CaSymbolLocation.CLASS, CaSymbolLocation.EXTEND -> CaCfirMemberPropertySymbolPointer(
-                ownerPointer = analysisSession.createOwnerPointer<CaDeclarationContainerSymbol>(this),
-                name = name,
-                isStatic = isStatic,
-            )
-            CaSymbolLocation.LOCAL -> error("Local library property cannot create a stable pointer: `${name}`")
-            else -> error("Property symbol `${name}` with unsupported location `$kind` cannot create a stable pointer")
+                is CaCfirExtendMemberCallableSymbolCacheKey -> return CaCfirExtendMemberCallableSymbolPointer(
+                    key,
+                    CaPropertySymbol::class.java,
+                )
+
+                else -> Unit
+            }
+
+            when (val kind = location) {
+                CaSymbolLocation.TOP_LEVEL -> {
+                    CaCfirTopLevelPropertySymbolPointer(cfirSymbol.callableId, this)
+                }
+
+                CaSymbolLocation.CLASS, CaSymbolLocation.EXTEND -> {
+                    CaCfirMemberPropertySymbolPointer(
+                        ownerPointer = analysisSession.createOwnerPointer<CaDeclarationContainerSymbol>(this),
+                        name = name,
+                        isStatic = isStatic,
+                    )
+                }
+
+                CaSymbolLocation.LOCAL -> {
+                    error("Local library property cannot create a stable pointer: `$name`")
+                }
+
+                else -> {
+                    error("Property symbol `$name` with unsupported location `$kind` cannot create a stable pointer")
+                }
+            }
         }
-    }
 
     /**
      * 属性是否为不可变 let 形态。
      */
     override val isLet: Boolean
-        get() = withValidityAssertion {
-            backingPsi?.let { !it.isVar } ?: (cfirSymbol.cfir.setter == null)
-        }
+        get() =
+            withValidityAssertion {
+                backingPsi?.let { !it.isVar } ?: (cfirSymbol.cfir.setter == null)
+            }
 
     /**
      * 属性是否为 static。

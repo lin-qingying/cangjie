@@ -18,8 +18,8 @@ import org.cangnova.cangjie.analysis.api.components.findCDoc
 import org.cangnova.cangjie.analysis.api.components.getPackageScope
 import org.cangnova.cangjie.analysis.api.components.packageScope
 import org.cangnova.cangjie.analysis.api.components.renderAnnotated
-import org.cangnova.cangjie.analysis.api.renderer.declarations.withSemanticAnnotations
 import org.cangnova.cangjie.analysis.api.renderer.declarations.impl.CaDeclarationRendererForQuickDocumentation
+import org.cangnova.cangjie.analysis.api.renderer.declarations.withSemanticAnnotations
 import org.cangnova.cangjie.analysis.api.resolution.CaCall
 import org.cangnova.cangjie.analysis.api.resolution.CaCallableMemberCall
 import org.cangnova.cangjie.analysis.api.resolution.CaErrorCallInfo
@@ -29,11 +29,11 @@ import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaDeclarationSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolLocation
+import org.cangnova.cangjie.analysis.api.symbols.bindingSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaTypeParameterOwnerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.psiSafe
 import org.cangnova.cangjie.analysis.api.symbols.symbol
-import org.cangnova.cangjie.analysis.api.symbols.bindingSymbol
 import org.cangnova.cangjie.documentation.api.DeclarationsSection
 import org.cangnova.cangjie.documentation.api.DocumentationBody
 import org.cangnova.cangjie.documentation.api.DocumentationContainer
@@ -55,14 +55,12 @@ import org.cangnova.cangjie.lexer.cdoc.psi.impl.CDocCommentDescriptorImpl
 import org.cangnova.cangjie.lexer.cdoc.psi.impl.CDocSection
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
-import org.cangnova.cangjie.psi.CjAbstractClassBody
 import org.cangnova.cangjie.psi.CangJiePsiFacade
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
+import org.cangnova.cangjie.psi.CjAbstractClassBody
 import org.cangnova.cangjie.psi.CjAnnotation
-import org.cangnova.cangjie.psi.CjBindingPattern
-import org.cangnova.cangjie.psi.CjFieldVariable
-import org.cangnova.cangjie.psi.CjNamedPattern
 import org.cangnova.cangjie.psi.CjBasicType
+import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjCallableDeclaration
 import org.cangnova.cangjie.psi.CjClassLikeDeclaration
@@ -73,6 +71,7 @@ import org.cangnova.cangjie.psi.CjDotQualifiedExpression
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend
+import org.cangnova.cangjie.psi.CjFieldVariable
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjImportItem
 import org.cangnova.cangjie.psi.CjLightElement
@@ -84,6 +83,7 @@ import org.cangnova.cangjie.psi.CjNameBasicReferenceExpression
 import org.cangnova.cangjie.psi.CjNameReferenceExpression
 import org.cangnova.cangjie.psi.CjNamedDeclaration
 import org.cangnova.cangjie.psi.CjNamedFunction
+import org.cangnova.cangjie.psi.CjNamedPattern
 import org.cangnova.cangjie.psi.CjPackageDirective
 import org.cangnova.cangjie.psi.CjPatternVariable
 import org.cangnova.cangjie.psi.CjProperty
@@ -183,30 +183,63 @@ object DefaultDocumentationService : DocumentationService {
         }
 
         return when {
-            target.isCangJieModifier() -> DocumentationResolution.NotTarget
-            target is CangJiePackage -> resolvePackageWithSession(target, request.mode)
-            target is CjPackageDirective -> resolvePackageDirective(target, request)
-            target is CjImportItem -> resolveImportItem(target, request)
-            target is CjAnnotation -> resolveAnnotation(target, request)
+            target.isCangJieModifier() -> {
+                DocumentationResolution.NotTarget
+            }
+
+            target is CangJiePackage -> {
+                resolvePackageWithSession(target, request.mode)
+            }
+
+            target is CjPackageDirective -> {
+                resolvePackageDirective(target, request)
+            }
+
+            target is CjImportItem -> {
+                resolveImportItem(target, request)
+            }
+
+            target is CjAnnotation -> {
+                resolveAnnotation(target, request)
+            }
+
             target is org.cangnova.cangjie.psi.CjCatchParameter ||
-                target is org.cangnova.cangjie.psi.CjCommandTypePattern || target is org.cangnova.cangjie.psi.CjTryResource ->
+                target is org.cangnova.cangjie.psi.CjCommandTypePattern || target is org.cangnova.cangjie.psi.CjTryResource -> {
                 resolveHostBinding(target as CjElement, request)
-            target is CjNamedPattern -> resolveBindingPattern(target, request)
+            }
+
+            target is CjNamedPattern -> {
+                resolveBindingPattern(target, request)
+            }
+
             target is CjMacroExpression -> {
-                val declaration = target.referenceExpression?.resolveMacroDeclaration()
-                    ?: return DocumentationResolution.NotTarget
+                val declaration =
+                    target.referenceExpression?.resolveMacroDeclaration()
+                        ?: return DocumentationResolution.NotTarget
                 resolveElement(declaration, request)
             }
 
-            target is CjNameReferenceExpression -> resolveNameReference(target, request)
-            target is CjEnumConstructor -> resolveDeclaration(target, request, enumOrdinal(target, request.mode))
-            target is CjDeclaration -> resolveDeclaration(target, request)
+            target is CjNameReferenceExpression -> {
+                resolveNameReference(target, request)
+            }
+
+            target is CjEnumConstructor -> {
+                resolveDeclaration(target, request, enumOrdinal(target, request.mode))
+            }
+
+            target is CjDeclaration -> {
+                resolveDeclaration(target, request)
+            }
+
             target is CjLightElement<*, *> -> {
                 val origin = target.cangjieOrigin ?: return DocumentationResolution.NotTarget
                 resolveElement(origin, request.copy(element = origin))
             }
 
-            target is CjValueArgumentList -> resolveValueArgumentList(target, request)
+            target is CjValueArgumentList -> {
+                resolveValueArgumentList(target, request)
+            }
+
             target is CjCallExpression -> {
                 val basicTypeReference = target.calleeReference() as? CjNameBasicReferenceExpression
                 if (basicTypeReference != null) {
@@ -227,53 +260,62 @@ object DefaultDocumentationService : DocumentationService {
     fun resolvePackage(
         psiPackage: CangJiePackage,
         mode: DocumentationMode,
-    ): DocumentationResolution = resolvePackageInternal(
-        psiPackage = psiPackage,
-        mode = mode,
-        exactFiles = psiPackage.getPackageFiles(),
-        subpackageNames = emptyList(),
-        scopeDeclarationNamesProvider = null,
-    )
+    ): DocumentationResolution =
+        resolvePackageInternal(
+            psiPackage = psiPackage,
+            mode = mode,
+            exactFiles = psiPackage.getPackageFiles(),
+            subpackageNames = emptyList(),
+            scopeDeclarationNamesProvider = null,
+        )
 
     context(session: CaSession)
     fun resolvePackageWithSession(
         psiPackage: CangJiePackage,
         mode: DocumentationMode,
     ): DocumentationResolution {
-        val fqName = psiPackage.qualifiedName?.takeIf(String::isNotBlank)
-            ?: return DocumentationResolution.NotTarget
+        val fqName =
+            psiPackage.qualifiedName?.takeIf(String::isNotBlank)
+                ?: return DocumentationResolution.NotTarget
         val pkgFqName = FqName(fqName)
         val orgName = psiPackage.organizationName
-        val scope = with(session) {
-            if (orgName != null) getPackageSymbol(pkgFqName, orgName)?.packageScope
-            else getPackageScope(pkgFqName)
-        }
-        val subpackageNames = if (mode == DocumentationMode.FULL) {
+        val scope =
             with(session) {
-                scope?.getPackageSymbols { true }
-                    ?.map { it.fqName.shortName().asString() }
-                    ?.distinct()
-                    ?.sorted()
-                    ?.toList()
-                    .orEmpty()
-            }
-        } else {
-            emptyList()
-        }
-        val exactFiles = psiPackage.getPackageFiles()
-        val scopeDeclarationNamesProvider: (() -> List<String>)? = if (mode == DocumentationMode.FULL && scope != null) {
-            {
-                with(session) {
-                    (scope.getPossibleClassifierNames() + scope.getPossibleCallableNames())
-                        .map { it.asString() }
-                        .filter { name -> name.isNotBlank() && !name.startsWith("*operator_") && !name.startsWith('<') }
-                        .distinct()
-                        .sorted()
+                if (orgName != null) {
+                    getPackageSymbol(pkgFqName, orgName)?.packageScope
+                } else {
+                    getPackageScope(pkgFqName)
                 }
             }
-        } else {
-            null
-        }
+        val subpackageNames =
+            if (mode == DocumentationMode.FULL) {
+                with(session) {
+                    scope
+                        ?.getPackageSymbols { true }
+                        ?.map { it.fqName.shortName().asString() }
+                        ?.distinct()
+                        ?.sorted()
+                        ?.toList()
+                        .orEmpty()
+                }
+            } else {
+                emptyList()
+            }
+        val exactFiles = psiPackage.getPackageFiles()
+        val scopeDeclarationNamesProvider: (() -> List<String>)? =
+            if (mode == DocumentationMode.FULL && scope != null) {
+                {
+                    with(session) {
+                        (scope.getPossibleClassifierNames() + scope.getPossibleCallableNames())
+                            .map { it.asString() }
+                            .filter { name -> name.isNotBlank() && !name.startsWith("*operator_") && !name.startsWith('<') }
+                            .distinct()
+                            .sorted()
+                    }
+                }
+            } else {
+                null
+            }
         return resolvePackageInternal(
             psiPackage = psiPackage,
             mode = mode,
@@ -290,33 +332,39 @@ object DefaultDocumentationService : DocumentationService {
         subpackageNames: List<String>,
         scopeDeclarationNamesProvider: (() -> List<String>)?,
     ): DocumentationResolution {
-        val fqName = psiPackage.qualifiedName?.takeIf(String::isNotBlank)
-            ?: return DocumentationResolution.NotTarget
+        val fqName =
+            psiPackage.qualifiedName?.takeIf(String::isNotBlank)
+                ?: return DocumentationResolution.NotTarget
         // 编译 `.cjo` 文件只读轻量二进制头摘要，绝不通过 `file.packageDirective` / `file.declarations` 强行触发整包反编译 Stub 构建。
-        val isMacroPackage = exactFiles.any { file ->
-            if (file.isCompiled) {
-                (file as? CjCompiledTopLevelSummaryProvider)?.compiledTopLevelSummary()?.isMacroPackage == true
-            } else {
-                file.packageDirective?.isMacroPackage == true
+        val isMacroPackage =
+            exactFiles.any { file ->
+                if (file.isCompiled) {
+                    (file as? CjCompiledTopLevelSummaryProvider)?.compiledTopLevelSummary()?.isMacroPackage == true
+                } else {
+                    file.packageDirective?.isMacroPackage == true
+                }
             }
-        }
         val organizationName = psiPackage.organizationName?.asString()
-        val packageDirectiveWithDoc = exactFiles.firstNotNullOfOrNull { file ->
-            if (file.isCompiled) null else file.packageDirective?.takeIf { it.docComment != null }
-        }
-        val descriptor = packageDirectiveWithDoc?.docComment?.let { cdoc ->
-            CDocCommentDescriptorImpl(cdoc.getDefaultSection(), cdoc.getAllSections())
-        }
+        val packageDirectiveWithDoc =
+            exactFiles.firstNotNullOfOrNull { file ->
+                if (file.isCompiled) null else file.packageDirective?.takeIf { it.docComment != null }
+            }
+        val descriptor =
+            packageDirectiveWithDoc?.docComment?.let { cdoc ->
+                CDocCommentDescriptorImpl(cdoc.getDefaultSection(), cdoc.getAllSections())
+            }
         val compiledFileName = exactFiles.singleOrNull()?.takeIf { it.isCompiled }?.name
         val container = compiledFileName?.let { DocumentationContainer.Package(fqName, it) }
-        val targetElement = packageDirectiveWithDoc
-            ?: exactFiles.firstOrNull { !it.isCompiled }?.packageDirective
-            ?: psiPackage
-        val declarationNames = if (mode == DocumentationMode.FULL) {
-            collectPackageDeclarationNames(exactFiles, scopeDeclarationNamesProvider)
-        } else {
-            emptyList()
-        }
+        val targetElement =
+            packageDirectiveWithDoc
+                ?: exactFiles.firstOrNull { !it.isCompiled }?.packageDirective
+                ?: psiPackage
+        val declarationNames =
+            if (mode == DocumentationMode.FULL) {
+                collectPackageDeclarationNames(exactFiles, scopeDeclarationNamesProvider)
+            } else {
+                emptyList()
+            }
         return buildPackageResolution(
             fqName = fqName,
             organizationName = organizationName,
@@ -336,9 +384,10 @@ object DefaultDocumentationService : DocumentationService {
         request: DocumentationRequest,
     ): DocumentationResolution {
         // 1. 真正的语言内置注解（非 `@!`、无包限定符且满足标准库模块约束）在语言语义上优先于同名用户类。
-        val builtInDescriptor = annotation.builtInAnnotation?.let {
-            org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry.bySourceName[annotation.shortName?.asString()]
-        }
+        val builtInDescriptor =
+            annotation.builtInAnnotation?.let {
+                org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry.bySourceName[annotation.shortName?.asString()]
+            }
         if (builtInDescriptor != null) {
             BuiltInAnnotationDocumentation.content(builtInDescriptor.sourceName, request.mode)?.let { content ->
                 return DocumentationResolution.Resolved(content, targetElement = annotation)
@@ -357,7 +406,8 @@ object DefaultDocumentationService : DocumentationService {
         if (!annotation.isCompileTimeVisible && typeElement?.qualifier == null) {
             val name = annotation.shortName?.asString()
             val descriptor = name?.let(org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry.bySourceName::get)
-            val stdlibRestricted = (descriptor as? org.cangnova.cangjie.annotations.BuiltInAnnotationDescriptor)?.standardLibraryOnly == true
+            val stdlibRestricted =
+                (descriptor as? org.cangnova.cangjie.annotations.BuiltInAnnotationDescriptor)?.standardLibraryOnly == true
             if (descriptor != null && !stdlibRestricted) {
                 BuiltInAnnotationDocumentation.content(descriptor.sourceName, request.mode)?.let { content ->
                     return DocumentationResolution.Resolved(content, targetElement = annotation)
@@ -374,43 +424,53 @@ object DefaultDocumentationService : DocumentationService {
     ): DocumentationResolution {
         val fqName = directive.qualifiedName
         if (fqName.isBlank()) return DocumentationResolution.NotTarget
-        val psiPackage = CangJiePsiFacade.getInstance(directive.project)
-            .findPackage(FqName(fqName), directive.resolveScope, directive.organizationName)
+        val psiPackage =
+            CangJiePsiFacade
+                .getInstance(directive.project)
+                .findPackage(FqName(fqName), directive.resolveScope, directive.organizationName)
         if (psiPackage != null) {
             return resolvePackageWithSession(psiPackage, request.mode)
         }
-        val descriptor = directive.docComment?.let { cdoc ->
-            CDocCommentDescriptorImpl(cdoc.getDefaultSection(), cdoc.getAllSections())
-        }
+        val descriptor =
+            directive.docComment?.let { cdoc ->
+                CDocCommentDescriptorImpl(cdoc.getDefaultSection(), cdoc.getAllSections())
+            }
         val pkgFqName = FqName(fqName)
         val orgName = directive.organizationName
-        val scope = with(session) {
-            if (orgName != null) getPackageSymbol(pkgFqName, orgName)?.packageScope
-            else getPackageScope(pkgFqName)
-        }
-        val subpackageNames = if (request.mode == DocumentationMode.FULL) {
+        val scope =
             with(session) {
-                scope?.getPackageSymbols { true }
-                    ?.map { it.fqName.shortName().asString() }
-                    ?.distinct()
-                    ?.sorted()
-                    ?.toList()
-                    .orEmpty()
+                if (orgName != null) {
+                    getPackageSymbol(pkgFqName, orgName)?.packageScope
+                } else {
+                    getPackageScope(pkgFqName)
+                }
             }
-        } else {
-            emptyList()
-        }
-        val declarationNames = if (request.mode == DocumentationMode.FULL && scope != null) {
-            with(session) {
-                (scope.getPossibleClassifierNames() + scope.getPossibleCallableNames())
-                    .map { it.asString() }
-                    .filter { name -> name.isNotBlank() && !name.startsWith("*operator_") && !name.startsWith('<') }
-                    .distinct()
-                    .sorted()
+        val subpackageNames =
+            if (request.mode == DocumentationMode.FULL) {
+                with(session) {
+                    scope
+                        ?.getPackageSymbols { true }
+                        ?.map { it.fqName.shortName().asString() }
+                        ?.distinct()
+                        ?.sorted()
+                        ?.toList()
+                        .orEmpty()
+                }
+            } else {
+                emptyList()
             }
-        } else {
-            emptyList()
-        }
+        val declarationNames =
+            if (request.mode == DocumentationMode.FULL && scope != null) {
+                with(session) {
+                    (scope.getPossibleClassifierNames() + scope.getPossibleCallableNames())
+                        .map { it.asString() }
+                        .filter { name -> name.isNotBlank() && !name.startsWith("*operator_") && !name.startsWith('<') }
+                        .distinct()
+                        .sorted()
+                }
+            } else {
+                emptyList()
+            }
         return buildPackageResolution(
             fqName = fqName,
             organizationName = directive.organizationName?.asString(),
@@ -429,8 +489,9 @@ object DefaultDocumentationService : DocumentationService {
         importItem: CjImportItem,
         request: DocumentationRequest,
     ): DocumentationResolution {
-        val terminalRef = importItem.importedReference?.terminalSimpleNameReference()
-            ?: return DocumentationResolution.NotTarget
+        val terminalRef =
+            importItem.importedReference?.terminalSimpleNameReference()
+                ?: return DocumentationResolution.NotTarget
         return resolveNameReference(terminalRef, request.copy(element = terminalRef))
     }
 
@@ -449,31 +510,34 @@ object DefaultDocumentationService : DocumentationService {
         val fqName = symbol.fqName.asString()
         if (fqName.isBlank()) return DocumentationResolution.NotTarget
         val psiPackage = symbol.psi as? CangJiePackage
-        val subpackageNames = if (mode == DocumentationMode.FULL) {
-            with(session) {
-                symbol.packageScope.getPackageSymbols { true }
-                    .map { it.fqName.shortName().asString() }
-                    .distinct()
-                    .sorted()
-                    .toList()
-            }
-        } else {
-            emptyList()
-        }
-        val scopeDeclarationNamesProvider: (() -> List<String>)? = if (mode == DocumentationMode.FULL) {
-            {
+        val subpackageNames =
+            if (mode == DocumentationMode.FULL) {
                 with(session) {
-                    val scope = symbol.packageScope
-                    (scope.getPossibleClassifierNames() + scope.getPossibleCallableNames())
-                        .map { it.asString() }
-                        .filter { name -> name.isNotBlank() && !name.startsWith("*operator_") && !name.startsWith('<') }
+                    symbol.packageScope
+                        .getPackageSymbols { true }
+                        .map { it.fqName.shortName().asString() }
                         .distinct()
                         .sorted()
+                        .toList()
                 }
+            } else {
+                emptyList()
             }
-        } else {
-            null
-        }
+        val scopeDeclarationNamesProvider: (() -> List<String>)? =
+            if (mode == DocumentationMode.FULL) {
+                {
+                    with(session) {
+                        val scope = symbol.packageScope
+                        (scope.getPossibleClassifierNames() + scope.getPossibleCallableNames())
+                            .map { it.asString() }
+                            .filter { name -> name.isNotBlank() && !name.startsWith("*operator_") && !name.startsWith('<') }
+                            .distinct()
+                            .sorted()
+                    }
+                }
+            } else {
+                null
+            }
         if (psiPackage != null) {
             return resolvePackageInternal(
                 psiPackage = psiPackage,
@@ -509,73 +573,81 @@ object DefaultDocumentationService : DocumentationService {
         subpackageNames: List<String> = emptyList(),
     ): DocumentationResolution.Resolved {
         val annotations = mutableListOf<CangJieTextAnnotation>()
-        val definition = buildString {
-            if (isMacroPackage) {
-                annotations += CangJieTextAnnotation(length, length + "macro".length, CangJieSemanticKind.KEYWORD)
-                append("macro ")
-            }
-            annotations += CangJieTextAnnotation(length, length + "package".length, CangJieSemanticKind.KEYWORD)
-            append("package ")
-            if (!organizationName.isNullOrBlank()) {
-                annotations += CangJieTextAnnotation(length, length + organizationName.length, CangJieSemanticKind.PACKAGE)
-                append(organizationName)
-                append("::")
-            }
-            fqName.split('.').forEachIndexed { index, segment ->
-                if (index > 0) append('.')
-                if (segment.isNotEmpty()) {
-                    annotations += CangJieTextAnnotation(length, length + segment.length, CangJieSemanticKind.PACKAGE)
-                    append(segment)
+        val definition =
+            buildString {
+                if (isMacroPackage) {
+                    annotations += CangJieTextAnnotation(length, length + "macro".length, CangJieSemanticKind.KEYWORD)
+                    append("macro ")
                 }
-            }
-        }
-        val body = if (mode == DocumentationMode.HINT) {
-            null
-        } else {
-            val baseSections = descriptor?.let { buildDocumentationModel(it, emptySet()) }.orEmpty()
-            val extraSections = buildList {
-                if (declarationNames.isNotEmpty()) {
-                    val visible = declarationNames.take(MAX_PACKAGE_SUMMARY_ENTRIES).map { name ->
-                        LinkEntry(
-                            label = name,
-                            markdown = "",
-                            link = DocumentationLink(
-                                label = name,
-                                fqName = "$fqName.$name",
-                                kind = DocumentationLinkKind.PACKAGE_DECLARATION,
-                            ),
-                        )
+                annotations += CangJieTextAnnotation(length, length + "package".length, CangJieSemanticKind.KEYWORD)
+                append("package ")
+                if (!organizationName.isNullOrBlank()) {
+                    annotations += CangJieTextAnnotation(length, length + organizationName.length, CangJieSemanticKind.PACKAGE)
+                    append(organizationName)
+                    append("::")
+                }
+                fqName.split('.').forEachIndexed { index, segment ->
+                    if (index > 0) append('.')
+                    if (segment.isNotEmpty()) {
+                        annotations += CangJieTextAnnotation(length, length + segment.length, CangJieSemanticKind.PACKAGE)
+                        append(segment)
                     }
-                    add(DeclarationsSection(visible, (declarationNames.size - visible.size).coerceAtLeast(0)))
-                }
-                if (subpackageNames.isNotEmpty()) {
-                    val visible = subpackageNames.take(MAX_PACKAGE_SUMMARY_ENTRIES).map { name ->
-                        val childFqName = "$fqName.$name"
-                        LinkEntry(
-                            label = name,
-                            markdown = "",
-                            link = DocumentationLink(
-                                label = name,
-                                fqName = childFqName,
-                                kind = DocumentationLinkKind.PACKAGE,
-                            ),
-                        )
-                    }
-                    add(SubpackagesSection(visible, (subpackageNames.size - visible.size).coerceAtLeast(0)))
                 }
             }
-            DocumentationBody(
-                sections = baseSections + extraSections,
-                description = descriptor?.let { buildDocumentationDescription(it) },
-            )
-        }
+        val body =
+            if (mode == DocumentationMode.HINT) {
+                null
+            } else {
+                val baseSections = descriptor?.let { buildDocumentationModel(it, emptySet()) }.orEmpty()
+                val extraSections =
+                    buildList {
+                        if (declarationNames.isNotEmpty()) {
+                            val visible =
+                                declarationNames.take(MAX_PACKAGE_SUMMARY_ENTRIES).map { name ->
+                                    LinkEntry(
+                                        label = name,
+                                        markdown = "",
+                                        link =
+                                            DocumentationLink(
+                                                label = name,
+                                                fqName = "$fqName.$name",
+                                                kind = DocumentationLinkKind.PACKAGE_DECLARATION,
+                                            ),
+                                    )
+                                }
+                            add(DeclarationsSection(visible, (declarationNames.size - visible.size).coerceAtLeast(0)))
+                        }
+                        if (subpackageNames.isNotEmpty()) {
+                            val visible =
+                                subpackageNames.take(MAX_PACKAGE_SUMMARY_ENTRIES).map { name ->
+                                    val childFqName = "$fqName.$name"
+                                    LinkEntry(
+                                        label = name,
+                                        markdown = "",
+                                        link =
+                                            DocumentationLink(
+                                                label = name,
+                                                fqName = childFqName,
+                                                kind = DocumentationLinkKind.PACKAGE,
+                                            ),
+                                    )
+                                }
+                            add(SubpackagesSection(visible, (subpackageNames.size - visible.size).coerceAtLeast(0)))
+                        }
+                    }
+                DocumentationBody(
+                    sections = baseSections + extraSections,
+                    description = descriptor?.let { buildDocumentationDescription(it) },
+                )
+            }
         return DocumentationResolution.Resolved(
-            content = DocumentationContent(
-                definition = definition,
-                body = body,
-                container = container,
-                definitionAnnotations = annotations,
-            ),
+            content =
+                DocumentationContent(
+                    definition = definition,
+                    body = body,
+                    container = container,
+                    definitionAnnotations = annotations,
+                ),
             targetElement = targetElement,
         )
     }
@@ -620,25 +692,44 @@ object DefaultDocumentationService : DocumentationService {
             for (declaration in file.declarations) {
                 if (declaration.hasModifier(CjTokens.PRIVATE_KEYWORD)) continue
                 when (declaration) {
-                    is CjMacroDeclaration -> declaration.name?.takeIf(String::isNotBlank)?.let {
-                        prioritized.putIfAbsent(it, 0)
+                    is CjMacroDeclaration -> {
+                        declaration.name?.takeIf(String::isNotBlank)?.let {
+                            prioritized.putIfAbsent(it, 0)
+                        }
                     }
-                    is CjClassLikeDeclaration -> declaration.name?.takeIf(String::isNotBlank)?.let {
-                        prioritized.putIfAbsent(it, 1)
+
+                    is CjClassLikeDeclaration -> {
+                        declaration.name?.takeIf(String::isNotBlank)?.let {
+                            prioritized.putIfAbsent(it, 1)
+                        }
                     }
-                    is CjNamedFunction -> declaration.name?.takeIf { it.isNotBlank() && !it.startsWith("*operator_") }?.let {
-                        prioritized.putIfAbsent(it, 2)
+
+                    is CjNamedFunction -> {
+                        declaration.name?.takeIf { it.isNotBlank() && !it.startsWith("*operator_") }?.let {
+                            prioritized.putIfAbsent(it, 2)
+                        }
                     }
-                    is CjProperty -> declaration.name?.takeIf(String::isNotBlank)?.let {
-                        prioritized.putIfAbsent(it, 3)
+
+                    is CjProperty -> {
+                        declaration.name?.takeIf(String::isNotBlank)?.let {
+                            prioritized.putIfAbsent(it, 3)
+                        }
                     }
-                    is CjFieldVariable -> declaration.name?.takeIf(String::isNotBlank)?.let {
-                        prioritized.putIfAbsent(it, 3)
+
+                    is CjFieldVariable -> {
+                        declaration.name?.takeIf(String::isNotBlank)?.let {
+                            prioritized.putIfAbsent(it, 3)
+                        }
                     }
-                    is CjPatternVariable -> declaration.pattern?.let { pattern ->
-                        PsiTreeUtil.collectElementsOfType(pattern, CjNamedPattern::class.java)
-                    }.orEmpty().forEach { binding ->
-                        binding.name?.takeIf(String::isNotBlank)?.let { prioritized.putIfAbsent(it, 3) }
+
+                    is CjPatternVariable -> {
+                        declaration.pattern
+                            ?.let { pattern ->
+                                PsiTreeUtil.collectElementsOfType(pattern, CjNamedPattern::class.java)
+                            }.orEmpty()
+                            .forEach { binding ->
+                                binding.name?.takeIf(String::isNotBlank)?.let { prioritized.putIfAbsent(it, 3) }
+                            }
                     }
                 }
             }
@@ -682,34 +773,51 @@ object DefaultDocumentationService : DocumentationService {
     }
 
     context(_: CaSession)
-    private fun resolveElement(element: PsiElement, request: DocumentationRequest): DocumentationResolution = when (element) {
-        is org.cangnova.cangjie.psi.CjCatchParameter,
-        is org.cangnova.cangjie.psi.CjCommandTypePattern, is org.cangnova.cangjie.psi.CjTryResource ->
-            resolveHostBinding(element as CjElement, request.copy(element = element))
-        is CjNamedPattern -> resolveBindingPattern(element, request.copy(element = element))
-        is CjDeclaration -> resolveDeclaration(element, request.copy(element = element))
-        is CjLightElement<*, *> -> {
-            val origin = element.cangjieOrigin ?: return DocumentationResolution.NotTarget
-            resolveElement(origin, request.copy(element = origin))
-        }
+    private fun resolveElement(
+        element: PsiElement,
+        request: DocumentationRequest,
+    ): DocumentationResolution =
+        when (element) {
+            is org.cangnova.cangjie.psi.CjCatchParameter,
+            is org.cangnova.cangjie.psi.CjCommandTypePattern, is org.cangnova.cangjie.psi.CjTryResource,
+            -> {
+                resolveHostBinding(element as CjElement, request.copy(element = element))
+            }
 
-        else -> DocumentationResolution.NotTarget
-    }
+            is CjNamedPattern -> {
+                resolveBindingPattern(element, request.copy(element = element))
+            }
+
+            is CjDeclaration -> {
+                resolveDeclaration(element, request.copy(element = element))
+            }
+
+            is CjLightElement<*, *> -> {
+                val origin = element.cangjieOrigin ?: return DocumentationResolution.NotTarget
+                resolveElement(origin, request.copy(element = origin))
+            }
+
+            else -> {
+                DocumentationResolution.NotTarget
+            }
+        }
 
     context(session: CaSession)
     private fun resolveNameReference(
         referenceExpression: CjNameReferenceExpression,
         request: DocumentationRequest,
     ): DocumentationResolution {
-        val macroExpression = (referenceExpression.parent as? CjMacroExpression)
-            ?.takeIf { it.referenceExpression == referenceExpression }
+        val macroExpression =
+            (referenceExpression.parent as? CjMacroExpression)
+                ?.takeIf { it.referenceExpression == referenceExpression }
         if (macroExpression != null) {
             val macro = referenceExpression.resolveMacroDeclaration() ?: return DocumentationResolution.NotTarget
             return resolveElement(macro, request.copy(element = macro, origin = macroExpression))
         }
 
-        val reference = referenceExpression.references.firstOrNull { it is CjSimpleNameReference } as? CjSimpleNameReference
-            ?: return DocumentationResolution.NotTarget
+        val reference =
+            referenceExpression.references.firstOrNull { it is CjSimpleNameReference } as? CjSimpleNameReference
+                ?: return DocumentationResolution.NotTarget
         val resolved = reference.resolve()
         if (resolved is CangJiePackage) {
             return resolvePackageWithSession(resolved, request.mode)
@@ -717,9 +825,10 @@ object DefaultDocumentationService : DocumentationService {
         val origin = request.origin ?: referenceExpression
         // 引用点的 Analysis 会话最准确；尤其是库声明：声明 PSI 来自反编译文件，
         // 直接 `declaration.symbol` 会退化成 symbol recovery failure。
-        val referenceSymbol = recoverSymbol {
-            with(session) { referenceExpression.resolveToSymbol() }
-        }
+        val referenceSymbol =
+            recoverSymbol {
+                with(session) { referenceExpression.resolveToSymbol() }
+            }
         if (referenceSymbol is CaPackageSymbol) {
             return resolvePackageSymbol(referenceSymbol, request.mode)
         }
@@ -729,10 +838,11 @@ object DefaultDocumentationService : DocumentationService {
             if (enclosingAnnotation != null &&
                 !PsiTreeUtil.isAncestor(enclosingAnnotation.valueArgumentList, referenceExpression, false)
             ) {
-                val builtInContent = BuiltInAnnotationDocumentation.content(
-                    enclosingAnnotation.shortName?.asString(),
-                    request.mode,
-                )
+                val builtInContent =
+                    BuiltInAnnotationDocumentation.content(
+                        enclosingAnnotation.shortName?.asString(),
+                        request.mode,
+                    )
                 if (builtInContent != null) {
                     return DocumentationResolution.Resolved(builtInContent, targetElement = enclosingAnnotation)
                 }
@@ -771,15 +881,19 @@ object DefaultDocumentationService : DocumentationService {
     }
 
     context(session: CaSession)
-    private fun resolveHostBinding(element: CjElement, request: DocumentationRequest): DocumentationResolution {
-        val symbol = with(session) {
-            when (element) {
-                is org.cangnova.cangjie.psi.CjCatchParameter -> element.bindingSymbol
-                is org.cangnova.cangjie.psi.CjCommandTypePattern -> element.bindingSymbol
-                is org.cangnova.cangjie.psi.CjTryResource -> element.bindingSymbol
-                else -> null
-            }
-        } ?: return DocumentationResolution.NotTarget
+    private fun resolveHostBinding(
+        element: CjElement,
+        request: DocumentationRequest,
+    ): DocumentationResolution {
+        val symbol =
+            with(session) {
+                when (element) {
+                    is org.cangnova.cangjie.psi.CjCatchParameter -> element.bindingSymbol
+                    is org.cangnova.cangjie.psi.CjCommandTypePattern -> element.bindingSymbol
+                    is org.cangnova.cangjie.psi.CjTryResource -> element.bindingSymbol
+                    else -> null
+                }
+            } ?: return DocumentationResolution.NotTarget
         return createResolved(symbol, element, request)
     }
 
@@ -861,34 +975,38 @@ object DefaultDocumentationService : DocumentationService {
         request: DocumentationRequest,
         enumOrdinal: Int? = null,
     ): DocumentationResolution.Resolved {
-        val renderedDefinition = symbol.renderAnnotated(
-            CaDeclarationRendererForQuickDocumentation.WITH_SHORT_NAMES.withSemanticAnnotations(),
-        )
+        val renderedDefinition =
+            symbol.renderAnnotated(
+                CaDeclarationRendererForQuickDocumentation.WITH_SHORT_NAMES.withSemanticAnnotations(),
+            )
         val descriptor = findDocumentation(symbol, declaration)
-        val body = if (request.mode == DocumentationMode.HINT) {
-            null
-        } else {
-            descriptor?.let {
-                val typeParameterNames = (symbol as? CaTypeParameterOwnerSymbol)
-                    ?.typeParameters
-                    ?.map { it.name.asString() }
-                    ?.toSet()
-                    .orEmpty()
-                DocumentationBody(
-                    sections = buildDocumentationModel(it, typeParameterNames),
-                    description = buildDocumentationDescription(it),
-                    enumOrdinal = enumOrdinal,
-                )
-            } ?: DocumentationBody(emptyList(), enumOrdinal = enumOrdinal)
-        }
+        val body =
+            if (request.mode == DocumentationMode.HINT) {
+                null
+            } else {
+                descriptor?.let {
+                    val typeParameterNames =
+                        (symbol as? CaTypeParameterOwnerSymbol)
+                            ?.typeParameters
+                            ?.map { it.name.asString() }
+                            ?.toSet()
+                            .orEmpty()
+                    DocumentationBody(
+                        sections = buildDocumentationModel(it, typeParameterNames),
+                        description = buildDocumentationDescription(it),
+                        enumOrdinal = enumOrdinal,
+                    )
+                } ?: DocumentationBody(emptyList(), enumOrdinal = enumOrdinal)
+            }
 
         return DocumentationResolution.Resolved(
-            content = DocumentationContent(
-                definition = renderedDefinition.text,
-                body = body,
-                container = createContainer(symbol, declaration),
-                definitionAnnotations = renderedDefinition.annotations,
-            ),
+            content =
+                DocumentationContent(
+                    definition = renderedDefinition.text,
+                    body = body,
+                    container = createContainer(symbol, declaration),
+                    definitionAnnotations = renderedDefinition.annotations,
+                ),
             targetElement = (symbol.psi?.navigationElement as? CjElement) ?: declaration,
         )
     }
@@ -899,9 +1017,10 @@ object DefaultDocumentationService : DocumentationService {
         declaration: CjElement?,
     ): CDocCommentDescriptor? {
         symbol.findCDoc()?.let { return it }
-        val constructor = (symbol.psi?.navigationElement as? CjConstructor<*>)
-            ?: declaration as? CjConstructor<*>
-            ?: return null
+        val constructor =
+            (symbol.psi?.navigationElement as? CjConstructor<*>)
+                ?: declaration as? CjConstructor<*>
+                ?: return null
         val cdocContent = constructor.findCDocByPsi() ?: return null
         return CDocCommentDescriptorImpl(cdocContent.contentTag, cdocContent.sections)
     }

@@ -78,11 +78,14 @@ class CfirClassSubstitutionScope(
     CfirCompilerFieldLookupScope,
     CfirPotentialDirectExtendCallableScope,
     CfirMemberLookupCompletenessScope,
-    CfirCjmpMemberSubstitutorProvider, CfirLookupCompletenessScope {
+    CfirCjmpMemberSubstitutorProvider,
+    CfirLookupCompletenessScope {
     override val lookupIncompleteDiagnostics: List<ConeDiagnostic> get() =
         (useSiteMemberScope as? CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics.orEmpty()
+
     override fun lookupIncompleteDiagnostics(name: Name): List<ConeDiagnostic> =
         (useSiteMemberScope as? CfirLookupCompletenessScope)?.lookupIncompleteDiagnostics(name).orEmpty()
+
     /** substitution 只改变成员签名，lookup completeness 来源保持不变。 */
     override val memberLookupBlockers: List<CfirMemberLookupBlocker>
         get() =

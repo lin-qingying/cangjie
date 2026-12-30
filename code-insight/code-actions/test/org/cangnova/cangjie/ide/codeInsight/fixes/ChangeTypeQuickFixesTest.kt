@@ -15,8 +15,7 @@ import org.junit.jupiter.api.Test
  * 官方 1.1.3 已验证普通函数可将 Int64 返回类型改为 Bool，main 的入口类型不允许 Bool。
  */
 @OptIn(CaExperimentalApi::class)
-class ChangeTypeQuickFixesTest :
-    AbstractAnalysisApiExecutionTest("code-insight/code-actions/testData/fixes/changeType") {
+class ChangeTypeQuickFixesTest : AbstractAnalysisApiExecutionTest("code-insight/code-actions/testData/fixes/changeType") {
     override val configurator = CaCfirStandaloneAnalysisApiTestConfigurator
 
     @Test
@@ -74,15 +73,16 @@ class ChangeTypeQuickFixesTest :
     /** 两个真实 return 都属于同一 owner；从任一字面量诊断请求修复必须得到相同候选。 */
     @Test
     fun matchingReturnsShareOneCandidateType(file: CjFile) {
-        val presentations = analyzeForTest(file) {
-            val diagnostics = collectCommonDiagnostics(file).filterIsInstance<CaCfirDiagnostic.CannotConvertLiteral>()
-            assertEquals(2, diagnostics.size, "两个不兼容字面量 return 都必须实际产生诊断")
-            diagnostics.map { diagnostic ->
-                with(QuickFixTestSupport) {
-                    fixesFor(listOf(diagnostic), ChangeTypeQuickFixFactories.cannotConvertLiteral).map { it.text }
+        val presentations =
+            analyzeForTest(file) {
+                val diagnostics = collectCommonDiagnostics(file).filterIsInstance<CaCfirDiagnostic.CannotConvertLiteral>()
+                assertEquals(2, diagnostics.size, "两个不兼容字面量 return 都必须实际产生诊断")
+                diagnostics.map { diagnostic ->
+                    with(QuickFixTestSupport) {
+                        fixesFor(listOf(diagnostic), ChangeTypeQuickFixFactories.cannotConvertLiteral).map { it.text }
+                    }
                 }
             }
-        }
         assertEquals(List(2) { listOf("Change return type to 'Bool'") }, presentations)
     }
 
@@ -126,34 +126,45 @@ class ChangeTypeQuickFixesTest :
 
     /** 使用本次实际收集的类型诊断选择相应 factory，不预设隐式返回的诊断分类。 */
     private fun assertTailTypeFixes(file: CjFile) {
-        val presentations = analyzeForTest(file) {
-            val diagnostics = collectCommonDiagnostics(file).filter { diagnostic ->
-                diagnostic is CaCfirDiagnostic.CannotConvertLiteral ||
-                    diagnostic is CaCfirDiagnostic.TypeMismatch ||
-                    diagnostic is CaCfirDiagnostic.ReturnTypeMismatch
-            }
-            assertTrue(diagnostics.isNotEmpty(), "尾值夹具必须实际产生返回类型或字面量转换诊断")
-            diagnostics.map { diagnostic ->
-                with(QuickFixTestSupport) {
-                    when (diagnostic) {
-                        is CaCfirDiagnostic.CannotConvertLiteral ->
-                            fixesFor(listOf(diagnostic), ChangeTypeQuickFixFactories.cannotConvertLiteral)
-                        is CaCfirDiagnostic.TypeMismatch ->
-                            fixesFor(listOf(diagnostic), ChangeTypeQuickFixFactories.typeMismatch)
-                        is CaCfirDiagnostic.ReturnTypeMismatch ->
-                            fixesFor(listOf(diagnostic), ChangeTypeQuickFixFactories.returnTypeMismatch)
-                        else -> error("类型诊断筛选与 factory 映射必须一致")
-                    }.map { it.text }
+        val presentations =
+            analyzeForTest(file) {
+                val diagnostics =
+                    collectCommonDiagnostics(file).filter { diagnostic ->
+                        diagnostic is CaCfirDiagnostic.CannotConvertLiteral ||
+                            diagnostic is CaCfirDiagnostic.TypeMismatch ||
+                            diagnostic is CaCfirDiagnostic.ReturnTypeMismatch
+                    }
+                assertTrue(diagnostics.isNotEmpty(), "尾值夹具必须实际产生返回类型或字面量转换诊断")
+                diagnostics.map { diagnostic ->
+                    with(QuickFixTestSupport) {
+                        when (diagnostic) {
+                            is CaCfirDiagnostic.CannotConvertLiteral -> {
+                                fixesFor(listOf(diagnostic), ChangeTypeQuickFixFactories.cannotConvertLiteral)
+                            }
+
+                            is CaCfirDiagnostic.TypeMismatch -> {
+                                fixesFor(listOf(diagnostic), ChangeTypeQuickFixFactories.typeMismatch)
+                            }
+
+                            is CaCfirDiagnostic.ReturnTypeMismatch -> {
+                                fixesFor(listOf(diagnostic), ChangeTypeQuickFixFactories.returnTypeMismatch)
+                            }
+
+                            else -> {
+                                error("类型诊断筛选与 factory 映射必须一致")
+                            }
+                        }.map { it.text }
+                    }
                 }
             }
-        }
         presentations.forEach { fixes -> assertEquals(listOf("Change return type to 'Bool'"), fixes) }
     }
 
     private inline fun <reified D : CaCfirDiagnostic<*>> fixesFor(
         file: CjFile,
         factory: CangJieQuickFixFactory<D>,
-    ): List<QuickFixTestSupport.PresentedQuickFix> = analyzeForTest(file) {
-        with(QuickFixTestSupport) { fixesFor(collectCommonDiagnostics(file), factory) }
-    }
+    ): List<QuickFixTestSupport.PresentedQuickFix> =
+        analyzeForTest(file) {
+            with(QuickFixTestSupport) { fixesFor(collectCommonDiagnostics(file), factory) }
+        }
 }

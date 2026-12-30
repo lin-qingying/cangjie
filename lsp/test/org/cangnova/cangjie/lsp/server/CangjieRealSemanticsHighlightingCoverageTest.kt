@@ -8,9 +8,9 @@ import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
 import org.eclipse.lsp4j.DocumentHighlightKind
 import org.eclipse.lsp4j.DocumentHighlightParams
 import org.eclipse.lsp4j.Position
+import org.eclipse.lsp4j.Range
 import org.eclipse.lsp4j.ReferenceContext
 import org.eclipse.lsp4j.ReferenceParams
-import org.eclipse.lsp4j.Range
 import org.eclipse.lsp4j.SemanticTokensParams
 import org.eclipse.lsp4j.TextDocumentIdentifier
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -178,21 +178,29 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
             val text = fixture.text("src/highlighting.cj")
             session.openDocument(uri, text)
 
-            data class Expectation(val label: String, val token: String, val delta: Int, val text: String, val size: Int)
-
-            val expectations = listOf(
-                Expectation("property", "mut prop label", "mut prop ".length, "label", 3),
-                Expectation("enum", "enum Color", "enum ".length, "Color", 2),
-                Expectation("enumMember", "| Red", 2, "Red", 2),
-                Expectation("typeAlias", "type Alias", "type ".length, "Alias", 2),
-                Expectation("interface", "interface Named", "interface ".length, "Named", 3),
-                Expectation("genericFunction", "func generic", "func ".length, "generic", 2),
+            data class Expectation(
+                val label: String,
+                val token: String,
+                val delta: Int,
+                val text: String,
+                val size: Int,
             )
+
+            val expectations =
+                listOf(
+                    Expectation("property", "mut prop label", "mut prop ".length, "label", 3),
+                    Expectation("enum", "enum Color", "enum ".length, "Color", 2),
+                    Expectation("enumMember", "| Red", 2, "Red", 2),
+                    Expectation("typeAlias", "type Alias", "type ".length, "Alias", 2),
+                    Expectation("interface", "interface Named", "interface ".length, "Named", 3),
+                    Expectation("genericFunction", "func generic", "func ".length, "generic", 2),
+                )
             expectations.forEach { expectation ->
                 val position = positionOf(text, expectation.token, expectation.delta)
-                val highlights = session.documentHighlight(
-                    DocumentHighlightParams(TextDocumentIdentifier(uri), position),
-                )
+                val highlights =
+                    session.documentHighlight(
+                        DocumentHighlightParams(TextDocumentIdentifier(uri), position),
+                    )
                 assertEquals(
                     expectation.size,
                     highlights.size,
@@ -268,12 +276,17 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
                 decoded.none { it.text == "unknownName" },
                 "未解析标识符不得被着色为已分类 token：${decoded.filter { it.text == "unknownName" }}",
             )
-            val diagnostics = session.documentDiagnostic(session.documentDiagnosticParams(uri))
-                .relatedFullDocumentDiagnosticReport.items
+            val diagnostics =
+                session
+                    .documentDiagnostic(session.documentDiagnosticParams(uri))
+                    .relatedFullDocumentDiagnosticReport.items
             val unresolved = diagnostics.singleOrNull { it.code?.left == "UNRESOLVED_REFERENCE" }
             assertTrue(unresolved != null, "必须报告 UNRESOLVED_REFERENCE，实际=${diagnostics.map { it.code?.left }}")
             assertTrue(
-                unresolved!!.message.left.orEmpty().contains("unknownName"),
+                unresolved!!
+                    .message.left
+                    .orEmpty()
+                    .contains("unknownName"),
                 "诊断消息应包含未解析标识符：${unresolved.message.left}",
             )
         }
@@ -290,13 +303,14 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
             session.openDocument(uri, text)
 
             val declarationPosition = positionOf(text, "struct Point", "struct ".length)
-            val fromDeclaration = session.references(
-                ReferenceParams(
-                    TextDocumentIdentifier(uri),
-                    declarationPosition,
-                    ReferenceContext(true),
-                ),
-            )
+            val fromDeclaration =
+                session.references(
+                    ReferenceParams(
+                        TextDocumentIdentifier(uri),
+                        declarationPosition,
+                        ReferenceContext(true),
+                    ),
+                )
             val constructorLine = text.lines().indexOfFirst { "Point()" in it }
             assertTrue(
                 fromDeclaration.any { it.range.start.line == constructorLine },
@@ -309,9 +323,10 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
             )
 
             val usePosition = positionOf(text, "Point()", 0)
-            val fromUse = session.references(
-                ReferenceParams(TextDocumentIdentifier(uri), usePosition, ReferenceContext(true)),
-            )
+            val fromUse =
+                session.references(
+                    ReferenceParams(TextDocumentIdentifier(uri), usePosition, ReferenceContext(true)),
+                )
             assertTrue(
                 fromUse.any { it.range.start.line == declarationLine },
                 "从 Point() 查引用必须回到 struct 声明，实际=${fromUse.map { it.range.start.line }}",
@@ -328,9 +343,10 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
         testDataPath: String,
         block: (LspWorkspaceFixture, LspIntegrationTestSession) -> Unit,
     ) {
-        val fixture = LspWorkspaceFixtureBuilder()
-            .sourceFromTestData(testDataPath.substringAfterLast('/'), testDataPath)
-            .build()
+        val fixture =
+            LspWorkspaceFixtureBuilder()
+                .sourceFromTestData(testDataPath.substringAfterLast('/'), testDataPath)
+                .build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
                 block(fixture, session)
@@ -346,7 +362,13 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
         uri: String,
         text: String,
     ): List<DecodedToken> {
-        val legend = requireNotNull(session.initializeResult().capabilities.semanticTokensProvider?.legend)
+        val legend =
+            requireNotNull(
+                session
+                    .initializeResult()
+                    .capabilities.semanticTokensProvider
+                    ?.legend,
+            )
         val data = session.semanticTokensFull(SemanticTokensParams(TextDocumentIdentifier(uri))).data
         val lines = text.lines()
         var line = 0
@@ -355,10 +377,11 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
             line += group[0]
             start = if (group[0] == 0) start + group[1] else group[1]
             val source = lines.getOrElse(line) { "" }
-            val tokenText = source.substring(
-                start.coerceIn(0, source.length),
-                (start + group[2]).coerceIn(0, source.length),
-            )
+            val tokenText =
+                source.substring(
+                    start.coerceIn(0, source.length),
+                    (start + group[2]).coerceIn(0, source.length),
+                )
             val modifiers = legend.tokenModifiers.filterIndexed { index, _ -> ((group[4] shr index) and 1) == 1 }
             DecodedToken(
                 line = line,
@@ -372,7 +395,11 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
     }
 
     /** 断言存在指定类型的 token 文本。 */
-    private fun assertToken(decoded: List<DecodedToken>, type: String, text: String) {
+    private fun assertToken(
+        decoded: List<DecodedToken>,
+        type: String,
+        text: String,
+    ) {
         assertTrue(
             decoded.any { it.typeName == type && it.text == text },
             "缺少 $type 类型 token `$text`；候选=${decoded.filter { it.text == text }.map { it.typeName to it.modifiers }}",
@@ -380,7 +407,10 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
     }
 
     /** 注释 token 可能按词法片段切分，按包含关系断言。 */
-    private fun assertComment(decoded: List<DecodedToken>, text: String) {
+    private fun assertComment(
+        decoded: List<DecodedToken>,
+        text: String,
+    ) {
         assertTrue(
             decoded.any { it.typeName == "comment" && it.text.contains(text) },
             "缺少 comment token `$text`，实际注释=${decoded.filter { it.typeName == "comment" }.map { it.text }}",
@@ -388,7 +418,12 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
     }
 
     /** 断言指定文本的 token 同时具备全部修饰符。 */
-    private fun assertHasModifiers(decoded: List<DecodedToken>, type: String, text: String, modifiers: Set<String>) {
+    private fun assertHasModifiers(
+        decoded: List<DecodedToken>,
+        type: String,
+        text: String,
+        modifiers: Set<String>,
+    ) {
         assertTrue(
             decoded.any { it.typeName == type && it.text == text && it.modifiers.containsAll(modifiers) },
             "`$text` 需要 $type + $modifiers，实际=${decoded.filter { it.text == text }.map { it.typeName to it.modifiers }}",
@@ -396,14 +431,21 @@ class CangjieRealSemanticsHighlightingCoverageTest : AbstractLspIntegrationTest(
     }
 
     /** 计算 token 首次出现位置（可加偏移）。 */
-    private fun positionOf(text: String, token: String, delta: Int): Position {
+    private fun positionOf(
+        text: String,
+        token: String,
+        delta: Int,
+    ): Position {
         val offset = text.indexOf(token)
         check(offset >= 0) { "找不到 token `$token`" }
         return LspTextDocument("file:///highlight.cj", "cangjie", 1, text).positionAt(offset + delta)
     }
 
     /** 取范围覆盖的源文本。 */
-    private fun rangeText(text: String, range: Range): String {
+    private fun rangeText(
+        text: String,
+        range: Range,
+    ): String {
         val doc = LspTextDocument("file:///highlight.cj", "cangjie", 1, text)
         return text.substring(doc.offsetAt(range.start), doc.offsetAt(range.end))
     }

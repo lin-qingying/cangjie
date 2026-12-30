@@ -23,10 +23,11 @@ class CangjieServerCapabilitiesFactoryTest {
      */
     @Test
     fun `enabled negotiation advertises every provider`() {
-        val capabilities = CangjieServerCapabilitiesFactory.createCapabilities(
-            descriptor,
-            fullNegotiation(),
-        )
+        val capabilities =
+            CangjieServerCapabilitiesFactory.createCapabilities(
+                descriptor,
+                fullNegotiation(),
+            )
 
         assertEquals(PositionEncodingKind.UTF16, capabilities.positionEncoding)
         assertTrue(capabilities.textDocumentSync.isRight)
@@ -89,16 +90,17 @@ class CangjieServerCapabilitiesFactoryTest {
      */
     @Test
     fun `disabled negotiation advertises no providers`() {
-        val capabilities = CangjieServerCapabilitiesFactory.createCapabilities(
-            descriptor.copy(executeCommands = emptyList()),
-            CangjieClientCapabilityNegotiation(
-                features = CangjieLspFeatureSet.none(),
-                pullDiagnostics = false,
-                workspaceFolders = false,
-                workspaceApplyEdit = false,
-                positionEncoding = null,
-            ),
-        )
+        val capabilities =
+            CangjieServerCapabilitiesFactory.createCapabilities(
+                descriptor.copy(executeCommands = emptyList()),
+                CangjieClientCapabilityNegotiation(
+                    features = CangjieLspFeatureSet.none(),
+                    pullDiagnostics = false,
+                    workspaceFolders = false,
+                    workspaceApplyEdit = false,
+                    positionEncoding = null,
+                ),
+            )
 
         assertNull(capabilities.positionEncoding)
         assertNull(capabilities.hoverProvider)
@@ -130,18 +132,25 @@ class CangjieServerCapabilitiesFactoryTest {
      */
     @Test
     fun `pull diagnostics provider is gated by negotiation flag`() {
-        val client = org.cangnova.cangjie.lsp.testkit.LspClientCapabilitiesBuilder.pullDiagnostics()
-        val params = org.eclipse.lsp4j.InitializeParams().apply { capabilities = client }
-        val off = CangjieClientCapabilityNegotiator.negotiate(
-            params,
-            CangjieLspFeatureSet.frameworkDefaults(),
-            descriptor,
-        )
-        val on = CangjieClientCapabilityNegotiator.negotiate(
-            params,
-            CangjieLspFeatureSet.frameworkDefaults(),
-            descriptor.copy(pullDiagnosticsEnabled = true),
-        )
+        val client =
+            org.cangnova.cangjie.lsp.testkit.LspClientCapabilitiesBuilder
+                .pullDiagnostics()
+        val params =
+            org.eclipse.lsp4j
+                .InitializeParams()
+                .apply { capabilities = client }
+        val off =
+            CangjieClientCapabilityNegotiator.negotiate(
+                params,
+                CangjieLspFeatureSet.frameworkDefaults(),
+                descriptor,
+            )
+        val on =
+            CangjieClientCapabilityNegotiator.negotiate(
+                params,
+                CangjieLspFeatureSet.frameworkDefaults(),
+                descriptor.copy(pullDiagnosticsEnabled = true),
+            )
 
         assertNull(
             CangjieServerCapabilitiesFactory.createCapabilities(descriptor, off).diagnosticProvider,
@@ -157,10 +166,11 @@ class CangjieServerCapabilitiesFactoryTest {
     @Test
     fun `initialize result carries server info with version fallback`() {
         val unnamed = CangjieServerCapabilitiesFactory.createInitializeResult(descriptor, fullNegotiation())
-        val versioned = CangjieServerCapabilitiesFactory.createInitializeResult(
-            descriptor.copy(name = "Custom LSP", version = "2.3.4"),
-            fullNegotiation(),
-        )
+        val versioned =
+            CangjieServerCapabilitiesFactory.createInitializeResult(
+                descriptor.copy(name = "Custom LSP", version = "2.3.4"),
+                fullNegotiation(),
+            )
 
         assertEquals("Cangjie Language Server", unnamed.serverInfo.name)
         assertEquals("1.0.0", unnamed.serverInfo.version)

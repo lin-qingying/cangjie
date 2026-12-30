@@ -25,7 +25,9 @@ import org.cangnova.cangjie.name.ClassId
  * 低阶懒解析可按声明并行执行：工作集合由同一监视器保护，完成产品与版本通过单一
  * volatile 快照发布，读者不会混用不同发布代次，也不会回读正在修改的工作集合。
  */
-class CfirSuperTypeGraphStore : CfirSessionComponent, CfirDirectSupertypeProvider {
+class CfirSuperTypeGraphStore :
+    CfirSessionComponent,
+    CfirDirectSupertypeProvider {
     override val modificationCount: Long
         get() = publishedState.modificationCount
 
@@ -61,20 +63,30 @@ class CfirSuperTypeGraphStore : CfirSessionComponent, CfirDirectSupertypeProvide
 
     /** extend 预采集保留工作边，采集中间状态不成为新的完成版本。 */
     @Synchronized
-    fun recordExtended(ownerSymbol: CfirClassLikeSymbol<*>, superTypes: List<CfirSuperTypeGraphEdge>) {
-        extendedSuperTypesByOwner[ownerSymbol] = mergeSuperTypes(
-            extendedSuperTypesByOwner[ownerSymbol].orEmpty(), superTypes,
-        ).distinctBy(CfirSuperTypeGraphEdge::stableKey)
+    fun recordExtended(
+        ownerSymbol: CfirClassLikeSymbol<*>,
+        superTypes: List<CfirSuperTypeGraphEdge>,
+    ) {
+        extendedSuperTypesByOwner[ownerSymbol] =
+            mergeSuperTypes(
+                extendedSuperTypesByOwner[ownerSymbol].orEmpty(),
+                superTypes,
+            ).distinctBy(CfirSuperTypeGraphEdge::stableKey)
     }
 
     /** 同步工作拓扑中的旧 extend 引用，保留原目标和来源供原生拓扑及诊断查询。 */
     @Synchronized
-    fun replaceExtendedTypeRef(extend: CfirExtend, original: CfirResolvedTypeRef, replacement: CfirResolvedTypeRef) {
+    fun replaceExtendedTypeRef(
+        extend: CfirExtend,
+        original: CfirResolvedTypeRef,
+        replacement: CfirResolvedTypeRef,
+    ) {
         if (original === replacement) return
         for ((owner, edges) in extendedSuperTypesByOwner.toMap()) {
-            extendedSuperTypesByOwner[owner] = edges.map { edge ->
-                if (edge.sourceExtend === extend && edge.typeRef === original) edge.copy(typeRef = replacement) else edge
-            }
+            extendedSuperTypesByOwner[owner] =
+                edges.map { edge ->
+                    if (edge.sourceExtend === extend && edge.typeRef === original) edge.copy(typeRef = replacement) else edge
+                }
         }
     }
 
@@ -90,7 +102,9 @@ class CfirSuperTypeGraphStore : CfirSessionComponent, CfirDirectSupertypeProvide
         val previous = publishedState
         if (previous.declarations == declarationProducts &&
             previous.extendedEdges == extendedSuperTypesByOwner
-        ) return
+        ) {
+            return
+        }
 
         val shouldAdvanceRevision =
             previous.extendedEdges != extendedSuperTypesByOwner ||
@@ -101,18 +115,26 @@ class CfirSuperTypeGraphStore : CfirSessionComponent, CfirDirectSupertypeProvide
         val declarations = declarationProducts.toMap()
         val extendedEdges = extendedSuperTypesByOwner.toMap()
         // marker-only 循环发布保留原始引用和状态；尚未完成的语法引用不授予完整父图产品。
-        val completedProducts = declarations.filterValues { product ->
-            product.refs.all { it is CfirResolvedTypeRef }
-        }.mapValues { (symbol, product) ->
-            CfirCompletedSupertypeProduct(symbol, product.refs, product.edges,
-                extendedEdges[symbol].orEmpty(), product.isInReferenceCycle)
-        }
-        publishedState = PublishedState(
-            declarations,
-            extendedEdges,
-            completedProducts,
-            previous.modificationCount + if (shouldAdvanceRevision) 1 else 0,
-        )
+        val completedProducts =
+            declarations
+                .filterValues { product ->
+                    product.refs.all { it is CfirResolvedTypeRef }
+                }.mapValues { (symbol, product) ->
+                    CfirCompletedSupertypeProduct(
+                        symbol,
+                        product.refs,
+                        product.edges,
+                        extendedEdges[symbol].orEmpty(),
+                        product.isInReferenceCycle,
+                    )
+                }
+        publishedState =
+            PublishedState(
+                declarations,
+                extendedEdges,
+                completedProducts,
+                previous.modificationCount + if (shouldAdvanceRevision) 1 else 0,
+            )
     }
 
     /** 断环计算读取保留原来源的工作拓扑，不能改用已剪边的普通成员闭包。 */
@@ -151,6 +173,7 @@ class CfirSuperTypeGraphStore : CfirSessionComponent, CfirDirectSupertypeProvide
         publishedState.completedProducts[ownerSymbol]
 
     override fun getPublishedReferenceCycleState(ownerSymbol: CfirClassLikeSymbol<*>): Boolean? =
-        publishedState.declarations[ownerSymbol]?.takeIf { it.isInReferenceCycle || it.refs.all { ref -> ref is CfirResolvedTypeRef } }
+        publishedState.declarations[ownerSymbol]
+            ?.takeIf { it.isInReferenceCycle || it.refs.all { ref -> ref is CfirResolvedTypeRef } }
             ?.isInReferenceCycle
 }

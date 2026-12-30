@@ -66,7 +66,8 @@ class CangjieRealSemanticsEditorDetailTest : AbstractLspIntegrationTest() {
      */
     @Test
     fun `signature help selects the overload matching the argument count`() {
-        val source = """
+        val source =
+            """
             package sample.overload
             public func add(a: Int64): Int64 { return a }
             public func add(a: Int64, b: Int64): Int64 { return a + b }
@@ -75,7 +76,7 @@ class CangjieRealSemanticsEditorDetailTest : AbstractLspIntegrationTest() {
                 let double = add(1, 2)
                 return single + double
             }
-        """.trimIndent()
+            """.trimIndent()
         val fixture = LspWorkspaceFixtureBuilder().source("main.cj", source).build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
@@ -84,9 +85,10 @@ class CangjieRealSemanticsEditorDetailTest : AbstractLspIntegrationTest() {
                 session.openDocument(uri, text)
 
                 val twoArgsCaret = positionAt(text, text.indexOf("add(1, 2)") + "add(1, ".length)
-                val twoArgs = session.signatureHelp(
-                    SignatureHelpParams(TextDocumentIdentifier(uri), twoArgsCaret),
-                )
+                val twoArgs =
+                    session.signatureHelp(
+                        SignatureHelpParams(TextDocumentIdentifier(uri), twoArgsCaret),
+                    )
                 assertFalse(twoArgs.signatures.isEmpty(), "两参调用必须给出签名帮助")
                 val twoArgsLabel = twoArgs.signatures[(twoArgs.activeSignature ?: 0).coerceIn(0, twoArgs.signatures.lastIndex)].label
                 assertTrue(
@@ -96,9 +98,10 @@ class CangjieRealSemanticsEditorDetailTest : AbstractLspIntegrationTest() {
                 assertEquals(1, twoArgs.activeParameter ?: -1, "位于第二个实参，activeParameter 应为 1")
 
                 val oneArgCaret = positionAt(text, text.indexOf("add(1)") + "add(".length)
-                val oneArg = session.signatureHelp(
-                    SignatureHelpParams(TextDocumentIdentifier(uri), oneArgCaret),
-                )
+                val oneArg =
+                    session.signatureHelp(
+                        SignatureHelpParams(TextDocumentIdentifier(uri), oneArgCaret),
+                    )
                 assertFalse(oneArg.signatures.isEmpty(), "单参调用必须给出签名帮助")
                 val oneArgLabel = oneArg.signatures[(oneArg.activeSignature ?: 0).coerceIn(0, oneArg.signatures.lastIndex)].label
                 assertTrue(

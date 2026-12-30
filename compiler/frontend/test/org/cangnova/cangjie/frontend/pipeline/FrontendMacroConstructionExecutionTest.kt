@@ -1012,32 +1012,44 @@ class FrontendMacroConstructionExecutionTest {
     fun emptyAttributeDelimiterUsesAttributeMacroWrapper() {
         val fixture = macroExpressionCarrierFixture(hasAttr = true)
         val pre = fixture.pre
-        val executor = RecordingExecutor(
-            MacroExpansionResult.Success(
-                tokens = listOf(org.cangnova.cangjie.macro.TokenInfo(0u.toUByte(), "expanded")),
-                "expanded",
-            ),
-        )
-        val parser = object : MacroFragmentParser {
-            override fun parse(input: MacroFragmentInput): MacroFragmentResult = MacroFragmentResult.Success(
-                originNode = input.node,
-                tokens = input.tokens,
-                mode = input.mode,
-                payload = MacroFragmentPayload.single(buildErrorExpression {
-                    diagnostic = ConeSimpleDiagnostic("expanded macro payload")
-                }),
+        val executor =
+            RecordingExecutor(
+                MacroExpansionResult.Success(
+                    tokens =
+                        listOf(
+                            org.cangnova.cangjie.macro
+                                .TokenInfo(0u.toUByte(), "expanded"),
+                        ),
+                    "expanded",
+                ),
             )
-        }
-        val configuration = CompilerConfiguration().apply {
-            macroExecutorFactory = MacroExecutorFactory { executor }
-            macroFragmentParserFactory = MacroFragmentParserFactory { parser }
-        }
+        val parser =
+            object : MacroFragmentParser {
+                override fun parse(input: MacroFragmentInput): MacroFragmentResult =
+                    MacroFragmentResult.Success(
+                        originNode = input.node,
+                        tokens = input.tokens,
+                        mode = input.mode,
+                        payload =
+                            MacroFragmentPayload.single(
+                                buildErrorExpression {
+                                    diagnostic = ConeSimpleDiagnostic("expanded macro payload")
+                                },
+                            ),
+                    )
+            }
+        val configuration =
+            CompilerConfiguration().apply {
+                macroExecutorFactory = MacroExecutorFactory { executor }
+                macroFragmentParserFactory = MacroFragmentParserFactory { parser }
+            }
 
-        val result = FrontendMacroConstructionService(configuration).expandWithClassification(
-            pre = pre,
-            context = contextWithArtifact(pre, "Generated", parameterCount = 2),
-            mode = MacroConstructionService.Mode.STRICT,
-        )
+        val result =
+            FrontendMacroConstructionService(configuration).expandWithClassification(
+                pre = pre,
+                context = contextWithArtifact(pre, "Generated", parameterCount = 2),
+                mode = MacroConstructionService.Mode.STRICT,
+            )
 
         assertTrue(result is MacroConstructionResult.Success)
         val call = executor.calls.single()
@@ -2200,32 +2212,42 @@ class FrontendMacroConstructionExecutionTest {
     @Test
     fun diagReportErrorKeepsCompleteOutputInEditorMode() {
         val fixture = macroExpressionCarrierFixture(macroName = "Error")
-        val executor = RecordingExecutor(
-            MacroExpansionResult.Success(
-                tokens = listOf(tokenInfo("42")),
-                "42",
-                diagnostics = listOf(MacroDiagnosticInfo(
-                    severity = MacroDiagnosticSeverity.ERROR,
-                    message = "macro error",
-                    begin = SourcePosition(line = 4, column = 1),
-                    end = SourcePosition(line = 4, column = 7),
-                )),
-            ),
-        )
-        val configuration = CompilerConfiguration().apply {
-            macroExecutorFactory = MacroExecutorFactory { executor }
-            macroFragmentParserFactory = MacroFragmentParserFactory { RecordingParser() }
-        }
-        val result = FrontendMacroConstructionService(configuration, RecordingSplicer()).expandWithClassification(
-            pre = fixture.pre,
-            context = contextWithArtifact(fixture.pre, "Error"),
-            mode = MacroConstructionService.Mode.DEGRADED,
-        )
-        val success = result as? MacroConstructionResult.Success
-            ?: error("完整输出必须可记录，实际 ${result::class.simpleName}")
+        val executor =
+            RecordingExecutor(
+                MacroExpansionResult.Success(
+                    tokens = listOf(tokenInfo("42")),
+                    "42",
+                    diagnostics =
+                        listOf(
+                            MacroDiagnosticInfo(
+                                severity = MacroDiagnosticSeverity.ERROR,
+                                message = "macro error",
+                                begin = SourcePosition(line = 4, column = 1),
+                                end = SourcePosition(line = 4, column = 7),
+                            ),
+                        ),
+                ),
+            )
+        val configuration =
+            CompilerConfiguration().apply {
+                macroExecutorFactory = MacroExecutorFactory { executor }
+                macroFragmentParserFactory = MacroFragmentParserFactory { RecordingParser() }
+            }
+        val result =
+            FrontendMacroConstructionService(configuration, RecordingSplicer()).expandWithClassification(
+                pre = fixture.pre,
+                context = contextWithArtifact(fixture.pre, "Error"),
+                mode = MacroConstructionService.Mode.DEGRADED,
+            )
+        val success =
+            result as? MacroConstructionResult.Success
+                ?: error("完整输出必须可记录，实际 ${result::class.simpleName}")
         assertEquals(fixture.pre.files.size, success.recordableFiles.files.size)
         val diagnostic = success.registry.diagnostics.single()
-        assertEquals(org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagnostic.Origin.DIAG_REPORT, diagnostic.diagnosticOrigin)
+        assertEquals(
+            org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagnostic.Origin.DIAG_REPORT,
+            diagnostic.diagnosticOrigin,
+        )
         assertEquals(org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagnostic.Severity.ERROR, diagnostic.severity)
     }
 
@@ -2631,17 +2653,19 @@ class FrontendMacroConstructionExecutionTest {
         parameterCount: Int = 1,
     ) = bindMacroImports(
         pre = pre,
-        symbolIndex = buildMacroSymbolIndex(
-            pre = pre,
-            macroArtifactDefinitions = names.map { name ->
-                MacroDefinitionEntry(
-                    packageFqName = FqName("macros"),
-                    name = Name.identifier(name),
-                    source = MacroDefinitionEntry.Source.MACRO_ARTIFACT,
-                    parameterCount = parameterCount,
-                )
-            },
-        ),
+        symbolIndex =
+            buildMacroSymbolIndex(
+                pre = pre,
+                macroArtifactDefinitions =
+                    names.map { name ->
+                        MacroDefinitionEntry(
+                            packageFqName = FqName("macros"),
+                            name = Name.identifier(name),
+                            source = MacroDefinitionEntry.Source.MACRO_ARTIFACT,
+                            parameterCount = parameterCount,
+                        )
+                    },
+            ),
     )
 
     /**

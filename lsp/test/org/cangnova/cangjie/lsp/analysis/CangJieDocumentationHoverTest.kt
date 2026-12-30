@@ -228,10 +228,11 @@ class CangJieDocumentationHoverTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `constructor hover shows owner class name without local parameter modifier and supports constructor tag`() {
-        val fixture = LspWorkspaceFixtureBuilder()
-            .source(
-                "meter.cj",
-                """
+        val fixture =
+            LspWorkspaceFixtureBuilder()
+                .source(
+                    "meter.cj",
+                    """
                     package sample.documentation
 
                     /** 测量值，参见 [Holder]。 */
@@ -254,25 +255,26 @@ class CangJieDocumentationHoverTest : AbstractLspIntegrationTest() {
                         let a = Meter(42)
                         let b = Tagged(1)
                     }
-                """.trimIndent(),
-            )
-            .build()
+                    """.trimIndent(),
+                ).build()
 
         fixture.use {
             createSession(fixture.initializeParams()).use { testSession ->
                 val uri = fixture.uri("src/meter.cj")
                 testSession.openDocument(uri, fixture.text("src/meter.cj"))
 
-                val meterHover = hoverText(
-                    testSession.hover(uri, fixture, "Meter", relativePath = "src/meter.cj", occurrence = 2),
-                )
+                val meterHover =
+                    hoverText(
+                        testSession.hover(uri, fixture, "Meter", relativePath = "src/meter.cj", occurrence = 2),
+                    )
                 val meterDefinition = meterHover.substringAfter("```cangjie\n").substringBefore("\n```")
                 assertEquals("public init Meter(seed: Int64)", meterDefinition, "构造器签名应包含所属类名且形参不含 local：$meterHover")
                 assertTrue(meterHover.contains("测量值，参见 [Holder]。"), "无独立注释的 init 应回退到所属类注释：$meterHover")
 
-                val taggedHover = hoverText(
-                    testSession.hover(uri, fixture, "Tagged", relativePath = "src/meter.cj", occurrence = 2),
-                )
+                val taggedHover =
+                    hoverText(
+                        testSession.hover(uri, fixture, "Tagged", relativePath = "src/meter.cj", occurrence = 2),
+                    )
                 val taggedDefinition = taggedHover.substringAfter("```cangjie\n").substringBefore("\n```")
                 assertEquals("public init Tagged(seed: Int64)", taggedDefinition, "构造器签名应包含所属类名：$taggedHover")
                 assertTrue(taggedHover.contains("使用种子值初始化。"), "无独立注释的 init 应优先提取所属类的 @constructor 段：$taggedHover")
@@ -282,27 +284,26 @@ class CangJieDocumentationHoverTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `import package hover renders normal and macro packages`() {
-        val fixture = LspWorkspaceFixtureBuilder()
-            .file(
-                "src/macros/emit.cj",
-                """
+        val fixture =
+            LspWorkspaceFixtureBuilder()
+                .file(
+                    "src/macros/emit.cj",
+                    """
                     /** 宏包说明。 */
                     macro package sample.macros
 
                     public func helper(): Int64 { return 1 }
-                """.trimIndent(),
-            )
-            .file(
-                "src/main.cj",
-                """
+                    """.trimIndent(),
+                ).file(
+                    "src/main.cj",
+                    """
                     package sample
 
                     import sample.macros.*
 
                     public func run(): Int64 { return helper() }
-                """.trimIndent(),
-            )
-            .build()
+                    """.trimIndent(),
+                ).build()
 
         fixture.use {
             createSession(fixture.initializeParams()).use { testSession ->
@@ -311,15 +312,17 @@ class CangJieDocumentationHoverTest : AbstractLspIntegrationTest() {
                 testSession.openDocument(macroUri, fixture.text("src/macros/emit.cj"))
                 testSession.openDocument(mainUri, fixture.text("src/main.cj"))
 
-                val macrosHover = hoverText(
-                    testSession.hover(mainUri, fixture, "macros", relativePath = "src/main.cj", occurrence = 1),
-                )
+                val macrosHover =
+                    hoverText(
+                        testSession.hover(mainUri, fixture, "macros", relativePath = "src/main.cj", occurrence = 1),
+                    )
                 assertTrue(macrosHover.contains("macro package sample.macros"), "import 中的宏包段应显示 macro package：$macrosHover")
                 assertTrue(macrosHover.contains("宏包说明。"), "包文档应展示 package 声明上的 CDoc：$macrosHover")
 
-                val wildcardHover = hoverText(
-                    testSession.hover(mainUri, fixture, "*", relativePath = "src/main.cj", occurrence = 1),
-                )
+                val wildcardHover =
+                    hoverText(
+                        testSession.hover(mainUri, fixture, "*", relativePath = "src/main.cj", occurrence = 1),
+                    )
                 assertTrue(wildcardHover.contains("macro package sample.macros"), "通配导入的 * 应显示对应包文档：$wildcardHover")
             }
         }
@@ -327,35 +330,37 @@ class CangJieDocumentationHoverTest : AbstractLspIntegrationTest() {
 
     @Test
     fun `operator function hover renders source operator token instead of internal name`() {
-        val fixture = LspWorkspaceFixtureBuilder()
-            .source(
-                "ops.cj",
-                """
+        val fixture =
+            LspWorkspaceFixtureBuilder()
+                .source(
+                    "ops.cj",
+                    """
                     package sample.ops
 
                     public class Bag {
                         public operator func [](index: Int64): Int64 { return index }
                         public operator func +(other: Bag): Bag { return other }
                     }
-                """.trimIndent(),
-            )
-            .build()
+                    """.trimIndent(),
+                ).build()
 
         fixture.use {
             createSession(fixture.initializeParams()).use { testSession ->
                 val uri = fixture.uri("src/ops.cj")
                 testSession.openDocument(uri, fixture.text("src/ops.cj"))
 
-                val subscriptHover = hoverText(
-                    testSession.hover(uri, fixture, "[]", relativePath = "src/ops.cj", occurrence = 1),
-                )
+                val subscriptHover =
+                    hoverText(
+                        testSession.hover(uri, fixture, "[]", relativePath = "src/ops.cj", occurrence = 1),
+                    )
                 val subscriptDef = subscriptHover.substringAfter("```cangjie\n").substringBefore("\n```")
                 assertEquals("public operator func [](index: Int64): Int64", subscriptDef, "下标运算符不应暴露内部名：$subscriptHover")
                 assertFalse(subscriptHover.contains("*operator_"), "快速文档不应包含内部操作符名：$subscriptHover")
 
-                val plusHover = hoverText(
-                    testSession.hover(uri, fixture, "+", relativePath = "src/ops.cj", occurrence = 1),
-                )
+                val plusHover =
+                    hoverText(
+                        testSession.hover(uri, fixture, "+", relativePath = "src/ops.cj", occurrence = 1),
+                    )
                 val plusDef = plusHover.substringAfter("```cangjie\n").substringBefore("\n```")
                 assertEquals("public operator func +(other: Bag): Bag", plusDef, "二元运算符不应暴露内部名：$plusHover")
                 assertFalse(plusHover.contains("*operator_"), "快速文档不应包含内部操作符名：$plusHover")
@@ -363,29 +368,32 @@ class CangJieDocumentationHoverTest : AbstractLspIntegrationTest() {
         }
     }
 
-    private fun hoverText(hover: Hover): String =
-        (hover.contents?.right as? MarkupContent)?.value.orEmpty()
+    private fun hoverText(hover: Hover): String = (hover.contents?.right as? MarkupContent)?.value.orEmpty()
 
-    private fun assertMatches(hover: Hover, expected: QuickDocumentationExpectation) {
+    private fun assertMatches(
+        hover: Hover,
+        expected: QuickDocumentationExpectation,
+    ) {
         val markdown = hoverText(hover)
         val definition = markdown.substringAfter("```cangjie\n").substringBefore("\n```")
         assertEquals(expected.definitionText, definition, "定义头不符合 ${expected.name}")
 
         val headings = Regex("(?m)^## (.+)$").findAll(markdown).map { it.groupValues[1] }.toList()
         assertEquals(expected.sectionTitles, headings, "章节标题不符合 ${expected.name}")
-        val sectionTypeByTitle = mapOf(
-            "Params" to "ParametersSection",
-            "Type parameters" to "TypeParametersSection",
-            "Properties" to "PropertiesSection",
-            "Throws" to "ThrowsSection",
-            "Constructor" to "ConstructorSection",
-            "Returns" to "ReturnsSection",
-            "Since" to "SinceSection",
-            "Suppress" to "SuppressSection",
-            "Authors" to "AuthorsSection",
-            "See Also" to "SeeAlsoSection",
-            "Samples" to "SamplesSection",
-        )
+        val sectionTypeByTitle =
+            mapOf(
+                "Params" to "ParametersSection",
+                "Type parameters" to "TypeParametersSection",
+                "Properties" to "PropertiesSection",
+                "Throws" to "ThrowsSection",
+                "Constructor" to "ConstructorSection",
+                "Returns" to "ReturnsSection",
+                "Since" to "SinceSection",
+                "Suppress" to "SuppressSection",
+                "Authors" to "AuthorsSection",
+                "See Also" to "SeeAlsoSection",
+                "Samples" to "SamplesSection",
+            )
         assertEquals(expected.sectionTypes, headings.map { sectionTypeByTitle.getValue(it) }, "章节类型不符合 ${expected.name}")
         assertEquals(expected.subjects, extractSubjects(markdown), "条目 subject 不符合 ${expected.name}")
         expected.summary?.let { summary ->

@@ -4,10 +4,10 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.sessions
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.ModificationTracker
-import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
-import org.cangnova.cangjie.analysis.api.projectStructure.contextModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.analysis.api.projectStructure.contextModule
+import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.macro.LLCfirMacroSemanticSnapshot
 import org.cangnova.cangjie.analysis.low.level.api.cfir.macro.MacroSemanticSnapshotContract
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
@@ -16,13 +16,13 @@ import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroRawBuildResult
-import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.session.ensureAnnotationMetadataRegistry
 import org.cangnova.cangjie.cfir.session.ensureRawMacroSurfaceUsageStore
 import org.cangnova.cangjie.cfir.session.extendIndexStoreOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.invalidateLookupTagBindings
+import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.source.psiOrNull
 
 /**
@@ -137,11 +137,14 @@ abstract class LLCfirResolvableModuleSession(
         if (sourceFiles.indices.any { index ->
                 preparedSnapshot.fileForSource(sourceFiles[index]) !== result.recordableFiles.files[index]
             }
-        ) return false
+        ) {
+            return false
+        }
 
         // 宏 fragment PSI 保存在非物理 CjMacroCallFile 中。为它们设置源模块上下文，
         // 使后续 reference resolve 与已发布快照使用同一模块语义，而不是落入无上下文 dangling session。
-        preparedSnapshot.generatedPsiFiles()
+        preparedSnapshot
+            .generatedPsiFiles()
             // Code fragment 的模块身份由创建时的 context 决定，公共协议禁止写入 contextModule。
             .filterNot { it is org.cangnova.cangjie.psi.CjCodeFragment }
             .forEach { generatedFile ->

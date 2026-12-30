@@ -1,6 +1,10 @@
 package org.cangnova.cangjie
 
 import com.intellij.lang.LanguageParserDefinitions
+import com.intellij.model.Symbol
+import com.intellij.model.psi.PsiSymbolReferenceHints
+import com.intellij.model.psi.PsiSymbolReferenceService
+import com.intellij.model.psi.PsiSymbolService
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.AsyncExecutionService
 import com.intellij.openapi.application.TransactionGuard
@@ -9,51 +13,47 @@ import com.intellij.openapi.fileTypes.FileTypeRegistry
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VirtualFileSetFactory
-import com.intellij.model.Symbol
-import com.intellij.model.psi.PsiSymbolReferenceHints
-import com.intellij.model.psi.PsiSymbolReferenceService
-import com.intellij.model.psi.PsiSymbolService
-import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiPolyVariantReferenceBase
-import com.intellij.psi.PsiReference
-import com.intellij.psi.ResolveResult
+import com.intellij.pom.PomModel
 import com.intellij.psi.FileContextProvider
-import com.intellij.psi.PsiReferenceContributor
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFileFactory
 import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiPolyVariantReferenceBase
+import com.intellij.psi.PsiReference
+import com.intellij.psi.PsiReferenceContributor
 import com.intellij.psi.PsiTreeChangeListener
-import com.intellij.pom.PomModel
+import com.intellij.psi.ResolveResult
 import com.intellij.psi.codeStyle.CodeStyleManager
+import com.intellij.psi.impl.PsiTreeChangePreprocessor
+import com.intellij.psi.impl.smartPointers.SmartPointerAnchorProvider
 import com.intellij.psi.impl.source.PostprocessReformattingAspect
 import com.intellij.psi.impl.source.PostprocessReformattingAspectImpl
-import com.intellij.psi.impl.PsiTreeChangePreprocessor
 import com.intellij.psi.search.PsiSearchHelper
-import com.intellij.psi.impl.smartPointers.SmartPointerAnchorProvider
 import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.psi.util.PsiTreeUtil
+import org.cangnova.cangjie.config.CompilerConfiguration
+import org.cangnova.cangjie.config.targetPlatform
 import org.cangnova.cangjie.lang.CangJieFileType
 import org.cangnova.cangjie.lang.CangJieLanguage
 import org.cangnova.cangjie.lang.declarations.CangJieBuiltInFileType
-import org.cangnova.cangjie.config.CompilerConfiguration
-import org.cangnova.cangjie.config.targetPlatform
 import org.cangnova.cangjie.platform.CangJiePlatforms
-import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
 import org.cangnova.cangjie.psi.CangJieResolveResult
 import org.cangnova.cangjie.psi.CjClass
+import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
 import org.cangnova.cangjie.psi.CjTypeReference
 import org.cangnova.cangjie.psi.CjUserType
-import java.awt.GraphicsEnvironment
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.awt.GraphicsEnvironment
 
 /**
  * 覆盖仓颉 core headless 环境的 application、project、写动作和基础配置装配。
@@ -79,8 +79,12 @@ class CangJieCoreEnvironmentTest {
             assertSame(application, ApplicationManager.getApplication())
             application.runWriteAction {
                 assertTrue(application.isWriteAccessAllowed)
-                assertInstanceOf(CjFile::class.java, PsiFileFactory.getInstance(second.project)
-                    .createFileFromText("remaining.cj", CangJieFileType.INSTANCE, "package remaining\n"))
+                assertInstanceOf(
+                    CjFile::class.java,
+                    PsiFileFactory
+                        .getInstance(second.project)
+                        .createFileFromText("remaining.cj", CangJieFileType.INSTANCE, "package remaining\n"),
+                )
             }
         } finally {
             application.runWriteAction {
@@ -153,11 +157,12 @@ class CangJieCoreEnvironmentTest {
             assertSame(CangJieFileType.INSTANCE, FileTypeRegistry.getInstance().getFileTypeByFileName("sample.cj"))
             assertSame(CangJieBuiltInFileType, FileTypeRegistry.getInstance().getFileTypeByFileName("stdlib.cjo"))
 
-            val psiFile = PsiFileFactory.getInstance(project).createFileFromText(
-                "sample.cj",
-                CangJieFileType.INSTANCE,
-                "package sample\n",
-            )
+            val psiFile =
+                PsiFileFactory.getInstance(project).createFileFromText(
+                    "sample.cj",
+                    CangJieFileType.INSTANCE,
+                    "package sample\n",
+                )
 
             assertInstanceOf(CjFile::class.java, psiFile)
         }
@@ -191,12 +196,14 @@ class CangJieCoreEnvironmentTest {
                     assertTrue(references.getReferences(host, PsiSymbolReferenceHints.offsetHint(typeArgumentStart + 1)).isEmpty())
                 }
 
-                val matchingTarget = object : PsiSymbolReferenceHints {
-                    override fun getTarget(): Symbol = symbols.asSymbol(fixture.box)
-                }
-                val otherTarget = object : PsiSymbolReferenceHints {
-                    override fun getTarget(): Symbol = symbols.asSymbol(fixture.navigation)
-                }
+                val matchingTarget =
+                    object : PsiSymbolReferenceHints {
+                        override fun getTarget(): Symbol = symbols.asSymbol(fixture.box)
+                    }
+                val otherTarget =
+                    object : PsiSymbolReferenceHints {
+                        override fun getTarget(): Symbol = symbols.asSymbol(fixture.navigation)
+                    }
                 assertSame(actual, references.getReferences(host, matchingTarget).single())
                 assertTrue(references.getReferences(host, otherTarget).isEmpty())
             }
@@ -213,10 +220,18 @@ class CangJieCoreEnvironmentTest {
             val sourceReference = fixture.name.references.single()
             assertSame(fixture.navigation, sourceReference.resolve())
             assertNotSame(fixture.box, sourceReference.resolve())
-            assertSame(fixture.box, symbols.extractElementFromSymbol(symbols.asSymbolReference(sourceReference).resolveReference().single()))
+            assertSame(
+                fixture.box,
+                symbols.extractElementFromSymbol(symbols.asSymbolReference(sourceReference).resolveReference().single()),
+            )
 
             for (host in listOf(fixture.name, fixture.userType, fixture.typeReference)) {
-                val symbol = references.getReferences(host).single().resolveReference().single()
+                val symbol =
+                    references
+                        .getReferences(host)
+                        .single()
+                        .resolveReference()
+                        .single()
                 assertSame(fixture.box, symbols.extractElementFromSymbol(symbol))
                 assertSame(fixture.box, symbols.extractElementFromSymbol(requireNotNull(symbol.createPointer().dereference())))
             }
@@ -248,7 +263,13 @@ class CangJieCoreEnvironmentTest {
             val unresolved = references.getReferences(fixture.typeReference).single()
             assertNotSame(initial, unresolved, "实际 PSI 编辑必须撤销原包装引用缓存。")
             assertTrue(unresolved.resolveReference().isEmpty(), "失去声明后仍有名称引用，但不能消费旧声明结果。")
-            assertTrue(references.getReferences(fixture.userType).single().resolveReference().isEmpty())
+            assertTrue(
+                references
+                    .getReferences(fixture.userType)
+                    .single()
+                    .resolveReference()
+                    .isEmpty(),
+            )
 
             WriteCommandAction.runWriteCommandAction(environment.project) {
                 assertNotNull(fixture.box.setName("Box"))
@@ -257,7 +278,16 @@ class CangJieCoreEnvironmentTest {
             assertNotSame(initial, restored)
             assertNotSame(unresolved, restored)
             assertSame(fixture.box, symbols.extractElementFromSymbol(restored.resolveReference().single()))
-            assertSame(fixture.box, symbols.extractElementFromSymbol(references.getReferences(fixture.userType).single().resolveReference().single()))
+            assertSame(
+                fixture.box,
+                symbols.extractElementFromSymbol(
+                    references
+                        .getReferences(fixture.userType)
+                        .single()
+                        .resolveReference()
+                        .single(),
+                ),
+            )
         }
     }
 
@@ -266,42 +296,51 @@ class CangJieCoreEnvironmentTest {
         environment: CangJieCoreEnvironment,
         separateNavigation: Boolean = false,
     ): TypeReferenceFixture {
-        val file = PsiFileFactory.getInstance(environment.project).createFileFromText(
-            "typeProjection.cj",
-            CangJieFileType.INSTANCE,
-            """
+        val file =
+            PsiFileFactory.getInstance(environment.project).createFileFromText(
+                "typeProjection.cj",
+                CangJieFileType.INSTANCE,
+                """
                 package projection
                 class Box<T> {}
                 class Navigation {}
                 func accept(value: projection.Box<Int64>): Unit {}
-            """.trimIndent(),
-            0L,
-            true,
-        ) as CjFile
+                """.trimIndent(),
+                0L,
+                true,
+            ) as CjFile
         val classes = file.declarations.filterIsInstance<CjClass>()
         val box = classes.single { it.name == "Box" }
         val navigation = classes.single { it.name == "Navigation" }
-        val typeReference = PsiTreeUtil.findChildrenOfType(file, CjTypeReference::class.java)
-            .single { it.text == "projection.Box<Int64>" }
+        val typeReference =
+            PsiTreeUtil
+                .findChildrenOfType(file, CjTypeReference::class.java)
+                .single { it.text == "projection.Box<Int64>" }
         val userType = typeReference.typeElement as CjUserType
         val name = requireNotNull(userType.referenceExpression)
-        val provider = object : CangJieReferenceProvidersService() {
-            override fun getReferences(psiElement: PsiElement): Array<PsiReference> {
-                if (psiElement !is CjSimpleNameExpression || psiElement.parent !is CjUserType || psiElement.referencedName != "Box") {
-                    return PsiReference.EMPTY_ARRAY
-                }
-                val declaration = (psiElement.containingFile as CjFile).declarations.filterIsInstance<CjClass>()
-                    .singleOrNull { it.name == psiElement.referencedName }
-                return arrayOf(object : PsiPolyVariantReferenceBase<CjSimpleNameExpression>(psiElement, TextRange(0, psiElement.textLength)) {
-                    override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> {
-                        val target = declaration ?: return emptyArray()
-                        return arrayOf(CangJieResolveResult(target, if (separateNavigation) navigation else target))
+        val provider =
+            object : CangJieReferenceProvidersService() {
+                override fun getReferences(psiElement: PsiElement): Array<PsiReference> {
+                    if (psiElement !is CjSimpleNameExpression || psiElement.parent !is CjUserType || psiElement.referencedName != "Box") {
+                        return PsiReference.EMPTY_ARRAY
                     }
+                    val declaration =
+                        (psiElement.containingFile as CjFile)
+                            .declarations
+                            .filterIsInstance<CjClass>()
+                            .singleOrNull { it.name == psiElement.referencedName }
+                    return arrayOf(
+                        object : PsiPolyVariantReferenceBase<CjSimpleNameExpression>(psiElement, TextRange(0, psiElement.textLength)) {
+                            override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> {
+                                val target = declaration ?: return emptyArray()
+                                return arrayOf(CangJieResolveResult(target, if (separateNavigation) navigation else target))
+                            }
 
-                    override fun getVariants(): Array<Any> = emptyArray()
-                })
+                            override fun getVariants(): Array<Any> = emptyArray()
+                        },
+                    )
+                }
             }
-        }
         environment.projectEnvironment.project.registerService(CangJieReferenceProvidersService::class.java, provider)
         assertSame(provider, CangJieReferenceProvidersService.getInstance(environment.project))
         return TypeReferenceFixture(box, navigation, typeReference, userType, name)
@@ -344,14 +383,17 @@ class CangJieCoreEnvironmentTest {
             val manager = requireNotNull(project.getService(CodeStyleManager::class.java))
             assertFalse(aspect.isDisabled)
             val expected = IllegalStateException("formatter action failure")
-            val actual = assertThrows(IllegalStateException::class.java) {
-                manager.performActionWithFormatterDisabled(Runnable {
-                    assertTrue(aspect.isDisabled)
-                    manager.performActionWithFormatterDisabled(Runnable { assertTrue(aspect.isDisabled) })
-                    assertTrue(aspect.isDisabled)
-                    throw expected
-                })
-            }
+            val actual =
+                assertThrows(IllegalStateException::class.java) {
+                    manager.performActionWithFormatterDisabled(
+                        Runnable {
+                            assertTrue(aspect.isDisabled)
+                            manager.performActionWithFormatterDisabled(Runnable { assertTrue(aspect.isDisabled) })
+                            assertTrue(aspect.isDisabled)
+                            throw expected
+                        },
+                    )
+                }
             assertSame(expected, actual)
             assertFalse(aspect.isDisabled)
         }
@@ -384,9 +426,7 @@ class CangJieCoreEnvironmentTest {
     /**
      * 创建 core 测试环境并保证 disposable 在写动作中释放。
      */
-    private fun withEnvironment(
-        action: (CangJieCoreEnvironment) -> Unit,
-    ) {
+    private fun withEnvironment(action: (CangJieCoreEnvironment) -> Unit) {
         val disposable = Disposer.newDisposable("CangJieCoreEnvironmentTest")
         try {
             val environment = CangJieCoreEnvironment.createForTests(disposable)

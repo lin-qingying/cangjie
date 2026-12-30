@@ -81,7 +81,9 @@ internal class CaCfirScopeContext(
             if (file.isCompiled) {
                 buildCompiledFileScopes()
             } else {
-                resolveTowerData()?.towerDataElements?.asReversed()
+                resolveTowerData()
+                    ?.towerDataElements
+                    ?.asReversed()
                     ?.flatMap(::toScopeEntries)
                     .orEmpty()
             }
@@ -122,30 +124,31 @@ internal class CaCfirScopeContext(
      * 为已编译 `.cjo` 文件构造包级退化作用域：不构造源码 CFIR 文件，
      * 仅暴露当前包与 `std.core` 默认包作用域，供 CDoc 链接解析等上下文查询安全使用。
      */
-    private fun buildCompiledFileScopes(): List<CaScopeWithKind> = buildList {
-        val packageFqName = file.packageFqName
-        if (!packageFqName.isRoot) {
-            add(
-                CaCfirScopeWithKind(
-                    token = session.token,
-                    scope = CaCfirPackageScope(packageFqName, session),
-                    kind = CaScopeKind.PACKAGE_MEMBER_SCOPE,
-                    ownerSymbol = null,
-                ),
-            )
+    private fun buildCompiledFileScopes(): List<CaScopeWithKind> =
+        buildList {
+            val packageFqName = file.packageFqName
+            if (!packageFqName.isRoot) {
+                add(
+                    CaCfirScopeWithKind(
+                        token = session.token,
+                        scope = CaCfirPackageScope(packageFqName, session),
+                        kind = CaScopeKind.PACKAGE_MEMBER_SCOPE,
+                        ownerSymbol = null,
+                    ),
+                )
+            }
+            val coreFqName = StandardNames.FqNames.core
+            if (packageFqName != coreFqName) {
+                add(
+                    CaCfirScopeWithKind(
+                        token = session.token,
+                        scope = CaCfirPackageScope(coreFqName, session),
+                        kind = CaScopeKind.DEFAULT_STAR_IMPORTING_SCOPE,
+                        ownerSymbol = null,
+                    ),
+                )
+            }
         }
-        val coreFqName = StandardNames.FqNames.core
-        if (packageFqName != coreFqName) {
-            add(
-                CaCfirScopeWithKind(
-                    token = session.token,
-                    scope = CaCfirPackageScope(coreFqName, session),
-                    kind = CaScopeKind.DEFAULT_STAR_IMPORTING_SCOPE,
-                    ownerSymbol = null,
-                ),
-            )
-        }
-    }
 
     /**
      * 把单个解析塔元素投影为作用域条目。
@@ -174,59 +177,105 @@ internal class CaCfirScopeContext(
 /**
  * 按底层 scope 的真实类型与查找来源判定结构性来源，不按解析塔下标猜测。
  */
-private fun CfirScope.toScopeKind(isLocal: Boolean): CaScopeKind = when {
-    // 片段作用域必须在 `isLocal` 之前判定：它在查找行为上是局部作用域，
-    // 但公开层要单独成类——片段顶层声明与片段内 `let` 局部是两层，不是同一层。
-    this is CfirLocalScope && isCodeFragmentMemberScope -> CaScopeKind.CODE_FRAGMENT_MEMBER_SCOPE
-    isLocal -> CaScopeKind.LOCAL_SCOPE
-    this is CfirTypeParameterScopeImpl -> CaScopeKind.TYPE_PARAMETER_SCOPE
-    this is CfirClassStaticScope -> CaScopeKind.STATIC_MEMBER_SCOPE
-    this is CfirFileDeclaredTopLevelScope -> CaScopeKind.FILE_SCOPE
-    this is CfirPackageMemberScope -> CaScopeKind.PACKAGE_MEMBER_SCOPE
-    this is CfirBuiltinPrimitiveScope -> CaScopeKind.BUILTIN_SCOPE
-    lookupOriginForAccessibility() == CfirLookupOrigin.EXPLICIT_IMPORT ->
-        if (this is CfirExplicitStarImportingScope) {
-            CaScopeKind.EXPLICIT_STAR_IMPORTING_SCOPE
-        } else {
-            CaScopeKind.EXPLICIT_SIMPLE_IMPORTING_SCOPE
+private fun CfirScope.toScopeKind(isLocal: Boolean): CaScopeKind =
+    when {
+        // 片段作用域必须在 `isLocal` 之前判定：它在查找行为上是局部作用域，
+        // 但公开层要单独成类——片段顶层声明与片段内 `let` 局部是两层，不是同一层。
+        this is CfirLocalScope && isCodeFragmentMemberScope -> {
+            CaScopeKind.CODE_FRAGMENT_MEMBER_SCOPE
         }
 
-    lookupOriginForAccessibility() == CfirLookupOrigin.DEFAULT_IMPORT ->
-        if (this is CfirExplicitStarImportingScope) {
-            CaScopeKind.DEFAULT_STAR_IMPORTING_SCOPE
-        } else {
-            CaScopeKind.DEFAULT_SIMPLE_IMPORTING_SCOPE
+        isLocal -> {
+            CaScopeKind.LOCAL_SCOPE
         }
 
-    this is CfirTypeScope -> CaScopeKind.TYPE_SCOPE
-    this is CfirLocalScope -> CaScopeKind.LOCAL_SCOPE
-    else -> CaScopeKind.OTHER
-}
+        this is CfirTypeParameterScopeImpl -> {
+            CaScopeKind.TYPE_PARAMETER_SCOPE
+        }
+
+        this is CfirClassStaticScope -> {
+            CaScopeKind.STATIC_MEMBER_SCOPE
+        }
+
+        this is CfirFileDeclaredTopLevelScope -> {
+            CaScopeKind.FILE_SCOPE
+        }
+
+        this is CfirPackageMemberScope -> {
+            CaScopeKind.PACKAGE_MEMBER_SCOPE
+        }
+
+        this is CfirBuiltinPrimitiveScope -> {
+            CaScopeKind.BUILTIN_SCOPE
+        }
+
+        lookupOriginForAccessibility() == CfirLookupOrigin.EXPLICIT_IMPORT -> {
+            if (this is CfirExplicitStarImportingScope) {
+                CaScopeKind.EXPLICIT_STAR_IMPORTING_SCOPE
+            } else {
+                CaScopeKind.EXPLICIT_SIMPLE_IMPORTING_SCOPE
+            }
+        }
+
+        lookupOriginForAccessibility() == CfirLookupOrigin.DEFAULT_IMPORT -> {
+            if (this is CfirExplicitStarImportingScope) {
+                CaScopeKind.DEFAULT_STAR_IMPORTING_SCOPE
+            } else {
+                CaScopeKind.DEFAULT_SIMPLE_IMPORTING_SCOPE
+            }
+        }
+
+        this is CfirTypeScope -> {
+            CaScopeKind.TYPE_SCOPE
+        }
+
+        this is CfirLocalScope -> {
+            CaScopeKind.LOCAL_SCOPE
+        }
+
+        else -> {
+            CaScopeKind.OTHER
+        }
+    }
 
 /**
  * 把底层 CFIR 作用域包装为公开作用域；当前只映射 names-aware 作用域，
  * 未映射的类型返回 `null`，避免伪造不完整的成员集合。
  */
-private fun CfirScope.toPublicScopeOrNull(builder: CaSymbolByCfirBuilder, session: CaCfirSession): CaScope? = when (this) {
-    is CfirExplicitSimpleImportingScope -> CaCfirNonStarImportingScope(this, builder)
-    is CfirExplicitStarImportingScope -> {
-        // K2 的 star-importing scope 从 DeclarationsInPackageProvider 取名称；
-        // CFIR 名称索引不可枚举时，使用同一 use-site 搜索范围的声明索引作为候选名集合。
-        // 名称索引允许多报候选，实际符号仍由原 star scope 按组织与命名空间解析。
-        val callableNames = getCallableNames() ?: starImportPackages
-            .flatMapTo(linkedSetOf()) { target ->
-                session.useSiteScopeDeclarationProvider.getTopLevelCallableNamesInPackage(target.fqName)
-            }
-        val classifierNames = getClassifierNames() ?: starImportPackages
-            .flatMapTo(linkedSetOf()) { target ->
-                session.useSiteScopeDeclarationProvider.getTopLevelCangJieClassLikeDeclarationNamesInPackage(target.fqName)
-            }
-        CaCfirStarImportingScope(this, builder, callableNames, classifierNames)
-    }
+private fun CfirScope.toPublicScopeOrNull(
+    builder: CaSymbolByCfirBuilder,
+    session: CaCfirSession,
+): CaScope? =
+    when (this) {
+        is CfirExplicitSimpleImportingScope -> {
+            CaCfirNonStarImportingScope(this, builder)
+        }
 
-    is CfirContainingNamesAwareScope -> CaCfirDelegatingNamesAwareScope(this, builder)
-    else -> null
-}
+        is CfirExplicitStarImportingScope -> {
+            // K2 的 star-importing scope 从 DeclarationsInPackageProvider 取名称；
+            // CFIR 名称索引不可枚举时，使用同一 use-site 搜索范围的声明索引作为候选名集合。
+            // 名称索引允许多报候选，实际符号仍由原 star scope 按组织与命名空间解析。
+            val callableNames =
+                getCallableNames() ?: starImportPackages
+                    .flatMapTo(linkedSetOf()) { target ->
+                        session.useSiteScopeDeclarationProvider.getTopLevelCallableNamesInPackage(target.fqName)
+                    }
+            val classifierNames =
+                getClassifierNames() ?: starImportPackages
+                    .flatMapTo(linkedSetOf()) { target ->
+                        session.useSiteScopeDeclarationProvider.getTopLevelCangJieClassLikeDeclarationNamesInPackage(target.fqName)
+                    }
+            CaCfirStarImportingScope(this, builder, callableNames, classifierNames)
+        }
+
+        is CfirContainingNamesAwareScope -> {
+            CaCfirDelegatingNamesAwareScope(this, builder)
+        }
+
+        else -> {
+            null
+        }
+    }
 
 /**
  * 单个作用域条目的实现。

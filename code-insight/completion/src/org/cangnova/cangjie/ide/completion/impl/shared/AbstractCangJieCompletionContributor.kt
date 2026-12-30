@@ -8,11 +8,11 @@ import com.intellij.codeInsight.lookup.LookupElement
 import com.intellij.codeInsight.lookup.LookupEvent
 import com.intellij.codeInsight.lookup.LookupListener
 import com.intellij.openapi.progress.ProcessCanceledException
+import org.cangnova.cangjie.ide.completion.api.CangJieCompletionService
 import org.cangnova.cangjie.ide.completion.api.CompletionKind
 import org.cangnova.cangjie.ide.completion.api.CompletionRequest
-import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
 import org.cangnova.cangjie.ide.completion.api.CompletionResultSink
-import org.cangnova.cangjie.ide.completion.api.CangJieCompletionService
+import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionRecoveryService
 import org.cangnova.cangjie.ide.completion.impl.shared.dummy.CompletionDummyContext
 import org.cangnova.cangjie.ide.completion.impl.shared.dummy.CompletionDummyIdentifierProvider
@@ -57,17 +57,26 @@ abstract class AbstractCangJieCompletionContributor : CompletionContributor() {
      * 异常不在此吞掉：平台会把失败呈现为补全错误，
      * 静默返回空结果会让真实缺陷看起来像「没有候选」。
      */
-    override fun fillCompletionVariants(parameters: CompletionParameters, result: CompletionResultSet) {
+    override fun fillCompletionVariants(
+        parameters: CompletionParameters,
+        result: CompletionResultSet,
+    ) {
         // dummy 修正必须先于服务调用：仍在裸 dummy 上分析会得到空候选且不报错。
         val dummy = CompletionDummyIdentifierProvider.provide(parameters) ?: return
         val service = completionService(parameters) ?: return
         val request = buildRequest(parameters, dummy)
         if (request.prefix.isEmpty()) result.restartCompletionOnAnyPrefixChange()
-        service.complete(request, object : CompletionResultSink {
-            override fun consume(batch: List<CompletionSnapshot>, isLast: Boolean) {
-                result.addAllElements(batch.map(::toLookupElement))
-            }
-        })
+        service.complete(
+            request,
+            object : CompletionResultSink {
+                override fun consume(
+                    batch: List<CompletionSnapshot>,
+                    isLast: Boolean,
+                ) {
+                    result.addAllElements(batch.map(::toLookupElement))
+                }
+            },
+        )
     }
 
     /**

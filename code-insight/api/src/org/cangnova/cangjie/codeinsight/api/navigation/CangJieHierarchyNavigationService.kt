@@ -45,7 +45,6 @@ enum class CangJieHierarchyRelationKind {
 data class CangJieHierarchyTarget(
     /** 目标源码或反编译声明 PSI。 */
     val declaration: CjDeclaration,
-
     /** 目标与查询源之间的继承/覆盖关系种类。 */
     val relationKind: CangJieHierarchyRelationKind,
 )

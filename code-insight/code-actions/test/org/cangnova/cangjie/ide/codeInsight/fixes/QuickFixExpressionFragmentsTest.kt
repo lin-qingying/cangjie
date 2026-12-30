@@ -22,8 +22,14 @@ class QuickFixExpressionFragmentsTest :
     @Test
     fun repeatedCandidateInputsPreserveIdentityAndIndependentTypes(file: CjFile) {
         analyzeForTest(file) {
-            val context = requireNotNull(file.declarations.filterIsInstance<CjNamedFunction>().single().bodyBlockExpression)
-                .statements.single()
+            val context =
+                requireNotNull(
+                    file.declarations
+                        .filterIsInstance<CjNamedFunction>()
+                        .single()
+                        .bodyBlockExpression,
+                ).statements
+                    .single()
             val boolean = QuickFixExpressionFragments.get("false", context)
             val integer = QuickFixExpressionFragments.get("42", context)
             val imported = QuickFixExpressionFragments.get("false", context, "std.core.*")
@@ -39,7 +45,8 @@ class QuickFixExpressionFragmentsTest :
         }
     }
 
-    private fun CjExpressionCodeFragment.primitiveKind(): PrimitiveTypeKind = analyze(this) {
-        (requireNotNull(getContentElement()).expressionType as CaPrimitiveType).kind
-    }
+    private fun CjExpressionCodeFragment.primitiveKind(): PrimitiveTypeKind =
+        analyze(this) {
+            (requireNotNull(getContentElement()).expressionType as CaPrimitiveType).kind
+        }
 }

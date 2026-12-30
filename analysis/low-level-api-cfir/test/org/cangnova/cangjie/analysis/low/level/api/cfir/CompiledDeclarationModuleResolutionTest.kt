@@ -35,9 +35,10 @@ import org.junit.jupiter.api.Test
  * 返回临时/source module，searcher 在错误的 session 中查 class-like 符号并抛
  * “We should be able to find a symbol for class-like declaration”。
  */
-class CompiledDeclarationModuleResolutionTest : AbstractAnalysisApiExecutionTest(
-    "analysis/low-level-api-cfir/testData/diagnostics",
-) {
+class CompiledDeclarationModuleResolutionTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/low-level-api-cfir/testData/diagnostics",
+    ) {
     override val configurator = analysisApiCfirSourceTestConfigurator(analyseInDependentSession = false)
 
     /** 源码 facade 查询 CJO 参数类型必须消费反序列化签名，不能创建源码解析产品。 */
@@ -64,10 +65,13 @@ class CompiledDeclarationModuleResolutionTest : AbstractAnalysisApiExecutionTest
         val facade = mainFile.getResolutionFacadeForTest()
         val array = compiledArray(mainFile)
         val parameterTypes =
-            PsiTreeUtil.findChildrenOfType(array, CjConstructor::class.java)
-                .flatMap { it.valueParameters }.mapNotNull { it.typeReference }
+            PsiTreeUtil
+                .findChildrenOfType(array, CjConstructor::class.java)
+                .flatMap { it.valueParameters }
+                .mapNotNull { it.typeReference }
         val userType =
-            parameterTypes.asSequence()
+            parameterTypes
+                .asSequence()
                 .flatMap { PsiTreeUtil.findChildrenOfType(it, CjUserType::class.java).asSequence() }
                 .first { it.referenceExpression?.referencedName == "T" }
         val expression = requireNotNull(userType.referenceExpression)
@@ -86,7 +90,9 @@ class CompiledDeclarationModuleResolutionTest : AbstractAnalysisApiExecutionTest
 
     private fun compiledArray(sourceFile: CjFile): CjStruct {
         val stdCoreFile =
-            BuiltinsVirtualFileProvider.getInstance().getBuiltinVirtualFiles(sourceFile.project)
+            BuiltinsVirtualFileProvider
+                .getInstance()
+                .getBuiltinVirtualFiles(sourceFile.project)
                 .mapNotNull { PsiManager.getInstance(sourceFile.project).findFile(it) }
                 .filterIsInstance<CjFile>()
                 .first { it.name.contains("std.core") }

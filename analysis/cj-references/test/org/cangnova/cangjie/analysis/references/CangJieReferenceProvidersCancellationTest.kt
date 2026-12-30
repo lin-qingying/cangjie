@@ -23,9 +23,10 @@ import org.junit.jupiter.api.Test
 import java.util.concurrent.CancellationException
 
 /** 正式扩展点的控制异常必须终止引用收集，并允许原 PSI 上的下一次请求重新完成。 */
-class CangJieReferenceProvidersCancellationTest : AbstractAnalysisApiExecutionTest(
-    "analysis/cj-references/testData/referenceProviderCancellation",
-) {
+class CangJieReferenceProvidersCancellationTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/cj-references/testData/referenceProviderCancellation",
+    ) {
     override val configurator = CaCfirStandaloneAnalysisApiTestConfigurator
 
     /** 已收集一个引用时取消，不得返回部分结果、继续调用后续 provider 或缓存成功。 */
@@ -46,32 +47,41 @@ class CangJieReferenceProvidersCancellationTest : AbstractAnalysisApiExecutionTe
         checkInterruptionRecovery(mainFile, FailureStage.REFERENCE_PROVIDER)
     }
 
-    private fun checkInterruptionRecovery(mainFile: CjFile, stage: FailureStage) {
+    private fun checkInterruptionRecovery(
+        mainFile: CjFile,
+        stage: FailureStage,
+    ) {
         assertSame(
             CangJieReferenceProvidersServiceImpl::class.java,
             CangJieReferenceProvidersService.getInstance(mainFile.project)::class.java,
             "测试项目必须使用正式引用收集服务",
         )
         val holder = ScenarioHolder()
-        val extensionPoint = mainFile.project.extensionArea
-            .getExtensionPoint<CangJiePsiReferenceProviderContributor<CjConstantExpression>>(
-                "org.cangnova.cangjie.psiReferenceProvider",
-            )
+        val extensionPoint =
+            mainFile.project.extensionArea
+                .getExtensionPoint<CangJiePsiReferenceProviderContributor<CjConstantExpression>>(
+                    "org.cangnova.cangjie.psiReferenceProvider",
+                )
         for (label in LABELS) {
             extensionPoint.registerExtension(ScenarioContributor(label, holder), disposable)
         }
 
-        val target = PsiTreeUtil.findChildrenOfType(mainFile, CjNamedFunction::class.java)
-            .single { it.name == "destination" }
-        val contexts = PsiTreeUtil.findChildrenOfType(mainFile, CjConstantExpression::class.java)
-            .filter { it.text in setOf("1", "2", "3", "4") }
-            .sortedBy { it.textOffset }
-        val interruptions = listOf(
-            ProcessCanceledException(),
-            CancellationException("reference request canceled"),
-            TestControlFlowException(),
-            IndexNotReadyException.create(),
-        )
+        val target =
+            PsiTreeUtil
+                .findChildrenOfType(mainFile, CjNamedFunction::class.java)
+                .single { it.name == "destination" }
+        val contexts =
+            PsiTreeUtil
+                .findChildrenOfType(mainFile, CjConstantExpression::class.java)
+                .filter { it.text in setOf("1", "2", "3", "4") }
+                .sortedBy { it.textOffset }
+        val interruptions =
+            listOf(
+                ProcessCanceledException(),
+                CancellationException("reference request canceled"),
+                TestControlFlowException(),
+                IndexNotReadyException.create(),
+            )
         assertEquals(interruptions.size, contexts.size)
 
         contexts.zip(interruptions).forEach { (context, interruption) ->
@@ -91,8 +101,11 @@ class CangJieReferenceProvidersCancellationTest : AbstractAnalysisApiExecutionTe
             )
             if (stage != FailureStage.PROVIDER) {
                 assertEquals(
-                    if (stage == FailureStage.ELEMENT_CLASS) listOf("elementClass")
-                    else listOf("elementClass", "referenceProvider"),
+                    if (stage == FailureStage.ELEMENT_CLASS) {
+                        listOf("elementClass")
+                    } else {
+                        listOf("elementClass", "referenceProvider")
+                    },
                     scenario.bindingReads,
                 )
             }
@@ -130,11 +143,12 @@ class CangJieReferenceProvidersCancellationTest : AbstractAnalysisApiExecutionTe
     ) {
         val providerCalls = mutableListOf<String>()
         val bindingReads = mutableListOf<String>()
-        val references: Map<String, PsiReference> = LABELS.associateWith {
-            object : PsiReferenceBase<CjConstantExpression>(context) {
-                override fun resolve(): PsiElement = target
+        val references: Map<String, PsiReference> =
+            LABELS.associateWith {
+                object : PsiReferenceBase<CjConstantExpression>(context) {
+                    override fun resolve(): PsiElement = target
+                }
             }
-        }
     }
 
     private class ScenarioContributor(
@@ -161,7 +175,10 @@ class CangJieReferenceProvidersCancellationTest : AbstractAnalysisApiExecutionTe
                 }
             }
 
-        private fun checkBindingInterruption(property: String, stage: FailureStage) {
+        private fun checkBindingInterruption(
+            property: String,
+            stage: FailureStage,
+        ) {
             if (label != "interrupt") return
             val scenario = holder.current
             scenario.bindingReads.add(property)
@@ -169,7 +186,9 @@ class CangJieReferenceProvidersCancellationTest : AbstractAnalysisApiExecutionTe
         }
     }
 
-    private class TestControlFlowException : RuntimeException("reference control flow"), ControlFlowException
+    private class TestControlFlowException :
+        RuntimeException("reference control flow"),
+        ControlFlowException
 
     private companion object {
         val LABELS = listOf("before", "interrupt", "after")

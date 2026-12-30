@@ -46,9 +46,10 @@ import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.LockSupport
 
 /** 使用真实 SDK 的 CJO、反编译 PSI 和进度服务验证 extend 物化的取消及成功缓存协议。 */
-class LLExtendPsiMaterializerCancellationTest : AbstractAnalysisApiExecutionTest(
-    "analysis/low-level-api-cfir/testData/diagnostics",
-) {
+class LLExtendPsiMaterializerCancellationTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/low-level-api-cfir/testData/diagnostics",
+    ) {
     override val configurator = analysisApiCfirSourceTestConfigurator(analyseInDependentSession = false)
 
     /** 已消费的 PSI 必须在取消后恢复；外层 provider 不能把取消登记为二进制成功结果。 */
@@ -59,14 +60,15 @@ class LLExtendPsiMaterializerCancellationTest : AbstractAnalysisApiExecutionTest
         val attempts = AtomicInteger()
         val cancelNextTarget = AtomicBoolean(false)
         val indicator = EmptyProgressIndicator()
-        val materializer = LLExtendPsiMaterializer(mainFile.project) { binary ->
-            val packageName = fixture.binaryProvider.getPackageFqName(binary)
-            if (binary === fixture.target) {
-                attempts.incrementAndGet()
-                if (cancelNextTarget.compareAndSet(true, false)) indicator.cancel()
+        val materializer =
+            LLExtendPsiMaterializer(mainFile.project) { binary ->
+                val packageName = fixture.binaryProvider.getPackageFqName(binary)
+                if (binary === fixture.target) {
+                    attempts.incrementAndGet()
+                    if (cancelNextTarget.compareAndSet(true, false)) indicator.cancel()
+                }
+                packageName
             }
-            packageName
-        }
         val provider = LLPsiBackedExtendProvider(fixture.binaryProvider, mainFile.project, materializer::materialize)
 
         // 先用另一条真实 std.core extend 建好物化器的 PSI 队列和外层 provider 索引。
@@ -102,45 +104,48 @@ class LLExtendPsiMaterializerCancellationTest : AbstractAnalysisApiExecutionTest
         val readerThread = AtomicReference<Thread>()
         val holdFirstTarget = AtomicBoolean(true)
         val targetAttempts = AtomicInteger()
-        val materializer = LLExtendPsiMaterializer(mainFile.project) { binary ->
-            val packageName = fixture.binaryProvider.getPackageFqName(binary)
-            if (binary === fixture.target) {
-                targetAttempts.incrementAndGet()
-                if (holdFirstTarget.compareAndSet(true, false)) {
-                    holderEntered.countDown()
-                    check(releaseHolder.await(30, TimeUnit.SECONDS)) { "测试必须释放真实物化锁的持有者" }
+        val materializer =
+            LLExtendPsiMaterializer(mainFile.project) { binary ->
+                val packageName = fixture.binaryProvider.getPackageFqName(binary)
+                if (binary === fixture.target) {
+                    targetAttempts.incrementAndGet()
+                    if (holdFirstTarget.compareAndSet(true, false)) {
+                        holderEntered.countDown()
+                        check(releaseHolder.await(30, TimeUnit.SECONDS)) { "测试必须释放真实物化锁的持有者" }
+                    }
                 }
+                packageName
             }
-            packageName
-        }
         assertSame(fixture.warmupPsi, read { materializer.materialize(fixture.warmup) }?.psi)
         val executor = Executors.newFixedThreadPool(2)
         val indicator = EmptyProgressIndicator()
         try {
-            val holder = executor.submit<CfirExtend> {
-                ProgressManager.getInstance().runProcess(
-                    Computable { read { checkNotNull(materializer.materialize(fixture.target)) } },
-                    EmptyProgressIndicator(),
-                )
-            }
-            assertTrue(holderEntered.await(5, TimeUnit.SECONDS), "持有者必须先进入真实物化器的临界区")
-            val reader = executor.submit<ProcessCanceledException?> {
-                try {
+            val holder =
+                executor.submit<CfirExtend> {
                     ProgressManager.getInstance().runProcess(
-                        Runnable {
-                            read {
-                                readerThread.set(Thread.currentThread())
-                                readerAttempted.countDown()
-                                assertNotNull(materializer.materialize(fixture.target))
-                            }
-                        },
-                        indicator,
+                        Computable { read { checkNotNull(materializer.materialize(fixture.target)) } },
+                        EmptyProgressIndicator(),
                     )
-                    null
-                } catch (failure: ProcessCanceledException) {
-                    failure
                 }
-            }
+            assertTrue(holderEntered.await(5, TimeUnit.SECONDS), "持有者必须先进入真实物化器的临界区")
+            val reader =
+                executor.submit<ProcessCanceledException?> {
+                    try {
+                        ProgressManager.getInstance().runProcess(
+                            Runnable {
+                                read {
+                                    readerThread.set(Thread.currentThread())
+                                    readerAttempted.countDown()
+                                    assertNotNull(materializer.materialize(fixture.target))
+                                }
+                            },
+                            indicator,
+                        )
+                        null
+                    } catch (failure: ProcessCanceledException) {
+                        failure
+                    }
+                }
             assertTrue(readerAttempted.await(5, TimeUnit.SECONDS))
             val waitingThread = checkNotNull(readerThread.get())
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
@@ -178,7 +183,10 @@ class LLExtendPsiMaterializerCancellationTest : AbstractAnalysisApiExecutionTest
     }
 
     /** 二进制与 PSI 必须完整对应，不能仅断言取消后某个非空结果。 */
-    private fun assertTargetMaterialized(fixture: Fixture, materialized: CfirExtend) {
+    private fun assertTargetMaterialized(
+        fixture: Fixture,
+        materialized: CfirExtend,
+    ) {
         assertSame(fixture.targetPsi, materialized.psi, "重试必须恢复并消费原目标 PSI")
         assertEquals(LLExtendStructuralKeys.of(fixture.target), LLExtendStructuralKeys.of(materialized))
         assertEquals(fixture.target.typeParameters.map { it.name }, materialized.typeParameters.map { it.name })
@@ -192,40 +200,49 @@ class LLExtendPsiMaterializerCancellationTest : AbstractAnalysisApiExecutionTest
     }
 
     /** 从真实 builtins CJO 和声明工厂取得待测声明，暖机声明必须属于同包的另一个结构键。 */
-    private fun fixture(mainFile: CjFile): Fixture = read {
-        val project = mainFile.project
-        val mainModule = CangJieProjectStructureProvider.getInstance(project).getModule(mainFile, null)
-        val session = LLCfirBuiltinsSessionFactory.getInstance(project).getBuiltinsSession(mainModule.targetPlatform)
-        val binaryProvider = CfirExtendProviderComposer.fromSymbolProviders(
-            listOf(LLBinaryOriginLibrarySymbolProviderFactory.createBuiltinsExtendProvider(session)),
-        )
-        val arrayExtends = binaryProvider.getExtendsForClass(StdlibClassIds.Array)
-        val target = arrayExtends
-            .single { extend -> extend.declarations.any { it is CfirProperty && it.name.asString() == "size" } }
-        assertEquals(1, arrayExtends.count { it.extensionSignatureKey() == target.extensionSignatureKey() })
-        val packageName = checkNotNull(binaryProvider.getPackageFqName(target))
-        assertEquals(FqName("std.core"), packageName)
-        val int64Extends = binaryProvider.getExtendsForBuiltinType(PrimitiveTypeKind.INT64)
-            .filter { binaryProvider.getPackageFqName(it) == packageName }
-        // 外层的结构索引按接收者和父类型寻址，选用该索引下唯一的真实接口扩展。
-        val warmup = int64Extends.first { candidate ->
-            candidate.superTypeRefs.isNotEmpty() &&
-                int64Extends.count { it.extensionSignatureKey() == candidate.extensionSignatureKey() } == 1
+    private fun fixture(mainFile: CjFile): Fixture =
+        read {
+            val project = mainFile.project
+            val mainModule = CangJieProjectStructureProvider.getInstance(project).getModule(mainFile, null)
+            val session = LLCfirBuiltinsSessionFactory.getInstance(project).getBuiltinsSession(mainModule.targetPlatform)
+            val binaryProvider =
+                CfirExtendProviderComposer.fromSymbolProviders(
+                    listOf(LLBinaryOriginLibrarySymbolProviderFactory.createBuiltinsExtendProvider(session)),
+                )
+            val arrayExtends = binaryProvider.getExtendsForClass(StdlibClassIds.Array)
+            val target =
+                arrayExtends
+                    .single { extend -> extend.declarations.any { it is CfirProperty && it.name.asString() == "size" } }
+            assertEquals(1, arrayExtends.count { it.extensionSignatureKey() == target.extensionSignatureKey() })
+            val packageName = checkNotNull(binaryProvider.getPackageFqName(target))
+            assertEquals(FqName("std.core"), packageName)
+            val int64Extends =
+                binaryProvider
+                    .getExtendsForBuiltinType(PrimitiveTypeKind.INT64)
+                    .filter { binaryProvider.getPackageFqName(it) == packageName }
+            // 外层的结构索引按接收者和父类型寻址，选用该索引下唯一的真实接口扩展。
+            val warmup =
+                int64Extends.first { candidate ->
+                    candidate.superTypeRefs.isNotEmpty() &&
+                        int64Extends.count { it.extensionSignatureKey() == candidate.extensionSignatureKey() } == 1
+                }
+            assertTrue(LLExtendStructuralKeys.of(target) != LLExtendStructuralKeys.of(warmup))
+            assertTrue(target.source == null && warmup.source == null, "两个输入都必须是原始二进制声明")
+            val module = session.moduleData.caModule
+            val declarationProvider =
+                CangJieDeclarationProviderFactory
+                    .getInstance(project)
+                    .createDeclarationProvider(module.contentScope, module)
+            val psiExtends =
+                declarationProvider
+                    .getPackageFiles(packageName)
+                    .flatMap { it.declarations.filterIsInstance<CjExtend>() }
+            val targetPsi = psiExtends.single { LLExtendStructuralKeys.of(it) == LLExtendStructuralKeys.of(target) }
+            val warmupPsi = psiExtends.single { LLExtendStructuralKeys.of(it) == LLExtendStructuralKeys.of(warmup) }
+            return@read Fixture(binaryProvider, target, warmup, targetPsi, warmupPsi)
         }
-        assertTrue(LLExtendStructuralKeys.of(target) != LLExtendStructuralKeys.of(warmup))
-        assertTrue(target.source == null && warmup.source == null, "两个输入都必须是原始二进制声明")
-        val module = session.moduleData.caModule
-        val declarationProvider = CangJieDeclarationProviderFactory.getInstance(project)
-            .createDeclarationProvider(module.contentScope, module)
-        val psiExtends = declarationProvider.getPackageFiles(packageName)
-            .flatMap { it.declarations.filterIsInstance<CjExtend>() }
-        val targetPsi = psiExtends.single { LLExtendStructuralKeys.of(it) == LLExtendStructuralKeys.of(target) }
-        val warmupPsi = psiExtends.single { LLExtendStructuralKeys.of(it) == LLExtendStructuralKeys.of(warmup) }
-        return@read Fixture(binaryProvider, target, warmup, targetPsi, warmupPsi)
-    }
 
-    private fun <T> read(action: () -> T): T =
-        ApplicationManager.getApplication().runReadAction(Computable { action() })
+    private fun <T> read(action: () -> T): T = ApplicationManager.getApplication().runReadAction(Computable { action() })
 
     private data class Fixture(
         val binaryProvider: CfirExtendProvider,

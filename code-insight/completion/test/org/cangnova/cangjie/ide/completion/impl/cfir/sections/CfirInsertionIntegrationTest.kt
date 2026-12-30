@@ -132,9 +132,10 @@ class CfirInsertionIntegrationTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun insertsGenericConstructorWithTypeArgumentsAndParenthesis(mainFile: CjFile) {
         val document = DocumentImpl(mainFile.text)
-        val candidates = CfirTopLevelCompletionSection()
-            .collectCandidates(requestWith(mainFile, document.modificationStamp))
-            .filter { it.lookupString == "Box" }
+        val candidates =
+            CfirTopLevelCompletionSection()
+                .collectCandidates(requestWith(mainFile, document.modificationStamp))
+                .filter { it.lookupString == "Box" }
         assertEquals(1, candidates.size, candidates.joinToString { "${it.tailText}: ${it.identity.deduplicationKey}" })
         val snapshot = candidates.single()
 
@@ -166,9 +167,10 @@ class CfirInsertionIntegrationTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun insertsUnimportedCandidateAndReportsImport(mainFile: CjFile) {
         val document = DocumentImpl(mainFile.text)
-        val snapshot = CfirIndexCompletionSection()
-            .collectCandidates(requestWith(mainFile, document.modificationStamp, UNIMPORTED_TARGET))
-            .single { it.lookupString == UNIMPORTED_TARGET }
+        val snapshot =
+            CfirIndexCompletionSection()
+                .collectCandidates(requestWith(mainFile, document.modificationStamp, UNIMPORTED_TARGET))
+                .single { it.lookupString == UNIMPORTED_TARGET }
 
         assertTrue(snapshot.importPlan.requiresImportWrite, "未导入候选必须带追加 import 的计划")
         val plan = snapshot.importPlan.plan
@@ -209,7 +211,11 @@ class CfirInsertionIntegrationTest : AbstractAnalysisApiExecutionTest(
     /**
      * 构造带文档版本戳的补全请求。
      */
-    private fun requestWith(mainFile: CjFile, stamp: Long, prefix: String = ""): CompletionRequest {
+    private fun requestWith(
+        mainFile: CjFile,
+        stamp: Long,
+        prefix: String = "",
+    ): CompletionRequest {
         val base = mainFile.requestAtReference(PLACEHOLDER)
         return TestCompletionRequest(
             position = base.completionPosition,

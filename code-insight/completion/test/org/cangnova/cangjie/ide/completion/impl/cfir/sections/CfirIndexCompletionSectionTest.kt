@@ -71,8 +71,10 @@ class CfirIndexCompletionSectionTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun indexSectionKeepsOverloadsFromIndex(mainFile: CjFile) {
-        val snapshots = section.collectCandidates(mainFile.requestAtReference(OVERLOAD_TARGET, prefix = OVERLOAD_TARGET))
-            .filter { it.lookupString == OVERLOAD_TARGET }
+        val snapshots =
+            section
+                .collectCandidates(mainFile.requestAtReference(OVERLOAD_TARGET, prefix = OVERLOAD_TARGET))
+                .filter { it.lookupString == OVERLOAD_TARGET }
 
         assertEquals(2, snapshots.size, "两个重载都必须作为候选出现，实际 ${snapshots.map { it.tailText }}")
         assertEquals(

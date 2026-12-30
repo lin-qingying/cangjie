@@ -80,54 +80,60 @@ class ParsedCangJiePsiFile internal constructor(
     }
 
     /** 缺少唯一且完整的结构对应时返回缺失，不按名称、旧路径或偏移挑选另一个 owner。 */
-    fun correspondingElementOrNull(element: PsiElement): PsiElement? = ReadAction.compute<PsiElement?, RuntimeException> {
-        requireConsistentInput()
-        if (element.containingFile !== originFile) null else correspondence.targetFor(element)
-    }
+    fun correspondingElementOrNull(element: PsiElement): PsiElement? =
+        ReadAction.compute<PsiElement?, RuntimeException> {
+            requireConsistentInput()
+            if (element.containingFile !== originFile) null else correspondence.targetFor(element)
+        }
 
     /** 验证、实际构建以及提交前复验必须共享一次平台读事务。 */
-    fun <R> withTargetFile(action: (CjFile) -> R): R = ReadAction.compute<R, RuntimeException> {
-        requireConsistentInput()
-        val result = action(file)
-        requireConsistentInput()
-        result
-    }
+    fun <R> withTargetFile(action: (CjFile) -> R): R =
+        ReadAction.compute<R, RuntimeException> {
+            requireConsistentInput()
+            val result = action(file)
+            requireConsistentInput()
+            result
+        }
 
     /** 只供源码展示与编辑定位；编译器内部必须继续持有目标树中的真实对象。 */
-    fun originalElementOrNull(element: PsiElement): PsiElement? = ReadAction.compute<PsiElement?, RuntimeException> {
-        requireConsistentInput()
-        if (element.containingFile !== file) null else correspondence.originFor(element)
-    }
+    fun originalElementOrNull(element: PsiElement): PsiElement? =
+        ReadAction.compute<PsiElement?, RuntimeException> {
+            requireConsistentInput()
+            if (element.containingFile !== file) null else correspondence.originFor(element)
+        }
 
     /**
      * 在产品仍有效时一次性登记真实对象的导航对应。LL 修改服务在原树变化后使用已登记的
      * 原 owner 识别修改，不再调用失效产品；此表不授予旧属性、header 或 symbol 的保留资格。
      */
-    fun captureOriginalElements(): Map<PsiElement, PsiElement> = ReadAction.compute<Map<PsiElement, PsiElement>, RuntimeException> {
-        requireConsistentInput()
-        correspondence.captureOriginalElements().also { requireConsistentInput() }
-    }
+    fun captureOriginalElements(): Map<PsiElement, PsiElement> =
+        ReadAction.compute<Map<PsiElement, PsiElement>, RuntimeException> {
+            requireConsistentInput()
+            correspondence.captureOriginalElements().also { requireConsistentInput() }
+        }
 
     /**
      * 在来源仍有效的读事务中捕获已完成的不可变双向语法对应。宏快照持有该真实产品，
      * 不为每个模块复制全部 PSI 键值和反向表；查询仍使用相同的实际 AST 节点身份。
      */
-    fun captureGrammarCorrespondence(): CjPsiGrammarCorrespondence = ReadAction.compute<CjPsiGrammarCorrespondence, RuntimeException> {
-        requireConsistentInput()
-        correspondence
-    }
+    fun captureGrammarCorrespondence(): CjPsiGrammarCorrespondence =
+        ReadAction.compute<CjPsiGrammarCorrespondence, RuntimeException> {
+            requireConsistentInput()
+            correspondence
+        }
 
     /**
      * 显式判断来源生命周期，供分析读请求在消费缓存前取消已退休的代次。
      * 产品内部的 parser/region 一致性仍由 requireConsistentInput 严格验证。
      */
-    fun isCurrent(): Boolean = ReadAction.compute<Boolean, RuntimeException> {
-        originSourceView.isCurrent() && targetSourceView.isCurrent() &&
-            originFile.node === originRoot && file.node === targetRoot &&
-            originFile.modificationStamp == originStamp && file.modificationStamp == targetStamp &&
-            hasConsistentTextInputs() &&
-            (originFragmentInputs?.isCurrent() != false) && (targetFragmentInputs?.isCurrent() != false)
-    }
+    fun isCurrent(): Boolean =
+        ReadAction.compute<Boolean, RuntimeException> {
+            originSourceView.isCurrent() && targetSourceView.isCurrent() &&
+                originFile.node === originRoot && file.node === targetRoot &&
+                originFile.modificationStamp == originStamp && file.modificationStamp == targetStamp &&
+                hasConsistentTextInputs() &&
+                (originFragmentInputs?.isCurrent() != false) && (targetFragmentInputs?.isCurrent() != false)
+        }
 
     /** 原始 Document 或目标树发生修改后，本代产品整体失效，不重解析兜底或回贴属性。 */
     fun requireConsistentInput(): Unit =
@@ -172,7 +178,9 @@ class ParsedCangJiePsiFile internal constructor(
         }
         if (!charSequenceEquals(originFile.viewProvider.contents, originText) ||
             !charSequenceEquals(file.viewProvider.contents, originText)
-        ) return false
+        ) {
+            return false
+        }
         verifiedTextInputs =
             VerifiedTextInputs(
                 originDocument,
@@ -299,23 +307,30 @@ private class CjCodeFragmentInputs(private val fragment: CjCodeFragment) {
             (contextFile as? CjCodeFragment)?.compilationInputVersion == contextFragmentVersion
 
     fun requireUnchanged() {
-        check(fragment.compilationInputVersion == version && fragment.importsToString() == imports &&
-            fragment.getForcedResolveScope() === scope && fragment.parserCreationContext === context) {
+        check(
+            fragment.compilationInputVersion == version && fragment.importsToString() == imports &&
+                fragment.getForcedResolveScope() === scope && fragment.parserCreationContext === context,
+        ) {
             "A code fragment must retain its imports, resolve scope and actual context generation."
         }
         check(context == null || context.isValid)
-        check(context?.containingFile === contextFile && contextFile?.modificationStamp == contextStamp &&
-            contextFile?.viewProvider?.contents?.toString() == contextContents && context?.text == contextText &&
-            (contextFile as? CjFile)?.getCopyableUserData(ROOT_PARSER_SEED_KEY) === contextSeed &&
-            (contextFile as? CjFile)?.cjmpParsingContext == contextCompilation &&
-            (contextFile as? CjCodeFragment)?.compilationInputVersion == contextFragmentVersion) {
+        check(
+            context?.containingFile === contextFile && contextFile?.modificationStamp == contextStamp &&
+                contextFile?.viewProvider?.contents?.toString() == contextContents && context?.text == contextText &&
+                (contextFile as? CjFile)?.getCopyableUserData(ROOT_PARSER_SEED_KEY) === contextSeed &&
+                (contextFile as? CjFile)?.cjmpParsingContext == contextCompilation &&
+                (contextFile as? CjCodeFragment)?.compilationInputVersion == contextFragmentVersion,
+        ) {
             "A code fragment compilation cannot outlive its actual host context generation."
         }
     }
 }
 
 /** 无 String 分配地比较 CharSequence 与冻结全文是否一致。 */
-private fun charSequenceEquals(chars: CharSequence, expected: String): Boolean {
+private fun charSequenceEquals(
+    chars: CharSequence,
+    expected: String,
+): Boolean {
     val length = expected.length
     if (chars.length != length) return false
     for (i in 0 until length) {

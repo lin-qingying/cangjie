@@ -37,11 +37,12 @@ open class ProjectExtensionDescriptor<T : Any>(
     fun registerExtensionPoint(project: Project) {
         if (project.extensionArea.hasExtensionPoint(extensionPointName.name)) return
         // 与Core helper相同的类型协议直接交给公开扩展区，不让配置模块依赖headless装配实现。
-        val kind = if (extensionClass.isInterface || Modifier.isAbstract(extensionClass.modifiers)) {
-            ExtensionPoint.Kind.INTERFACE
-        } else {
-            ExtensionPoint.Kind.BEAN_CLASS
-        }
+        val kind =
+            if (extensionClass.isInterface || Modifier.isAbstract(extensionClass.modifiers)) {
+                ExtensionPoint.Kind.INTERFACE
+            } else {
+                ExtensionPoint.Kind.BEAN_CLASS
+            }
         project.extensionArea.registerExtensionPoint(
             extensionPointName.name,
             extensionClass.name,

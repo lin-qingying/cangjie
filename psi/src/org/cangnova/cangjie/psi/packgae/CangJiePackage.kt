@@ -38,9 +38,9 @@ import com.intellij.psi.util.PsiModificationTracker
 import com.intellij.util.Processors
 import com.intellij.util.containers.ContainerUtil
 import org.cangnova.cangjie.lang.CangJieLanguage
+import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CangJiePsiFacade
 import org.cangnova.cangjie.psi.CjFile
-import org.cangnova.cangjie.name.Name
 
 /**
  * Represents a CangJie package.
@@ -59,31 +59,34 @@ interface CangJiePackage :
      *
      * 默认基于包目录直接子文件按包名与组织名筛选；平台实现可直接从索引提供精确结果（含 `.cjo` 库包）。
      */
-    fun getPackageFiles(): Collection<CjFile> = directories.asSequence()
-        .flatMap { directory -> directory.files.asSequence() }
-        .filterIsInstance<CjFile>()
-        .filter { file ->
-            file.packageFqName.asString() == qualifiedName &&
-                (organizationName == null || file.packageDirective?.organizationName == organizationName)
-        }
-        .toList()
+    fun getPackageFiles(): Collection<CjFile> =
+        directories
+            .asSequence()
+            .flatMap { directory -> directory.files.asSequence() }
+            .filterIsInstance<CjFile>()
+            .filter { file ->
+                file.packageFqName.asString() == qualifiedName &&
+                    (organizationName == null || file.packageDirective?.organizationName == organizationName)
+            }.toList()
 }
-
 
 /**
  * 表示 `AbstractCangJiePackage`，承载仓颉 PSI中的语法节点、索引桩或辅助模型。
  */
 abstract class AbstractCangJiePackage(
-
     manager: PsiManager,
-    qualifiedName: String
+    qualifiedName: String,
 ) : PsiPackageBase(
-    manager, qualifiedName
-), CangJiePackage, Queryable {
+        manager,
+        qualifiedName,
+    ),
+    CangJiePackage,
+    Queryable {
     /**
      * 实现 `getLanguage` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
     override fun getLanguage(): Language = CangJieLanguage
+
     /**
      * 保存 `facade` 的内部状态，供仓颉 PSI实现维护节点缓存或解析上下文。
      */
@@ -126,16 +129,13 @@ abstract class AbstractCangJiePackage(
         directories.firstOrNull()?.navigate(requestFocus)
     }
 
-
     /**
      * 提供 `allScope` 操作，封装仓颉 PSI节点的访问、构造或判断逻辑。
      */
-    protected fun allScope(): GlobalSearchScope {
-        return GlobalSearchScope.allScope(
-            project
+    protected fun allScope(): GlobalSearchScope =
+        GlobalSearchScope.allScope(
+            project,
         )
-
-    }
 
     /**
      * 实现 `getAllDirectories` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。

@@ -37,62 +37,61 @@ import org.cangnova.cangjie.lang.CangJieLanguage
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.psi.psiUtil.deleteSemicolon
 import org.cangnova.cangjie.psi.psiUtil.getContainingCjFile
-import java.util.*
+import java.util.ArrayList
 
 /**
  * 表示 `CjBlockExpression`，承载仓颉 PSI中的语法节点、索引桩或辅助模型。
  */
-open class CjBlockExpression : LazyParseablePsiElement, CjElement, CjExpression, CjStatementExpression {
+open class CjBlockExpression :
+    LazyParseablePsiElement,
+    CjElement,
+    CjExpression,
+    CjStatementExpression {
     constructor(type: IElementType, text: CharSequence?) : super(type, text)
     constructor(text: CharSequence?) : super(CjNodeTypes.BLOCK, text)
 
     /**
      * 实现 `getLanguage` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
-    override fun getLanguage(): Language {
-        return CangJieLanguage
-    }
+    override fun getLanguage(): Language = CangJieLanguage
 
     /**
      * 实现 `toString` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
-    override fun toString(): String {
-        return node.elementType.toString()
-    }
+    override fun toString(): String = node.elementType.toString()
+
     /**
      * 实现 `getContainingCjFile` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
-    override fun getContainingCjFile(): CjFile {
-        return getContainingCjFile(this)
+    override fun getContainingCjFile(): CjFile = getContainingCjFile(this)
 
-    }
     /**
      * 实现 `getContainingFile` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
-    override fun getContainingFile(): PsiFile {
-        return super.getContainingFile()
-    }
+    override fun getContainingFile(): PsiFile = super.getContainingFile()
 
     /**
      * 实现 `getPsi` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
-    override fun <T : PsiElement> getPsi(clazz: Class<T>): T {
-        return super.getPsi(clazz)
-    }
+    override fun <T : PsiElement> getPsi(clazz: Class<T>): T = super.getPsi(clazz)
 
     /**
      * 实现 `acceptChildren` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
-    override fun <D> acceptChildren(visitor: CjVisitor<Unit, D>, data: D) {
+    override fun <D> acceptChildren(
+        visitor: CjVisitor<Unit, D>,
+        data: D,
+    ) {
         CjPsiUtil.visitChildren(this, visitor, data)
     }
 
     /**
      * 实现 `accept` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
-    override fun <R, D> accept(visitor: CjVisitor<R, D>, data: D): R? {
-        return visitor.visitBlockExpression(this, data)
-    }
+    override fun <R, D> accept(
+        visitor: CjVisitor<R, D>,
+        data: D,
+    ): R? = visitor.visitBlockExpression(this, data)
 
     /**
      * 实现 `accept` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
@@ -135,9 +134,7 @@ open class CjBlockExpression : LazyParseablePsiElement, CjElement, CjExpression,
     /**
      * 实现 `getPsiOrParent` 的仓颉 PSI协议回调，保持与 IntelliJ PSI 访问契约一致。
      */
-    override fun getPsiOrParent(): CjElement {
-        return this
-    }
+    override fun getPsiOrParent(): CjElement = this
 
     /**
      * 保存 `firstStatement`，供仓颉 PSI流程读取节点结构或语义信息。
@@ -211,13 +208,14 @@ open class CjBlockExpression : LazyParseablePsiElement, CjElement, CjExpression,
      */
     val returnStatements: Set<CjExpression>
         get() {
-            val returns: MutableSet<CjExpression> = HashSet(
-                java.util.List.of(
-                    *findChildrenByClass(
-                        CjReturnExpression::class.java,
+            val returns: MutableSet<CjExpression> =
+                HashSet(
+                    java.util.List.of(
+                        *findChildrenByClass(
+                            CjReturnExpression::class.java,
+                        ),
                     ),
-                ),
-            )
+                )
 
             val lastStatement = lastStatement
             if (lastStatement != null) {

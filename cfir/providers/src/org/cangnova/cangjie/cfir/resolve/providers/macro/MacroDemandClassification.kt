@@ -12,8 +12,10 @@ import org.cangnova.cangjie.parsing.MacroParsingScope
 enum class MacroCallSite {
     /** 宏附着在声明或声明级 annotation 位置。 */
     DECLARATION,
+
     /** 宏附着在形参或参数 annotation 位置。 */
     PARAMETER,
+
     /** 宏出现在表达式位置。 */
     EXPRESSION,
 }
@@ -24,10 +26,13 @@ enum class MacroCallSite {
 enum class MacroReplacementSlotType {
     /** 替换声明槽位。 */
     DECLARATION,
+
     /** 替换形参槽位。 */
     PARAMETER,
+
     /** 替换表达式槽位。 */
     EXPRESSION,
+
     /** 替换 annotation 槽位。 */
     ANNOTATION,
 }
@@ -38,6 +43,7 @@ enum class MacroReplacementSlotType {
 enum class MacroFailurePolicy {
     /** strict 模式下错误直接阻断 construction。 */
     STRICT,
+
     /** degraded 模式下错误可被转换为 typed placeholder。 */
     DEGRADED,
 }
@@ -101,13 +107,14 @@ data class PreArtifactDemandSnapshot(
 ) {
     /** 按外部包聚合的 surface demand，用于驱动 macro artifact preparation。 */
     val externalPackageDemandSurfaces: Map<FqName, List<MacroSurface>>
-        get() = buildMap<FqName, MutableList<MacroSurface>> {
-            for (decision in decisions) {
-                for (packageFqName in decision.externalPackageDemands) {
-                    getOrPut(packageFqName) { mutableListOf() }.add(decision.surface)
+        get() =
+            buildMap<FqName, MutableList<MacroSurface>> {
+                for (decision in decisions) {
+                    for (packageFqName in decision.externalPackageDemands) {
+                        getOrPut(packageFqName) { mutableListOf() }.add(decision.surface)
+                    }
                 }
             }
-        }
 }
 
 /**
@@ -178,6 +185,7 @@ class MacroDemandClassification private constructor(
 ) : CfirSessionComponent {
     /** 源码包指令及调用方明确声明的宏包事实；导入/限定调用文本本身不证明包存在。 */
     val knownMacroPackages: Set<FqName> = java.util.Collections.unmodifiableSet(LinkedHashSet(knownMacroPackages))
+
     /** 当前 construction routing 使用的内建普通 annotation 名称。 */
     val builtinAnnotationRegistry: Set<Name>
         get() = builtinRegistries.annotations
@@ -191,8 +199,9 @@ class MacroDemandClassification private constructor(
 
     /** 已冻结的最终 routing 决策；未冻结时访问会报错以避免二次推导。 */
     val finalDecisions: List<FinalMacroSurfaceDecision>
-        get() = frozenFinalDecisions
-            ?: error("Final macro surface decisions are not frozen for this session.")
+        get() =
+            frozenFinalDecisions
+                ?: error("Final macro surface decisions are not frozen for this session.")
 
     /**
      * 回填库、shared builtin 与 artifact 宏定义后冻结最终 routing 决策。
@@ -207,29 +216,31 @@ class MacroDemandClassification private constructor(
         failurePolicy: MacroFailurePolicy = MacroFailurePolicy.STRICT,
     ): List<FinalMacroSurfaceDecision> {
         frozenFinalDecisions?.let { return it }
-        val symbolIndex = buildMacroSymbolIndex(
-            pre = pre,
-            libraryDefinitions = libraryDefinitions,
-            sharedBuiltinDefinitions = sharedBuiltinDefinitions,
-            macroArtifactDefinitions = macroArtifactDefinitions,
-        )
-        val context = bindMacroImports(
-            pre = pre,
-            symbolIndex = symbolIndex,
-            defaultMacroImports = defaultMacroImports,
-            builtinRegistries = builtinRegistries,
-        )
-        val decisions = preArtifactSnapshot.decisions.map { snapshot ->
-            snapshot.toFinalDecision(context.forSurface(snapshot.surface), failurePolicy)
-        }
+        val symbolIndex =
+            buildMacroSymbolIndex(
+                pre = pre,
+                libraryDefinitions = libraryDefinitions,
+                sharedBuiltinDefinitions = sharedBuiltinDefinitions,
+                macroArtifactDefinitions = macroArtifactDefinitions,
+            )
+        val context =
+            bindMacroImports(
+                pre = pre,
+                symbolIndex = symbolIndex,
+                defaultMacroImports = defaultMacroImports,
+                builtinRegistries = builtinRegistries,
+            )
+        val decisions =
+            preArtifactSnapshot.decisions.map { snapshot ->
+                snapshot.toFinalDecision(context.forSurface(snapshot.surface), failurePolicy)
+            }
         frozenFinalDecisions = decisions
         return decisions
     }
 
     /** 在 artifact preparation 失败路径上冻结最终决策，仅保留已有 snapshot 与失败策略。 */
-    fun freezeFailurePath(failurePolicy: MacroFailurePolicy = MacroFailurePolicy.STRICT): List<FinalMacroSurfaceDecision> {
-        return freezeFinal(failurePolicy = failurePolicy)
-    }
+    fun freezeFailurePath(failurePolicy: MacroFailurePolicy = MacroFailurePolicy.STRICT): List<FinalMacroSurfaceDecision> =
+        freezeFinal(failurePolicy = failurePolicy)
 
     /** [MacroDemandClassification] 的构造入口。 */
     companion object {
@@ -246,32 +257,36 @@ class MacroDemandClassification private constructor(
             externalMacroPackages: Set<FqName> = emptySet(),
         ): MacroDemandClassification {
             val symbolIndex = buildMacroSymbolIndex(pre)
-            val context = bindMacroImports(
-                pre = pre,
-                symbolIndex = symbolIndex,
-                defaultMacroImports = defaultMacroImports,
-                builtinRegistries = builtinRegistries,
-            )
+            val context =
+                bindMacroImports(
+                    pre = pre,
+                    symbolIndex = symbolIndex,
+                    defaultMacroImports = defaultMacroImports,
+                    builtinRegistries = builtinRegistries,
+                )
             // 已知包种类仅用于生成 artifact demand；具体定义仍必须经 resolver 校验后冻结。
-            val knownMacroPackages = pre.files
-                .filter { it.isMacroPackage }
-                .mapTo(linkedSetOf()) { it.cfirFile.packageDirective.packageFqName }
-                .apply { addAll(externalMacroPackages) }
-            val knownNonMacroPackages = pre.files
-                .filterNot { it.isMacroPackage }
-                .mapTo(linkedSetOf()) { it.cfirFile.packageDirective.packageFqName }
-                .apply { removeAll(knownMacroPackages) }
-            val snapshots = pre.files.flatMap { preFile ->
-                preFile.surfaces.map { surface ->
-                    surface.toPreArtifactSnapshot(
-                        context.forFile(preFile.cfirFile),
-                        preFile,
-                        preFile.annotationMetadata,
-                        knownMacroPackages,
-                        knownNonMacroPackages,
-                    )
+            val knownMacroPackages =
+                pre.files
+                    .filter { it.isMacroPackage }
+                    .mapTo(linkedSetOf()) { it.cfirFile.packageDirective.packageFqName }
+                    .apply { addAll(externalMacroPackages) }
+            val knownNonMacroPackages =
+                pre.files
+                    .filterNot { it.isMacroPackage }
+                    .mapTo(linkedSetOf()) { it.cfirFile.packageDirective.packageFqName }
+                    .apply { removeAll(knownMacroPackages) }
+            val snapshots =
+                pre.files.flatMap { preFile ->
+                    preFile.surfaces.map { surface ->
+                        surface.toPreArtifactSnapshot(
+                            context.forFile(preFile.cfirFile),
+                            preFile,
+                            preFile.annotationMetadata,
+                            knownMacroPackages,
+                            knownNonMacroPackages,
+                        )
+                    }
                 }
-            }
             return MacroDemandClassification(
                 pre = pre,
                 preArtifactSnapshot = PreArtifactDemandSnapshot(snapshots),
@@ -295,46 +310,60 @@ private fun MacroSurface.toPreArtifactSnapshot(
     val annotationCarrier = replaceHandle.annotationCarrier
     val metadata = annotationCarrier?.let { annotationMetadataRegistry.snapshot(it) }
     val name = qualifiedName?.shortName()
-    val samePackage = name
-        ?.takeIf { !isQualifiedName || qualifiedName?.parent() == scopeContext.packageFqName }
-        ?.let { context.symbolIndex.samePackageMacroDef(scopeContext.packageFqName, it) }
-    val builtinNonMacro = name?.takeIf {
-        kind == MacroSurface.Kind.PLAIN &&
-            !isQualifiedName &&
-            samePackage == null &&
-            it in context.builtinNonMacroRegistry
-    }
-    val builtinMacro = name
-        ?.takeIf { !isQualifiedName && samePackage == null && it in context.builtinMacroRegistry }
-        ?.let { context.symbolIndex.lookupByFqName(FqName.topLevel(it)) }
-        ?.takeIf { it.source == MacroDefinitionEntry.Source.BUILTIN_MACRO }
+    val samePackage =
+        name
+            ?.takeIf { !isQualifiedName || qualifiedName?.parent() == scopeContext.packageFqName }
+            ?.let { context.symbolIndex.samePackageMacroDef(scopeContext.packageFqName, it) }
+    val builtinNonMacro =
+        name?.takeIf {
+            kind == MacroSurface.Kind.PLAIN &&
+                !isQualifiedName &&
+                samePackage == null &&
+                it in context.builtinNonMacroRegistry
+        }
+    val builtinMacro =
+        name
+            ?.takeIf { !isQualifiedName && samePackage == null && it in context.builtinMacroRegistry }
+            ?.let { context.symbolIndex.lookupByFqName(FqName.topLevel(it)) }
+            ?.takeIf { it.source == MacroDefinitionEntry.Source.BUILTIN_MACRO }
     val candidatePackages = collectImportCandidatePackages(preFile, context)
-    val demands = externalDemandPackages(
-        preFile = preFile,
-        samePackage = samePackage,
-        builtinNonMacro = builtinNonMacro,
-        builtinMacro = builtinMacro,
-        candidatePackages = candidatePackages,
-        knownMacroPackages = knownMacroPackages,
-        knownNonMacroPackages = knownNonMacroPackages,
-    )
-    val discoveryPackages = when {
-        preFile.isMacroPackage || isMacroDefinitionSignatureSurfaceForClassification() -> emptyList()
-        samePackage != null || builtinNonMacro != null || builtinMacro != null -> emptyList()
-        annotationCarrier != null && kind == MacroSurface.Kind.FORCED -> emptyList()
-        else -> candidatePackages.all
-    }
-    val candidateNames = if (name == null) emptyMap() else discoveryPackages.associateWith { packageFqName ->
-        val importedNames = preFile.cfirFile.imports.asSequence()
-            .filter { !it.isAllUnder && it.importedFqName?.parent() == packageFqName }
-            .filter { it.aliasName == name || (it.aliasName == null && it.importedFqName?.shortName() == name) }
-            .mapNotNull { it.importedFqName?.shortName() }
-            .toSet()
-        if (importedNames.isEmpty()) setOf(name) else importedNames
-    }
-    val sourceDefinitions = candidateNames.flatMap { (packageFqName, names) ->
-        names.flatMap { context.symbolIndex.lookupCandidatesByFqName(packageFqName.child(it)) }
-    }.filter { it.source == MacroDefinitionEntry.Source.SOURCE_PACKAGE }
+    val demands =
+        externalDemandPackages(
+            preFile = preFile,
+            samePackage = samePackage,
+            builtinNonMacro = builtinNonMacro,
+            builtinMacro = builtinMacro,
+            candidatePackages = candidatePackages,
+            knownMacroPackages = knownMacroPackages,
+            knownNonMacroPackages = knownNonMacroPackages,
+        )
+    val discoveryPackages =
+        when {
+            preFile.isMacroPackage || isMacroDefinitionSignatureSurfaceForClassification() -> emptyList()
+            samePackage != null || builtinNonMacro != null || builtinMacro != null -> emptyList()
+            annotationCarrier != null && kind == MacroSurface.Kind.FORCED -> emptyList()
+            else -> candidatePackages.all
+        }
+    val candidateNames =
+        if (name == null) {
+            emptyMap()
+        } else {
+            discoveryPackages.associateWith { packageFqName ->
+                val importedNames =
+                    preFile.cfirFile.imports
+                        .asSequence()
+                        .filter { !it.isAllUnder && it.importedFqName?.parent() == packageFqName }
+                        .filter { it.aliasName == name || (it.aliasName == null && it.importedFqName?.shortName() == name) }
+                        .mapNotNull { it.importedFqName?.shortName() }
+                        .toSet()
+                if (importedNames.isEmpty()) setOf(name) else importedNames
+            }
+        }
+    val sourceDefinitions =
+        candidateNames
+            .flatMap { (packageFqName, names) ->
+                names.flatMap { context.symbolIndex.lookupCandidatesByFqName(packageFqName.child(it)) }
+            }.filter { it.source == MacroDefinitionEntry.Source.SOURCE_PACKAGE }
     val sourceDemands = sourceDefinitions.flatMapTo(linkedSetOf()) { listOf(it.packageFqName, it.executablePackageFqName) }
     val allDemands = (demands + sourceDemands).distinct()
     val allCandidateNames = candidateNames.toMutableMap()
@@ -369,50 +398,74 @@ private fun PreArtifactSurfaceSnapshot.toFinalDecision(
     val name = qualifiedName?.shortName()
     // FQN 可以由裸名称补齐；只有 raw syntax 明确记录的限定形式才参与限定查询。
     val qualifier = qualifiedName?.parent()?.takeIf { surface.isQualifiedName }
-    val resolution = when {
-        name == null -> MacroResolution.Unresolved(Name.special("<missing>"))
-        samePackageResult != null -> MacroResolution.SamePackage(samePackageResult)
-        annotationCarrier != null && kind == MacroSurface.Kind.FORCED -> MacroResolution.CustomAnnotation(name)
-        builtinNonMacroResult != null -> MacroResolution.BuiltinNonMacro(builtinNonMacroResult)
-        else -> context.resolveMacroCall(
-            callPackage = surface.scopeContext.packageFqName,
-            qualifier = qualifier,
-            name = name,
-            sourceModuleName = surface.scopeContext.sourceModuleName,
-            kind = surface.kind,
-            hasParenthesis = surface.hasParenthesis,
-            allowsDeclarationInputParenthesisOmission = surface is MacroSurfaceDecl || surface is MacroSurfaceParam,
-            allowBuiltinNonMacro = false,
-            hasAttr = surface.hasAttr,
-        ).let { resolved ->
-            if (annotationCarrier != null && resolved is MacroResolution.Unresolved) {
+    val resolution =
+        when {
+            name == null -> {
+                MacroResolution.Unresolved(Name.special("<missing>"))
+            }
+
+            samePackageResult != null -> {
+                MacroResolution.SamePackage(samePackageResult)
+            }
+
+            annotationCarrier != null && kind == MacroSurface.Kind.FORCED -> {
                 MacroResolution.CustomAnnotation(name)
-            } else {
-                resolved
+            }
+
+            builtinNonMacroResult != null -> {
+                MacroResolution.BuiltinNonMacro(builtinNonMacroResult)
+            }
+
+            else -> {
+                context
+                    .resolveMacroCall(
+                        callPackage = surface.scopeContext.packageFqName,
+                        qualifier = qualifier,
+                        name = name,
+                        sourceModuleName = surface.scopeContext.sourceModuleName,
+                        kind = surface.kind,
+                        hasParenthesis = surface.hasParenthesis,
+                        allowsDeclarationInputParenthesisOmission = surface is MacroSurfaceDecl || surface is MacroSurfaceParam,
+                        allowBuiltinNonMacro = false,
+                        hasAttr = surface.hasAttr,
+                    ).let { resolved ->
+                        if (annotationCarrier != null && resolved is MacroResolution.Unresolved) {
+                            MacroResolution.CustomAnnotation(name)
+                        } else {
+                            resolved
+                        }
+                    }
             }
         }
-    }
-    val parserMode = when {
-        resolution is MacroResolution.CustomAnnotation -> MacroFragmentParser.Mode.CUSTOM_ANNOTATION
-        surface.parsingFacts?.scope is MacroParsingScope.Expression -> MacroFragmentParser.Mode.EXPRESSION
-        else -> MacroFragmentParser.Mode.DECLARATION
-    }
-    val slotType = when {
-        resolution is MacroResolution.CustomAnnotation -> MacroReplacementSlotType.ANNOTATION
-        else -> surface.slotType()
-    }
-    val blockedDiagnostic = (resolution as? MacroResolution.SamePackage)?.let { samePackage ->
-        MacroConstructionDiagnostic(
-            severity = MacroConstructionDiagnostic.Severity.ERROR,
-            message = "Macro call `@${samePackage.sourceEntry.name.asString()}` cannot resolve to a macro definition declared in the same package `${surface.scopeContext.packageFqName.asString()}`.",
-            originSurfaceId = surface.surfaceId,
-            kind = MacroConstructionDiagnostic.Kind.MACRO_SAME_PACKAGE_DEF_CALL,
-        )
-    }
-    val resolvedDemandPackage = (resolution as? MacroResolution.Resolved)
-        ?.entry
-        ?.packageFqName
-        ?: explicitPackageDemands.singleOrNull()
+    val parserMode =
+        when {
+            resolution is MacroResolution.CustomAnnotation -> MacroFragmentParser.Mode.CUSTOM_ANNOTATION
+            surface.parsingFacts?.scope is MacroParsingScope.Expression -> MacroFragmentParser.Mode.EXPRESSION
+            else -> MacroFragmentParser.Mode.DECLARATION
+        }
+    val slotType =
+        when {
+            resolution is MacroResolution.CustomAnnotation -> MacroReplacementSlotType.ANNOTATION
+            else -> surface.slotType()
+        }
+    val blockedDiagnostic =
+        (resolution as? MacroResolution.SamePackage)?.let { samePackage ->
+            MacroConstructionDiagnostic(
+                severity = MacroConstructionDiagnostic.Severity.ERROR,
+                message = (
+                    "Macro call `@${samePackage.sourceEntry.name.asString()}` cannot resolve to a " +
+                        "macro definition declared in the same package `" +
+                        "${surface.scopeContext.packageFqName.asString()}`."
+                ),
+                originSurfaceId = surface.surfaceId,
+                kind = MacroConstructionDiagnostic.Kind.MACRO_SAME_PACKAGE_DEF_CALL,
+            )
+        }
+    val resolvedDemandPackage =
+        (resolution as? MacroResolution.Resolved)
+            ?.entry
+            ?.packageFqName
+            ?: explicitPackageDemands.singleOrNull()
     return FinalMacroSurfaceDecision(
         surface = surface,
         callSite = callSite,
@@ -420,8 +473,9 @@ private fun PreArtifactSurfaceSnapshot.toFinalDecision(
         annotationCarrier = annotationCarrier,
         resolution = resolution,
         parserMode = parserMode,
-        localConstruction = resolution !is MacroResolution.SamePackage &&
-            resolution !is MacroResolution.BuiltinAnnotation,
+        localConstruction =
+            resolution !is MacroResolution.SamePackage &&
+                resolution !is MacroResolution.BuiltinAnnotation,
         executorRequired = resolution is MacroResolution.Resolved,
         externalPackageDemand = resolvedDemandPackage,
         failurePolicy = failurePolicy,
@@ -430,18 +484,20 @@ private fun PreArtifactSurfaceSnapshot.toFinalDecision(
 }
 
 /** 推导 surface 的语义调用位置。 */
-private fun MacroSurface.callSite(): MacroCallSite = when (this) {
-    is MacroSurfaceExpr -> MacroCallSite.EXPRESSION
-    is MacroSurfaceParam -> MacroCallSite.PARAMETER
-    else -> MacroCallSite.DECLARATION
-}
+private fun MacroSurface.callSite(): MacroCallSite =
+    when (this) {
+        is MacroSurfaceExpr -> MacroCallSite.EXPRESSION
+        is MacroSurfaceParam -> MacroCallSite.PARAMETER
+        else -> MacroCallSite.DECLARATION
+    }
 
 /** 推导 surface 对应的 stable splice 槽位类型。 */
-private fun MacroSurface.slotType(): MacroReplacementSlotType = when (this) {
-    is MacroSurfaceExpr -> MacroReplacementSlotType.EXPRESSION
-    is MacroSurfaceParam -> MacroReplacementSlotType.PARAMETER
-    else -> MacroReplacementSlotType.DECLARATION
-}
+private fun MacroSurface.slotType(): MacroReplacementSlotType =
+    when (this) {
+        is MacroSurfaceExpr -> MacroReplacementSlotType.EXPRESSION
+        is MacroSurfaceParam -> MacroReplacementSlotType.PARAMETER
+        else -> MacroReplacementSlotType.DECLARATION
+    }
 
 /** 区分显式导入与通配导入推导出的候选包，避免普通通配导入在源码顺序靠前时遮蔽真实宏包。 */
 private data class ImportCandidatePackages(
@@ -458,14 +514,19 @@ private fun MacroSurface.collectImportCandidatePackages(
 ): ImportCandidatePackages {
     val name = qualifiedName?.shortName() ?: return ImportCandidatePackages(emptyList(), emptyList())
     if (isQualifiedName) {
-        val qualifier = qualifiedName?.parent()
-            ?.takeUnless { it.isRoot || it == scopeContext.packageFqName }
-            ?: return ImportCandidatePackages(emptyList(), emptyList())
+        val qualifier =
+            qualifiedName
+                ?.parent()
+                ?.takeUnless { it.isRoot || it == scopeContext.packageFqName }
+                ?: return ImportCandidatePackages(emptyList(), emptyList())
         // 写出的 qualifier 可能是包别名（`import FFF as TT` 的 `@TT.M`）：
         // demand 必须指向真实宏包 FFF，否则 artifact preparation 找不到编译源根。
-        val aliasImport = if (qualifier.pathSegments().size == 1) {
-            context.importBindings.firstOrNull { !it.isAllUnder && it.aliasName == qualifier.shortName() }
-        } else null
+        val aliasImport =
+            if (qualifier.pathSegments().size == 1) {
+                context.importBindings.firstOrNull { !it.isAllUnder && it.aliasName == qualifier.shortName() }
+            } else {
+                null
+            }
         if (aliasImport != null && aliasImport.resolvedTargets.isNotEmpty()) {
             return ImportCandidatePackages(emptyList(), emptyList())
         }
@@ -504,14 +565,15 @@ private fun MacroSurface.externalDemandPackages(
 ): List<FqName> {
     if (preFile.isMacroPackage || isMacroDefinitionSignatureSurfaceForClassification()) return emptyList()
     if (samePackage != null || builtinNonMacro != null || builtinMacro != null) return emptyList()
-    val rawQualifiedPackage = qualifiedName
-        ?.parent()
-        ?.takeIf { isQualifiedName }
-        ?.takeUnless {
-            it.isRoot ||
-                it == scopeContext.packageFqName ||
-                it == preFile.cfirFile.packageDirective.packageFqName
-        }
+    val rawQualifiedPackage =
+        qualifiedName
+            ?.parent()
+            ?.takeIf { isQualifiedName }
+            ?.takeUnless {
+                it.isRoot ||
+                    it == scopeContext.packageFqName ||
+                    it == preFile.cfirFile.packageDirective.packageFqName
+            }
     // 包别名还原与 [collectImportCandidatePackages] 保持同一口径：
     // `@TT.M` 的 TT 经 `import FFF as TT` 解析到真实宏包 FFF。
     val qualifiedPackage = rawQualifiedPackage?.let { candidatePackages.explicit.singleOrNull() }
@@ -521,8 +583,10 @@ private fun MacroSurface.externalDemandPackages(
         if (hasParenthesis) {
             if (qualifiedPackage != null) return listOf(qualifiedPackage)
             if (candidatePackages.explicit.isNotEmpty()) return candidatePackages.explicit
-            return candidatePackages.wildcard.filterNot { it in knownNonMacroPackages ||
-                (!isKnownMacro(it) && isKnownNonMacroStdlibPackage(it)) }
+            return candidatePackages.wildcard.filterNot {
+                it in knownNonMacroPackages ||
+                    (!isKnownMacro(it) && isKnownNonMacroStdlibPackage(it))
+            }
         }
         return listOfNotNull(qualifiedPackage)
             .plus(candidatePackages.all)
@@ -554,11 +618,12 @@ private fun isKnownNonMacroStdlibPackage(fqName: FqName): Boolean {
  * annotation surface 不能无差别对所有 import 发起 artifact demand，否则普通 annotation
  * import 会被误判为宏包缺失；这里只对官方标准宏包、同项目宏包及调用方已声明的宏包开放。
  */
-private val OFFICIAL_STDLIB_MACRO_PACKAGES: Set<FqName> = setOf(
-    StandardNames.STD_DERIVING_PACKAGE_FQ_NAME,
-    StandardNames.STD_UNITTEST_TESTMACRO_PACKAGE_FQ_NAME,
-    StandardNames.STD_UNITTEST_MOCK_MOCKMACRO_PACKAGE_FQ_NAME,
-)
+private val OFFICIAL_STDLIB_MACRO_PACKAGES: Set<FqName> =
+    setOf(
+        StandardNames.STD_DERIVING_PACKAGE_FQ_NAME,
+        StandardNames.STD_UNITTEST_TESTMACRO_PACKAGE_FQ_NAME,
+        StandardNames.STD_UNITTEST_MOCK_MOCKMACRO_PACKAGE_FQ_NAME,
+    )
 
 /** 类型解析的注解命名空间和 artifact demand 共用官方标准库宏包事实。 */
 fun isOfficialStdlibMacroPackage(fqName: FqName): Boolean = fqName in OFFICIAL_STDLIB_MACRO_PACKAGES

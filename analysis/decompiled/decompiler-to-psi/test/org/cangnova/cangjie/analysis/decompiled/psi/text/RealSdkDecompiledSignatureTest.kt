@@ -124,27 +124,30 @@ class RealSdkDecompiledSignatureTest {
     fun macroPackageCjoDeserializesMacroStubsAndDecompilesMacroHeader() =
         withCoreEnvironment {
             val fileStub = buildFileStub("std", "std.unittest.testmacro.cjo", "std.unittest.testmacro")
-            val packageDirective = fileStub.childrenStubs
-                .filterIsInstance<CangJiePackageDirectiveStub>()
-                .firstOrNull()
+            val packageDirective =
+                fileStub.childrenStubs
+                    .filterIsInstance<CangJiePackageDirectiveStub>()
+                    .firstOrNull()
             assertTrue(
                 packageDirective?.isMacroPackage == true,
                 "std.unittest.testmacro 的包指令桩应标记 isMacroPackage=true",
             )
 
-            val macroNames = fileStub.childrenStubs
-                .filterIsInstance<CangJieMacroStub>()
-                .mapNotNull { it.name }
-                .toSet()
+            val macroNames =
+                fileStub.childrenStubs
+                    .filterIsInstance<CangJieMacroStub>()
+                    .mapNotNull { it.name }
+                    .toSet()
             assertTrue(
                 "Test" in macroNames && "TestCase" in macroNames,
                 "std.unittest.testmacro.cjo 应产出 Test/TestCase 的 CangJieMacroStub，实际 macroStubs=$macroNames",
             )
 
-            val functionNames = fileStub.childrenStubs
-                .filterIsInstance<CangJieNamedFunctionStub>()
-                .mapNotNull { it.name }
-                .toSet()
+            val functionNames =
+                fileStub.childrenStubs
+                    .filterIsInstance<CangJieNamedFunctionStub>()
+                    .mapNotNull { it.name }
+                    .toSet()
             assertFalse(
                 "Test" in functionNames,
                 "Test 宏不应再退化成 CangJieNamedFunctionStub，实际 functionStubs=$functionNames",

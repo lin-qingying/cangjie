@@ -3,8 +3,8 @@ package org.cangnova.cangjie.cfir.resolve.providers.macro
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.CfirSessionComponent
 import org.cangnova.cangjie.cfir.types.ConeDiagnostic
-import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
 
@@ -42,12 +42,22 @@ interface CfirMacroSemanticAvailability : CfirSessionComponent {
 val CfirSession.macroSemanticAvailabilityOrNull: CfirMacroSemanticAvailability? by CfirSession.nullableSessionComponentAccessor()
 
 /** 空查找携带明确的不完整依赖原因；这不是未声明结论，也不包装成隐藏诊断。 */
-class ConeMacroSemanticIncompleteDiagnostic(val dependency: CfirMacroSemanticDependency) : ConeDiagnostic {
+class ConeMacroSemanticIncompleteDiagnostic(
+    val dependency: CfirMacroSemanticDependency,
+) : ConeDiagnostic {
     override val reason: String get() = "${dependency.state}: ${dependency.macroName}: ${dependency.reason}"
 }
 
-fun CfirSession.macroNamespaceIncompleteDiagnostics(packageFqName: FqName, ownerClassId: ClassId? = null, organizationName: Name? = null): List<ConeDiagnostic> =
-    macroSemanticAvailabilityOrNull?.current()?.dependencies.orEmpty()
-        .filter { it.affectsNamespace && it.packageFqName == packageFqName && it.ownerClassId == ownerClassId &&
-            (organizationName == null || it.organizationName == organizationName) }
-        .map(::ConeMacroSemanticIncompleteDiagnostic)
+fun CfirSession.macroNamespaceIncompleteDiagnostics(
+    packageFqName: FqName,
+    ownerClassId: ClassId? = null,
+    organizationName: Name? = null,
+): List<ConeDiagnostic> =
+    macroSemanticAvailabilityOrNull
+        ?.current()
+        ?.dependencies
+        .orEmpty()
+        .filter {
+            it.affectsNamespace && it.packageFqName == packageFqName && it.ownerClassId == ownerClassId &&
+                (organizationName == null || it.organizationName == organizationName)
+        }.map(::ConeMacroSemanticIncompleteDiagnostic)

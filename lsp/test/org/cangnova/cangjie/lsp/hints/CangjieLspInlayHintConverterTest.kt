@@ -5,8 +5,8 @@ import org.cangnova.cangjie.codeinsight.hints.CangJieInlayHintKind
 import org.cangnova.cangjie.codeinsight.hints.CangJieInlayHintLabelPart
 import org.cangnova.cangjie.codeinsight.hints.CangJieInlayHintTarget
 import org.cangnova.cangjie.lsp.state.LspTextDocument
-import org.eclipse.lsp4j.Position
 import org.eclipse.lsp4j.InlayHintKind
+import org.eclipse.lsp4j.Position
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -24,14 +24,15 @@ class CangjieLspInlayHintConverterTest {
     @Test
     fun `type hint converts position label padding and tooltip`() {
         val document = document("let a = 1\nlet b = Square()\n")
-        val hint = hint(
-            offset = document.analysisText.indexOf("Square()"),
-            kind = CangJieInlayHintKind.TYPE,
-            label = listOf(": ", "Square"),
-            paddingLeft = true,
-            paddingRight = false,
-            tooltip = "inferred type",
-        )
+        val hint =
+            hint(
+                offset = document.analysisText.indexOf("Square()"),
+                kind = CangJieInlayHintKind.TYPE,
+                label = listOf(": ", "Square"),
+                paddingLeft = true,
+                paddingRight = false,
+                tooltip = "inferred type",
+            )
 
         val converted = CangjieLspInlayHintConverter.toInlayHint(document, hint)
 
@@ -52,14 +53,16 @@ class CangjieLspInlayHintConverterTest {
     fun `kinds map to protocol values and other stays unset`() {
         val document = document("f()")
 
-        val parameter = CangjieLspInlayHintConverter.toInlayHint(
-            document,
-            hint(1, CangJieInlayHintKind.PARAMETER_NAME, listOf("value")),
-        )
-        val other = CangjieLspInlayHintConverter.toInlayHint(
-            document,
-            hint(1, CangJieInlayHintKind.OTHER, listOf("custom")),
-        )
+        val parameter =
+            CangjieLspInlayHintConverter.toInlayHint(
+                document,
+                hint(1, CangJieInlayHintKind.PARAMETER_NAME, listOf("value")),
+            )
+        val other =
+            CangjieLspInlayHintConverter.toInlayHint(
+                document,
+                hint(1, CangJieInlayHintKind.OTHER, listOf("custom")),
+            )
 
         assertEquals(InlayHintKind.Parameter, parameter.kind)
         assertNull(other.kind, "OTHER 不应映射到协议类别")
@@ -75,10 +78,11 @@ class CangjieLspInlayHintConverterTest {
         val document = document(rawText)
         val analysisOffset = document.analysisText.indexOf("2")
 
-        val converted = CangjieLspInlayHintConverter.toInlayHint(
-            document,
-            hint(analysisOffset, CangJieInlayHintKind.TYPE, listOf(": Int64")),
-        )
+        val converted =
+            CangjieLspInlayHintConverter.toInlayHint(
+                document,
+                hint(analysisOffset, CangJieInlayHintKind.TYPE, listOf(": Int64")),
+            )
 
         assertEquals(Position(1, 8), converted.position)
     }
@@ -93,19 +97,19 @@ class CangjieLspInlayHintConverterTest {
         paddingLeft: Boolean = false,
         paddingRight: Boolean = false,
         tooltip: String? = null,
-    ): CangJieInlayHint = CangJieInlayHint(
-        offset = offset,
-        paddingLeft = paddingLeft,
-        paddingRight = paddingRight,
-        kind = kind,
-        target = CangJieInlayHintTarget.LOCAL_VARIABLE_TYPE,
-        label = label.map { CangJieInlayHintLabelPart(it) },
-        tooltip = tooltip,
-    )
+    ): CangJieInlayHint =
+        CangJieInlayHint(
+            offset = offset,
+            paddingLeft = paddingLeft,
+            paddingRight = paddingRight,
+            kind = kind,
+            target = CangJieInlayHintTarget.LOCAL_VARIABLE_TYPE,
+            label = label.map { CangJieInlayHintLabelPart(it) },
+            tooltip = tooltip,
+        )
 
     /**
      * 构造测试用文档快照。
      */
-    private fun document(text: String): LspTextDocument =
-        LspTextDocument("file:///hint.cj", "cangjie", 1, text)
+    private fun document(text: String): LspTextDocument = LspTextDocument("file:///hint.cj", "cangjie", 1, text)
 }

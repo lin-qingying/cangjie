@@ -235,21 +235,37 @@ internal sealed interface ModCommandData {
                         newText = normalizePackageFirst(command.oldText, command.newText),
                     )
                 }
+
                 is ModCreateFile -> {
                     val uri = command.file.url.lspUri() ?: return null
-                    val content = when (val fileContent = command.content) {
-                        is ModCreateFile.Directory -> CreateFile.Content.Directory
-                        is ModCreateFile.Text -> CreateFile.Content.Text(fileContent.text)
-                        is ModCreateFile.Binary ->
-                            CreateFile.Content.Binary(Base64.getEncoder().encodeToString(fileContent.bytes))
-                    }
+                    val content =
+                        when (val fileContent = command.content) {
+                            is ModCreateFile.Directory -> {
+                                CreateFile.Content.Directory
+                            }
+
+                            is ModCreateFile.Text -> {
+                                CreateFile.Content.Text(fileContent.text)
+                            }
+
+                            is ModCreateFile.Binary -> {
+                                CreateFile.Content.Binary(Base64.getEncoder().encodeToString(fileContent.bytes))
+                            }
+                        }
                     CreateFile(uri, content)
                 }
-                is ModDeleteFile -> DeleteFile(command.file.url.lspUri() ?: return null)
-                is ModMoveFile -> MoveFile(
-                    fileUri = command.file.lspUri(document, sourceVirtualFile) ?: return null,
-                    targetUri = command.targetFile.url.lspUri() ?: return null,
-                )
+
+                is ModDeleteFile -> {
+                    DeleteFile(command.file.url.lspUri() ?: return null)
+                }
+
+                is ModMoveFile -> {
+                    MoveFile(
+                        fileUri = command.file.lspUri(document, sourceVirtualFile) ?: return null,
+                        targetUri = command.targetFile.url.lspUri() ?: return null,
+                    )
+                }
+
                 is ModNavigate -> {
                     val uri = command.file.lspUri(document, sourceVirtualFile) ?: return null
                     Navigate(
@@ -345,11 +361,12 @@ internal sealed interface ModCommandData {
         private fun VirtualFile.lspUri(
             document: LspTextDocument,
             sourceVirtualFile: VirtualFile,
-        ): String? = if (this == sourceVirtualFile || url == sourceVirtualFile.url) {
-            document.uri
-        } else {
-            url.lspUri()
-        }
+        ): String? =
+            if (this == sourceVirtualFile || url == sourceVirtualFile.url) {
+                document.uri
+            } else {
+                url.lspUri()
+            }
     }
 }
 
@@ -361,18 +378,26 @@ internal sealed interface ModCommandData {
  * 挤到 import 之后（D12）。仓颉语法要求 `package` 必须位于文件首条声明，这里在把平台
  * 文本更新转成协议编辑前做一次最小归位；其它文本差异保持原样。
  */
-internal fun normalizePackageFirst(oldText: String, newText: String): String {
-    val packageLine = oldText.lineSequence()
-        .map { it.trimEnd('\r') }
-        .firstOrNull { it.trimStart().startsWith("package ") }
-        ?.trim()
-        ?: return newText
-    val firstNonEmpty = newText.lineSequence()
-        .map { it.trim() }
-        .firstOrNull { it.isNotEmpty() }
+internal fun normalizePackageFirst(
+    oldText: String,
+    newText: String,
+): String {
+    val packageLine =
+        oldText
+            .lineSequence()
+            .map { it.trimEnd('\r') }
+            .firstOrNull { it.trimStart().startsWith("package ") }
+            ?.trim()
+            ?: return newText
+    val firstNonEmpty =
+        newText
+            .lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() }
     if (firstNonEmpty == packageLine) return newText
-    val match = Regex("(?m)^[ \\t]*" + Regex.escape(packageLine) + "[ \\t]*(?:\\r?\\n|$)").find(newText)
-        ?: return newText
+    val match =
+        Regex("(?m)^[ \\t]*" + Regex.escape(packageLine) + "[ \\t]*(?:\\r?\\n|$)").find(newText)
+            ?: return newText
     val before = newText.substring(0, match.range.first)
     val after = newText.substring(match.range.last + 1)
     val leading = before.trimStart('\n', '\r')

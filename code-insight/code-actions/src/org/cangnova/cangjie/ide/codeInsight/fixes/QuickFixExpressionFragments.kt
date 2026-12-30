@@ -16,17 +16,25 @@ import java.util.concurrent.ConcurrentHashMap
  * 使用者只分析这些片段，不得修改片段 PSI、文档或导入表。
  */
 internal object QuickFixExpressionFragments {
-    private data class Input(val text: String, val imports: String?)
+    private data class Input(
+        val text: String,
+        val imports: String?,
+    )
 
-    fun get(text: String, context: PsiElement, imports: String? = null): CjExpressionCodeFragment {
+    fun get(
+        text: String,
+        context: PsiElement,
+        imports: String? = null,
+    ): CjExpressionCodeFragment {
         require(context.isValid) { "代码修复分析需要有效的源码上下文" }
-        val fragments = CachedValuesManager.getCachedValue(context) {
-            CachedValueProvider.Result.create(
-                ConcurrentHashMap<Input, CjExpressionCodeFragment>(),
-                requireNotNull(context.containingFile),
-                ProjectRootModificationTracker.getInstance(context.project),
-            )
-        }
+        val fragments =
+            CachedValuesManager.getCachedValue(context) {
+                CachedValueProvider.Result.create(
+                    ConcurrentHashMap<Input, CjExpressionCodeFragment>(),
+                    requireNotNull(context.containingFile),
+                    ProjectRootModificationTracker.getInstance(context.project),
+                )
+            }
         return fragments.computeIfAbsent(Input(text, imports)) {
             CjExpressionCodeFragment(context.project, "fragment.cj", it.text, it.imports, context)
         }

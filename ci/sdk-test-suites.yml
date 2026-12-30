@@ -22,6 +22,16 @@
       "artifact": "sdk-macro-lsp"
     },
     {
+      "id": "binary-lsp",
+      "gradleTask": "sdkCompatibilityTest",
+      "sdkRequiredTask": "sdkRequiredTest",
+      "components": ["cjc", "stdlib"],
+      "triggers": ["pull_request", "push", "workflow_dispatch"],
+      "profiles": ["pr", "nightly", "release"],
+      "timeoutMinutes": 60,
+      "artifact": "sdk-binary-lsp"
+    },
+    {
       "id": "cjd-sidecar",
       "gradleTask": "sdkCompatibilityTest",
       "sdkRequiredTask": "sdkRequiredTest",

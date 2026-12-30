@@ -13,8 +13,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.builder.buildFile
 import org.cangnova.cangjie.cfir.declarations.builder.buildImport
 import org.cangnova.cangjie.cfir.declarations.builder.buildMacroDeclaration
-import org.cangnova.cangjie.cfir.declarations.builder.buildValueParameter
 import org.cangnova.cangjie.cfir.declarations.builder.buildPackageDirective
+import org.cangnova.cangjie.cfir.declarations.builder.buildValueParameter
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProviderImpl
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -496,26 +496,30 @@ class MacroConstructionArchitectureTest {
     @Test
     fun `wildcard stdlib import before macro package does not hijack expression macro demand`() {
         val fixture = Fixture()
-        val macroFile = fixture.file(
-            packageName = "cjprobe526live.macros",
-            declarations = listOf(fixture.macroDeclaration("EmitMarker", "cjprobe526live.macros")),
-            isMacroPackage = true,
-        )
-        val callerFile = fixture.file(
-            packageName = "cjprobe526live",
-            imports = listOf(
-                fixture.import("std.collection", isAllUnder = true),
-                fixture.import("cjprobe526live.macros", isAllUnder = true),
-            ),
-        )
+        val macroFile =
+            fixture.file(
+                packageName = "cjprobe526live.macros",
+                declarations = listOf(fixture.macroDeclaration("EmitMarker", "cjprobe526live.macros")),
+                isMacroPackage = true,
+            )
+        val callerFile =
+            fixture.file(
+                packageName = "cjprobe526live",
+                imports =
+                    listOf(
+                        fixture.import("std.collection", isAllUnder = true),
+                        fixture.import("cjprobe526live.macros", isAllUnder = true),
+                    ),
+            )
         val callSurface = expressionRoutingSurface(id = 1001L, sourceName = "EmitMarker", packageName = "cjprobe526live")
-        val pre = buildPreMacroRawFiles(
-            fixture.session,
-            listOf(
-                PreMacroCfirFile(macroFile, annotationMetadata = CfirAnnotationMetadataBuilder()),
-                PreMacroCfirFile(callerFile, surfaces = listOf(callSurface), annotationMetadata = CfirAnnotationMetadataBuilder()),
-            ),
-        )
+        val pre =
+            buildPreMacroRawFiles(
+                fixture.session,
+                listOf(
+                    PreMacroCfirFile(macroFile, annotationMetadata = CfirAnnotationMetadataBuilder()),
+                    PreMacroCfirFile(callerFile, surfaces = listOf(callSurface), annotationMetadata = CfirAnnotationMetadataBuilder()),
+                ),
+            )
 
         val classification = MacroDemandClassification.create(pre)
         val demandedPackages = classification.preArtifactSnapshot.externalPackageDemandSurfaces.keys
@@ -523,7 +527,9 @@ class MacroConstructionArchitectureTest {
         assertEquals(setOf(FqName("cjprobe526live.macros")), demandedPackages)
         assertEquals(
             FqName("cjprobe526live.macros"),
-            classification.preArtifactSnapshot.decisions.single().externalPackageDemand,
+            classification.preArtifactSnapshot.decisions
+                .single()
+                .externalPackageDemand,
         )
     }
 
@@ -534,40 +540,61 @@ class MacroConstructionArchitectureTest {
     @Test
     fun `wildcard demand skips non-macro stdlib packages and preserves multiple known macro packages`() {
         val fixture = Fixture()
-        val callerWithExternal = fixture.file(
-            packageName = "app",
-            imports = listOf(
-                fixture.import("std.collection", isAllUnder = true),
-                fixture.import("ext.precompiled.macros", isAllUnder = true),
-            ),
-        )
+        val callerWithExternal =
+            fixture.file(
+                packageName = "app",
+                imports =
+                    listOf(
+                        fixture.import("std.collection", isAllUnder = true),
+                        fixture.import("ext.precompiled.macros", isAllUnder = true),
+                    ),
+            )
         val externalCall = expressionRoutingSurface(id = 1002L, sourceName = "Gen", packageName = "app")
-        val preExternal = buildPreMacroRawFiles(
-            fixture.session,
-            listOf(PreMacroCfirFile(callerWithExternal, surfaces = listOf(externalCall), annotationMetadata = CfirAnnotationMetadataBuilder())),
-        )
+        val preExternal =
+            buildPreMacroRawFiles(
+                fixture.session,
+                listOf(
+                    PreMacroCfirFile(
+                        callerWithExternal,
+                        surfaces = listOf(externalCall),
+                        annotationMetadata = CfirAnnotationMetadataBuilder(),
+                    ),
+                ),
+            )
         assertEquals(
             setOf(FqName("ext.precompiled.macros")),
-            MacroDemandClassification.create(preExternal).preArtifactSnapshot.externalPackageDemandSurfaces.keys,
+            MacroDemandClassification
+                .create(preExternal)
+                .preArtifactSnapshot.externalPackageDemandSurfaces.keys,
         )
 
-        val callerWithTwoMacros = fixture.file(
-            packageName = "app",
-            imports = listOf(
-                fixture.import("std.collection", isAllUnder = true),
-                fixture.import("mod.macrosA", isAllUnder = true),
-                fixture.import("mod.macrosB", isAllUnder = true),
-            ),
-        )
+        val callerWithTwoMacros =
+            fixture.file(
+                packageName = "app",
+                imports =
+                    listOf(
+                        fixture.import("std.collection", isAllUnder = true),
+                        fixture.import("mod.macrosA", isAllUnder = true),
+                        fixture.import("mod.macrosB", isAllUnder = true),
+                    ),
+            )
         val macroCall = expressionRoutingSurface(id = 1003L, sourceName = "FromB", packageName = "app")
-        val preMulti = buildPreMacroRawFiles(
-            fixture.session,
-            listOf(PreMacroCfirFile(callerWithTwoMacros, surfaces = listOf(macroCall), annotationMetadata = CfirAnnotationMetadataBuilder())),
-        )
-        val multiClassification = MacroDemandClassification.create(
-            preMulti,
-            externalMacroPackages = setOf(FqName("mod.macrosA"), FqName("mod.macrosB")),
-        )
+        val preMulti =
+            buildPreMacroRawFiles(
+                fixture.session,
+                listOf(
+                    PreMacroCfirFile(
+                        callerWithTwoMacros,
+                        surfaces = listOf(macroCall),
+                        annotationMetadata = CfirAnnotationMetadataBuilder(),
+                    ),
+                ),
+            )
+        val multiClassification =
+            MacroDemandClassification.create(
+                preMulti,
+                externalMacroPackages = setOf(FqName("mod.macrosA"), FqName("mod.macrosB")),
+            )
         assertEquals(
             setOf(FqName("mod.macrosA"), FqName("mod.macrosB")),
             multiClassification.preArtifactSnapshot.externalPackageDemandSurfaces.keys,
@@ -584,30 +611,41 @@ class MacroConstructionArchitectureTest {
             listOf(externalPackage, knownPackage),
         )) {
             val fixture = Fixture()
-            val caller = fixture.file(
-                packageName = "app",
-                imports = listOf(fixture.import("std.collection", isAllUnder = true)) +
-                    importedPackages.map { fixture.import(it.asString(), isAllUnder = true) },
-            )
+            val caller =
+                fixture.file(
+                    packageName = "app",
+                    imports =
+                        listOf(fixture.import("std.collection", isAllUnder = true)) +
+                            importedPackages.map { fixture.import(it.asString(), isAllUnder = true) },
+                )
             val call = expressionRoutingSurface(1004L, "Wanted", "app")
-            val pre = buildPreMacroRawFiles(
-                fixture.session,
-                listOf(PreMacroCfirFile(caller, surfaces = listOf(call), annotationMetadata = CfirAnnotationMetadataBuilder())),
-            )
+            val pre =
+                buildPreMacroRawFiles(
+                    fixture.session,
+                    listOf(PreMacroCfirFile(caller, surfaces = listOf(call), annotationMetadata = CfirAnnotationMetadataBuilder())),
+                )
             val classification = MacroDemandClassification.create(pre, externalMacroPackages = setOf(knownPackage))
 
             assertEquals(
                 setOf(knownPackage, externalPackage),
                 classification.preArtifactSnapshot.externalPackageDemandSurfaces.keys,
             )
-            assertTrue(classification.preArtifactSnapshot.decisions.single().explicitPackageDemands.isEmpty())
+            assertTrue(
+                classification.preArtifactSnapshot.decisions
+                    .single()
+                    .explicitPackageDemands
+                    .isEmpty(),
+            )
 
-            val resolved = classification.freezeFinal(
-                macroArtifactDefinitions = listOf(
-                    macroEntry("known.macros.Other", MacroDefinitionEntry.Source.MACRO_ARTIFACT),
-                    macroEntry("external.macros.Wanted", MacroDefinitionEntry.Source.MACRO_ARTIFACT),
-                ),
-            ).single()
+            val resolved =
+                classification
+                    .freezeFinal(
+                        macroArtifactDefinitions =
+                            listOf(
+                                macroEntry("known.macros.Other", MacroDefinitionEntry.Source.MACRO_ARTIFACT),
+                                macroEntry("external.macros.Wanted", MacroDefinitionEntry.Source.MACRO_ARTIFACT),
+                            ),
+                    ).single()
             assertTrue(resolved.resolution is MacroResolution.Resolved)
             assertEquals(externalPackage, (resolved.resolution as MacroResolution.Resolved).entry.packageFqName)
             assertEquals(externalPackage, resolved.externalPackageDemand)
@@ -618,23 +656,28 @@ class MacroConstructionArchitectureTest {
     @Test
     fun `named import and qualified call retain explicit package demand`() {
         val fixture = Fixture()
-        val caller = fixture.file(
-            packageName = "app",
-            imports = listOf(
-                fixture.import("unrelated.macros", isAllUnder = true),
-                fixture.import("required.macros.Wanted"),
-            ),
-        )
+        val caller =
+            fixture.file(
+                packageName = "app",
+                imports =
+                    listOf(
+                        fixture.import("unrelated.macros", isAllUnder = true),
+                        fixture.import("required.macros.Wanted"),
+                    ),
+            )
         val namedCall = expressionRoutingSurface(1005L, "Wanted", "app")
         val qualifiedCall = expressionRoutingSurface(1006L, "qualified.macros.Wanted", "app")
-        val pre = buildPreMacroRawFiles(
-            fixture.session,
-            listOf(PreMacroCfirFile(
-                caller,
-                surfaces = listOf(namedCall, qualifiedCall),
-                annotationMetadata = CfirAnnotationMetadataBuilder(),
-            )),
-        )
+        val pre =
+            buildPreMacroRawFiles(
+                fixture.session,
+                listOf(
+                    PreMacroCfirFile(
+                        caller,
+                        surfaces = listOf(namedCall, qualifiedCall),
+                        annotationMetadata = CfirAnnotationMetadataBuilder(),
+                    ),
+                ),
+            )
         val decisions = MacroDemandClassification.create(pre).preArtifactSnapshot.decisions
 
         assertEquals(setOf(FqName("required.macros")), decisions[0].explicitPackageDemands)
@@ -654,37 +697,53 @@ class MacroConstructionArchitectureTest {
         val secondCall = expressionRoutingSurface(1102L, "Run", "app")
         val secondHiddenCall = expressionRoutingSurface(1103L, "Hidden", "app")
         val unimportedCall = expressionRoutingSurface(1104L, "Run", "app")
-        val firstFile = fixture.file(
-            packageName = "app",
-            fileName = "first.cj",
-            imports = listOf(
-                fixture.import("first.macros.First", alias = "Run"),
-                fixture.import("first.macros.Hidden"),
-            ),
-        )
-        val secondFile = fixture.file(
-            packageName = "app",
-            fileName = "second.cj",
-            imports = listOf(fixture.import("second.macros.Second", alias = "Run")),
-        )
+        val firstFile =
+            fixture.file(
+                packageName = "app",
+                fileName = "first.cj",
+                imports =
+                    listOf(
+                        fixture.import("first.macros.First", alias = "Run"),
+                        fixture.import("first.macros.Hidden"),
+                    ),
+            )
+        val secondFile =
+            fixture.file(
+                packageName = "app",
+                fileName = "second.cj",
+                imports = listOf(fixture.import("second.macros.Second", alias = "Run")),
+            )
         val unimportedFile = fixture.file(packageName = "app", fileName = "unimported.cj")
-        val pre = buildPreMacroRawFiles(
-            fixture.session,
-            listOf(
-                PreMacroCfirFile(firstFile, surfaces = listOf(firstCall), annotationMetadata = CfirAnnotationMetadataBuilder()),
-                PreMacroCfirFile(secondFile, surfaces = listOf(secondCall, secondHiddenCall), annotationMetadata = CfirAnnotationMetadataBuilder()),
-                PreMacroCfirFile(unimportedFile, surfaces = listOf(unimportedCall), annotationMetadata = CfirAnnotationMetadataBuilder()),
-            ),
-        )
+        val pre =
+            buildPreMacroRawFiles(
+                fixture.session,
+                listOf(
+                    PreMacroCfirFile(firstFile, surfaces = listOf(firstCall), annotationMetadata = CfirAnnotationMetadataBuilder()),
+                    PreMacroCfirFile(
+                        secondFile,
+                        surfaces = listOf(secondCall, secondHiddenCall),
+                        annotationMetadata = CfirAnnotationMetadataBuilder(),
+                    ),
+                    PreMacroCfirFile(
+                        unimportedFile,
+                        surfaces = listOf(unimportedCall),
+                        annotationMetadata = CfirAnnotationMetadataBuilder(),
+                    ),
+                ),
+            )
         val definitions = listOf(first, hidden, second)
         val context = bindMacroImports(pre, buildMacroSymbolIndex(pre, macroArtifactDefinitions = definitions))
 
-        fun resolve(file: CfirFile, name: String): MacroResolution = context.forFile(file).resolveMacroCall(
-            callPackage = FqName("app"),
-            qualifier = null,
-            name = Name.identifier(name),
-            sourceModuleName = BuiltInAnnotationRegistry.sourceModuleName(FqName("app")),
-        )
+        fun resolve(
+            file: CfirFile,
+            name: String,
+        ): MacroResolution =
+            context.forFile(file).resolveMacroCall(
+                callPackage = FqName("app"),
+                qualifier = null,
+                name = Name.identifier(name),
+                sourceModuleName = BuiltInAnnotationRegistry.sourceModuleName(FqName("app")),
+            )
 
         assertSame(first, (resolve(firstFile, "Run") as MacroResolution.Resolved).entry)
         assertSame(second, (resolve(secondFile, "Run") as MacroResolution.Resolved).entry)
@@ -695,8 +754,11 @@ class MacroConstructionArchitectureTest {
         assertTrue(context.resolvesUniquelyTo(firstCall, first))
         assertFalse(context.resolvesUniquelyTo(firstCall, second))
 
-        val decisions = MacroDemandClassification.create(pre).freezeFinal(macroArtifactDefinitions = definitions)
-            .associateBy { it.surface.surfaceId }
+        val decisions =
+            MacroDemandClassification
+                .create(pre)
+                .freezeFinal(macroArtifactDefinitions = definitions)
+                .associateBy { it.surface.surfaceId }
         assertSame(first, (decisions.getValue(1101L).resolution as MacroResolution.Resolved).entry)
         assertSame(second, (decisions.getValue(1102L).resolution as MacroResolution.Resolved).entry)
         assertTrue(decisions.getValue(1103L).resolution is MacroResolution.Unresolved)
@@ -710,29 +772,36 @@ class MacroConstructionArchitectureTest {
         val first = macroEntry("first.macros.Wanted", MacroDefinitionEntry.Source.MACRO_ARTIFACT)
         val second = macroEntry("second.macros.Wanted", MacroDefinitionEntry.Source.MACRO_ARTIFACT)
         val call = expressionRoutingSurface(1105L, "Wanted", "app")
-        val caller = fixture.file(
-            packageName = "app",
-            imports = listOf(
-                fixture.import("first.macros", isAllUnder = true),
-                fixture.import("second.macros", isAllUnder = true),
-            ),
-        )
-        val pre = buildPreMacroRawFiles(
-            fixture.session,
-            listOf(PreMacroCfirFile(caller, surfaces = listOf(call), annotationMetadata = CfirAnnotationMetadataBuilder())),
-        )
+        val caller =
+            fixture.file(
+                packageName = "app",
+                imports =
+                    listOf(
+                        fixture.import("first.macros", isAllUnder = true),
+                        fixture.import("second.macros", isAllUnder = true),
+                    ),
+            )
+        val pre =
+            buildPreMacroRawFiles(
+                fixture.session,
+                listOf(PreMacroCfirFile(caller, surfaces = listOf(call), annotationMetadata = CfirAnnotationMetadataBuilder())),
+            )
         val definitions = listOf(first, second)
         val context = bindMacroImports(pre, buildMacroSymbolIndex(pre, macroArtifactDefinitions = definitions))
-        val resolution = context.forSurface(call).resolveMacroCall(
-            callPackage = FqName("app"),
-            qualifier = null,
-            name = Name.identifier("Wanted"),
-            sourceModuleName = BuiltInAnnotationRegistry.sourceModuleName(FqName("app")),
-        )
+        val resolution =
+            context.forSurface(call).resolveMacroCall(
+                callPackage = FqName("app"),
+                qualifier = null,
+                name = Name.identifier("Wanted"),
+                sourceModuleName = BuiltInAnnotationRegistry.sourceModuleName(FqName("app")),
+            )
 
         assertTrue(resolution is MacroResolution.Ambiguous)
         assertEquals(Name.identifier("Wanted"), (resolution as MacroResolution.Ambiguous).name)
-        assertEquals(setOf(first.executableFqName, second.executableFqName), resolution.candidates.mapTo(linkedSetOf()) { it.executableFqName })
+        assertEquals(
+            setOf(first.executableFqName, second.executableFqName),
+            resolution.candidates.mapTo(linkedSetOf()) { it.executableFqName },
+        )
         assertFalse(context.resolvesUniquelyTo(call, first))
         assertFalse(context.resolvesUniquelyTo(call, second))
 
@@ -745,22 +814,29 @@ class MacroConstructionArchitectureTest {
     @Test
     fun `named and wildcard imports both contribute matching macro declarations`() {
         val fixture = Fixture()
-        val definitions = listOf(
-            macroEntry("first.macros.Wanted", MacroDefinitionEntry.Source.MACRO_ARTIFACT),
-            macroEntry("second.macros.Wanted", MacroDefinitionEntry.Source.MACRO_ARTIFACT),
-        )
+        val definitions =
+            listOf(
+                macroEntry("first.macros.Wanted", MacroDefinitionEntry.Source.MACRO_ARTIFACT),
+                macroEntry("second.macros.Wanted", MacroDefinitionEntry.Source.MACRO_ARTIFACT),
+            )
         val imports = listOf(fixture.import("first.macros.Wanted"), fixture.import("second.macros", isAllUnder = true))
         for (orderedImports in listOf(imports, imports.reversed())) {
             val caller = fixture.file("app", imports = orderedImports)
             val call = expressionRoutingSurface(1190L, "Wanted", "app")
-            val pre = buildPreMacroRawFiles(fixture.session, listOf(
-                PreMacroCfirFile(caller, surfaces = listOf(call), annotationMetadata = CfirAnnotationMetadataBuilder()),
-            ))
+            val pre =
+                buildPreMacroRawFiles(
+                    fixture.session,
+                    listOf(
+                        PreMacroCfirFile(caller, surfaces = listOf(call), annotationMetadata = CfirAnnotationMetadataBuilder()),
+                    ),
+                )
             val decision = MacroDemandClassification.create(pre).freezeFinal(macroArtifactDefinitions = definitions).single()
             val resolution = decision.resolution
             assertTrue(resolution is MacroResolution.Ambiguous)
-            assertEquals(definitions.mapTo(linkedSetOf()) { it.executableFqName },
-                (resolution as MacroResolution.Ambiguous).candidates.mapTo(linkedSetOf()) { it.executableFqName })
+            assertEquals(
+                definitions.mapTo(linkedSetOf()) { it.executableFqName },
+                (resolution as MacroResolution.Ambiguous).candidates.mapTo(linkedSetOf()) { it.executableFqName },
+            )
             assertFalse(decision.executorRequired)
         }
     }
@@ -769,34 +845,39 @@ class MacroConstructionArchitectureTest {
     @Test
     fun `public reexport paths to one executable macro resolve uniquely`() {
         val fixture = Fixture()
-        val first = MacroDefinitionEntry(
-            packageFqName = FqName("first.facade"),
-            name = Name.identifier("Wanted"),
-            executablePackageFqName = FqName("upstream.macros"),
-            executableName = Name.identifier("Execute"),
-            source = MacroDefinitionEntry.Source.MACRO_ARTIFACT,
-        )
+        val first =
+            MacroDefinitionEntry(
+                packageFqName = FqName("first.facade"),
+                name = Name.identifier("Wanted"),
+                executablePackageFqName = FqName("upstream.macros"),
+                executableName = Name.identifier("Execute"),
+                source = MacroDefinitionEntry.Source.MACRO_ARTIFACT,
+            )
         val second = first.copy(packageFqName = FqName("second.facade"))
         val call = expressionRoutingSurface(1106L, "Wanted", "app")
-        val caller = fixture.file(
-            packageName = "app",
-            imports = listOf(
-                fixture.import("first.facade", isAllUnder = true),
-                fixture.import("second.facade", isAllUnder = true),
-            ),
-        )
-        val pre = buildPreMacroRawFiles(
-            fixture.session,
-            listOf(PreMacroCfirFile(caller, surfaces = listOf(call), annotationMetadata = CfirAnnotationMetadataBuilder())),
-        )
+        val caller =
+            fixture.file(
+                packageName = "app",
+                imports =
+                    listOf(
+                        fixture.import("first.facade", isAllUnder = true),
+                        fixture.import("second.facade", isAllUnder = true),
+                    ),
+            )
+        val pre =
+            buildPreMacroRawFiles(
+                fixture.session,
+                listOf(PreMacroCfirFile(caller, surfaces = listOf(call), annotationMetadata = CfirAnnotationMetadataBuilder())),
+            )
         val definitions = listOf(first, second)
         val context = bindMacroImports(pre, buildMacroSymbolIndex(pre, macroArtifactDefinitions = definitions))
-        val resolution = context.forSurface(call).resolveMacroCall(
-            callPackage = FqName("app"),
-            qualifier = null,
-            name = Name.identifier("Wanted"),
-            sourceModuleName = BuiltInAnnotationRegistry.sourceModuleName(FqName("app")),
-        )
+        val resolution =
+            context.forSurface(call).resolveMacroCall(
+                callPackage = FqName("app"),
+                qualifier = null,
+                name = Name.identifier("Wanted"),
+                sourceModuleName = BuiltInAnnotationRegistry.sourceModuleName(FqName("app")),
+            )
 
         assertTrue(resolution is MacroResolution.Resolved)
         assertEquals(FqName("upstream.macros.Execute"), (resolution as MacroResolution.Resolved).entry.executableFqName)
@@ -825,15 +906,20 @@ class MacroConstructionArchitectureTest {
         val missing = fixture.import("lib.macros.Missing")
         val missingAlias = fixture.import("lib.macros.Missing", alias = "Keep")
         val imports = listOf(explicit, alias, unused, wildcard, packageImport, packageAlias, missing, missingAlias)
-        val calls = listOf(
-            expressionRoutingSurface(1201L, "Trace", "app"),
-            expressionRoutingSurface(1202L, "Log", "app"),
-            expressionRoutingSurface(1203L, "m.Trace", "app"),
-        )
+        val calls =
+            listOf(
+                expressionRoutingSurface(1201L, "Trace", "app"),
+                expressionRoutingSurface(1202L, "Log", "app"),
+                expressionRoutingSurface(1203L, "m.Trace", "app"),
+            )
         val caller = fixture.file("app", imports = imports)
-        val pre = buildPreMacroRawFiles(fixture.session, listOf(
-            PreMacroCfirFile(caller, surfaces = calls, annotationMetadata = CfirAnnotationMetadataBuilder()),
-        ))
+        val pre =
+            buildPreMacroRawFiles(
+                fixture.session,
+                listOf(
+                    PreMacroCfirFile(caller, surfaces = calls, annotationMetadata = CfirAnnotationMetadataBuilder()),
+                ),
+            )
         val context = bindMacroImports(pre, buildMacroSymbolIndex(pre, macroArtifactDefinitions = definitions))
         val classification = MacroDemandClassification.create(pre)
         val decisions = classification.freezeFinal(macroArtifactDefinitions = definitions)
@@ -843,9 +929,13 @@ class MacroConstructionArchitectureTest {
             assertSame(trace, (decision.resolution as MacroResolution.Resolved).entry)
         }
 
-        val result = MacroConstructionService.Identity.expand(
-            pre, context, classification, MacroConstructionService.Mode.STRICT,
-        ) as MacroConstructionResult.Success
+        val result =
+            MacroConstructionService.Identity.expand(
+                pre,
+                context,
+                classification,
+                MacroConstructionService.Mode.STRICT,
+            ) as MacroConstructionResult.Success
         val registry = result.registry
         assertEquals(setOf(Name.identifier("Trace")), registry.usedMacroNames(caller, FqName("lib.macros")))
         assertFalse(Name.identifier("Keep") in registry.usedMacroNames(caller), "没有 Keep surface，合法未使用导入仍必须绑定")
@@ -854,9 +944,32 @@ class MacroConstructionArchitectureTest {
         }
         assertFalse(registry.isResolvedMacroImport(missing))
         assertFalse(registry.isResolvedMacroImport(missingAlias), "alias 短名不能代替原始 Missing 目标进行绑定")
-        assertSame(explicit, context.forFile(caller).importBindings.single { it.import === explicit }.import)
-        assertSame(trace, context.forFile(caller).importBindings.single { it.import === alias }.resolvedTargets.single())
-        assertSame(keep, context.forFile(caller).importBindings.single { it.import === unused }.resolvedTargets.single())
+        assertSame(
+            explicit,
+            context
+                .forFile(caller)
+                .importBindings
+                .single { it.import === explicit }
+                .import,
+        )
+        assertSame(
+            trace,
+            context
+                .forFile(caller)
+                .importBindings
+                .single { it.import === alias }
+                .resolvedTargets
+                .single(),
+        )
+        assertSame(
+            keep,
+            context
+                .forFile(caller)
+                .importBindings
+                .single { it.import === unused }
+                .resolvedTargets
+                .single(),
+        )
         assertEquals(FqName("lib.macros"), context.forFile(caller).packageAliases[Name.identifier("m")])
         assertFalse(registry.isResolvedMacroImport(fixture.import("lib.macros.Trace")), "等文本的新 import 不是本次 construction 的实际实体")
 
@@ -878,25 +991,64 @@ class MacroConstructionArchitectureTest {
         val secondCall = expressionRoutingSurface(1212L, "Log", "app")
         val first = fixture.file("app", imports = listOf(firstImport), fileName = "First.cj")
         val second = fixture.file("app", imports = listOf(secondImport), fileName = "Second.cj")
-        val pre = buildPreMacroRawFiles(fixture.session, listOf(
-            PreMacroCfirFile(first, surfaces = listOf(firstCall), annotationMetadata = CfirAnnotationMetadataBuilder()),
-            PreMacroCfirFile(second, surfaces = listOf(secondCall), annotationMetadata = CfirAnnotationMetadataBuilder()),
-        ))
+        val pre =
+            buildPreMacroRawFiles(
+                fixture.session,
+                listOf(
+                    PreMacroCfirFile(first, surfaces = listOf(firstCall), annotationMetadata = CfirAnnotationMetadataBuilder()),
+                    PreMacroCfirFile(second, surfaces = listOf(secondCall), annotationMetadata = CfirAnnotationMetadataBuilder()),
+                ),
+            )
         val context = bindMacroImports(pre, buildMacroSymbolIndex(pre, macroArtifactDefinitions = listOf(trace)))
         assertEquals(listOf(firstImport), context.forFile(first).importBindings.map { it.import })
         assertEquals(listOf(secondImport), context.forFile(second).importBindings.map { it.import })
-        assertSame(firstImport, context.forFile(first).importBindings.single().import)
-        assertSame(secondImport, context.forFile(second).importBindings.single().import)
-        assertSame(trace, context.forFile(first).importBindings.single().resolvedTargets.single())
-        assertTrue(context.forFile(second).importBindings.single().resolvedTargets.isEmpty())
+        assertSame(
+            firstImport,
+            context
+                .forFile(first)
+                .importBindings
+                .single()
+                .import,
+        )
+        assertSame(
+            secondImport,
+            context
+                .forFile(second)
+                .importBindings
+                .single()
+                .import,
+        )
+        assertSame(
+            trace,
+            context
+                .forFile(first)
+                .importBindings
+                .single()
+                .resolvedTargets
+                .single(),
+        )
+        assertTrue(
+            context
+                .forFile(second)
+                .importBindings
+                .single()
+                .resolvedTargets
+                .isEmpty(),
+        )
         val classification = MacroDemandClassification.create(pre)
         val decisions = classification.freezeFinal(macroArtifactDefinitions = listOf(trace)).associateBy { it.surface.surfaceId }
         assertTrue(decisions.getValue(firstCall.surfaceId).resolution is MacroResolution.Resolved)
         assertTrue(decisions.getValue(secondCall.surfaceId).resolution is MacroResolution.Unresolved)
 
-        val registry = (MacroConstructionService.Identity.expand(
-            pre, context, classification, MacroConstructionService.Mode.STRICT,
-        ) as MacroConstructionResult.Success).registry
+        val registry =
+            (
+                MacroConstructionService.Identity.expand(
+                    pre,
+                    context,
+                    classification,
+                    MacroConstructionService.Mode.STRICT,
+                ) as MacroConstructionResult.Success
+            ).registry
         assertTrue(registry.isResolvedMacroImport(firstImport))
         assertFalse(registry.isResolvedMacroImport(secondImport), "第一文件的合法 Log 不能替第二文件的 Missing 绑定")
         assertEquals(setOf(Name.identifier("Trace")), registry.usedMacroNames(first, FqName("lib.macros")))
@@ -934,29 +1086,35 @@ class MacroConstructionArchitectureTest {
             declarations: List<CfirDeclaration> = emptyList(),
             isMacroPackage: Boolean = false,
             fileName: String = "${packageName.replace('.', '_')}.cj",
-        ): CfirFile = buildFile {
-            source = null
-            moduleData = this@Fixture.moduleData
-            resolvePhase = CfirResolvePhase.RAW_CFIR
-            origin = CfirDeclarationOrigin.Library
-            attributes = CfirDeclarationAttributes.EMPTY
-            symbol = CfirFileSymbol()
-            name = fileName
-            sourceFile = null
-            packageDirective = buildPackageDirective {
+        ): CfirFile =
+            buildFile {
                 source = null
-                packageFqName = FqName(packageName)
-                this.isMacroPackage = isMacroPackage
+                moduleData = this@Fixture.moduleData
+                resolvePhase = CfirResolvePhase.RAW_CFIR
+                origin = CfirDeclarationOrigin.Library
+                attributes = CfirDeclarationAttributes.EMPTY
+                symbol = CfirFileSymbol()
+                name = fileName
+                sourceFile = null
+                packageDirective =
+                    buildPackageDirective {
+                        source = null
+                        packageFqName = FqName(packageName)
+                        this.isMacroPackage = isMacroPackage
+                    }
+                this.imports += imports
+                sourceFileLinesMapping = null
+                this.declarations += declarations
             }
-            this.imports += imports
-            sourceFileLinesMapping = null
-            this.declarations += declarations
-        }
 
         /**
          * 构造测试导入指令。
          */
-        fun import(fqName: String, isAllUnder: Boolean = false, alias: String? = null) = buildImport {
+        fun import(
+            fqName: String,
+            isAllUnder: Boolean = false,
+            alias: String? = null,
+        ) = buildImport {
             source = null
             importedFqName = FqName(fqName)
             this.isAllUnder = isAllUnder
@@ -967,7 +1125,10 @@ class MacroConstructionArchitectureTest {
         /**
          * 构造测试宏声明。
          */
-        fun macroDeclaration(name: String, packageName: String): CfirMacroDeclaration {
+        fun macroDeclaration(
+            name: String,
+            packageName: String,
+        ): CfirMacroDeclaration {
             val macroSymbol = CfirMacroDeclarationSymbol(CallableId(FqName(packageName), Name.identifier(name)))
             val tokensType = ConeClassLikeType(ConeClassLikeLookupTagImpl(ClassId.topLevel(FqName("std.ast.Tokens"))))
             return buildMacroDeclaration {
@@ -982,28 +1143,31 @@ class MacroConstructionArchitectureTest {
                 body = null
                 symbol = macroSymbol
                 this.name = Name.identifier(name)
-                valueParameters += buildValueParameter {
-                    moduleData = this@Fixture.moduleData
-                    resolvePhase = CfirResolvePhase.RAW_CFIR
-                    origin = CfirDeclarationOrigin.Library
-                    attributes = CfirDeclarationAttributes.EMPTY
-                    isLocal = false
-                    isNamed = false
-                    this.name = Name.identifier("input")
-                    symbol = CfirValueParameterSymbol(CallableId(Name.identifier("input")))
-                    containingDeclarationSymbol = macroSymbol
-                    returnTypeRef = buildResolvedTypeRef { coneType = tokensType }
-                }
+                valueParameters +=
+                    buildValueParameter {
+                        moduleData = this@Fixture.moduleData
+                        resolvePhase = CfirResolvePhase.RAW_CFIR
+                        origin = CfirDeclarationOrigin.Library
+                        attributes = CfirDeclarationAttributes.EMPTY
+                        isLocal = false
+                        isNamed = false
+                        this.name = Name.identifier("input")
+                        symbol = CfirValueParameterSymbol(CallableId(Name.identifier("input")))
+                        containingDeclarationSymbol = macroSymbol
+                        returnTypeRef = buildResolvedTypeRef { coneType = tokensType }
+                    }
             }
         }
-
     }
 
     private companion object {
         /**
          * 根据完全限定名构造宏定义索引项。
          */
-        fun macroEntry(fqName: String, source: MacroDefinitionEntry.Source): MacroDefinitionEntry {
+        fun macroEntry(
+            fqName: String,
+            source: MacroDefinitionEntry.Source,
+        ): MacroDefinitionEntry {
             val full = FqName(fqName)
             return MacroDefinitionEntry(
                 packageFqName = full.parent(),

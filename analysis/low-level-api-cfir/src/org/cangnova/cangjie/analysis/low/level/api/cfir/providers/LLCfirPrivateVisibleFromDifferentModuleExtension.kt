@@ -8,22 +8,22 @@ import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.LLCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
-import org.cangnova.cangjie.cfir.CfirPrivateVisibleFromDifferentModuleExtension
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.unwrapCopy
+import org.cangnova.cangjie.cfir.CfirPrivateVisibleFromDifferentModuleExtension
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.psi
+import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 import org.cangnova.cangjie.psi.CjCodeFragment
 import org.cangnova.cangjie.psi.CjFile
-import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 
 /**
  * [CfirPrivateVisibleFromDifferentModuleExtension] which is aware of [CaDanglingFileModule]s.
  * Dangling file can see private declarations of its respective context file.
  */
-internal class LLCfirPrivateVisibleFromDifferentModuleExtension(private val llCfirSession: LLCfirSession) :
-    CfirPrivateVisibleFromDifferentModuleExtension() {
-
+internal class LLCfirPrivateVisibleFromDifferentModuleExtension(
+    private val llCfirSession: LLCfirSession,
+) : CfirPrivateVisibleFromDifferentModuleExtension() {
     /**
      * 判断当前 session 模块是否可以访问 [otherModuleData] 所属模块的 private 声明。
      *
@@ -79,6 +79,5 @@ internal class LLCfirPrivateVisibleFromDifferentModuleExtension(private val llCf
     }
 
     /** private 可见性比较真实来源文件，编译 target 和原 PSI 属于同一文件身份。 */
-    private fun PsiFile.sourceFileIdentity(): PsiFile =
-        (this as? CjFile)?.compilationParsingResultOrNull()?.originFile ?: this
+    private fun PsiFile.sourceFileIdentity(): PsiFile = (this as? CjFile)?.compilationParsingResultOrNull()?.originFile ?: this
 }

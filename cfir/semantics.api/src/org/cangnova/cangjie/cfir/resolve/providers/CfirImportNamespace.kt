@@ -10,18 +10,27 @@ import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 
 /** 导入选择的命名空间；组织约束命名空间，不要求重导出声明仍属于相同组织。 */
-data class CfirImportNamespaceContext(val packageFqName: FqName, val organizationName: Name?)
+data class CfirImportNamespaceContext(
+    val packageFqName: FqName,
+    val organizationName: Name?,
+)
 
 /** provider 在指定组织命名空间中公开的成员视图，导出边由 provider 自身解释。 */
 interface CfirImportNamespace {
     /** 该命名空间尚未完成的语义依赖，组合 provider 必须保留所有实际来源。 */
     fun incompleteDiagnostics(name: Name? = null): List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> = emptyList()
+
     /** 当前组织命名空间是否存在；允许前缀时，真实子包也建立该祖先命名空间。 */
     fun hasPackage(includeSubpackages: Boolean = false): Boolean
+
     fun classifiers(name: Name): List<CfirClassLikeSymbol<*>>
+
     fun callables(name: Name): List<CfirCallableSymbol<*>>
+
     fun functions(name: Name): List<CfirNamedFunctionSymbol>
+
     fun properties(name: Name): List<CfirPropertySymbol>
+
     fun variables(name: Name): List<CfirVariableSymbol<*>> = callables(name).filterIsInstance<CfirVariableSymbol<*>>()
 
     /** 返回该组织限定导入命名空间中可能导出的顶层 classifier 名称。 */
@@ -79,22 +88,37 @@ fun compositeImportNamespace(
 ): CfirImportNamespace = compositeImportNamespaces(providers.map { it.getImportNamespace(context) })
 
 /** 合并真实命名空间视图；组织导入的 canonical/raw 身份与 provider 聚合共用相同选择规则。 */
-fun compositeImportNamespaces(namespaces: List<CfirImportNamespace>): CfirImportNamespace = object : CfirImportNamespace {
-    override fun incompleteDiagnostics(name: Name?): List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> = namespaces.flatMap { it.incompleteDiagnostics(name) }.distinct()
-    override fun hasPackage(includeSubpackages: Boolean): Boolean = namespaces.any { it.hasPackage(includeSubpackages) }
-    override fun classifiers(name: Name): List<CfirClassLikeSymbol<*>> =
-        selectCompositeClassifierCandidates(namespaces.flatMap { it.classifiers(name) })
-    override fun callables(name: Name): List<CfirCallableSymbol<*>> = namespaces.flatMap { it.callables(name) }.distinct()
-    override fun functions(name: Name): List<CfirNamedFunctionSymbol> = namespaces.flatMap { it.functions(name) }.distinct()
-    override fun properties(name: Name): List<CfirPropertySymbol> = namespaces.flatMap { it.properties(name) }.distinct()
-    override fun classifierNames(): Set<Name>? = namespaces.namesOrNull(CfirImportNamespace::classifierNames)
-    override fun callableNames(): Set<Name>? = namespaces.namesOrNull(CfirImportNamespace::callableNames)
-}
+fun compositeImportNamespaces(namespaces: List<CfirImportNamespace>): CfirImportNamespace =
+    object : CfirImportNamespace {
+        override fun incompleteDiagnostics(name: Name?): List<org.cangnova.cangjie.cfir.types.ConeDiagnostic> =
+            namespaces.flatMap { it.incompleteDiagnostics(name) }.distinct()
+
+        override fun hasPackage(includeSubpackages: Boolean): Boolean = namespaces.any { it.hasPackage(includeSubpackages) }
+
+        override fun classifiers(name: Name): List<CfirClassLikeSymbol<*>> =
+            selectCompositeClassifierCandidates(namespaces.flatMap { it.classifiers(name) })
+
+        override fun callables(name: Name): List<CfirCallableSymbol<*>> = namespaces.flatMap { it.callables(name) }.distinct()
+
+        override fun functions(name: Name): List<CfirNamedFunctionSymbol> = namespaces.flatMap { it.functions(name) }.distinct()
+
+        override fun properties(name: Name): List<CfirPropertySymbol> = namespaces.flatMap { it.properties(name) }.distinct()
+
+        override fun classifierNames(): Set<Name>? = namespaces.namesOrNull(CfirImportNamespace::classifierNames)
+
+        override fun callableNames(): Set<Name>? = namespaces.namesOrNull(CfirImportNamespace::callableNames)
+    }
 
 /** 官方 CJO 使用 pkg@org 身份，源码保留 raw 包名；两者都属于同一次组织限定查询。 */
-fun importPackageFqNameCandidates(packageFqName: FqName, organizationName: Name?): List<FqName> =
-    if (organizationName == null) listOf(packageFqName)
-    else listOf(FqName("${packageFqName.asString()}@${organizationName.asString()}"), packageFqName).distinct()
+fun importPackageFqNameCandidates(
+    packageFqName: FqName,
+    organizationName: Name?,
+): List<FqName> =
+    if (organizationName == null) {
+        listOf(packageFqName)
+    } else {
+        listOf(FqName("${packageFqName.asString()}@${organizationName.asString()}"), packageFqName).distinct()
+    }
 
 private fun List<CfirImportNamespace>.namesOrNull(selector: (CfirImportNamespace) -> Set<Name>?): Set<Name>? {
     val result = linkedSetOf<Name>()

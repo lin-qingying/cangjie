@@ -13,9 +13,10 @@ class LockedClearableLazyValueTest {
     @Test
     fun `reentrant lock memoizes and drops cleanly`() {
         val evaluations = AtomicInteger(0)
-        val lazyValue = LockedClearableLazyValue(ReentrantLock()) {
-            "v${evaluations.incrementAndGet()}"
-        }
+        val lazyValue =
+            LockedClearableLazyValue(ReentrantLock()) {
+                "v${evaluations.incrementAndGet()}"
+            }
 
         assertEquals("v1", lazyValue.get())
         assertEquals("v1", lazyValue.get())
@@ -35,15 +36,16 @@ class LockedClearableLazyValueTest {
 
         lock.lock()
         try {
-            val waiter = Thread {
-                entered.countDown()
-                assertThrows(InterruptedException::class.java) {
-                    lazyValue.get()
+            val waiter =
+                Thread {
+                    entered.countDown()
+                    assertThrows(InterruptedException::class.java) {
+                        lazyValue.get()
+                    }
+                    if (Thread.currentThread().isInterrupted) {
+                        interrupted.countDown()
+                    }
                 }
-                if (Thread.currentThread().isInterrupted) {
-                    interrupted.countDown()
-                }
-            }
             waiter.start()
             assertTrue(entered.await(2, TimeUnit.SECONDS))
             Thread.sleep(30)

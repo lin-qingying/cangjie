@@ -5,10 +5,11 @@ package org.cangnova.cangjie.analysis.api.cfir.symbols
 import org.cangnova.cangjie.analysis.api.CaImplementationDetail
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.getAllowedPsi
-import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.CfirCallableSignature
+import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertyGetterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertySetterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
+import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.CfirCallableSignature
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -17,6 +18,7 @@ import org.cangnova.cangjie.cfir.session.extendIndexStore
 import org.cangnova.cangjie.cfir.session.extendIndexStoreOrNull
 import org.cangnova.cangjie.cfir.session.extendProviderOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirAnonymousFunctionSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
@@ -30,10 +32,8 @@ import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
-import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 
 /**
  * public symbol 稳定 key 推导协议。
@@ -84,62 +84,117 @@ internal fun CfirCallableSymbol<*>.publicSymbolCacheKeyOrNull(session: CaCfirSes
     if ((cfir as? CfirCallableDeclaration)?.isLocal == true) {
         return psi?.let { localPsi ->
             when (this) {
-                is CfirAnonymousFunctionSymbol -> CaCfirPsiSymbolCacheKey(
-                    localPsi,
-                    CaCfirPsiSymbolKind.ANONYMOUS_FUNCTION,
-                )
+                is CfirAnonymousFunctionSymbol -> {
+                    CaCfirPsiSymbolCacheKey(
+                        localPsi,
+                        CaCfirPsiSymbolKind.ANONYMOUS_FUNCTION,
+                    )
+                }
 
-                is CfirPatternVariableSymbol -> CaCfirPsiSymbolCacheKey(localPsi, CaCfirPsiSymbolKind.PATTERN_VARIABLE)
-                is CfirPatternBindingSymbol -> CaCfirPsiSymbolCacheKey(localPsi,
-                    if (cfir.patternTreeOwner is org.cangnova.cangjie.cfir.expressions.CfirCatch ||
-                        cfir.patternTreeOwner is org.cangnova.cangjie.cfir.expressions.CfirHandleClause
-                    ) CaCfirPsiSymbolKind.LOCAL_VARIABLE else CaCfirPsiSymbolKind.PATTERN_BINDING,
-                )
-                else -> CaCfirPsiSymbolCacheKey(localPsi, CaCfirPsiSymbolKind.LOCAL_VARIABLE)
+                is CfirPatternVariableSymbol -> {
+                    CaCfirPsiSymbolCacheKey(localPsi, CaCfirPsiSymbolKind.PATTERN_VARIABLE)
+                }
+
+                is CfirPatternBindingSymbol -> {
+                    CaCfirPsiSymbolCacheKey(
+                        localPsi,
+                        if (cfir.patternTreeOwner is org.cangnova.cangjie.cfir.expressions.CfirCatch ||
+                            cfir.patternTreeOwner is org.cangnova.cangjie.cfir.expressions.CfirHandleClause
+                        ) {
+                            CaCfirPsiSymbolKind.LOCAL_VARIABLE
+                        } else {
+                            CaCfirPsiSymbolKind.PATTERN_BINDING
+                        },
+                    )
+                }
+
+                else -> {
+                    CaCfirPsiSymbolCacheKey(localPsi, CaCfirPsiSymbolKind.LOCAL_VARIABLE)
+                }
             }
         }
     }
 
     val extendDeclaration =
         session.cfirSession.extendIndexStore.containingExtendOf(this)
-            ?: cfir.moduleData.session.extendIndexStoreOrNull?.containingExtendOf(this)
-            ?: cfir.moduleData.session.extendProviderOrNull?.getContainingExtend(this)
+            ?: cfir.moduleData.session.extendIndexStoreOrNull
+                ?.containingExtendOf(this)
+            ?: cfir.moduleData.session.extendProviderOrNull
+                ?.getContainingExtend(this)
             ?: session.cfirSession.extendProviderOrNull?.getContainingExtend(this)
     if (extendDeclaration != null) {
         return CaCfirExtendMemberCallableSymbolCacheKey(
             extendIdentity = session.resolveExtendIdentity(extendDeclaration.symbol).stableIdentity,
             callableName = callableId.callableName,
-            kind = when (this) {
-                is CfirNamedFunctionSymbol -> CaCfirCallableSymbolKind.NAMED_FUNCTION
-                is CfirPropertySymbol -> CaCfirCallableSymbolKind.PROPERTY
-                is CfirFieldVariableSymbol -> CaCfirCallableSymbolKind.FIELD
-                else -> return null
-            },
+            kind =
+                when (this) {
+                    is CfirNamedFunctionSymbol -> CaCfirCallableSymbolKind.NAMED_FUNCTION
+                    is CfirPropertySymbol -> CaCfirCallableSymbolKind.PROPERTY
+                    is CfirFieldVariableSymbol -> CaCfirCallableSymbolKind.FIELD
+                    else -> return null
+                },
             signature = stableCallableSignatureOrNull(),
         )
     }
 
     val signature = stableCallableSignatureOrNull()
     return when (this) {
-        is CfirAnonymousFunctionSymbol -> psi?.let {
-            CaCfirPsiSymbolCacheKey(
-                it,
-                CaCfirPsiSymbolKind.ANONYMOUS_FUNCTION,
-            )
+        is CfirAnonymousFunctionSymbol -> {
+            psi?.let {
+                CaCfirPsiSymbolCacheKey(
+                    it,
+                    CaCfirPsiSymbolKind.ANONYMOUS_FUNCTION,
+                )
+            }
         }
 
-        is CfirNamedFunctionSymbol -> CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.NAMED_FUNCTION, signature)
-        is CfirMainFunctionSymbol -> CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.MAIN_FUNCTION, signature)
-        is CfirMacroDeclarationSymbol -> CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.MACRO, signature)
-        is CfirFinalizerSymbol -> CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.FINALIZER, signature)
-        is CfirConstructorSymbol -> CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.CONSTRUCTOR, signature)
-        is CfirPropertySymbol -> CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.PROPERTY, signature)
-        is CfirFieldVariableSymbol -> CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.FIELD, signature)
-        is CfirPatternVariableSymbol -> psi?.let { CaCfirPsiSymbolCacheKey(it, CaCfirPsiSymbolKind.PATTERN_VARIABLE) }
-        is CfirPatternBindingSymbol -> CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.PATTERN_BINDING, signature)
-        is CfirEnumConstructorSymbol -> CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.ENUM_CONSTRUCTOR, signature)
-        is CfirValueParameterSymbol -> null
-        else -> null
+        is CfirNamedFunctionSymbol -> {
+            CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.NAMED_FUNCTION, signature)
+        }
+
+        is CfirMainFunctionSymbol -> {
+            CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.MAIN_FUNCTION, signature)
+        }
+
+        is CfirMacroDeclarationSymbol -> {
+            CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.MACRO, signature)
+        }
+
+        is CfirFinalizerSymbol -> {
+            CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.FINALIZER, signature)
+        }
+
+        is CfirConstructorSymbol -> {
+            CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.CONSTRUCTOR, signature)
+        }
+
+        is CfirPropertySymbol -> {
+            CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.PROPERTY, signature)
+        }
+
+        is CfirFieldVariableSymbol -> {
+            CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.FIELD, signature)
+        }
+
+        is CfirPatternVariableSymbol -> {
+            psi?.let { CaCfirPsiSymbolCacheKey(it, CaCfirPsiSymbolKind.PATTERN_VARIABLE) }
+        }
+
+        is CfirPatternBindingSymbol -> {
+            CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.PATTERN_BINDING, signature)
+        }
+
+        is CfirEnumConstructorSymbol -> {
+            CaCfirCallableSymbolCacheKey(callableId, CaCfirCallableSymbolKind.ENUM_CONSTRUCTOR, signature)
+        }
+
+        is CfirValueParameterSymbol -> {
+            null
+        }
+
+        else -> {
+            null
+        }
     }
 }
 

@@ -139,18 +139,21 @@ internal fun CaCfirSession.restoreExtendPublicSymbol(
         return cfirSymbolBuilder.buildExtendSymbol(sourceExtend.symbol)
     }
 
-    val packageExtends = cfirSession.extendProviderOrNull
-        ?.getExtendsInPackage(extendIdentity.packageFqName)
-        ?: return null
-    val indexedCandidate = extendIdentity.declarationIndexInFile
-        .takeIf { it >= 0 }
-        ?.let { packageExtends.getOrNull(it) }
+    val packageExtends =
+        cfirSession.extendProviderOrNull
+            ?.getExtendsInPackage(extendIdentity.packageFqName)
+            ?: return null
+    val indexedCandidate =
+        extendIdentity.declarationIndexInFile
+            .takeIf { it >= 0 }
+            ?.let { packageExtends.getOrNull(it) }
     if (indexedCandidate != null && resolveExtendIdentity(indexedCandidate.symbol).stableIdentity == extendIdentity) {
         return cfirSymbolBuilder.buildExtendSymbol(indexedCandidate.symbol)
     }
-    val matchedExtend = packageExtends.firstOrNull { candidate ->
-        resolveExtendIdentity(candidate.symbol).stableIdentity == extendIdentity
-    } ?: return null
+    val matchedExtend =
+        packageExtends.firstOrNull { candidate ->
+            resolveExtendIdentity(candidate.symbol).stableIdentity == extendIdentity
+        } ?: return null
     return cfirSymbolBuilder.buildExtendSymbol(matchedExtend.symbol)
 }
 

@@ -28,8 +28,7 @@ object CangJieBuiltInMetadataStubBuilder : CangJieMetadataStubBuilder() {
     /**
      * 返回 builtins `.cjo` stub 树参与 IntelliJ stub 缓存失效的版本号。
      */
-    override fun getStubVersion(): Int =
-        CangJieStubVersions.BUILTIN_STUB_VERSION + StubIndexService.getInstance().stubIndexVersion
+    override fun getStubVersion(): Int = CangJieStubVersions.BUILTIN_STUB_VERSION + StubIndexService.getInstance().stubIndexVersion
 
     /**
      * 声明该 builder 只处理仓颉内建二进制文件类型。
@@ -40,9 +39,7 @@ object CangJieBuiltInMetadataStubBuilder : CangJieMetadataStubBuilder() {
     /**
      * 判断虚拟文件是否包含可读取的 `.cjo` package metadata。
      */
-    override fun hasMetadata(virtualFile: VirtualFile): Boolean {
-        return CjoBinaryFileReader.readPackageFqName(virtualFile) != null
-    }
+    override fun hasMetadata(virtualFile: VirtualFile): Boolean = CjoBinaryFileReader.readPackageFqName(virtualFile) != null
 
     /**
      * 读取 `.cjo` 文件并封装成 metadata stub 构建所需的数据对象。
@@ -73,8 +70,9 @@ object CangJieBuiltInMetadataStubBuilder : CangJieMetadataStubBuilder() {
 
 /** `.cjo` file type 的 binary-stub dispatcher，按同一 CJO decompiler 扩展选择 stub builder。 */
 class CangJieBinaryFileStubBuilder : BinaryFileStubBuilder {
-    private fun findStubBuilder(file: VirtualFile): CjoStubBuilder? {
-        return CjoFileDecompilers.getInstance()
+    private fun findStubBuilder(file: VirtualFile): CjoStubBuilder? =
+        CjoFileDecompilers
+            .getInstance()
             .find(file, CjoFileDecompilers.Full::class.java)
             ?.getStubBuilder()
             ?.also { builder ->
@@ -82,15 +80,11 @@ class CangJieBinaryFileStubBuilder : BinaryFileStubBuilder {
                     "All `.cjo` stub builders must use the shared file-type stub version ${getStubVersion()}"
                 }
             }
-    }
 
-    override fun acceptsFile(file: VirtualFile): Boolean =
-        findStubBuilder(file)?.acceptsFile(file) == true
+    override fun acceptsFile(file: VirtualFile): Boolean = findStubBuilder(file)?.acceptsFile(file) == true
 
-    override fun buildStubTree(fileContent: FileContent): Stub? =
-        findStubBuilder(fileContent.file)?.buildStubTree(fileContent)
+    override fun buildStubTree(fileContent: FileContent): Stub? = findStubBuilder(fileContent.file)?.buildStubTree(fileContent)
 
     /** IntelliJ 的 binary-stub index 只有 file-type 级版本，因此所有 CJO builder 共用此版本。 */
-    override fun getStubVersion(): Int =
-        CangJieStubVersions.BUILTIN_STUB_VERSION + StubIndexService.getInstance().stubIndexVersion
+    override fun getStubVersion(): Int = CangJieStubVersions.BUILTIN_STUB_VERSION + StubIndexService.getInstance().stubIndexVersion
 }

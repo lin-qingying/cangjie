@@ -37,15 +37,22 @@ data class IntellijPlatformBuild(
     }
 
     companion object {
-        fun load(repository: File, branch: String): IntellijPlatformBuild {
+        fun load(
+            repository: File,
+            branch: String,
+        ): IntellijPlatformBuild {
             require(branch.matches(Regex("\\d{3}"))) { "非法 IntelliJ 平台：$branch" }
             val profile = repository.resolve("gradle/intellij-platforms/$branch.properties")
             require(profile.isFile) { "未声明的 IntelliJ 平台：$branch" }
-            val properties = Properties().apply {
-                repository.resolve("gradle/intellij-platforms/toolchain.properties")
-                    .reader(Charsets.UTF_8).use { load(it) }
-                profile.reader(Charsets.UTF_8).use { load(it) }
-            }
+            val properties =
+                Properties().apply {
+                    repository
+                        .resolve("gradle/intellij-platforms/toolchain.properties")
+                        .reader(Charsets.UTF_8)
+                        .use { load(it) }
+                    profile.reader(Charsets.UTF_8).use { load(it) }
+                }
+
             fun value(key: String): String = requireNotNull(properties.getProperty(key)) { "profile 缺少 $key" }
             require(value("branch") == branch)
             require(value("sdk").startsWith("$branch.") && value("sinceBuild") == value("sdk")) {
@@ -53,9 +60,16 @@ data class IntellijPlatformBuild(
             }
             require(value("untilBuild") == "$branch.*") { "兼容上限必须限定当前平台：$branch" }
             return IntellijPlatformBuild(
-                branch, value("sdk"), value("sinceBuild"), value("untilBuild"),
-                value("kotlinCompiler"), value("kotlinRuntime"), value("kotlinLanguage"), value("kotlinApi"),
-                value("buildJdk").toInt(), value("jvmTarget").toInt(),
+                branch,
+                value("sdk"),
+                value("sinceBuild"),
+                value("untilBuild"),
+                value("kotlinCompiler"),
+                value("kotlinRuntime"),
+                value("kotlinLanguage"),
+                value("kotlinApi"),
+                value("buildJdk").toInt(),
+                value("jvmTarget").toInt(),
                 value("coreApiModules").split(',').filter(String::isNotBlank),
             ).also { require(it.buildJdk in setOf(21, 25) && it.jvmTarget <= it.buildJdk) }
         }
@@ -84,8 +98,13 @@ fun Project.configureIntellijPlatformBuild(): IntellijPlatformBuild? {
 fun Project.configureIntellijPlatformCompilation() {
     val profile = findProperty("cangjieIntellijPlatformBuild") as? IntellijPlatformBuild ?: return
     plugins.withId("java-base") {
-        extensions.getByType<JavaPluginExtension>().toolchain.languageVersion
-            .set(org.gradle.jvm.toolchain.JavaLanguageVersion.of(profile.buildJdk))
+        extensions
+            .getByType<JavaPluginExtension>()
+            .toolchain.languageVersion
+            .set(
+                org.gradle.jvm.toolchain.JavaLanguageVersion
+                    .of(profile.buildJdk),
+            )
         extensions.getByType<SourceSetContainer>().configureEach {
             if (name == "main") java.srcDir("platform/${profile.branch}/src")
             listOf(compileClasspathConfigurationName, runtimeClasspathConfigurationName).forEach { configurationName ->
@@ -94,12 +113,17 @@ fun Project.configureIntellijPlatformCompilation() {
                         when {
                             requested.group == "com.jetbrains.intellij.platform" -> {
                                 require(requested.version == profile.sdk) {
-                                    "${project.path}: ${requested} 混用 IntelliJ SDK，目标为 ${profile.sdk}"
+                                    "${project.path}: $requested 混用 IntelliJ SDK，目标为 ${profile.sdk}"
                                 }
                             }
+
                             requested.group == "org.jetbrains.kotlin" &&
-                                (requested.name.startsWith("kotlin-stdlib") || requested.name.startsWith("kotlin-test") || requested.name == "kotlin-reflect") ->
+                                (
+                                    requested.name.startsWith("kotlin-stdlib") || requested.name.startsWith("kotlin-test") ||
+                                        requested.name == "kotlin-reflect"
+                                ) -> {
                                 useVersion(profile.kotlinRuntime)
+                            }
                         }
                     }
                 }
@@ -116,8 +140,10 @@ fun Project.configureIntellijPlatformCompilation() {
         inputs.property("cangjie.intellij.sdk", profile.sdk)
     }
     plugins.withId("org.jetbrains.kotlin.jvm") {
-        extensions.getByType<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension>()
-            .sourceSets.named("main") { kotlin.srcDir("platform/${profile.branch}/src") }
+        extensions
+            .getByType<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension>()
+            .sourceSets
+            .named("main") { kotlin.srcDir("platform/${profile.branch}/src") }
         tasks.withType<KotlinCompile>().configureEach {
             // 即使某模块的公共 ABI 暂时相同，也不能从另一 SDK 的编译缓存取出未经本平台构建的类。
             inputs.property("cangjie.intellij.platform", profile.branch)

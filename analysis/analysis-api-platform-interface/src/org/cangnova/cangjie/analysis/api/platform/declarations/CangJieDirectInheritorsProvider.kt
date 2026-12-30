@@ -25,13 +25,12 @@ interface CangJieDirectInheritorsProvider : CaPlatformComponent {
         cjClass: CjClass,
         scope: GlobalSearchScope,
         includeLocalInheritors: Boolean = true,
-    ): Iterable<CjClassLikeDeclaration> {
-        return getDirectCangJieInheritors(
+    ): Iterable<CjClassLikeDeclaration> =
+        getDirectCangJieInheritors(
             baseDeclaration = cjClass as CjTypeStatement,
             scope = scope,
             includeLocalInheritors = includeLocalInheritors,
         ).filterIsInstance<CjClassLikeDeclaration>()
-    }
 
     /**
      * 返回 [baseDeclaration]（`class` 或 `interface`）在 [scope] 中的所有直接仓颉继承/实现者。

@@ -35,11 +35,12 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
      */
     @Test
     fun `unresolved reference produces rename fix and resolve applies edit`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             func twice(v: Int64): Int64 { return v * 2 }
             func use(): Int64 { return twise(1) }
-        """.trimIndent()
+            """.trimIndent()
         withCodeActions(mapOf("main.cj" to source)) { fixture, session, uri, text, actions ->
             val action = actions.firstOrNull { it.title.contains("Rename reference to 'twice'") }
             assertNotNull(action, "缺少重命名修复，实际=${actions.map { it.title }}")
@@ -48,12 +49,20 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
             assertEquals(LspQuickFixCommands.APPLY_MOD_COMMAND, action.command?.command)
             assertEquals(
                 "UNRESOLVED_REFERENCE",
-                action.diagnostics.orEmpty().firstOrNull()?.code?.left,
+                action.diagnostics
+                    .orEmpty()
+                    .firstOrNull()
+                    ?.code
+                    ?.left,
                 "动作必须携带触发它的诊断",
             )
 
             val resolved = session.resolveCodeAction(action)
-            val edits = resolved.edit?.changes?.get(uri).orEmpty()
+            val edits =
+                resolved.edit
+                    ?.changes
+                    ?.get(uri)
+                    .orEmpty()
             assertFalse(edits.isEmpty(), "resolve 必须补出编辑")
             val applied = LspEditApplicator.apply(text, edits, uri)
             assertFalse(applied.contains("twise"), "旧引用名必须消失：$applied")
@@ -73,10 +82,18 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
             action!!
             assertEquals(
                 "REPEATED_MODIFIER",
-                action.diagnostics.orEmpty().firstOrNull()?.code?.left,
+                action.diagnostics
+                    .orEmpty()
+                    .firstOrNull()
+                    ?.code
+                    ?.left,
             )
             val resolved = session.resolveCodeAction(action)
-            val edits = resolved.edit?.changes?.get(uri).orEmpty()
+            val edits =
+                resolved.edit
+                    ?.changes
+                    ?.get(uri)
+                    .orEmpty()
             val applied = LspEditApplicator.apply(text, edits, uri)
             assertEquals(
                 "package sample.fix\npublic func f(): Int64 { return 1 }",
@@ -96,10 +113,21 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
             val action = actions.firstOrNull { it.title.startsWith("Change return type to") }
             assertNotNull(action, "缺少返回类型修改修复，实际=${actions.map { it.title }}")
             action!!
-            assertEquals("RETURN_TYPE_MISMATCH", action.diagnostics.orEmpty().firstOrNull()?.code?.left)
+            assertEquals(
+                "RETURN_TYPE_MISMATCH",
+                action.diagnostics
+                    .orEmpty()
+                    .firstOrNull()
+                    ?.code
+                    ?.left,
+            )
 
             val resolved = session.resolveCodeAction(action)
-            val edits = resolved.edit?.changes?.get(uri).orEmpty()
+            val edits =
+                resolved.edit
+                    ?.changes
+                    ?.get(uri)
+                    .orEmpty()
             assertFalse(edits.isEmpty(), "resolve 必须补出类型修改编辑")
             val applied = LspEditApplicator.apply(text, edits, uri)
             assertTrue(applied.contains("String"), "返回类型必须改为 String：$applied")
@@ -120,7 +148,11 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
             action!!
             assertEquals(codeOf(action), "UNRESOLVED_REFERENCE")
             val resolved = session.resolveCodeAction(action)
-            val edits = resolved.edit?.changes?.get(uri).orEmpty()
+            val edits =
+                resolved.edit
+                    ?.changes
+                    ?.get(uri)
+                    .orEmpty()
             assertFalse(edits.isEmpty(), "resolve 必须补出 import 编辑")
             val applied = LspEditApplicator.apply(text, edits, uri)
             assertTrue(
@@ -159,21 +191,28 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
      */
     @Test
     fun `missing member reference produces rename member fix`() {
-        val source = """
+        val source =
+            """
             package sample.fix
             class C { func a(): Int64 { return 1 } }
             func f(c: C): Int64 { return c.missing() }
-        """.trimIndent()
+            """.trimIndent()
         withCodeActions(mapOf("main.cj" to source)) { _, session, uri, text, actions ->
             val action = actions.firstOrNull { it.title.contains("Rename reference to 'a'") }
             assertNotNull(action, "缺少成员重命名修复，实际=${actions.map { it.title }}")
             action!!
             assertEquals("NOT_MEMBER_OF", codeOf(action))
-            val applied = LspEditApplicator.apply(
-                text,
-                session.resolveCodeAction(action).edit?.changes?.get(uri).orEmpty(),
-                uri,
-            )
+            val applied =
+                LspEditApplicator.apply(
+                    text,
+                    session
+                        .resolveCodeAction(action)
+                        .edit
+                        ?.changes
+                        ?.get(uri)
+                        .orEmpty(),
+                    uri,
+                )
             assertTrue(applied.contains("c.a()"), "应用后应改为调用真实成员 a：$applied")
             assertFalse(applied.contains("c.missing()"), "旧成员名应消失：$applied")
         }
@@ -190,11 +229,17 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
             assertNotNull(action, "缺少 Float64 返回类型修改修复，实际=${actions.map { it.title }}")
             action!!
             assertEquals("CANNOT_CONVERT_LITERAL", codeOf(action))
-            val applied = LspEditApplicator.apply(
-                text,
-                session.resolveCodeAction(action).edit?.changes?.get(uri).orEmpty(),
-                uri,
-            )
+            val applied =
+                LspEditApplicator.apply(
+                    text,
+                    session
+                        .resolveCodeAction(action)
+                        .edit
+                        ?.changes
+                        ?.get(uri)
+                        .orEmpty(),
+                    uri,
+                )
             assertTrue(applied.contains("Float64"), "返回类型应改为 Float64：$applied")
             assertFalse(applied.contains("func f(): Int64"), "旧返回类型应被替换：$applied")
         }
@@ -211,11 +256,17 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
             assertNotNull(action, "缺少变量类型修改修复，实际=${actions.map { it.title }}")
             action!!
             assertEquals("TYPE_MISMATCH", codeOf(action))
-            val applied = LspEditApplicator.apply(
-                text,
-                session.resolveCodeAction(action).edit?.changes?.get(uri).orEmpty(),
-                uri,
-            )
+            val applied =
+                LspEditApplicator.apply(
+                    text,
+                    session
+                        .resolveCodeAction(action)
+                        .edit
+                        ?.changes
+                        ?.get(uri)
+                        .orEmpty(),
+                    uri,
+                )
             assertTrue(applied.contains("String"), "变量类型应改为 String：$applied")
             assertTrue(applied.contains("let x: "), "变量声明应保留：$applied")
         }
@@ -236,11 +287,17 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
                 "动作应挂载 INCOMPATIBLE_MODIFIERS 诊断，实际=${actions.map { codeOf(it) }}",
             )
             val action = actions.first { it.title == "Remove modifier 'private'" }
-            val applied = LspEditApplicator.apply(
-                text,
-                session.resolveCodeAction(action).edit?.changes?.get(uri).orEmpty(),
-                uri,
-            )
+            val applied =
+                LspEditApplicator.apply(
+                    text,
+                    session
+                        .resolveCodeAction(action)
+                        .edit
+                        ?.changes
+                        ?.get(uri)
+                        .orEmpty(),
+                    uri,
+                )
             assertTrue(applied.contains("public func f()"), "删除 private 后应保留 public：$applied")
             assertFalse(applied.contains("private"), "private 应被移除：$applied")
         }
@@ -258,11 +315,17 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
             assertNotNull(action, "缺少移除未使用 import 修复，实际=${actions.map { it.title }}")
             action!!
             assertEquals("UNUSED_IMPORT", codeOf(action))
-            val applied = LspEditApplicator.apply(
-                text,
-                session.resolveCodeAction(action).edit?.changes?.get(uri).orEmpty(),
-                uri,
-            )
+            val applied =
+                LspEditApplicator.apply(
+                    text,
+                    session
+                        .resolveCodeAction(action)
+                        .edit
+                        ?.changes
+                        ?.get(uri)
+                        .orEmpty(),
+                    uri,
+                )
             assertFalse(applied.contains("import sample.lib.helper"), "未使用 import 应被移除：$applied")
             assertTrue(applied.contains("package sample.app"), "package 声明必须保留：$applied")
             assertTrue(applied.contains("func use(): Int64 { return 1 }"), "其余代码必须保留：$applied")
@@ -281,11 +344,17 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
             assertNotNull(action, "缺少移除未解析 import 修复，实际=${actions.map { it.title }}")
             action!!
             assertEquals("UNRESOLVED_IMPORT", codeOf(action))
-            val applied = LspEditApplicator.apply(
-                text,
-                session.resolveCodeAction(action).edit?.changes?.get(uri).orEmpty(),
-                uri,
-            )
+            val applied =
+                LspEditApplicator.apply(
+                    text,
+                    session
+                        .resolveCodeAction(action)
+                        .edit
+                        ?.changes
+                        ?.get(uri)
+                        .orEmpty(),
+                    uri,
+                )
             assertFalse(applied.contains("import sample.lib.Missing"), "未解析 import 应被移除：$applied")
             assertTrue(applied.contains("package sample.app"), "package 声明必须保留：$applied")
             assertTrue(applied.contains("func use(): Int64 { return 1 }"), "其余代码必须保留：$applied")
@@ -315,18 +384,26 @@ class CangjieRealSemanticsQuickFixCoverageTest : AbstractLspIntegrationTest() {
                 val uri = fixture.uri("src/main.cj")
                 val text = fixture.text("src/main.cj")
                 session.openDocument(uri, text)
-                val diagnostics: List<Diagnostic> = session
-                    .documentDiagnostic(session.documentDiagnosticParams(uri))
-                    .relatedFullDocumentDiagnosticReport.items
-                val range: Range = diagnostics.firstOrNull()?.range ?: Range(org.eclipse.lsp4j.Position(0, 0), org.eclipse.lsp4j.Position(0, 0))
+                val diagnostics: List<Diagnostic> =
+                    session
+                        .documentDiagnostic(session.documentDiagnosticParams(uri))
+                        .relatedFullDocumentDiagnosticReport.items
+                val range: Range =
+                    diagnostics.firstOrNull()?.range ?: Range(org.eclipse.lsp4j.Position(0, 0), org.eclipse.lsp4j.Position(0, 0))
                 val context = CodeActionContext(diagnostics).apply { only = onlyKinds }
-                val actions = session.codeAction(CodeActionParams(TextDocumentIdentifier(uri), range, context))
-                    .mapNotNull { either -> either.right }
+                val actions =
+                    session
+                        .codeAction(CodeActionParams(TextDocumentIdentifier(uri), range, context))
+                        .mapNotNull { either -> either.right }
                 block(fixture, session, uri, text, actions)
             }
         }
     }
 
     /** 动作携带的第一个诊断码。 */
-    private fun codeOf(action: CodeAction): String? = action.diagnostics?.firstOrNull()?.code?.left
+    private fun codeOf(action: CodeAction): String? =
+        action.diagnostics
+            ?.firstOrNull()
+            ?.code
+            ?.left
 }

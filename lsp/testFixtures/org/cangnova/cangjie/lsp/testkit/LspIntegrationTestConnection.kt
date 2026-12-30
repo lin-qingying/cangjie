@@ -1,11 +1,11 @@
 package org.cangnova.cangjie.lsp.testkit
 
 import org.cangnova.cangjie.lsp.CangjieLspServerOptions
-import org.cangnova.cangjie.lsp.server.CangjieLanguageServer
-import org.cangnova.cangjie.lsp.server.CangjieLanguageClient
 import org.cangnova.cangjie.lsp.server.CangjieDiagnosticStatus
-import org.eclipse.lsp4j.jsonrpc.Launcher
+import org.cangnova.cangjie.lsp.server.CangjieLanguageClient
+import org.cangnova.cangjie.lsp.server.CangjieLanguageServer
 import org.eclipse.lsp4j.*
+import org.eclipse.lsp4j.jsonrpc.Launcher
 import org.eclipse.lsp4j.jsonrpc.messages.Either
 import org.eclipse.lsp4j.jsonrpc.messages.Either3
 import org.eclipse.lsp4j.launch.LSPLauncher
@@ -66,9 +66,14 @@ class LspIntegrationTestConnection private constructor(
     /**
      * 服务端侧 LSP4J launcher。
      */
-    private val serverLauncher = Launcher.Builder<CangjieLanguageClient>()
-        .setLocalService(server).setRemoteInterface(CangjieLanguageClient::class.java)
-        .setInput(serverInput).setOutput(serverOutput).create()
+    private val serverLauncher =
+        Launcher
+            .Builder<CangjieLanguageClient>()
+            .setLocalService(server)
+            .setRemoteInterface(CangjieLanguageClient::class.java)
+            .setInput(serverInput)
+            .setOutput(serverOutput)
+            .create()
 
     /**
      * 客户端侧 LSP4J launcher。
@@ -491,16 +496,18 @@ class LspIntegrationTestConnection private constructor(
     /**
      * 等待异步 LSP 请求完成并返回结果。
      */
-    private fun <T> awaitFuture(future: CompletableFuture<T>): T {
-        return future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-    }
+    private fun <T> awaitFuture(future: CompletableFuture<T>): T = future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
     /**
      * 测试用语言客户端，记录服务端发出的通知。
      */
     private class RecordingLanguageClient : CangjieLanguageClient {
         val diagnosticStatuses = CopyOnWriteArrayList<CangjieDiagnosticStatus>()
-        override fun diagnosticStatus(status: CangjieDiagnosticStatus) { diagnosticStatuses += status }
+
+        override fun diagnosticStatus(status: CangjieDiagnosticStatus) {
+            diagnosticStatuses += status
+        }
+
         /**
          * 已发布的 diagnostics 通知列表。
          */

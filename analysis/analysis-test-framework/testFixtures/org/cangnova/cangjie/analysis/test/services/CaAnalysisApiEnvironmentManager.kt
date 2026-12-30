@@ -134,7 +134,9 @@ class CaAnalysisApiEnvironmentManagerImpl(
         if (!System.getProperty(stdlibModulePropertyName).isNullOrBlank()) return
         if (!System.getenv("CANGJIE_STDLIB_MODULE").isNullOrBlank()) return
 
-        val roots = org.cangnova.cangjie.test.services.resolveStdlibRoots()
+        val roots =
+            org.cangnova.cangjie.test.services
+                .resolveStdlibRoots()
         System.setProperty(stdlibModulePropertyName, roots.joinToString(File.pathSeparator) { it.absolutePath })
     }
 

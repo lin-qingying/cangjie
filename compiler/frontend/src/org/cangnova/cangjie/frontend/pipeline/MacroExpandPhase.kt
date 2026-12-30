@@ -1,86 +1,86 @@
 package org.cangnova.cangjie.frontend.pipeline
 
-import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirAnnotationContainer
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.builder.macro.MacroPayloadToken
+import org.cangnova.cangjie.cfir.builder.macro.MacroPayloadTokenizer
 import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
-import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.CfirParameterDefaultValueMetadata
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
-import org.cangnova.cangjie.cfir.declarations.CfirParameterDefaultValueMetadata
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
-import org.cangnova.cangjie.cfir.declarations.defaultValueMetadata
 import org.cangnova.cangjie.cfir.declarations.builder.buildErrorFunction
+import org.cangnova.cangjie.cfir.declarations.builder.buildValueParameter
+import org.cangnova.cangjie.cfir.declarations.defaultValueMetadata
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
+import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
-import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
-import org.cangnova.cangjie.cfir.expressions.CfirStatement
 import org.cangnova.cangjie.cfir.expressions.CfirNamedArgumentExpression
-import org.cangnova.cangjie.cfir.references.CfirNamedReference
+import org.cangnova.cangjie.cfir.expressions.CfirStatement
 import org.cangnova.cangjie.cfir.expressions.builder.buildErrorExpression
+import org.cangnova.cangjie.cfir.references.CfirNamedReference
 import org.cangnova.cangjie.cfir.resolve.providers.macro.BuiltinMacroRegistry
+import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadata
+import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
 import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationReplaceCarrier
 import org.cangnova.cangjie.cfir.resolve.providers.macro.FinalMacroSurfaceDecision
 import org.cangnova.cangjie.cfir.resolve.providers.macro.IdentityMacroStableSplicer
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroAppliedDeclarationReplacement
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroAppliedExpressionReplacement
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroBuiltinRegistries
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroCallForestBuilder
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroCallNode
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagnostic
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDefinitionEntry
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroAppliedDeclarationReplacement
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroAppliedExpressionReplacement
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDemandClassification
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroExpansionCacheKey
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroExpansionCycle
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroExpansionRegistry
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroForestEvaluator
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentParser
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentInput
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentParser
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentPayload
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentSourceMap
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentSourceMapping
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroTokenSourceOrigin
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentResult
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroReplacementSlotType
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroExpansionRegistry
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroExpansionCacheKey
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroBuiltinRegistries
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDemandClassification
-import org.cangnova.cangjie.cfir.builder.macro.MacroPayloadTokenizer
-import org.cangnova.cangjie.cfir.builder.macro.MacroPayloadToken
-import org.cangnova.cangjie.cfir.declarations.builder.buildValueParameter
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroPayloadChannel
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroReplaceSlot
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroReplacementSlotType
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroResolution
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroResolutionContext
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroStableSplicer
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroStableSpliceResult
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroStableSplicer
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurface
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceDecl
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceExpr
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceNode
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceParam
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceToken
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroTokenSourceOrigin
 import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroCfirFile
 import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroRawBuildResult
+import org.cangnova.cangjie.cfir.resolve.providers.macro.abortAnnotationMetadata
+import org.cangnova.cangjie.cfir.resolve.providers.macro.finalizeImplicitConstructorDeclarations
+import org.cangnova.cangjie.cfir.resolve.providers.macro.materializePrimaryConstructorParameterFields
 import org.cangnova.cangjie.cfir.resolve.providers.macro.recoveredBuiltinDeclarationBranchTokens
 import org.cangnova.cangjie.cfir.resolve.providers.macro.registerConstructionSurfaceUsage
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadata
-import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
-import org.cangnova.cangjie.cfir.resolve.providers.macro.abortAnnotationMetadata
-import org.cangnova.cangjie.cfir.resolve.providers.macro.materializePrimaryConstructorParameterFields
-import org.cangnova.cangjie.cfir.resolve.providers.macro.finalizeImplicitConstructorDeclarations
 import org.cangnova.cangjie.cfir.symbols.CfirErrorFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirMacroDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
@@ -95,16 +95,16 @@ import org.cangnova.cangjie.config.targetPlatform
 import org.cangnova.cangjie.config.useLightTree
 import org.cangnova.cangjie.macro.MacroCallInfo
 import org.cangnova.cangjie.macro.MacroDiagnosticSeverity
+import org.cangnova.cangjie.macro.MacroExecutor
 import org.cangnova.cangjie.macro.MacroExpansionFailureKind
 import org.cangnova.cangjie.macro.MacroExpansionResult
-import org.cangnova.cangjie.macro.MacroExecutor
-import org.cangnova.cangjie.macro.process.LspMacroServerMacroExecutor
 import org.cangnova.cangjie.macro.MacroLibraryLoadFailure
 import org.cangnova.cangjie.macro.MacroLibraryLoadFailureKind
 import org.cangnova.cangjie.macro.MacroLibraryLoadResult
 import org.cangnova.cangjie.macro.MacroTokenKind
 import org.cangnova.cangjie.macro.SourcePosition
 import org.cangnova.cangjie.macro.TokenInfo
+import org.cangnova.cangjie.macro.process.LspMacroServerMacroExecutor
 import org.cangnova.cangjie.macro.protocol.MacroMsgCodec
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.platform.CangJiePlatforms
@@ -145,93 +145,93 @@ typealias MacroConstructionReadAccess = org.cangnova.cangjie.macro.expansion.Mac
  * 前端宏展开配置键。
  */
 object FrontendMacroConfigurationKeys {
-    @JvmField
     /**
      * 宏执行器工厂配置键。
      */
+    @JvmField
     val MACRO_EXECUTOR_FACTORY = CompilerConfigurationKey.create<MacroExecutorFactory>("MACRO_EXECUTOR_FACTORY")
 
-    @JvmField
     /**
      * 单次宏展开允许的最大迭代次数配置键。
      */
+    @JvmField
     val MACRO_EXPAND_MAX_ITERATIONS = CompilerConfigurationKey.create<Int>("MACRO_EXPAND_MAX_ITERATIONS")
 
-    @JvmField
     /**
      * 宏片段 parser 工厂配置键。
      */
+    @JvmField
     val MACRO_FRAGMENT_PARSER_FACTORY =
         CompilerConfigurationKey.create<MacroFragmentParserFactory>("MACRO_FRAGMENT_PARSER_FACTORY")
 
-    @JvmField
     /**
      * 宏构造短 PSI 阶段的读访问调度器配置键。
      */
+    @JvmField
     val MACRO_CONSTRUCTION_READ_ACCESS =
         MacroConstructionReadAccess.CONFIGURATION_KEY
 
-    @JvmField
     /**
      * 外部已编译宏 artifact 包配置键。
      */
+    @JvmField
     val MACRO_ARTIFACT_PACKAGES =
         CompilerConfigurationKey.create<List<MacroArtifactPackage>>("MACRO_ARTIFACT_PACKAGES")
 
-    @JvmField
     /**
      * 宏执行器 ABI 版本配置键。
      */
+    @JvmField
     val MACRO_EXECUTOR_ABI_VERSION =
         CompilerConfigurationKey.create<String>("MACRO_EXECUTOR_ABI_VERSION")
 
-    @JvmField
     /**
      * 可按需编译的宏源码包请求配置键。
      */
+    @JvmField
     val MACRO_SOURCE_PACKAGE_COMPILATION_REQUESTS =
         CompilerConfigurationKey.create<List<MacroSourcePackageCompilationRequest>>(
             "MACRO_SOURCE_PACKAGE_COMPILATION_REQUESTS",
         )
 
-    @JvmField
     /**
      * 宏源码包编译调度器配置键。
      */
+    @JvmField
     val MACRO_PACKAGE_COMPILATION_ORCHESTRATOR =
         CompilerConfigurationKey.create<MacroPackageCompilationOrchestrator>("MACRO_PACKAGE_COMPILATION_ORCHESTRATOR")
 
-    @JvmField
     /**
      * 宏编译缓存上下文配置键。
      */
+    @JvmField
     val MACRO_COMPILATION_CACHE_CONTEXT =
         CompilerConfigurationKey.create<MacroCompilationCacheContext>("MACRO_COMPILATION_CACHE_CONTEXT")
 
-    @JvmField
     /**
      * 后台自动编译宏源码包开关配置键。
      */
+    @JvmField
     val MACRO_BACKGROUND_AUTO_COMPILATION_ENABLED =
         CompilerConfigurationKey.create<Boolean>("MACRO_BACKGROUND_AUTO_COMPILATION_ENABLED")
 
-    @JvmField
     /**
      * 宏展开 demand 触发自动编译开关配置键。
      */
+    @JvmField
     val MACRO_EXPANSION_DEMAND_AUTO_COMPILATION_ENABLED =
         CompilerConfigurationKey.create<Boolean>("MACRO_EXPANSION_DEMAND_AUTO_COMPILATION_ENABLED")
 
-    @JvmField
     /**
      * 宏 SDK 根目录配置键。
      */
+    @JvmField
     val MACRO_SDK_HOME = CompilerConfigurationKey.create<String>("MACRO_SDK_HOME")
 
-    @JvmField
     /**
      * 编译宏源码包时传递给外部 cjc 进程的 SDK 环境变量。
      */
+    @JvmField
     val MACRO_COMPILER_ENVIRONMENT = CompilerConfigurationKey.create<Map<String, String>>("MACRO_COMPILER_ENVIRONMENT")
 
     /**
@@ -276,8 +276,9 @@ var CompilerConfiguration.macroFragmentParserFactory: MacroFragmentParserFactory
  * 当前宏构造短 PSI 阶段的访问调度器；CLI 与非 IntelliJ 调用默认直接运行。
  */
 var CompilerConfiguration.macroConstructionReadAccess: MacroConstructionReadAccess
-    get() = get(FrontendMacroConfigurationKeys.MACRO_CONSTRUCTION_READ_ACCESS)
-        ?: org.cangnova.cangjie.macro.expansion.MacroConstructionReadAccess.Direct
+    get() =
+        get(FrontendMacroConfigurationKeys.MACRO_CONSTRUCTION_READ_ACCESS)
+            ?: org.cangnova.cangjie.macro.expansion.MacroConstructionReadAccess.Direct
     set(value) {
         put(FrontendMacroConfigurationKeys.MACRO_CONSTRUCTION_READ_ACCESS, value)
     }
@@ -331,10 +332,11 @@ var CompilerConfiguration.macroPackageCompilationOrchestrator: MacroPackageCompi
  * 当前宏编译缓存上下文。
  */
 var CompilerConfiguration.macroCompilationCacheContext: MacroCompilationCacheContext
-    get() = get(FrontendMacroConfigurationKeys.MACRO_COMPILATION_CACHE_CONTEXT)
-        ?: MacroCompilationCacheContext(
-            targetPlatform = targetPlatform ?: CangJiePlatforms.defaultCangJiePlatform,
-        )
+    get() =
+        get(FrontendMacroConfigurationKeys.MACRO_COMPILATION_CACHE_CONTEXT)
+            ?: MacroCompilationCacheContext(
+                targetPlatform = targetPlatform ?: CangJiePlatforms.defaultCangJiePlatform,
+            )
     set(value) {
         put(FrontendMacroConfigurationKeys.MACRO_COMPILATION_CACHE_CONTEXT, value)
     }
@@ -363,8 +365,11 @@ var CompilerConfiguration.macroExpansionDemandAutoCompilationEnabled: Boolean
 var CompilerConfiguration.macroSdkHome: String?
     get() = get(FrontendMacroConfigurationKeys.MACRO_SDK_HOME)
     set(value) {
-        if (value == null) remove(FrontendMacroConfigurationKeys.MACRO_SDK_HOME)
-        else put(FrontendMacroConfigurationKeys.MACRO_SDK_HOME, value)
+        if (value == null) {
+            remove(FrontendMacroConfigurationKeys.MACRO_SDK_HOME)
+        } else {
+            put(FrontendMacroConfigurationKeys.MACRO_SDK_HOME, value)
+        }
     }
 
 /**
@@ -466,7 +471,8 @@ class FrontendMacroConstructionService(
                 // 宏库主动报告的用户错误不等于输出缺失。编辑模式保留真实完整产品和正常诊断；
                 // 批处理 STRICT 仍按错误终止编译，不改变语言编译结果。
                 if (mode == MacroConstructionService.Mode.DEGRADED && registry.parsingFailures.isEmpty() &&
-                    registry.diagnostics.filter { it.severity == MacroConstructionDiagnostic.Severity.ERROR }
+                    registry.diagnostics
+                        .filter { it.severity == MacroConstructionDiagnostic.Severity.ERROR }
                         .all { it.diagnosticOrigin == MacroConstructionDiagnostic.Origin.DIAG_REPORT }
                 ) {
                     return MacroConstructionService.successOf(pre, expandedFiles, registry)
@@ -500,19 +506,21 @@ class FrontendMacroConstructionService(
         for (decision in classification.finalDecisions) {
             decision.blockedDiagnostic?.let(registry::addDiagnostic)
         }
-        val expansionDecisionsByFile = pre.files.mapNotNull { preFile ->
-            val decisions = preFile.surfaces.mapNotNull decisionForSurface@{ surface ->
-                val decision =
-                    classification.finalDecisions.firstOrNull { it.surface === surface }
-                        ?: return@decisionForSurface null
-                if (!decision.localConstruction) return@decisionForSurface null
-                if ((preFile.isMacroPackage && surface !is MacroSurfaceExpr) || surface.isMacroDefinitionSignatureSurface()) {
-                    return@decisionForSurface null
-                }
-                decision
+        val expansionDecisionsByFile =
+            pre.files.mapNotNull { preFile ->
+                val decisions =
+                    preFile.surfaces.mapNotNull decisionForSurface@{ surface ->
+                        val decision =
+                            classification.finalDecisions.firstOrNull { it.surface === surface }
+                                ?: return@decisionForSurface null
+                        if (!decision.localConstruction) return@decisionForSurface null
+                        if ((preFile.isMacroPackage && surface !is MacroSurfaceExpr) || surface.isMacroDefinitionSignatureSurface()) {
+                            return@decisionForSurface null
+                        }
+                        decision
+                    }
+                decisions.takeIf { it.isNotEmpty() }?.let { preFile to it }
             }
-            decisions.takeIf { it.isNotEmpty() }?.let { preFile to it }
-        }
         val expansionDecisions = expansionDecisionsByFile.flatMap { (_, decisions) -> decisions }
         if (expansionDecisions.isEmpty()) return pre.files.map { it.cfirFile }
         val expansionSurfaces = expansionDecisions.map { it.surface }
@@ -532,11 +540,12 @@ class FrontendMacroConstructionService(
         }
 
         val parser = parserFactory.create(pre.session)
-        val executor = if (expansionDecisions.any(FinalMacroSurfaceDecision::executorRequired)) {
-            createExecutor(pre.session)
-        } else {
-            null
-        }
+        val executor =
+            if (expansionDecisions.any(FinalMacroSurfaceDecision::executorRequired)) {
+                createExecutor(pre.session)
+            } else {
+                null
+            }
         val slots = mutableListOf<MacroReplaceSlot>()
         val evaluator = MacroForestEvaluator(configuration.macroExpandMaxIterations)
 
@@ -549,8 +558,9 @@ class FrontendMacroConstructionService(
                     forest = forest,
                     expand = { node, childResults ->
                         val surface = node.surface
-                        val decision = decisionsBySurfaceId[surface.surfaceId]
-                            ?: return@evaluate null
+                        val decision =
+                            decisionsBySurfaceId[surface.surfaceId]
+                                ?: return@evaluate null
                         val name = surface.qualifiedName?.shortName()
                         if (surface.hasBlockingPreConstructionDiagnostic(registry)) {
                             return@evaluate null
@@ -580,81 +590,100 @@ class FrontendMacroConstructionService(
                         if (decision.resolution is MacroResolution.BuiltinNonMacro) {
                             surface.recoveredBuiltinDeclarationBranchTokens()?.let { branch ->
                                 // 声明与其语法诊断已归属原始文件；只把保留的分支交给父宏。
-                                val visibleTokens = if (branch.isEmpty()) refreshedTokens.inputTokens else
-                                    branch.replaceChildMacroRanges(childResults, MacroPayloadChannel.INPUT)
+                                val visibleTokens =
+                                    if (branch.isEmpty()) {
+                                        refreshedTokens.inputTokens
+                                    } else {
+                                        branch.replaceChildMacroRanges(childResults, MacroPayloadChannel.INPUT)
+                                    }
                                 registry.registerGeneratedDisplayText(surface.surfaceId, visibleTokens.joinToString("") { it.text })
                                 return@evaluate visibleTokens
                             }
                         }
-                        val expandedTokens = expandResolvedSurface(
-                            pre = pre,
-                            surface = surface,
-                            decision = decision,
-                            node = node,
-                            childResults = childResults,
-                            refreshedTokens = refreshedTokens,
-                            executor = executor,
-                            registry = registry,
-                            preFile = preFile,
-                        ) ?: return@evaluate null
-
-                        val inherited = inheritedAnnotationsBySurface(preFile, decision, classification, node)
-                        val fragment = configuration.macroConstructionReadAccess.compute {
-                            parseAndDesugarFragment(
+                        val expandedTokens =
+                            expandResolvedSurface(
+                                pre = pre,
                                 surface = surface,
                                 decision = decision,
-                                annotationSnapshot = decision.annotationCarrier?.let(preFile.annotationMetadata::snapshot),
-                                annotationMetadata = preFile.annotationMetadata,
                                 node = node,
-                                parser = parser,
-                                tokens = expandedTokens,
-                                inheritedAnnotationSnapshots = inherited.values.toList(),
+                                childResults = childResults,
+                                refreshedTokens = refreshedTokens,
+                                executor = executor,
                                 registry = registry,
-                            )
-                        } ?: return@evaluate null
+                                preFile = preFile,
+                            ) ?: return@evaluate null
+
+                        val inherited = inheritedAnnotationsBySurface(preFile, decision, classification, node)
+                        val fragment =
+                            configuration.macroConstructionReadAccess.compute {
+                                parseAndDesugarFragment(
+                                    surface = surface,
+                                    decision = decision,
+                                    annotationSnapshot = decision.annotationCarrier?.let(preFile.annotationMetadata::snapshot),
+                                    annotationMetadata = preFile.annotationMetadata,
+                                    node = node,
+                                    parser = parser,
+                                    tokens = expandedTokens,
+                                    inheritedAnnotationSnapshots = inherited.values.toList(),
+                                    registry = registry,
+                                )
+                            } ?: return@evaluate null
                         when (fragment) {
-                            is MacroFragmentResult.Success -> fragment.payload.roots.forEach { root ->
-                                val generated = when (root) {
-                                    is MacroFragmentPayload.Root.Declaration -> root.declaration
-                                    is MacroFragmentPayload.Root.Expression -> root.expression
-                                    is MacroFragmentPayload.Root.Parameter -> root.parameter
+                            is MacroFragmentResult.Success -> {
+                                fragment.payload.roots.forEach { root ->
+                                    val generated =
+                                        when (root) {
+                                            is MacroFragmentPayload.Root.Declaration -> root.declaration
+                                            is MacroFragmentPayload.Root.Expression -> root.expression
+                                            is MacroFragmentPayload.Root.Parameter -> root.parameter
+                                        }
+                                    registry.registerGeneratedCfirElement(
+                                        generated,
+                                        surface.surfaceId,
+                                        fragment.sourceMapping,
+                                        fragmentSourceMap = fragment.sourceMap,
+                                    )
                                 }
+                            }
+
+                            is MacroFragmentResult.CustomAnnotation -> {
                                 registry.registerGeneratedCfirElement(
-                                    generated,
+                                    fragment.payload,
                                     surface.surfaceId,
                                     fragment.sourceMapping,
                                     fragmentSourceMap = fragment.sourceMap,
+                                    registerRootSource = false,
+                                    fallbackToSurfaceOnUnmappedSource = false,
                                 )
                             }
-                            is MacroFragmentResult.CustomAnnotation -> registry.registerGeneratedCfirElement(
-                                fragment.payload,
-                                surface.surfaceId,
-                                fragment.sourceMapping,
-                                fragmentSourceMap = fragment.sourceMap,
-                                registerRootSource = false,
-                                fallbackToSurfaceOnUnmappedSource = false,
-                            )
-                            else -> Unit
+
+                            else -> {
+                                Unit
+                            }
                         }
                         val parentVisibleTokens = fragment.parentVisibleTokens(refreshedTokens)
                         if (decision.resolution is MacroResolution.BuiltinNonMacro) {
                             registry.registerGeneratedDisplayText(surface.surfaceId, parentVisibleTokens.joinToString("") { it.text })
                         }
-                        slots += MacroReplaceSlot(
-                            handle = surface.replaceHandle,
-                            origin = surface,
-                            fragment = fragment,
-                            annotationMetadata = preFile.annotationMetadata,
-                            embeddedSurfaceIds = if (fragment is MacroFragmentResult.Success)
-                                node.descendantSurfaceIds() + inherited.keys else emptySet(),
-                        )
+                        slots +=
+                            MacroReplaceSlot(
+                                handle = surface.replaceHandle,
+                                origin = surface,
+                                fragment = fragment,
+                                annotationMetadata = preFile.annotationMetadata,
+                                embeddedSurfaceIds =
+                                    if (fragment is MacroFragmentResult.Success) {
+                                        node.descendantSurfaceIds() + inherited.keys
+                                    } else {
+                                        emptySet()
+                                    },
+                            )
                         parentVisibleTokens
                     },
                     onCycle = { cycle -> reportMacroCycle(cycle, registry) },
                 )
             }
         }
-
 
         if (slots.isEmpty()) return null
         if (stableSplicer === IdentityMacroStableSplicer) {
@@ -671,9 +700,10 @@ class FrontendMacroConstructionService(
             return null
         }
 
-        val spliceResult = configuration.macroConstructionReadAccess.compute {
-            stableSplicer.applySlices(pre.files.map { it.cfirFile }, slots)
-        }
+        val spliceResult =
+            configuration.macroConstructionReadAccess.compute {
+                stableSplicer.applySlices(pre.files.map { it.cfirFile }, slots)
+            }
         spliceResult.declarationReplacements.forEach(registry::registerAppliedDeclarationReplacement)
         spliceResult.expressionReplacements.forEach(registry::registerAppliedExpressionReplacement)
         registry.stageParsingReports(slots)
@@ -693,13 +723,14 @@ class FrontendMacroConstructionService(
         executor: MacroExecutor?,
         registry: MacroExpansionRegistry,
         preFile: PreMacroCfirFile?,
-    ): List<MacroSurfaceToken>? {
-        return when (val resolution = decision.resolution) {
+    ): List<MacroSurfaceToken>? =
+        when (val resolution = decision.resolution) {
             is MacroResolution.Ambiguous -> {
                 reportError(
                     registry = registry,
-                    message = "Macro call `@${resolution.name.asString()}` matches multiple definitions: " +
-                        resolution.candidates.joinToString { it.executableFqName.asString() },
+                    message =
+                        "Macro call `@${resolution.name.asString()}` matches multiple definitions: " +
+                            resolution.candidates.joinToString { it.executableFqName.asString() },
                     kind = MacroConstructionDiagnostic.Kind.MACRO_AMBIGUOUS_MATCH,
                     originSurfaceId = surface.surfaceId,
                     relatedName = resolution.name,
@@ -707,6 +738,7 @@ class FrontendMacroConstructionService(
                 )
                 null
             }
+
             is MacroResolution.SamePackage -> {
                 reportSamePackageMacroDefinition(surface, resolution.sourceEntry, registry)
                 null
@@ -734,13 +766,20 @@ class FrontendMacroConstructionService(
                 null
             }
 
-            is MacroResolution.BuiltinNonMacro -> tokensForBuiltinNonMacro(surface, childResults, registry)
-            is MacroResolution.BuiltinAnnotation -> error(
-                "Builtin annotation ${resolution.name.asString()} must not enter macro expansion.",
-            )
+            is MacroResolution.BuiltinNonMacro -> {
+                tokensForBuiltinNonMacro(surface, childResults, registry)
+            }
+
+            is MacroResolution.BuiltinAnnotation -> {
+                error(
+                    "Builtin annotation ${resolution.name.asString()} must not enter macro expansion.",
+                )
+            }
+
             is MacroResolution.CustomAnnotation -> {
-                val snapshot = decision.annotationCarrier
-                    ?.let { checkNotNull(preFile).annotationMetadata.snapshot(it) }
+                val snapshot =
+                    decision.annotationCarrier
+                        ?.let { checkNotNull(preFile).annotationMetadata.snapshot(it) }
                 snapshot?.tokens ?: run {
                     reportError(
                         registry = registry,
@@ -752,19 +791,23 @@ class FrontendMacroConstructionService(
                 }
             }
 
-            is MacroResolution.Builtin -> evaluateBuiltinMacro(surface, resolution.entry, preFile, registry)
-            is MacroResolution.Resolved -> evaluateExternalMacro(
-                surface = surface,
-                entry = resolution.entry,
-                node = node,
-                childResults = childResults,
-                refreshedTokens = refreshedTokens,
-                executor = executor,
-                registry = registry,
-                preFile = preFile,
-            )
+            is MacroResolution.Builtin -> {
+                evaluateBuiltinMacro(surface, resolution.entry, preFile, registry)
+            }
+
+            is MacroResolution.Resolved -> {
+                evaluateExternalMacro(
+                    surface = surface,
+                    entry = resolution.entry,
+                    node = node,
+                    childResults = childResults,
+                    refreshedTokens = refreshedTokens,
+                    executor = executor,
+                    registry = registry,
+                    preFile = preFile,
+                )
+            }
         }
-    }
 
     /**
      * 计算内建宏的 token 输出。
@@ -775,29 +818,35 @@ class FrontendMacroConstructionService(
         preFile: PreMacroCfirFile?,
         registry: MacroExpansionRegistry,
     ): List<MacroSurfaceToken>? {
-        val text = when (entry.name) {
-            BuiltinMacroRegistry.sourcePackage -> stringLiteral(surface.scopeContext.packageFqName.asString())
-            BuiltinMacroRegistry.sourceFile -> stringLiteral(
-                preFile?.cfirFile?.sourceFile?.name ?: preFile?.cfirFile?.name.orEmpty()
-            )
+        val text =
+            when (entry.name) {
+                BuiltinMacroRegistry.sourcePackage -> {
+                    stringLiteral(surface.scopeContext.packageFqName.asString())
+                }
 
-            BuiltinMacroRegistry.sourceLine -> {
-                val offset = surface.sourceRange?.startOffset ?: 0
-                val mappedLine = preFile?.cfirFile?.sourceFileLinesMapping?.getLineByOffset(offset)
-                val line = mappedLine?.takeIf { it >= 0 }?.plus(1) ?: 0
-                line.toString()
-            }
+                BuiltinMacroRegistry.sourceFile -> {
+                    stringLiteral(
+                        preFile?.cfirFile?.sourceFile?.name ?: preFile?.cfirFile?.name.orEmpty(),
+                    )
+                }
 
-            else -> {
-                reportError(
-                    registry = registry,
-                    message = "Unknown builtin macro `${entry.name.asString()}`.",
-                    kind = MacroConstructionDiagnostic.Kind.MACRO_UNRESOLVED,
-                    originSurfaceId = surface.surfaceId,
-                )
-                return null
+                BuiltinMacroRegistry.sourceLine -> {
+                    val offset = surface.sourceRange?.startOffset ?: 0
+                    val mappedLine = preFile?.cfirFile?.sourceFileLinesMapping?.getLineByOffset(offset)
+                    val line = mappedLine?.takeIf { it >= 0 }?.plus(1) ?: 0
+                    line.toString()
+                }
+
+                else -> {
+                    reportError(
+                        registry = registry,
+                        message = "Unknown builtin macro `${entry.name.asString()}`.",
+                        kind = MacroConstructionDiagnostic.Kind.MACRO_UNRESOLVED,
+                        originSurfaceId = surface.surfaceId,
+                    )
+                    return null
+                }
             }
-        }
         return listOf(MacroSurfaceToken(text = text, startOffset = 0, endOffset = text.length))
     }
 
@@ -817,8 +866,9 @@ class FrontendMacroConstructionService(
         if (executor == null || !executor.isAvailable()) {
             reportError(
                 registry = registry,
-                message = "Macro executor is unavailable for `@${entry.name.asString()}`." +
-                    if (configuration.macroExecutorFactory == null) " SDK selection: ${sdkSelection.identity}" else "",
+                message =
+                    "Macro executor is unavailable for `@${entry.name.asString()}`." +
+                        if (configuration.macroExecutorFactory == null) " SDK selection: ${sdkSelection.identity}" else "",
                 kind = MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_UNAVAILABLE,
                 originSurfaceId = surface.surfaceId,
             )
@@ -827,7 +877,10 @@ class FrontendMacroConstructionService(
 
         entry.libPath?.takeIf { it.isNotBlank() }?.let { libPath ->
             when (val loadResult = executor.loadLibraries(listOf(libPath))) {
-                is MacroLibraryLoadResult.Success -> Unit
+                is MacroLibraryLoadResult.Success -> {
+                    Unit
+                }
+
                 is MacroLibraryLoadResult.Failure -> {
                     loadResult.failures.forEach { failure ->
                         reportLibraryLoadFailure(surface, failure, registry)
@@ -836,14 +889,16 @@ class FrontendMacroConstructionService(
                 }
             }
         }
-        val callInput = configuration.macroConstructionReadAccess.compute {
-            surface.toMacroCallInfo(entry, node.parentNames, refreshedTokens, preFile)
-        }
-        val result = executor.execute(listOf(callInput.call)).singleOrNull()
-            ?: MacroExpansionResult.Failure(
-                message = "Macro executor returned no result for `${entry.name.asString()}`.",
-                kind = MacroExpansionFailureKind.PROTOCOL_ERROR,
-            )
+        val callInput =
+            configuration.macroConstructionReadAccess.compute {
+                surface.toMacroCallInfo(entry, node.parentNames, refreshedTokens, preFile)
+            }
+        val result =
+            executor.execute(listOf(callInput.call)).singleOrNull()
+                ?: MacroExpansionResult.Failure(
+                    message = "Macro executor returned no result for `${entry.name.asString()}`.",
+                    kind = MacroExpansionFailureKind.PROTOCOL_ERROR,
+                )
 
         return when (result) {
             is MacroExpansionResult.Success -> {
@@ -885,7 +940,7 @@ class FrontendMacroConstructionService(
                     tokenRangeBeginColumn = diagnostic.begin.column.takeIf { it > 0 },
                     tokenRangeEndLine = diagnostic.end.line.takeIf { it > 0 },
                     tokenRangeEndColumn = diagnostic.end.column.takeIf { it > 0 },
-                )
+                ),
             )
         }
     }
@@ -911,23 +966,28 @@ class FrontendMacroConstructionService(
     /**
      * 将宏解析 kind mismatch 映射为构造诊断类型和消息。
      */
-    private fun MacroResolution.KindMismatch.toConstructionDiagnostic():
-            Pair<MacroConstructionDiagnostic.Kind, String> {
+    private fun MacroResolution.KindMismatch.toConstructionDiagnostic(): Pair<MacroConstructionDiagnostic.Kind, String> {
         val macroName = entry.name.asString()
         return when (reason) {
-            MacroResolution.KindMismatch.Reason.FORCED_KIND_NOT_SUPPORTED ->
+            MacroResolution.KindMismatch.Reason.FORCED_KIND_NOT_SUPPORTED -> {
                 MacroConstructionDiagnostic.Kind.MACRO_EXPAND_ATEXCL to
-                        "Macro call `@$macroName` does not support `@!` forced invocation."
+                    "Macro call `@$macroName` does not support `@!` forced invocation."
+            }
 
-            MacroResolution.KindMismatch.Reason.PLAIN_ATTR_OVERLOAD_NOT_SUPPORTED ->
+            MacroResolution.KindMismatch.Reason.PLAIN_ATTR_OVERLOAD_NOT_SUPPORTED -> {
                 MacroConstructionDiagnostic.Kind.MACRO_EXPECT_PLAIN_MACRO to
-                        "Macro call `@$macroName` requires parenthesized plain macro invocation."
-            MacroResolution.KindMismatch.Reason.ATTRIBUTED_PARAMETER_COUNT ->
+                    "Macro call `@$macroName` requires parenthesized plain macro invocation."
+            }
+
+            MacroResolution.KindMismatch.Reason.ATTRIBUTED_PARAMETER_COUNT -> {
                 MacroConstructionDiagnostic.Kind.MACRO_EXPECT_ATTRIBUTED_MACRO to
                     "Macro call `@$macroName` with attributes requires two Tokens parameters."
-            MacroResolution.KindMismatch.Reason.PLAIN_PARAMETER_COUNT ->
+            }
+
+            MacroResolution.KindMismatch.Reason.PLAIN_PARAMETER_COUNT -> {
                 MacroConstructionDiagnostic.Kind.MACRO_EXPECT_PLAIN_MACRO to
                     "Plain macro call `@$macroName` requires one Tokens parameter."
+            }
         }
     }
 
@@ -946,21 +1006,23 @@ class FrontendMacroConstructionService(
         registry: MacroExpansionRegistry,
     ): MacroFragmentResult? {
         registry.beginParsingInvocation(node)
-        val parsed = parser.parse(
-            MacroFragmentInput(
-                node = node,
-                tokens = tokens,
-                decision = decision,
-                annotationSnapshot = annotationSnapshot,
-                fileFacts = registry.parsingFactsForSurface(surface.surfaceId),
-                annotationMetadata = annotationMetadata,
-                inheritedAnnotationSnapshots = inheritedAnnotationSnapshots,
-                inheritedAnnotationTokens = inheritedAnnotationSnapshots.flatMap {
-                    it.tokens + MacroSurfaceToken("\n", 0, 1, kindName = "WHITE_SPACE", isTrivia = true)
-                },
-                sourceMapping = MacroFragmentSourceMapping(registry::registeredSourceOrigin),
+        val parsed =
+            parser.parse(
+                MacroFragmentInput(
+                    node = node,
+                    tokens = tokens,
+                    decision = decision,
+                    annotationSnapshot = annotationSnapshot,
+                    fileFacts = registry.parsingFactsForSurface(surface.surfaceId),
+                    annotationMetadata = annotationMetadata,
+                    inheritedAnnotationSnapshots = inheritedAnnotationSnapshots,
+                    inheritedAnnotationTokens =
+                        inheritedAnnotationSnapshots.flatMap {
+                            it.tokens + MacroSurfaceToken("\n", 0, 1, kindName = "WHITE_SPACE", isTrivia = true)
+                        },
+                    sourceMapping = MacroFragmentSourceMapping(registry::registeredSourceOrigin),
+                ),
             )
-        )
         parsed.parsedFileFacts?.let { registry.acceptParsingFacts(surface.surfaceId, it) }
         val shapeFailure = (parsed as? MacroFragmentResult.Success)?.replacementShapeFailure(decision.slotType)
         if (shapeFailure != null) {
@@ -977,6 +1039,7 @@ class FrontendMacroConstructionService(
                 registry.addParsingFailure(parsed)
                 null
             }
+
             is MacroFragmentResult.Failure -> {
                 reportError(
                     registry = registry,
@@ -988,7 +1051,10 @@ class FrontendMacroConstructionService(
             }
 
             is MacroFragmentResult.Success,
-            is MacroFragmentResult.CustomAnnotation -> parsed
+            is MacroFragmentResult.CustomAnnotation,
+            -> {
+                parsed
+            }
         }
     }
 
@@ -1005,25 +1071,26 @@ class FrontendMacroConstructionService(
         if (decision.parserMode != MacroFragmentParser.Mode.DECLARATION) return emptyMap()
         val current = decision.annotationCarrier ?: return emptyMap()
         val metadata = preFile.annotationMetadata
-        val enclosingMacroIndex = generateSequence(node.parent) { it.parent }
-            .mapNotNull { parent ->
-                classification.finalDecisions.firstOrNull { it.surface === parent.surface }
-            }
-            .firstOrNull { parent ->
-                val carrier = parent.annotationCarrier
-                carrier != null && carrier.owner === current.owner &&
-                    parent.parserMode == MacroFragmentParser.Mode.DECLARATION &&
-                    parent.resolution !is MacroResolution.CustomAnnotation &&
-                    parent.resolution !is MacroResolution.BuiltinAnnotation
-            }?.annotationCarrier?.annotationIndex ?: -1
-        return classification.finalDecisions.asSequence()
+        val enclosingMacroIndex =
+            generateSequence(node.parent) { it.parent }
+                .mapNotNull { parent ->
+                    classification.finalDecisions.firstOrNull { it.surface === parent.surface }
+                }.firstOrNull { parent ->
+                    val carrier = parent.annotationCarrier
+                    carrier != null && carrier.owner === current.owner &&
+                        parent.parserMode == MacroFragmentParser.Mode.DECLARATION &&
+                        parent.resolution !is MacroResolution.CustomAnnotation &&
+                        parent.resolution !is MacroResolution.BuiltinAnnotation
+                }?.annotationCarrier
+                ?.annotationIndex ?: -1
+        return classification.finalDecisions
+            .asSequence()
             .filter { candidate ->
                 val carrier = candidate.annotationCarrier
                 carrier != null && carrier.owner === current.owner &&
                     carrier.annotationIndex > enclosingMacroIndex && carrier.annotationIndex < current.annotationIndex &&
                     (candidate.resolution is MacroResolution.BuiltinAnnotation || candidate.resolution is MacroResolution.CustomAnnotation)
-            }
-            .sortedBy { checkNotNull(it.annotationCarrier).annotationIndex }
+            }.sortedBy { checkNotNull(it.annotationCarrier).annotationIndex }
             .associate { candidate ->
                 candidate.surface.surfaceId to checkNotNull(metadata.snapshot(checkNotNull(candidate.annotationCarrier)))
             }
@@ -1038,26 +1105,28 @@ class FrontendMacroConstructionService(
         childResults: Map<MacroCallNode, List<MacroSurfaceToken>>,
         registry: MacroExpansionRegistry,
     ): List<MacroSurfaceToken>? {
-        val invocation = surface.capturedRawSyntax ?: run {
-            reportError(
-                registry = registry,
-                message = "Builtin non-macro `${surface.qualifiedName?.asString().orEmpty()}` has no captured invocation syntax.",
-                kind = MacroConstructionDiagnostic.Kind.MACRO_EXPANSION_FAILED,
-                originSurfaceId = surface.surfaceId,
-            )
-            return null
-        }
+        val invocation =
+            surface.capturedRawSyntax ?: run {
+                reportError(
+                    registry = registry,
+                    message = "Builtin non-macro `${surface.qualifiedName?.asString().orEmpty()}` has no captured invocation syntax.",
+                    kind = MacroConstructionDiagnostic.Kind.MACRO_EXPANSION_FAILED,
+                    originSurfaceId = surface.surfaceId,
+                )
+                return null
+            }
         val invocationStart = surface.sourceRange?.startOffset ?: 0
-        val tokens = MacroPayloadTokenizer.tokenize(invocation, invocationStart).map { token ->
-            MacroSurfaceToken(
-                text = token.text,
-                startOffset = token.startOffset,
-                endOffset = token.endOffset,
-                kindName = token.kindName,
-                sourceRange = surface.sourceRange,
-                isSourceToken = true,
-            )
-        }
+        val tokens =
+            MacroPayloadTokenizer.tokenize(invocation, invocationStart).map { token ->
+                MacroSurfaceToken(
+                    text = token.text,
+                    startOffset = token.startOffset,
+                    endOffset = token.endOffset,
+                    kindName = token.kindName,
+                    sourceRange = surface.sourceRange,
+                    isSourceToken = true,
+                )
+            }
         return tokens
             .replaceChildMacroRanges(childResults, MacroPayloadChannel.INPUT)
             .replaceChildMacroRanges(childResults, MacroPayloadChannel.ATTR)
@@ -1092,13 +1161,14 @@ class FrontendMacroConstructionService(
         val callPackage = surface.scopeContext.packageFqName
         reportError(
             registry = registry,
-            message = buildString {
-                append("Macro call `@")
-                append(sameDef.name.asString())
-                append("` cannot resolve to a macro definition declared in the same package `")
-                append(if (callPackage.isRoot) "<root>" else callPackage.asString())
-                append("`; macros must be provided by a separate macro package, artifact, or builtin.")
-            },
+            message =
+                buildString {
+                    append("Macro call `@")
+                    append(sameDef.name.asString())
+                    append("` cannot resolve to a macro definition declared in the same package `")
+                    append(if (callPackage.isRoot) "<root>" else callPackage.asString())
+                    append("`; macros must be provided by a separate macro package, artifact, or builtin.")
+                },
             kind = MacroConstructionDiagnostic.Kind.MACRO_SAME_PACKAGE_DEF_CALL,
             originSurfaceId = surface.surfaceId,
         )
@@ -1112,12 +1182,13 @@ class FrontendMacroConstructionService(
         registry: MacroExpansionRegistry,
     ) {
         for (conflict in context.aliasConflicts) {
-            val message = buildString {
-                append("Macro import alias `")
-                append(conflict.alias.asString())
-                append("` is bound to multiple targets: ")
-                append(conflict.targets.joinToString(", ") { it.asString() })
-            }
+            val message =
+                buildString {
+                    append("Macro import alias `")
+                    append(conflict.alias.asString())
+                    append("` is bound to multiple targets: ")
+                    append(conflict.targets.joinToString(", ") { it.asString() })
+                }
             reportError(
                 registry = registry,
                 message = message,
@@ -1137,7 +1208,8 @@ class FrontendMacroConstructionService(
         return when (diagnostic.kind) {
             MacroConstructionDiagnostic.Kind.MACRO_ALIAS_CONFLICT,
             MacroConstructionDiagnostic.Kind.MACRO_SAME_PACKAGE_DEF_CALL,
-            MacroConstructionDiagnostic.Kind.MACRO_CYCLE -> false
+            MacroConstructionDiagnostic.Kind.MACRO_CYCLE,
+            -> false
 
             MacroConstructionDiagnostic.Kind.MACRO_CANNOT_OPEN_LIB,
             MacroConstructionDiagnostic.Kind.GENERIC,
@@ -1151,7 +1223,9 @@ class FrontendMacroConstructionService(
             MacroConstructionDiagnostic.Kind.MACRO_DEPENDENCY_COMPILE_FAILED,
             MacroConstructionDiagnostic.Kind.MACRO_ARTIFACT_UNAVAILABLE,
             MacroConstructionDiagnostic.Kind.MACRO_REEVALUATION_FAILED,
-            MacroConstructionDiagnostic.Kind.MACRO_UNRESOLVED -> true
+            MacroConstructionDiagnostic.Kind.MACRO_UNRESOLVED,
+            -> true
+
             // 由 baseline §9 / artifact-resolver 引入的新增 kind 默认保守归类为不可降级，
             // 避免在 STRICT 模式下因新增诊断悄悄走 DEGRADED 占位路径。
             // 后续按需把可降级的 kind 显式列入上面的白名单。
@@ -1162,16 +1236,16 @@ class FrontendMacroConstructionService(
     /**
      * 判断宏表面是否已经存在阻断构造的 artifact/orchestration 诊断。
      */
-    private fun MacroSurface.hasBlockingPreConstructionDiagnostic(registry: MacroExpansionRegistry): Boolean {
-        return registry.diagnostics.any { diagnostic ->
+    private fun MacroSurface.hasBlockingPreConstructionDiagnostic(registry: MacroExpansionRegistry): Boolean =
+        registry.diagnostics.any { diagnostic ->
             diagnostic.originSurfaceId == surfaceId &&
-                    diagnostic.severity == MacroConstructionDiagnostic.Severity.ERROR &&
-                    diagnostic.diagnosticOrigin in setOf(
-                MacroConstructionDiagnostic.Origin.ARTIFACT_RESOLVER,
-                MacroConstructionDiagnostic.Origin.ORCHESTRATION,
-            )
+                diagnostic.severity == MacroConstructionDiagnostic.Severity.ERROR &&
+                diagnostic.diagnosticOrigin in
+                setOf(
+                    MacroConstructionDiagnostic.Origin.ARTIFACT_RESOLVER,
+                    MacroConstructionDiagnostic.Origin.ORCHESTRATION,
+                )
         }
-    }
 
     /**
      * 未展开的声明宏保留原始 CFIR carrier；参数和表达式宏继续替换为类型化错误节点。
@@ -1185,8 +1259,9 @@ class FrontendMacroConstructionService(
         val declarationPlaceholders = IdentityHashMap<CfirDeclaration, CfirDeclaration>()
         val parameterPlaceholders = IdentityHashMap<CfirValueParameter, CfirValueParameter>()
         val expressionPlaceholders = IdentityHashMap<CfirExpression, CfirExpression>()
-        val diagnosticSurfaceIds = registry.diagnostics
-            .mapNotNullTo(linkedSetOf()) { it.originSurfaceId }
+        val diagnosticSurfaceIds =
+            registry.diagnostics
+                .mapNotNullTo(linkedSetOf()) { it.originSurfaceId }
         for (surface in pre.allSurfaces) {
             if (surface.surfaceId !in diagnosticSurfaceIds) continue
             if (surface is MacroSurfaceDecl) continue
@@ -1195,20 +1270,30 @@ class FrontendMacroConstructionService(
                 originSurfaceId = surface.surfaceId,
             )
             when (val carrier = surface.replaceHandle.carrier) {
-                is CfirValueParameter -> parameterPlaceholders[carrier] =
-                    buildParameterMacroErrorPlaceholder(surface, carrier)
+                is CfirValueParameter -> {
+                    parameterPlaceholders[carrier] =
+                        buildParameterMacroErrorPlaceholder(surface, carrier)
+                }
 
-                is CfirDeclaration -> declarationPlaceholders[carrier] =
-                    buildDeclarationMacroErrorPlaceholder(surface, carrier)
+                is CfirDeclaration -> {
+                    declarationPlaceholders[carrier] =
+                        buildDeclarationMacroErrorPlaceholder(surface, carrier)
+                }
 
-                is CfirExpression -> expressionPlaceholders[carrier] =
-                    buildExpressionMacroErrorPlaceholder(surface, carrier)
+                is CfirExpression -> {
+                    expressionPlaceholders[carrier] =
+                        buildExpressionMacroErrorPlaceholder(surface, carrier)
+                }
             }
         }
         require(files.size == pre.files.size) { "Placeholder replacement must retain per-file metadata ownership." }
         for ((index, file) in files.withIndex()) {
-            replaceDegradedDeclarationPlaceholders(file.declarations, declarationPlaceholders, parameterPlaceholders,
-                pre.files[index].annotationMetadata)
+            replaceDegradedDeclarationPlaceholders(
+                file.declarations,
+                declarationPlaceholders,
+                parameterPlaceholders,
+                pre.files[index].annotationMetadata,
+            )
             replaceDegradedExpressionPlaceholders(file, expressionPlaceholders)
         }
     }
@@ -1235,23 +1320,27 @@ class FrontendMacroConstructionService(
             }
             replaceDegradedParameterPlaceholders(current, parameterPlaceholders, annotationMetadata)
             when (current) {
-                is CfirClassDeclaration ->
+                is CfirClassDeclaration -> {
                     replaceDegradedDeclarationPlaceholders(
                         current.declarations,
                         declarationPlaceholders,
                         parameterPlaceholders,
                         annotationMetadata,
                     )
+                }
 
-                is CfirExtend ->
+                is CfirExtend -> {
                     replaceDegradedDeclarationPlaceholders(
                         current.declarations,
                         declarationPlaceholders,
                         parameterPlaceholders,
                         annotationMetadata,
                     )
+                }
 
-                else -> Unit
+                else -> {
+                    Unit
+                }
             }
         }
     }
@@ -1266,9 +1355,10 @@ class FrontendMacroConstructionService(
     ) {
         if (declaration !is CfirFunction || declaration.valueParameters.isEmpty()) return
         val originalParameters = declaration.valueParameters.toList()
-        val newParameters = originalParameters.map { parameter ->
-            parameterPlaceholders.remove(parameter) ?: parameter
-        }
+        val newParameters =
+            originalParameters.map { parameter ->
+                parameterPlaceholders.remove(parameter) ?: parameter
+            }
         declaration.replaceValueParameters(newParameters)
         originalParameters.zip(newParameters).forEach { (original, replacement) ->
             if (original !== replacement) annotationMetadata.transferOwner(original, replacement)
@@ -1307,7 +1397,9 @@ class FrontendMacroConstructionService(
             moduleData = declaration.moduleData
             resolvePhase = CfirResolvePhase.RAW_CFIR
             annotations.addAll(declaration.annotations)
-            symbol = org.cangnova.cangjie.cfir.symbols.CfirInvalidDeclarationSymbol()
+            symbol =
+                org.cangnova.cangjie.cfir.symbols
+                    .CfirInvalidDeclarationSymbol()
             origin = declaration.origin
             attributes = declaration.attributes.copy()
             reason = diagnostic.reason
@@ -1322,12 +1414,16 @@ class FrontendMacroConstructionService(
         expressionPlaceholders: IdentityHashMap<CfirExpression, CfirExpression>,
     ) {
         if (expressionPlaceholders.isEmpty()) return
-        val transformer = object : CfirDefaultTransformer<Unit>() {
-            override fun transformErrorExpression(errorExpression: CfirErrorExpression, data: Unit): CfirExpression {
-                expressionPlaceholders.remove(errorExpression)?.let { return it }
-                return super.transformErrorExpression(errorExpression, data)
+        val transformer =
+            object : CfirDefaultTransformer<Unit>() {
+                override fun transformErrorExpression(
+                    errorExpression: CfirErrorExpression,
+                    data: Unit,
+                ): CfirExpression {
+                    expressionPlaceholders.remove(errorExpression)?.let { return it }
+                    return super.transformErrorExpression(errorExpression, data)
+                }
             }
-        }
         file.transform<CfirFile, Unit>(transformer, Unit)
     }
 
@@ -1365,9 +1461,10 @@ class FrontendMacroConstructionService(
             isLocal = parameter.isLocal
             deprecationsProvider = parameter.deprecationsProvider
             dispatchReceiverType = parameter.dispatchReceiverType
-            symbol = CfirValueParameterSymbol(
-                CallableId(parameter.symbol.callableId.packageName, parameter.symbol.callableId.callableName),
-            )
+            symbol =
+                CfirValueParameterSymbol(
+                    CallableId(parameter.symbol.callableId.packageName, parameter.symbol.callableId.callableName),
+                )
             containingDeclarationSymbol = parameter.containingDeclarationSymbol
             isNamed = parameter.isNamed
             status = parameter.status
@@ -1391,19 +1488,16 @@ class FrontendMacroConstructionService(
      */
     private fun MacroSurface.macroOriginSource(
         fallback: org.cangnova.cangjie.source.CjSourceElement?,
-    ): org.cangnova.cangjie.source.CjSourceElement? {
-        return sourceRange?.source ?: fallback
-    }
+    ): org.cangnova.cangjie.source.CjSourceElement? = sourceRange?.source ?: fallback
 
     /**
      * 为降级占位符创建简单诊断。
      */
-    private fun macroPlaceholderDiagnostic(surface: MacroSurface): ConeSimpleDiagnostic {
-        return ConeSimpleDiagnostic(
+    private fun macroPlaceholderDiagnostic(surface: MacroSurface): ConeSimpleDiagnostic =
+        ConeSimpleDiagnostic(
             "Macro call `${surface.capturedRawSyntax ?: surface.qualifiedName?.asString().orEmpty()}` " +
-                    "was not expanded during macro construction.",
+                "was not expanded during macro construction.",
         )
-    }
 
     /**
      * 向 registry 添加错误级宏构造诊断。
@@ -1430,7 +1524,7 @@ class FrontendMacroConstructionService(
                 diagnosticOrigin = diagnosticOrigin,
                 relatedName = relatedName,
                 relatedTargets = relatedTargets,
-            )
+            ),
         )
     }
 
@@ -1458,21 +1552,23 @@ class FrontendMacroConstructionService(
         expandedFiles: List<CfirFile>,
         registry: MacroExpansionRegistry,
     ) {
-        val sdkSignature = org.cangnova.cangjie.utils.StableHash.sha256Of(
-            configuration.languageVersionSettings.toString(),
-            sdkSelection.identity,
-        )
+        val sdkSignature =
+            org.cangnova.cangjie.utils.StableHash.sha256Of(
+                configuration.languageVersionSettings.toString(),
+                sdkSelection.identity,
+            )
         val macroDependencySignature = computeMacroDependencySignature(context)
-        val compilerOptionsHash = org.cangnova.cangjie.utils.StableHash.sha256Of(
-            "lightTree=${configuration.useLightTree}",
-            "moduleName=${configuration.moduleName.orEmpty()}",
-            "maxIterations=${configuration.macroExpandMaxIterations}",
-            "macroCompilerOptions=${configuration.macroCompilationCacheContext.compilerOptionsFingerprint}",
-            "macroDebugFlags=${configuration.macroCompilationCacheContext.debugFlagsFingerprint}",
-            "macroParallelFlags=${configuration.macroCompilationCacheContext.parallelFlagsFingerprint}",
-            "macroTargetPlatform=${configuration.macroCompilationCacheContext.targetPlatform.presentableDescription}",
-            "macroRuntimeLoaderEnv=${configuration.macroCompilationCacheContext.runtimeLoaderEnvironmentFingerprint}",
-        )
+        val compilerOptionsHash =
+            org.cangnova.cangjie.utils.StableHash.sha256Of(
+                "lightTree=${configuration.useLightTree}",
+                "moduleName=${configuration.moduleName.orEmpty()}",
+                "maxIterations=${configuration.macroExpandMaxIterations}",
+                "macroCompilerOptions=${configuration.macroCompilationCacheContext.compilerOptionsFingerprint}",
+                "macroDebugFlags=${configuration.macroCompilationCacheContext.debugFlagsFingerprint}",
+                "macroParallelFlags=${configuration.macroCompilationCacheContext.parallelFlagsFingerprint}",
+                "macroTargetPlatform=${configuration.macroCompilationCacheContext.targetPlatform.presentableDescription}",
+                "macroRuntimeLoaderEnv=${configuration.macroCompilationCacheContext.runtimeLoaderEnvironmentFingerprint}",
+            )
         // Cache identity is configuration metadata; creating an executor here can start a process
         // or invoke a user factory even when the file contains no executable macro calls.
         val executorAbi = configuration.macroExecutorAbiVersion
@@ -1483,25 +1579,27 @@ class FrontendMacroConstructionService(
             val cfirFile = preFile.cfirFile
             val expanded = expandedFiles[index]
             val identity = cfirFile.sourceFile?.path ?: cfirFile.name
-            val key = MacroExpansionCacheKey(
-                sourceContentHash = hashSourceContent(cfirFile),
-                fileIdentity = identity,
-                macroSurfaceRangesHash = hashSurfaces(preFile.surfaces, preFile.annotationMetadata),
-                importsHash = hashImports(cfirFile, context.forFile(cfirFile)),
-                modulePackageIdentity = "${cfirFile.moduleData.name}::${cfirFile.packageDirective.packageFqName.asString()}",
-                sdkSignature = sdkSignature,
-                macroDependencySignature = macroDependencySignature,
-                compilerOptionsHash = compilerOptionsHash,
-                executorAbi = executorAbi,
-                constructionAlgorithmVersion = MacroConstructionService.ALGORITHM_VERSION,
-                tokenScannerVersion = MacroPayloadTokenizer.VERSION,
-                fragmentParserVersion = MacroFragmentParser.VERSION,
-                runtimeFingerprint = org.cangnova.cangjie.utils.StableHash.sha256Of(
-                    "builtinRegistry=${MacroBuiltinRegistries.VERSION}",
-                    "iterationLimit=$maxIterations",
-                    "result=${configuration.macroConstructionReadAccess.compute { hashResultSnapshot(expanded) }}",
-                ),
-            )
+            val key =
+                MacroExpansionCacheKey(
+                    sourceContentHash = hashSourceContent(cfirFile),
+                    fileIdentity = identity,
+                    macroSurfaceRangesHash = hashSurfaces(preFile.surfaces, preFile.annotationMetadata),
+                    importsHash = hashImports(cfirFile, context.forFile(cfirFile)),
+                    modulePackageIdentity = "${cfirFile.moduleData.name}::${cfirFile.packageDirective.packageFqName.asString()}",
+                    sdkSignature = sdkSignature,
+                    macroDependencySignature = macroDependencySignature,
+                    compilerOptionsHash = compilerOptionsHash,
+                    executorAbi = executorAbi,
+                    constructionAlgorithmVersion = MacroConstructionService.ALGORITHM_VERSION,
+                    tokenScannerVersion = MacroPayloadTokenizer.VERSION,
+                    fragmentParserVersion = MacroFragmentParser.VERSION,
+                    runtimeFingerprint =
+                        org.cangnova.cangjie.utils.StableHash.sha256Of(
+                            "builtinRegistry=${MacroBuiltinRegistries.VERSION}",
+                            "iterationLimit=$maxIterations",
+                            "result=${configuration.macroConstructionReadAccess.compute { hashResultSnapshot(expanded) }}",
+                        ),
+                )
             registry.registerCacheKey(identity, key)
         }
     }
@@ -1510,12 +1608,14 @@ class FrontendMacroConstructionService(
      * 计算源文件内容 hash。
      */
     private fun hashSourceContent(file: CfirFile): String {
-        val text = runCatching {
-            file.sourceFile?.getContentsAsStream()?.use { stream ->
-                stream.readBytes().toString(Charsets.UTF_8)
-            }
-        }.getOrNull() ?: file.name
-        return org.cangnova.cangjie.utils.StableHash.sha256(text)
+        val text =
+            runCatching {
+                file.sourceFile?.getContentsAsStream()?.use { stream ->
+                    stream.readBytes().toString(Charsets.UTF_8)
+                }
+            }.getOrNull() ?: file.name
+        return org.cangnova.cangjie.utils.StableHash
+            .sha256(text)
     }
 
     /**
@@ -1526,31 +1626,40 @@ class FrontendMacroConstructionService(
         annotationMetadataRegistry: CfirAnnotationMetadata,
     ): String {
         if (surfaces.isEmpty()) return "surfaces:empty"
-        val parts = surfaces.map { surface ->
-            val range = surface.sourceRange
-            val snapshot = surface.replaceHandle.annotationCarrier
-                ?.let { annotationMetadataRegistry.snapshot(it) }
-            "${surface.qualifiedName?.asString().orEmpty()}|" +
+        val parts =
+            surfaces.map { surface ->
+                val range = surface.sourceRange
+                val snapshot =
+                    surface.replaceHandle.annotationCarrier
+                        ?.let { annotationMetadataRegistry.snapshot(it) }
+                "${surface.qualifiedName?.asString().orEmpty()}|" +
                     "${range?.startOffset ?: -1}|${range?.endOffset ?: -1}|${surface.kind}|" +
                     "qualified=${surface.isQualifiedName}|module=${surface.scopeContext.sourceModuleName}|" +
                     "slot=${snapshot?.stableCacheText().orEmpty()}"
-        }
-        return org.cangnova.cangjie.utils.StableHash.sha256Of(parts)
+            }
+        return org.cangnova.cangjie.utils.StableHash
+            .sha256Of(parts)
     }
 
     /**
      * 计算文件 import 与宏 import 绑定信息 hash。
      */
-    private fun hashImports(file: CfirFile, context: MacroResolutionContext): String {
-        val importParts = file.imports.map { import ->
-            "${import.importedFqName?.asString().orEmpty()}|" +
+    private fun hashImports(
+        file: CfirFile,
+        context: MacroResolutionContext,
+    ): String {
+        val importParts =
+            file.imports.map { import ->
+                "${import.importedFqName?.asString().orEmpty()}|" +
                     "wildcard=${import.isAllUnder}|alias=${import.aliasName?.asString().orEmpty()}"
-        }
+            }
         val defaultParts = context.defaultMacroImports.map { it.asString() }
-        val bindingParts = context.importBindings.map { binding ->
-            "${binding.importedFqName.asString()}->${binding.resolvedTargets.joinToString(",") { it.fqName.asString() }}"
-        }
-        return org.cangnova.cangjie.utils.StableHash.sha256Of(importParts + defaultParts + bindingParts)
+        val bindingParts =
+            context.importBindings.map { binding ->
+                "${binding.importedFqName.asString()}->${binding.resolvedTargets.joinToString(",") { it.fqName.asString() }}"
+            }
+        return org.cangnova.cangjie.utils.StableHash
+            .sha256Of(importParts + defaultParts + bindingParts)
     }
 
     /**
@@ -1558,14 +1667,20 @@ class FrontendMacroConstructionService(
      */
     private fun computeMacroDependencySignature(context: MacroResolutionContext): String {
         val sourceTargets = context.symbolIndex.sources.map { it.fqName.asString() }
-        val foreignTargets = context.symbolIndex.foreigns.map { entry ->
-            "${entry.fqName.asString()}|exec=${entry.executableFqName.asString()}|${entry.source}|lib=${entry.libPath.orEmpty()}|abi=${entry.executorAbi.orEmpty()}|" +
+        val foreignTargets =
+            context.symbolIndex.foreigns.map { entry ->
+                (
+                    "${entry.fqName.asString()}|exec=${entry.executableFqName.asString()}|" +
+                        "${entry.source}|lib=${entry.libPath.orEmpty()}|abi=" +
+                        "${entry.executorAbi.orEmpty()}|"
+                ) +
                     "artifact=${entry.artifactSignature.orEmpty()}|cjo=${entry.cjoHash.orEmpty()}|" +
                     "dylib=${entry.dynamicLibHash.orEmpty()}|deps=${entry.dependenciesArtifactHash.orEmpty()}|" +
                     "resolver=${entry.resolverAlgorithmVersion ?: -1}|" +
                     "declaration=${entry.declarationIdentity.orEmpty()}|parameters=${entry.parameterCount}"
-        }
-        return org.cangnova.cangjie.utils.StableHash.sha256Of(sourceTargets + foreignTargets)
+            }
+        return org.cangnova.cangjie.utils.StableHash
+            .sha256Of(sourceTargets + foreignTargets)
     }
 
     /**
@@ -1573,19 +1688,28 @@ class FrontendMacroConstructionService(
      */
     private fun hashResultSnapshot(file: CfirFile): String {
         if (file.declarations.isEmpty()) return "result:empty"
-        val parts = buildList {
-            file.declarations.forEach { declaration ->
-                collectDeclarationSnapshot(declaration, this)
+        val parts =
+            buildList {
+                file.declarations.forEach { declaration ->
+                    collectDeclarationSnapshot(declaration, this)
+                }
             }
-        }
-        return org.cangnova.cangjie.utils.StableHash.sha256Of(parts)
+        return org.cangnova.cangjie.utils.StableHash
+            .sha256Of(parts)
     }
 
     /**
      * 收集声明及其嵌套结构的稳定快照片段。
      */
-    private fun collectDeclarationSnapshot(declaration: CfirDeclaration, parts: MutableList<String>) {
-        parts += "${declaration::class.simpleName.orEmpty()}|${declaration.stableName()}|ann=${declaration.annotations.stableAnnotationSnapshot()}"
+    private fun collectDeclarationSnapshot(
+        declaration: CfirDeclaration,
+        parts: MutableList<String>,
+    ) {
+        parts +=
+            (
+                "${declaration::class.simpleName.orEmpty()}|${declaration.stableName()}|ann=" +
+                    "${declaration.annotations.stableAnnotationSnapshot()}"
+            )
         if (declaration is CfirClassDeclaration) {
             declaration.declarations.forEach { collectDeclarationSnapshot(it, parts) }
         }
@@ -1603,17 +1727,18 @@ class FrontendMacroConstructionService(
     /**
      * 返回声明用于 cache key 的稳定名称。
      */
-    private fun CfirDeclaration.stableName(): String = when (this) {
-        is CfirClassLikeDeclaration -> name.asString()
-        is CfirNamedFunction -> name.asString()
-        is CfirMacroDeclaration -> name.asString()
-        is CfirProperty -> name.asString()
-        is CfirFieldVariable -> name.asString()
-        is CfirValueParameter -> name.asString()
-        is CfirTypeParameter -> name.asString()
-        is CfirEnumConstructor -> name.asString()
-        else -> ""
-    }
+    private fun CfirDeclaration.stableName(): String =
+        when (this) {
+            is CfirClassLikeDeclaration -> name.asString()
+            is CfirNamedFunction -> name.asString()
+            is CfirMacroDeclaration -> name.asString()
+            is CfirProperty -> name.asString()
+            is CfirFieldVariable -> name.asString()
+            is CfirValueParameter -> name.asString()
+            is CfirTypeParameter -> name.asString()
+            is CfirEnumConstructor -> name.asString()
+            else -> ""
+        }
 
     /**
      * 返回注解列表用于 cache key 的稳定文本。
@@ -1622,15 +1747,24 @@ class FrontendMacroConstructionService(
         joinToString(separator = ";") { annotation ->
             when (annotation) {
                 is CfirAnnotationCall -> {
-                    val args = annotation.argumentList.arguments.joinToString(separator = ",") { argument ->
-                        argument.source?.text?.toString().orEmpty()
-                    }
+                    val args =
+                        annotation.argumentList.arguments.joinToString(separator = ",") { argument ->
+                            argument.source
+                                ?.text
+                                ?.toString()
+                                .orEmpty()
+                        }
                     "${annotation.typeRef.source?.text?.toString().orEmpty()}[$args]|" +
                         "module=${annotation.sourceModuleName}|forced=${annotation.forcedCustom}|" +
                         "compileTimeVisible=${annotation.isCompileTimeVisible}"
                 }
 
-                else -> annotation.source?.text?.toString().orEmpty()
+                else -> {
+                    annotation.source
+                        ?.text
+                        ?.toString()
+                        .orEmpty()
+                }
             }
         }
 
@@ -1653,20 +1787,19 @@ class FrontendMacroConstructionService(
     /**
      * 将宏 executor 诊断严重级别映射为构造诊断严重级别。
      */
-    private fun Int.toConstructionSeverity(): MacroConstructionDiagnostic.Severity {
-        return when (this) {
+    private fun Int.toConstructionSeverity(): MacroConstructionDiagnostic.Severity =
+        when (this) {
             MacroDiagnosticSeverity.INFO -> MacroConstructionDiagnostic.Severity.INFO
             MacroDiagnosticSeverity.WARNING -> MacroConstructionDiagnostic.Severity.WARNING
             MacroDiagnosticSeverity.ERROR -> MacroConstructionDiagnostic.Severity.ERROR
             else -> MacroConstructionDiagnostic.Severity.ERROR
         }
-    }
 
     /**
      * 将宏展开失败类型映射为构造诊断类型。
      */
-    private fun MacroExpansionFailureKind.toConstructionDiagnosticKind(): MacroConstructionDiagnostic.Kind {
-        return when (this) {
+    private fun MacroExpansionFailureKind.toConstructionDiagnosticKind(): MacroConstructionDiagnostic.Kind =
+        when (this) {
             MacroExpansionFailureKind.CANNOT_FIND_METHOD -> MacroConstructionDiagnostic.Kind.MACRO_CANNOT_FIND_METHOD
             MacroExpansionFailureKind.EVALUATE_FAILED -> MacroConstructionDiagnostic.Kind.MACRO_EVALUATE_FAILED
             MacroExpansionFailureKind.EXPAND_FAILED -> MacroConstructionDiagnostic.Kind.MACRO_EXPAND_FAILED
@@ -1676,13 +1809,12 @@ class FrontendMacroConstructionService(
             MacroExpansionFailureKind.TIMEOUT -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_TIMEOUT
             MacroExpansionFailureKind.SERVER_CRASH -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_SERVER_CRASH
         }
-    }
 
     /**
      * 将动态库加载失败类型映射为构造诊断类型。
      */
-    private fun MacroLibraryLoadFailureKind.toConstructionDiagnosticKind(): MacroConstructionDiagnostic.Kind {
-        return when (this) {
+    private fun MacroLibraryLoadFailureKind.toConstructionDiagnosticKind(): MacroConstructionDiagnostic.Kind =
+        when (this) {
             MacroLibraryLoadFailureKind.CANNOT_OPEN_LIB -> MacroConstructionDiagnostic.Kind.MACRO_CANNOT_OPEN_LIB
             MacroLibraryLoadFailureKind.EXECUTOR_UNAVAILABLE -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_UNAVAILABLE
             MacroLibraryLoadFailureKind.PROTOCOL_ERROR -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_PROTOCOL_ERROR
@@ -1690,7 +1822,6 @@ class FrontendMacroConstructionService(
             MacroLibraryLoadFailureKind.TIMEOUT -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_TIMEOUT
             MacroLibraryLoadFailureKind.SERVER_CRASH -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_SERVER_CRASH
         }
-    }
 }
 
 /**
@@ -1703,7 +1834,10 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
     /**
      * 将一批宏替换槽稳定应用到 CFIR 文件树。
      */
-    override fun applySlices(files: List<CfirFile>, slots: List<MacroReplaceSlot>): MacroStableSpliceResult {
+    override fun applySlices(
+        files: List<CfirFile>,
+        slots: List<MacroReplaceSlot>,
+    ): MacroStableSpliceResult {
         val embeddedSurfaceIds = slots.flatMapTo(hashSetOf()) { it.embeddedSurfaceIds }
         val independentlySplicedSlots = slots.filterNot { it.origin.surfaceId in embeddedSurfaceIds }
         val expressionSlotsWithCarrier = IdentityHashMap<CfirExpression, MacroReplaceSlot>()
@@ -1756,58 +1890,85 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
                     }
                 }
 
-                else -> unsupportedSlots += slot
+                else -> {
+                    unsupportedSlots += slot
+                }
             }
         }
 
         require(unsupportedSlots.isEmpty()) {
             "Stable splice is not implemented for macro surface(s) without typed carrier: " +
-                    unsupportedSlots.joinToString { it.origin.qualifiedName?.asString().orEmpty() }
+                unsupportedSlots.joinToString {
+                    it.origin.qualifiedName
+                        ?.asString()
+                        .orEmpty()
+                }
         }
         val expectedExpressionReplacementCount = expressionSlotsWithCarrier.size
 
-        val transformer = object : CfirDefaultTransformer<Unit>() {
-            override fun <E : CfirElement> transformElement(element: E, data: Unit): E {
-                val declarations = when (element) {
-                    is CfirFile -> element.declarations
-                    is CfirClassDeclaration -> element.declarations
-                    is CfirExtend -> element.declarations
-                    else -> null
-                }
-                declarations?.let {
-                    replaceDeclarationSlots(
-                        it, declarationSlotsWithCarrier, annotationSlotsWithCarrier, appliedDeclarationReplacements,
-                    ) { replacement -> replacement }
-                }
-                // 宏定义等 lazy body 尚无普通声明载体，沿其自身的生成树遍历协议处理。
-                if (element is CfirBlock && element !is CfirLazyBlock) {
-                    replaceDeclarationSlots(
-                        element.statements, declarationSlotsWithCarrier, annotationSlotsWithCarrier, appliedDeclarationReplacements,
-                    ) { replacement ->
-                        require(replacement is CfirStatement) {
-                            "A block declaration macro must produce statement declarations."
+        val transformer =
+            object : CfirDefaultTransformer<Unit>() {
+                override fun <E : CfirElement> transformElement(
+                    element: E,
+                    data: Unit,
+                ): E {
+                    val declarations =
+                        when (element) {
+                            is CfirFile -> element.declarations
+                            is CfirClassDeclaration -> element.declarations
+                            is CfirExtend -> element.declarations
+                            else -> null
                         }
-                        replacement
+                    declarations?.let {
+                        replaceDeclarationSlots(
+                            it,
+                            declarationSlotsWithCarrier,
+                            annotationSlotsWithCarrier,
+                            appliedDeclarationReplacements,
+                        ) { replacement -> replacement }
                     }
+                    // 宏定义等 lazy body 尚无普通声明载体，沿其自身的生成树遍历协议处理。
+                    if (element is CfirBlock && element !is CfirLazyBlock) {
+                        replaceDeclarationSlots(
+                            element.statements,
+                            declarationSlotsWithCarrier,
+                            annotationSlotsWithCarrier,
+                            appliedDeclarationReplacements,
+                        ) { replacement ->
+                            require(replacement is CfirStatement) {
+                                "A block declaration macro must produce statement declarations."
+                            }
+                            replacement
+                        }
+                    }
+                    if (element is CfirFunction) {
+                        replaceParameterSlots(
+                            element,
+                            parameterSlotsWithCarrier,
+                            annotationSlotsWithCarrier,
+                            appliedDeclarationReplacements,
+                        )
+                    }
+                    return super.transformElement(element, data)
                 }
-                if (element is CfirFunction) {
-                    replaceParameterSlots(element, parameterSlotsWithCarrier, annotationSlotsWithCarrier, appliedDeclarationReplacements)
-                }
-                return super.transformElement(element, data)
-            }
 
-            override fun transformErrorExpression(errorExpression: CfirErrorExpression, data: Unit): CfirExpression {
-                val slot = expressionSlotsWithCarrier.remove(errorExpression)
-                    ?: return super.transformErrorExpression(errorExpression, data) as CfirExpression
-                val replacement = slot.toExpressionPayload()
-                appliedExpressionReplacements += MacroAppliedExpressionReplacement(
-                    carrier = errorExpression,
-                    replacement = replacement,
-                    surfaceId = slot.origin.surfaceId,
-                )
-                return replacement
+                override fun transformErrorExpression(
+                    errorExpression: CfirErrorExpression,
+                    data: Unit,
+                ): CfirExpression {
+                    val slot =
+                        expressionSlotsWithCarrier.remove(errorExpression)
+                            ?: return super.transformErrorExpression(errorExpression, data) as CfirExpression
+                    val replacement = slot.toExpressionPayload()
+                    appliedExpressionReplacements +=
+                        MacroAppliedExpressionReplacement(
+                            carrier = errorExpression,
+                            replacement = replacement,
+                            surfaceId = slot.origin.surfaceId,
+                        )
+                    return replacement
+                }
             }
-        }
 
         for (file in files) {
             file.transform<CfirFile, Unit>(transformer, Unit)
@@ -1816,7 +1977,11 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
 
         require(expressionSlotsWithCarrier.isEmpty()) {
             "Stable splice could not find expression carrier for macro surface(s): " +
-                    expressionSlotsWithCarrier.values.joinToString { it.origin.qualifiedName?.asString().orEmpty() }
+                expressionSlotsWithCarrier.values.joinToString {
+                    it.origin.qualifiedName
+                        ?.asString()
+                        .orEmpty()
+                }
         }
         check(appliedExpressionReplacements.size == expectedExpressionReplacementCount) {
             "Stable splice applied ${appliedExpressionReplacements.size} expression replacements, " +
@@ -1824,15 +1989,27 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
         }
         require(declarationSlotsWithCarrier.isEmpty()) {
             "Stable splice could not find declaration carrier for macro surface(s): " +
-                    declarationSlotsWithCarrier.values.joinToString { it.origin.qualifiedName?.asString().orEmpty() }
+                declarationSlotsWithCarrier.values.joinToString {
+                    it.origin.qualifiedName
+                        ?.asString()
+                        .orEmpty()
+                }
         }
         require(parameterSlotsWithCarrier.isEmpty()) {
             "Stable splice could not find parameter carrier for macro surface(s): " +
-                    parameterSlotsWithCarrier.values.joinToString { it.origin.qualifiedName?.asString().orEmpty() }
+                parameterSlotsWithCarrier.values.joinToString {
+                    it.origin.qualifiedName
+                        ?.asString()
+                        .orEmpty()
+                }
         }
         require(annotationSlotsWithCarrier.isEmpty()) {
             "Stable splice could not find annotation carrier for macro surface(s): " +
-                    annotationSlotsWithCarrier.values.joinToString { it.origin.qualifiedName?.asString().orEmpty() }
+                annotationSlotsWithCarrier.values.joinToString {
+                    it.origin.qualifiedName
+                        ?.asString()
+                        .orEmpty()
+                }
         }
         return MacroStableSpliceResult(files, appliedDeclarationReplacements, appliedExpressionReplacements)
     }
@@ -1840,22 +2017,22 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
     /**
      * 替换声明或参数上的注解槽。
      */
-    private fun replaceAnnotationSlots(
-        annotationSlots: MutableMap<CfirAnnotationReplaceCarrier, MacroReplaceSlot>,
-    ) {
+    private fun replaceAnnotationSlots(annotationSlots: MutableMap<CfirAnnotationReplaceCarrier, MacroReplaceSlot>) {
         val entries = annotationSlots.entries.toList()
         for ((carrier, slot) in entries) {
-            val current = checkNotNull(slot.annotationMetadata.currentSlot(carrier)) { "Annotation slot was consumed before stable splice." }
+            val current =
+                checkNotNull(slot.annotationMetadata.currentSlot(carrier)) { "Annotation slot was consumed before stable splice." }
             val annotations = current.owner.annotations
             require(annotations.getOrNull(current.annotationIndex) === current.originalAnnotation) {
                 "Stable splice annotation carrier no longer matches its current owner/index."
             }
-            val replacement = (slot.fragment as? MacroFragmentResult.CustomAnnotation)?.payload
-                ?: error(
-                    "Annotation macro surface `${
-                        slot.origin.qualifiedName?.asString().orEmpty()
-                    }` did not produce a CfirAnnotationCall payload."
-                )
+            val replacement =
+                (slot.fragment as? MacroFragmentResult.CustomAnnotation)?.payload
+                    ?: error(
+                        "Annotation macro surface `${
+                            slot.origin.qualifiedName?.asString().orEmpty()
+                        }` did not produce a CfirAnnotationCall payload.",
+                    )
             val mutableAnnotations = annotations.toMutableList()
             mutableAnnotations[current.annotationIndex] = replacement
             slot.annotationMetadata.replaceAnnotationList(current.owner, mutableAnnotations, mapOf(replacement to carrier))
@@ -1875,8 +2052,9 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
         toListElement: (CfirDeclaration) -> E,
     ) {
         if (declarations.none { it is CfirDeclaration && declarationSlots.containsKey(it) }) return
-        val mutableDeclarations = declarations as? MutableList<E>
-            ?: error("Stable splice requires mutable declaration carrier list.")
+        val mutableDeclarations =
+            declarations as? MutableList<E>
+                ?: error("Stable splice requires mutable declaration carrier list.")
         val iterator = mutableDeclarations.listIterator()
         while (iterator.hasNext()) {
             val declaration = iterator.next() as? CfirDeclaration ?: continue
@@ -1884,11 +2062,12 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
 
             val replacements = slot.toDeclarationPayloads()
             val replacementElements = replacements.map(toListElement)
-            appliedDeclarationReplacements += MacroAppliedDeclarationReplacement(
-                carrier = declaration,
-                replacements = replacements,
-                surfaceId = slot.origin.surfaceId,
-            )
+            appliedDeclarationReplacements +=
+                MacroAppliedDeclarationReplacement(
+                    carrier = declaration,
+                    replacements = replacements,
+                    surfaceId = slot.origin.surfaceId,
+                )
             // 外层已经重解析的后代与继承前缀在进入 splicer 前已排除；其余槽独立写入首个输出。
             val firstReplacement = replacements.firstOrNull()
             if (firstReplacement == null) {
@@ -1914,20 +2093,22 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
         appliedDeclarationReplacements: MutableList<MacroAppliedDeclarationReplacement>,
     ) {
         if (declaration !is CfirFunction || declaration.valueParameters.isEmpty()) return
-        val newParameters = declaration.valueParameters.flatMap { parameter ->
-            val slot = parameterSlots.remove(parameter) ?: return@flatMap listOf(parameter)
-            val replacements = slot.toValueParameterPayload()
-            require(replacements.isNotEmpty()) {
-                "Parameter macro `${slot.origin.qualifiedName?.asString().orEmpty()}` produced no value parameter."
+        val newParameters =
+            declaration.valueParameters.flatMap { parameter ->
+                val slot = parameterSlots.remove(parameter) ?: return@flatMap listOf(parameter)
+                val replacements = slot.toValueParameterPayload()
+                require(replacements.isNotEmpty()) {
+                    "Parameter macro `${slot.origin.qualifiedName?.asString().orEmpty()}` produced no value parameter."
+                }
+                replacements.first().consumeAnnotationSlotsFromOwner(parameter, annotationSlots, slot.annotationMetadata)
+                appliedDeclarationReplacements +=
+                    MacroAppliedDeclarationReplacement(
+                        carrier = parameter,
+                        replacements = replacements,
+                        surfaceId = slot.origin.surfaceId,
+                    )
+                replacements
             }
-            replacements.first().consumeAnnotationSlotsFromOwner(parameter, annotationSlots, slot.annotationMetadata)
-            appliedDeclarationReplacements += MacroAppliedDeclarationReplacement(
-                carrier = parameter,
-                replacements = replacements,
-                surfaceId = slot.origin.surfaceId,
-            )
-            replacements
-        }
         declaration.replaceValueParameters(newParameters)
     }
 
@@ -1940,19 +2121,25 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
         annotationSlots: MutableMap<CfirAnnotationReplaceCarrier, MacroReplaceSlot>,
         annotationMetadata: CfirAnnotationMetadataBuilder,
     ) {
-        val ownerSlots = annotationSlots.entries
-            .filter { (carrier, _) -> carrier.owner === originalOwner }
-            .sortedBy { (carrier, _) -> carrier.annotationIndex }
+        val ownerSlots =
+            annotationSlots.entries
+                .filter { (carrier, _) -> carrier.owner === originalOwner }
+                .sortedBy { (carrier, _) -> carrier.annotationIndex }
         if (ownerSlots.isEmpty()) return
-        require(ownerSlots.all { it.value.annotationMetadata === annotationMetadata }) { "Merged annotation slots must share the owner construction transaction." }
+        require(
+            ownerSlots.all {
+                it.value.annotationMetadata === annotationMetadata
+            },
+        ) { "Merged annotation slots must share the owner construction transaction." }
 
         val replacementAnnotations = ownerSlots.map { (_, slot) -> slot.toAnnotationPayload() }
         val retainedAnnotations = annotations.toMutableList()
         for (replacement in replacementAnnotations) {
             val replacementKey = replacement.annotationMergeKey() ?: continue
-            val retainedIndex = retainedAnnotations.indexOfFirst { retained ->
-                retained.annotationMergeKey() == replacementKey
-            }
+            val retainedIndex =
+                retainedAnnotations.indexOfFirst { retained ->
+                    retained.annotationMergeKey() == replacementKey
+                }
             if (retainedIndex >= 0) {
                 retainedAnnotations.removeAt(retainedIndex)
             }
@@ -1966,14 +2153,13 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
     }
 
     /** 读取 annotation-slot 宏片段产物。 */
-    private fun MacroReplaceSlot.toAnnotationPayload(): CfirAnnotationCall {
-        return (fragment as? MacroFragmentResult.CustomAnnotation)?.payload
+    private fun MacroReplaceSlot.toAnnotationPayload(): CfirAnnotationCall =
+        (fragment as? MacroFragmentResult.CustomAnnotation)?.payload
             ?: error(
                 "Annotation macro surface `${
                     origin.qualifiedName?.asString().orEmpty()
-                }` did not produce a CfirAnnotationCall payload."
+                }` did not produce a CfirAnnotationCall payload.",
             )
-    }
 
     /**
      * 用 annotation 的结构化调用形态识别 declaration macro input 中已经保留的同一 slot。
@@ -1987,30 +2173,36 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
         val call = this as? CfirAnnotationCall
         val nameKey = call?.annotationNameMergeKey()
         if (nameKey != null) {
-            val argumentKey = call.arguments.joinToString(separator = ",") { argument ->
-                argument.annotationArgumentMergeKey()
-            }
+            val argumentKey =
+                call.arguments.joinToString(separator = ",") { argument ->
+                    argument.annotationArgumentMergeKey()
+                }
             // `@!` is semantic provenance in the official parser, not spelling
             // noise.  A declaration macro may legally carry both `@Hide` and
             // `@!Hide`; collapsing them here makes replacement consume the
             // wrong slot and is observable as a macro-expansion failure.
-            val visibilityKey = if (call.isCompileTimeVisible == true || call.forcedCustom == true) {
-                "compile-time-visible:"
-            } else {
-                "runtime-visible:"
-            }
+            val visibilityKey =
+                if (call.isCompileTimeVisible == true || call.forcedCustom == true) {
+                    "compile-time-visible:"
+                } else {
+                    "runtime-visible:"
+                }
             return "$visibilityKey$nameKey($argumentKey)"
         }
-        return source?.text?.toString()?.normalizedAnnotationMergeText()
+        return source
+            ?.text
+            ?.toString()
+            ?.normalizedAnnotationMergeText()
             ?.takeIf(String::isNotEmpty)
     }
 
     /** 提取 annotation 调用名，忽略 `@` / `@!` 的语法 provenance。 */
     private fun CfirAnnotationCall.annotationNameMergeKey(): String? {
-        val userTypeName = (typeRef as? CfirUserTypeRef)
-            ?.qualifier
-            ?.joinToString(separator = ".") { it.name.asString() }
-            ?.takeIf(String::isNotBlank)
+        val userTypeName =
+            (typeRef as? CfirUserTypeRef)
+                ?.qualifier
+                ?.joinToString(separator = ".") { it.name.asString() }
+                ?.takeIf(String::isNotBlank)
         if (userTypeName != null) return userTypeName
 
         return (calleeReference as? CfirNamedReference)
@@ -2025,27 +2217,39 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
         if (!textKey.isNullOrEmpty()) return textKey
 
         return when (this) {
-            is CfirNamedArgumentExpression -> buildString {
-                append(argumentName.asString())
-                append("=")
-                append(expression.source?.text?.toString()?.normalizedAnnotationMergeText().orEmpty())
+            is CfirNamedArgumentExpression -> {
+                buildString {
+                    append(argumentName.asString())
+                    append("=")
+                    append(
+                        expression.source
+                            ?.text
+                            ?.toString()
+                            ?.normalizedAnnotationMergeText()
+                            .orEmpty(),
+                    )
+                }
             }
-            else -> this::class.qualifiedName.orEmpty()
+
+            else -> {
+                this::class.qualifiedName.orEmpty()
+            }
         }
     }
 
     /** 只规范化空白；`@!` provenance 由 [annotationMergeKey] 单独保留。 */
-    private fun String.normalizedAnnotationMergeText(): String =
-        filterNot(Char::isWhitespace)
+    private fun String.normalizedAnnotationMergeText(): String = filterNot(Char::isWhitespace)
 
     /**
      * 从宏替换槽中读取表达式 payload。
      */
     private fun MacroReplaceSlot.toExpressionPayload(): CfirExpression {
-        val success = fragment as? MacroFragmentResult.Success
-            ?: error("Macro fragment for `${origin.qualifiedName?.asString().orEmpty()}` did not parse successfully.")
-        val root = success.payload.roots.singleOrNull() as? MacroFragmentPayload.Root.Expression
-            ?: error("Expression macro `${origin.qualifiedName?.asString().orEmpty()}` must produce exactly one expression root.")
+        val success =
+            fragment as? MacroFragmentResult.Success
+                ?: error("Macro fragment for `${origin.qualifiedName?.asString().orEmpty()}` did not parse successfully.")
+        val root =
+            success.payload.roots.singleOrNull() as? MacroFragmentPayload.Root.Expression
+                ?: error("Expression macro `${origin.qualifiedName?.asString().orEmpty()}` must produce exactly one expression root.")
         return root.expression
     }
 
@@ -2053,11 +2257,14 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
      * 从宏替换槽中读取声明 payload。
      */
     private fun MacroReplaceSlot.toDeclarationPayloads(): List<CfirDeclaration> {
-        val success = fragment as? MacroFragmentResult.Success
-            ?: error("Macro fragment for `${origin.qualifiedName?.asString().orEmpty()}` did not parse successfully.")
+        val success =
+            fragment as? MacroFragmentResult.Success
+                ?: error("Macro fragment for `${origin.qualifiedName?.asString().orEmpty()}` did not parse successfully.")
         return success.payload.roots.map { root ->
             (root as? MacroFragmentPayload.Root.Declaration)?.declaration
-                ?: error("Declaration macro `${origin.qualifiedName?.asString().orEmpty()}` produced a non-declaration root at ${root.index}.")
+                ?: error(
+                    "Declaration macro `${origin.qualifiedName?.asString().orEmpty()}` produced a non-declaration root at ${root.index}.",
+                )
         }
     }
 
@@ -2065,8 +2272,9 @@ private object CfirExpressionMacroStableSplicer : MacroStableSplicer {
      * 从宏替换槽中读取参数 payload。
      */
     private fun MacroReplaceSlot.toValueParameterPayload(): List<CfirValueParameter> {
-        val success = fragment as? MacroFragmentResult.Success
-            ?: error("Macro fragment for `${origin.qualifiedName?.asString().orEmpty()}` did not parse successfully.")
+        val success =
+            fragment as? MacroFragmentResult.Success
+                ?: error("Macro fragment for `${origin.qualifiedName?.asString().orEmpty()}` did not parse successfully.")
         return success.payload.roots.map { root ->
             (root as? MacroFragmentPayload.Root.Parameter)?.parameter
                 ?: error("Parameter macro `${origin.qualifiedName?.asString().orEmpty()}` produced a non-parameter root at ${root.index}.")
@@ -2082,66 +2290,96 @@ private data class MacroFragmentShapeFailure(
     val message: String,
 )
 
-private fun MacroFragmentResult.Success.replacementShapeFailure(
-    slotType: MacroReplacementSlotType,
-): MacroFragmentShapeFailure? {
+private fun MacroFragmentResult.Success.replacementShapeFailure(slotType: MacroReplacementSlotType): MacroFragmentShapeFailure? {
     val roots = payload.roots
-    fun failure(message: String): MacroFragmentShapeFailure = MacroFragmentShapeFailure(
-        diagnosticKind = if (slotType == MacroReplacementSlotType.DECLARATION) {
-            MacroConstructionDiagnostic.Kind.MACRO_EXPECT_DECLARATION
-        } else {
-            MacroConstructionDiagnostic.Kind.MACRO_EXPANSION_FAILED
-        },
-        message = message,
-    )
+
+    fun failure(message: String): MacroFragmentShapeFailure =
+        MacroFragmentShapeFailure(
+            diagnosticKind =
+                if (slotType == MacroReplacementSlotType.DECLARATION) {
+                    MacroConstructionDiagnostic.Kind.MACRO_EXPECT_DECLARATION
+                } else {
+                    MacroConstructionDiagnostic.Kind.MACRO_EXPANSION_FAILED
+                },
+            message = message,
+        )
 
     return when (slotType) {
-        MacroReplacementSlotType.EXPRESSION -> when {
-            roots.size != 1 -> failure("Expression replacement requires exactly one expression root; parser produced ${roots.size} roots.")
-            roots.single() !is MacroFragmentPayload.Root.Expression ->
-                failure("Expression replacement requires an expression root; parser produced ${roots.single().kindName()} root.")
-            else -> null
+        MacroReplacementSlotType.EXPRESSION -> {
+            when {
+                roots.size != 1 -> {
+                    failure("Expression replacement requires exactly one expression root; parser produced ${roots.size} roots.")
+                }
+
+                roots.single() !is MacroFragmentPayload.Root.Expression -> {
+                    failure("Expression replacement requires an expression root; parser produced ${roots.single().kindName()} root.")
+                }
+
+                else -> {
+                    null
+                }
+            }
         }
 
-        MacroReplacementSlotType.DECLARATION ->
+        MacroReplacementSlotType.DECLARATION -> {
             roots.firstOrNull { it !is MacroFragmentPayload.Root.Declaration }?.let { root ->
-                failure("Declaration replacement requires declaration roots; parser produced a ${root.kindName()} root at index ${root.index}.")
-            }
-
-        MacroReplacementSlotType.PARAMETER -> when {
-            roots.isEmpty() -> failure("Parameter replacement requires at least one parameter root; parser produced no roots.")
-            else -> roots.firstOrNull { it !is MacroFragmentPayload.Root.Parameter }?.let { root ->
-                failure("Parameter replacement requires parameter roots; parser produced a ${root.kindName()} root at index ${root.index}.")
+                failure(
+                    "Declaration replacement requires declaration roots; parser produced a ${root.kindName()} root at index ${root.index}.",
+                )
             }
         }
 
-        MacroReplacementSlotType.ANNOTATION ->
+        MacroReplacementSlotType.PARAMETER -> {
+            when {
+                roots.isEmpty() -> {
+                    failure("Parameter replacement requires at least one parameter root; parser produced no roots.")
+                }
+
+                else -> {
+                    roots.firstOrNull { it !is MacroFragmentPayload.Root.Parameter }?.let { root ->
+                        failure(
+                            (
+                                "Parameter replacement requires parameter roots; parser produced a " +
+                                    "${root.kindName()} root at index ${root.index}."
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+
+        MacroReplacementSlotType.ANNOTATION -> {
             failure("Annotation replacement must produce a custom-annotation result, not a regular macro fragment.")
+        }
     }
 }
 
-private fun MacroFragmentPayload.Root.kindName(): String = when (this) {
-    is MacroFragmentPayload.Root.Declaration -> "declaration"
-    is MacroFragmentPayload.Root.Expression -> "expression"
-    is MacroFragmentPayload.Root.Parameter -> "parameter"
-}
+private fun MacroFragmentPayload.Root.kindName(): String =
+    when (this) {
+        is MacroFragmentPayload.Root.Declaration -> "declaration"
+        is MacroFragmentPayload.Root.Expression -> "expression"
+        is MacroFragmentPayload.Root.Parameter -> "parameter"
+    }
 
 /**
  * 返回宏片段对父宏可见的 token 序列。
  */
-private fun MacroFragmentResult.parentVisibleTokens(
-    refreshedTokens: RefreshedMacroSurfaceTokens,
-): List<MacroSurfaceToken> {
-    return when (this) {
+private fun MacroFragmentResult.parentVisibleTokens(refreshedTokens: RefreshedMacroSurfaceTokens): List<MacroSurfaceToken> =
+    when (this) {
         is MacroFragmentResult.Success -> tokens
+
         is MacroFragmentResult.CustomAnnotation -> tokens + refreshedTokens.inputTokens
+
         is MacroFragmentResult.Failure,
-        is MacroFragmentResult.SyntaxFailure -> emptyList()
+        is MacroFragmentResult.SyntaxFailure,
+        -> emptyList()
     }
-}
 
 /** 单次 wire 调用及其输入来源；executor 执行时不读取 PSI。 */
-private data class MacroCallInput(val call: MacroCallInfo, val sources: MacroProtocolSourceMapping)
+private data class MacroCallInput(
+    val call: MacroCallInfo,
+    val sources: MacroProtocolSourceMapping,
+)
 
 /** 将宏表面转换为 wire 调用，同时捕获独立于展开文本坐标的原输入来源。 */
 private fun MacroSurface.toMacroCallInfo(
@@ -2154,20 +2392,25 @@ private fun MacroSurface.toMacroCallInfo(
     val sources = MacroProtocolSourceMapping(rootSource, surfaceId)
     val start = sources.rootPosition(rootSource?.startOffset)
     val end = sources.rootPosition(rootSource?.endOffset?.minus(1)?.coerceAtLeast(rootSource.startOffset))
-    val packageName = entry.executablePackageFqName.asString().takeUnless { it == "<root>" }.orEmpty()
+    val packageName =
+        entry.executablePackageFqName
+            .asString()
+            .takeUnless { it == "<root>" }
+            .orEmpty()
     return MacroCallInput(
-        call = MacroCallInfo(
-            idName = entry.name.asString(),
-            methodName = macroWrapperFunctionName(packageName, hasAttr, entry.executableName.asString()),
-            packageName = packageName,
-            libPath = entry.libPath.orEmpty(),
-            hasAttrs = hasAttr,
-            argTokens = refreshedTokens.inputTokens.toTokenInfo(start, end, sources),
-            attrTokens = refreshedTokens.attrTokens.toTokenInfo(start, end, sources),
-            parentNames = parentNames,
-            position = start,
-            endPosition = end,
-        ),
+        call =
+            MacroCallInfo(
+                idName = entry.name.asString(),
+                methodName = macroWrapperFunctionName(packageName, hasAttr, entry.executableName.asString()),
+                packageName = packageName,
+                libPath = entry.libPath.orEmpty(),
+                hasAttrs = hasAttr,
+                argTokens = refreshedTokens.inputTokens.toTokenInfo(start, end, sources),
+                attrTokens = refreshedTokens.attrTokens.toTokenInfo(start, end, sources),
+                parentNames = parentNames,
+                position = start,
+                endPosition = end,
+            ),
         sources = sources,
     )
 }
@@ -2184,7 +2427,7 @@ private fun MacroSurface.isMacroDefinitionSignatureSurface(): Boolean {
     val carrier = replaceHandle.carrier
     if (carrier is CfirMacroDeclaration) return true
     return carrier is CfirValueParameter &&
-            carrier.containingDeclarationSymbol is CfirMacroDeclarationSymbol
+        carrier.containingDeclarationSymbol is CfirMacroDeclarationSymbol
 }
 
 /**
@@ -2217,13 +2460,10 @@ private data class RefreshedMacroSurfaceTokens(
 /**
  * 判断当前宏节点是否存在无法映射的子宏 payload 通道。
  */
-private fun MacroCallNode.hasUnresolvedChildPayloadChannel(
-    childResults: Map<MacroCallNode, List<MacroSurfaceToken>>,
-): Boolean {
-    return childEdges.any { edge ->
+private fun MacroCallNode.hasUnresolvedChildPayloadChannel(childResults: Map<MacroCallNode, List<MacroSurfaceToken>>): Boolean =
+    childEdges.any { edge ->
         edge.child in childResults && edge.channel == MacroPayloadChannel.UNRESOLVED
     }
-}
 
 /**
  * 收集已被当前节点展开结果重新解析的所有后代 surface。
@@ -2231,15 +2471,16 @@ private fun MacroCallNode.hasUnresolvedChildPayloadChannel(
  * Forest evaluator 只会在所有直接子节点都成功后调用父节点的 expand；因此父 fragment
  * 中的 child-first token 结果完整覆盖整棵后代子树，原始后代 carrier 不再属于 final CFIR。
  */
-private fun MacroCallNode.descendantSurfaceIds(): Set<Long> = buildSet {
-    fun collect(parent: MacroCallNode) {
-        for (child in parent.children) {
-            add(child.surface.surfaceId)
-            collect(child)
+private fun MacroCallNode.descendantSurfaceIds(): Set<Long> =
+    buildSet {
+        fun collect(parent: MacroCallNode) {
+            for (child in parent.children) {
+                add(child.surface.surfaceId)
+                collect(child)
+            }
         }
+        collect(this@descendantSurfaceIds)
     }
-    collect(this@descendantSurfaceIds)
-}
 
 /**
  * 使用子宏展开结果刷新当前宏节点的输入和属性 token。
@@ -2266,31 +2507,36 @@ private fun List<MacroSurfaceToken>.replaceChildMacroRanges(
     if (isEmpty() || childResults.isEmpty()) return this
 
     var current = this
-    val replacements = childResults.entries.asSequence()
-        .mapNotNull { (child, replacement) ->
-            val edge = child.parent?.childEdges.orEmpty()
-                .firstOrNull { it.child === child && it.channel == channel }
-                ?: return@mapNotNull null
-            Triple(child, replacement, edge.replaceRange)
-        }
-        .sortedWith(
-            compareBy(
-                { it.third?.startOffset ?: Int.MAX_VALUE },
-                { it.third?.endOffset ?: Int.MAX_VALUE },
-                { it.first.surface.surfaceId },
-            ),
-        ).toList()
+    val replacements =
+        childResults.entries
+            .asSequence()
+            .mapNotNull { (child, replacement) ->
+                val edge =
+                    child.parent
+                        ?.childEdges
+                        .orEmpty()
+                        .firstOrNull { it.child === child && it.channel == channel }
+                        ?: return@mapNotNull null
+                Triple(child, replacement, edge.replaceRange)
+            }.sortedWith(
+                compareBy(
+                    { it.third?.startOffset ?: Int.MAX_VALUE },
+                    { it.third?.endOffset ?: Int.MAX_VALUE },
+                    { it.first.surface.surfaceId },
+                ),
+            ).toList()
 
     for ((child, replacement, edgeRange) in replacements) {
         val range = edgeRange ?: child.surface.sourceRange ?: continue
         val startIndex = current.indexOfFirst { it.isInside(range) }
         if (startIndex < 0) continue
         val endIndex = current.indexOfLast { it.isInside(range) }
-        current = buildList(current.size - (endIndex - startIndex + 1) + replacement.size) {
-            addAll(current.subList(0, startIndex))
-            addAll(replacement.map { token -> token.copy(sourceRange = token.sourceRange ?: range) })
-            addAll(current.subList(endIndex + 1, current.size))
-        }
+        current =
+            buildList(current.size - (endIndex - startIndex + 1) + replacement.size) {
+                addAll(current.subList(0, startIndex))
+                addAll(replacement.map { token -> token.copy(sourceRange = token.sourceRange ?: range) })
+                addAll(current.subList(endIndex + 1, current.size))
+            }
     }
     return current
 }
@@ -2298,76 +2544,93 @@ private fun List<MacroSurfaceToken>.replaceChildMacroRanges(
 /**
  * 判断 token 是否完整落在给定宏表面源码范围内。
  */
-private fun MacroSurfaceToken.isInside(range: org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceSourceRange): Boolean {
-    return isSourceToken && startOffset >= range.startOffset && endOffset <= range.endOffset
-}
+private fun MacroSurfaceToken.isInside(range: org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceSourceRange): Boolean =
+    isSourceToken && startOffset >= range.startOffset && endOffset <= range.endOffset
 
 /** wire token 优先使用原输入位置；子宏生成 token 使用原子宏调用位置。 */
 private fun List<MacroSurfaceToken>.toTokenInfo(
     defaultBegin: SourcePosition,
     defaultEnd: SourcePosition,
     sources: MacroProtocolSourceMapping,
-): List<TokenInfo> = flatMap { token ->
-    val lexerTokens = if (token.kindName != null) {
-        listOf(MacroPayloadToken(token.text, token.startOffset, token.endOffset, token.kindName))
-    } else {
-        MacroPayloadTokenizer.tokenize(token.text, token.startOffset)
+): List<TokenInfo> =
+    flatMap { token ->
+        val lexerTokens =
+            if (token.kindName != null) {
+                listOf(MacroPayloadToken(token.text, token.startOffset, token.endOffset, token.kindName))
+            } else {
+                MacroPayloadTokenizer.tokenize(token.text, token.startOffset)
+            }
+        val tokenMap = MacroFragmentSourceMap.materialize(listOf(token))
+        val childPositions = token.sourceRange?.takeUnless { token.isSourceToken }?.let(sources::childCallPositions)
+        lexerTokens.mapNotNull { lexerToken ->
+            val encoded = MacroTokenKind.fromLexerToken(lexerToken.kindName, lexerToken.text) ?: return@mapNotNull null
+            val start = lexerToken.startOffset - token.startOffset
+            val end = lexerToken.endOffset - token.startOffset
+            val originSpans = tokenMap.spansForRange(start, end)
+            val original = tokenMap.originalRange(start, end, requireUnique = false, includeTrivia = true)
+            val input = originSpans.firstOrNull()?.origin as? MacroTokenSourceOrigin.Input
+            val info =
+                TokenInfo(
+                    kind = encoded.kind,
+                    value = encoded.value,
+                    delimiterNum = encoded.delimiterNum,
+                    begin =
+                        if (original != null && input != null) {
+                            sources.inputPosition(input, original.startOffset)
+                        } else {
+                            childPositions?.first ?: defaultBegin
+                        },
+                    end =
+                        if (original != null && input != null) {
+                            sources.inputPosition(input, original.endOffset)
+                        } else {
+                            childPositions?.second ?: defaultEnd
+                        },
+                )
+            sources.record(info, lexerToken.text, originSpans)
+            info
+        }
     }
-    val tokenMap = MacroFragmentSourceMap.materialize(listOf(token))
-    val childPositions = token.sourceRange?.takeUnless { token.isSourceToken }?.let(sources::childCallPositions)
-    lexerTokens.mapNotNull { lexerToken ->
-        val encoded = MacroTokenKind.fromLexerToken(lexerToken.kindName, lexerToken.text) ?: return@mapNotNull null
-        val start = lexerToken.startOffset - token.startOffset
-        val end = lexerToken.endOffset - token.startOffset
-        val originSpans = tokenMap.spansForRange(start, end)
-        val original = tokenMap.originalRange(start, end, requireUnique = false, includeTrivia = true)
-        val input = originSpans.firstOrNull()?.origin as? MacroTokenSourceOrigin.Input
-        val info = TokenInfo(
-            kind = encoded.kind,
-            value = encoded.value,
-            delimiterNum = encoded.delimiterNum,
-            begin = if (original != null && input != null) sources.inputPosition(input, original.startOffset)
-                else childPositions?.first ?: defaultBegin,
-            end = if (original != null && input != null) sources.inputPosition(input, original.endOffset)
-                else childPositions?.second ?: defaultEnd,
-        )
-        sources.record(info, lexerToken.text, originSpans)
-        info
-    }
-}
 
 /** 展开文本重建保留每个 wire token 的来源 span，随后 lexer 复扫只变换文本区间。 */
 private fun List<TokenInfo>.toMacroSurfaceTokens(sources: MacroProtocolSourceMapping): List<MacroSurfaceToken> {
     if (isEmpty()) return emptyList()
     val rendered = MacroMsgCodec.rebuildExpandedTextWithSpans(this)
-    val spans = rendered.spans.flatMap { span ->
-        val text = rendered.text.substring(span.startOffset, span.endOffset)
-        sources.spansForOutput(this[span.tokenIndex], text).map { origin ->
-            origin.copy(
-                startOffset = span.startOffset + origin.startOffset,
-                endOffset = span.startOffset + origin.endOffset,
-            )
+    val spans =
+        rendered.spans.flatMap { span ->
+            val text = rendered.text.substring(span.startOffset, span.endOffset)
+            sources.spansForOutput(this[span.tokenIndex], text).map { origin ->
+                origin.copy(
+                    startOffset = span.startOffset + origin.startOffset,
+                    endOffset = span.startOffset + origin.endOffset,
+                )
+            }
         }
-    }
-    return listOf(MacroSurfaceToken(
-        text = rendered.text, startOffset = 0, endOffset = rendered.text.length, sourceSpans = spans,
-    ))
+    return listOf(
+        MacroSurfaceToken(
+            text = rendered.text,
+            startOffset = 0,
+            endOffset = rendered.text.length,
+            sourceSpans = spans,
+        ),
+    )
 }
 
 /**
  * 将普通字符串转为 Kotlin 字符串字面量。
  */
-private fun stringLiteral(value: String): String = buildString {
-    append('"')
-    for (ch in value) {
-        when (ch) {
-            '\\' -> append("\\\\")
-            '"' -> append("\\\"")
-            '\n' -> append("\\n")
-            '\r' -> append("\\r")
-            '\t' -> append("\\t")
-            else -> append(ch)
+private fun stringLiteral(value: String): String =
+    buildString {
+        append('"')
+        for (ch in value) {
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> append(ch)
+            }
         }
+        append('"')
     }
-    append('"')
-}

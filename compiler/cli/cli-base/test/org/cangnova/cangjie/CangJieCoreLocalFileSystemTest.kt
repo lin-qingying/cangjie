@@ -5,8 +5,8 @@ import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.progress.ProcessCanceledException
-import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileEvent
@@ -39,7 +39,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class CangJieCoreLocalFileSystemTest {
     /** 缓存文件、Document 与声明树后外部写入，刷新推进来源，标准 PSI 重载读取当前源码。 */
     @Test
-    fun `external source refresh updates cached document and psi while unchanged refresh stays silent`(@TempDir root: Path) {
+    fun `external source refresh updates cached document and psi while unchanged refresh stays silent`(
+        @TempDir root: Path,
+    ) {
         val source = root.resolve("Source.cj")
         val originalText = "package sample.refresh\nclass Before {}\n"
         val changedText = "package sample.refresh\nclass AfterRefresh {}\n"
@@ -88,7 +90,10 @@ class CangJieCoreLocalFileSystemTest {
     /** 空目录视图已缓存后，创建/删除/同路径重建分别发布正式事件并切换文件生命周期。 */
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `cached empty directory publishes creation deletion and a new identity on recreation`(recursive: Boolean, @TempDir root: Path) {
+    fun `cached empty directory publishes creation deletion and a new identity on recreation`(
+        recursive: Boolean,
+        @TempDir root: Path,
+    ) {
         withEnvironment { environment, lifetime ->
             val fileSystem = localFileSystem(environment)
             val directory = requireNotNull(fileSystem.findFileByNioFile(root))
@@ -136,7 +141,9 @@ class CangJieCoreLocalFileSystemTest {
 
     /** 目录 children 未完整展开也必须退休缓存的后代 Document/PSI，同路径重建不能命中旧 view provider。 */
     @Test
-    fun `directory deletion retires cached descendant psi before recreation without expanding ancestor children`(@TempDir root: Path) {
+    fun `directory deletion retires cached descendant psi before recreation without expanding ancestor children`(
+        @TempDir root: Path,
+    ) {
         val tree = root.resolve("tree")
         val childPath = Files.createDirectories(tree.resolve("nested")).resolve("Child.cj")
         val firstText = "package sample.directory\nclass First {}\n"
@@ -201,7 +208,9 @@ class CangJieCoreLocalFileSystemTest {
 
     /** 第六次扫描取消检查抛 PCE 时不能发布半树或代次；随后正常重试完整发布磁盘变更。 */
     @Test
-    fun `cancelled directory scan retains published children and stamps until a successful retry`(@TempDir root: Path) {
+    fun `cancelled directory scan retains published children and stamps until a successful retry`(
+        @TempDir root: Path,
+    ) {
         repeat(8) { index ->
             Files.writeString(root.resolve("Existing$index.cj"), "package sample.scan\nclass Existing$index {}\n", StandardCharsets.UTF_8)
         }
@@ -221,16 +230,17 @@ class CangJieCoreLocalFileSystemTest {
             val checks = AtomicInteger()
             val cancellationCheck = AtomicInteger()
             val delegate = EmptyProgressIndicator()
-            val indicator = object : ProgressIndicator by delegate {
-                override fun checkCanceled() {
-                    if (checks.incrementAndGet() == 6) {
-                        cancellationCheck.set(checks.get())
-                        delegate.cancel()
-                        throw ProcessCanceledException()
+            val indicator =
+                object : ProgressIndicator by delegate {
+                    override fun checkCanceled() {
+                        if (checks.incrementAndGet() == 6) {
+                            cancellationCheck.set(checks.get())
+                            delegate.cancel()
+                            throw ProcessCanceledException()
+                        }
+                        delegate.checkCanceled()
                     }
-                    delegate.checkCanceled()
                 }
-            }
             assertThrows(ProcessCanceledException::class.java) {
                 ProgressManager.getInstance().runProcess(Runnable { directory.refresh(false, true, null) }, indicator)
             }
@@ -263,20 +273,40 @@ class CangJieCoreLocalFileSystemTest {
     private fun localFileSystem(environment: CangJieCoreEnvironment): CangJieLocalFileSystem =
         assertInstanceOf(CangJieLocalFileSystem::class.java, environment.applicationEnvironment.localFileSystem)
 
-    private fun observe(root: Path, lifetime: Disposable): FileEvents = FileEvents(root).also { events ->
-        VirtualFileManager.getInstance().addVirtualFileListener(events, lifetime)
-    }
+    private fun observe(
+        root: Path,
+        lifetime: Disposable,
+    ): FileEvents =
+        FileEvents(root).also { events ->
+            VirtualFileManager.getInstance().addVirtualFileListener(events, lifetime)
+        }
 
-    private class FileEvents(root: Path) : VirtualFileListener {
+    private class FileEvents(
+        root: Path,
+    ) : VirtualFileListener {
         private val rootPath = root.toAbsolutePath().normalize()
         val created = CopyOnWriteArrayList<VirtualFile>()
         val deleted = CopyOnWriteArrayList<VirtualFile>()
         val contents = CopyOnWriteArrayList<VirtualFile>()
 
-        private fun owns(file: VirtualFile): Boolean = Path.of(file.path).toAbsolutePath().normalize().startsWith(rootPath)
-        override fun fileCreated(event: VirtualFileEvent) { if (owns(event.file)) created += event.file }
-        override fun fileDeleted(event: VirtualFileEvent) { if (owns(event.file)) deleted += event.file }
-        override fun contentsChanged(event: VirtualFileEvent) { if (owns(event.file)) contents += event.file }
+        private fun owns(file: VirtualFile): Boolean =
+            Path
+                .of(file.path)
+                .toAbsolutePath()
+                .normalize()
+                .startsWith(rootPath)
+
+        override fun fileCreated(event: VirtualFileEvent) {
+            if (owns(event.file)) created += event.file
+        }
+
+        override fun fileDeleted(event: VirtualFileEvent) {
+            if (owns(event.file)) deleted += event.file
+        }
+
+        override fun contentsChanged(event: VirtualFileEvent) {
+            if (owns(event.file)) contents += event.file
+        }
     }
 
     /** 与既有 CoreEnvironmentTest 相同，真实项目与共享 Application 由写动作中的 Disposer 收尾。 */

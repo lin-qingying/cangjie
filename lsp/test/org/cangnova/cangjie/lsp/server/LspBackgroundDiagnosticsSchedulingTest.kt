@@ -11,21 +11,21 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCo
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
-import org.cangnova.cangjie.lsp.analysis.CangjieLspDiagnosticData
+import org.cangnova.cangjie.lsp.CangjieLspServerOptions
 import org.cangnova.cangjie.lsp.analysis.AnalysisApiCangjieAnalysisFacade
 import org.cangnova.cangjie.lsp.analysis.CangjieAnalysisFacade
 import org.cangnova.cangjie.lsp.analysis.CangjieAnalysisRequestContext
-import org.cangnova.cangjie.lsp.CangjieLspServerOptions
+import org.cangnova.cangjie.lsp.analysis.CangjieLspDiagnosticData
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.state.LspTextDocument
 import org.cangnova.cangjie.lsp.testkit.LspIntegrationTestConnection
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
 import org.cangnova.cangjie.lsp.testkit.ServiceLoadedLspTestEnvironment
-import org.eclipse.lsp4j.HoverParams
-import org.eclipse.lsp4j.FoldingRange
-import org.eclipse.lsp4j.FoldingRangeRequestParams
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.DidChangeTextDocumentParams
+import org.eclipse.lsp4j.FoldingRange
+import org.eclipse.lsp4j.FoldingRangeRequestParams
+import org.eclipse.lsp4j.HoverParams
 import org.eclipse.lsp4j.InlayHintParams
 import org.eclipse.lsp4j.Range
 import org.eclipse.lsp4j.TextDocumentContentChangeEvent
@@ -45,8 +45,8 @@ import org.junit.jupiter.api.Timeout
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
@@ -66,33 +66,46 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
         val attempts = AtomicInteger()
-        val options = defaultServerOptions().copy(analysisFacadeFactory = { lifecycle ->
-            val delegate = AnalysisApiCangjieAnalysisFacade(lifecycle)
-            object : CangjieAnalysisFacade by delegate {
-                override fun foldingRanges(context: CangjieAnalysisRequestContext, document: LspTextDocument,
-                    params: FoldingRangeRequestParams): List<FoldingRange> {
-                    assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
-                    if (attempts.incrementAndGet() == 1) {
-                        started.countDown()
-                        assertTrue(release.await(5, TimeUnit.SECONDS))
-                        ProgressManager.checkCanceled()
-                        throw AssertionError("自动折叠的首个 attempt 应被前台 hover 抢占")
+        val options =
+            defaultServerOptions().copy(analysisFacadeFactory = { lifecycle ->
+                val delegate = AnalysisApiCangjieAnalysisFacade(lifecycle)
+                object : CangjieAnalysisFacade by delegate {
+                    override fun foldingRanges(
+                        context: CangjieAnalysisRequestContext,
+                        document: LspTextDocument,
+                        params: FoldingRangeRequestParams,
+                    ): List<FoldingRange> {
+                        assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
+                        if (attempts.incrementAndGet() == 1) {
+                            started.countDown()
+                            assertTrue(release.await(5, TimeUnit.SECONDS))
+                            ProgressManager.checkCanceled()
+                            throw AssertionError("自动折叠的首个 attempt 应被前台 hover 抢占")
+                        }
+                        return delegate.foldingRanges(context, document, params)
                     }
-                    return delegate.foldingRanges(context, document, params)
                 }
-            }
-        })
+            })
         val source = "package sample.background\nfunc broken(): Int64 {\n return \"wrong\"\n}\nfunc use(): Int64 {\n return broken()\n}\n"
         try {
             withReadySource(source, options) { connection, _, document ->
                 val service = connection.server.getTextDocumentService()
                 val folded = service.foldingRange(FoldingRangeRequestParams(TextDocumentIdentifier(document.uri)))
                 assertTrue(started.await(5, TimeUnit.SECONDS))
-                val hovered = service.hover(HoverParams(TextDocumentIdentifier(document.uri),
-                    document.positionAt(document.text.lastIndexOf("broken()"))))
+                val hovered =
+                    service.hover(
+                        HoverParams(
+                            TextDocumentIdentifier(document.uri),
+                            document.positionAt(document.text.lastIndexOf("broken()")),
+                        ),
+                    )
                 release.countDown()
                 val hover = requireNotNull(hovered.get(10, TimeUnit.SECONDS))
-                assertTrue(hover.contents.right.value.contains("broken"), "前台必须取得真实函数的快速文档")
+                assertTrue(
+                    hover.contents.right.value
+                        .contains("broken"),
+                    "前台必须取得真实函数的快速文档",
+                )
                 val ranges = folded.get(10, TimeUnit.SECONDS)
                 assertEquals(2, attempts.get())
                 assertTrue(ranges.any { it.startLine == 1 && it.endLine == 3 }, "完整折叠保留 broken 正文")
@@ -117,53 +130,58 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val events = CopyOnWriteArrayList<String>()
             val publishers = Executors.newSingleThreadExecutor()
             try {
-                val background = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
-                    assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
-                    if (attempts.incrementAndGet() == 1) {
-                        events += "background-first"
-                        backgroundStarted.countDown()
-                        assertTrue(publicationEntered.await(5, TimeUnit.SECONDS))
-                        try {
-                            ProgressManager.checkCanceled()
-                            throw AssertionError("语义发布必须取消活动平台后台事务")
-                        } catch (cancelled: ProcessCanceledException) {
-                            events += "background-cancelled"
-                            throw cancelled
-                        } finally {
-                            backgroundExited.countDown()
+                val background =
+                    executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
+                        assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
+                        if (attempts.incrementAndGet() == 1) {
+                            events += "background-first"
+                            backgroundStarted.countDown()
+                            assertTrue(publicationEntered.await(5, TimeUnit.SECONDS))
+                            try {
+                                ProgressManager.checkCanceled()
+                                throw AssertionError("语义发布必须取消活动平台后台事务")
+                            } catch (cancelled: ProcessCanceledException) {
+                                events += "background-cancelled"
+                                throw cancelled
+                            } finally {
+                                backgroundExited.countDown()
+                            }
+                        }
+                        events += "background-retry"
+                        "background-result"
+                    }
+                assertTrue(backgroundStarted.await(5, TimeUnit.SECONDS))
+                val publication =
+                    publishers.submit<String> {
+                        executor.withSemanticPublication {
+                            publicationEntered.countDown()
+                            // 先观察标准 PM 取消，再用 worker 的顺序边界确认 runProcess 已退出。
+                            assertTrue(backgroundExited.await(5, TimeUnit.SECONDS))
+                            executor.executeNotification {}.get(5, TimeUnit.SECONDS)
+                            events += "publication-ready"
+                            publicationReady.countDown()
+                            assertTrue(releasePublication.await(5, TimeUnit.SECONDS))
+                            events += "publication-end"
+                            "publication-result"
                         }
                     }
-                    events += "background-retry"
-                    "background-result"
-                }
-                assertTrue(backgroundStarted.await(5, TimeUnit.SECONDS))
-                val publication = publishers.submit<String> {
-                    executor.withSemanticPublication {
-                        publicationEntered.countDown()
-                        // 先观察标准 PM 取消，再用 worker 的顺序边界确认 runProcess 已退出。
-                        assertTrue(backgroundExited.await(5, TimeUnit.SECONDS))
-                        executor.executeNotification {}.get(5, TimeUnit.SECONDS)
-                        events += "publication-ready"
-                        publicationReady.countDown()
-                        assertTrue(releasePublication.await(5, TimeUnit.SECONDS))
-                        events += "publication-end"
-                        "publication-result"
-                    }
-                }
                 assertTrue(publicationReady.await(5, TimeUnit.SECONDS))
-                val queuedBackground = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
-                    queuedExecutions.incrementAndGet()
-                    events += "queued-background"
-                    "queued-result"
-                }
-                val firstForeground = executor.compute(CangjieLspRequest.HOVER) {
-                    events += "foreground-first"
-                    "first"
-                }
-                val secondForeground = executor.compute(CangjieLspRequest.REFERENCES) {
-                    events += "foreground-second"
-                    "second"
-                }
+                val queuedBackground =
+                    executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
+                        queuedExecutions.incrementAndGet()
+                        events += "queued-background"
+                        "queued-result"
+                    }
+                val firstForeground =
+                    executor.compute(CangjieLspRequest.HOVER) {
+                        events += "foreground-first"
+                        "first"
+                    }
+                val secondForeground =
+                    executor.compute(CangjieLspRequest.REFERENCES) {
+                        events += "foreground-second"
+                        "second"
+                    }
                 assertEquals("first", firstForeground.get(5, TimeUnit.SECONDS))
                 assertEquals("second", secondForeground.get(5, TimeUnit.SECONDS))
                 assertThrows(TimeoutException::class.java) { background.get(100, TimeUnit.MILLISECONDS) }
@@ -177,8 +195,19 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
                 assertFalse(background.isCancelled, "合作取消必须由原 future 返回重试结果")
                 assertEquals(2, attempts.get())
                 assertEquals(1, queuedExecutions.get())
-                assertEquals(listOf("background-first", "background-cancelled", "publication-ready", "foreground-first",
-                    "foreground-second", "publication-end", "background-retry", "queued-background"), events.toList())
+                assertEquals(
+                    listOf(
+                        "background-first",
+                        "background-cancelled",
+                        "publication-ready",
+                        "foreground-first",
+                        "foreground-second",
+                        "publication-end",
+                        "background-retry",
+                        "queued-background",
+                    ),
+                    events.toList(),
+                )
             } finally {
                 publicationEntered.countDown()
                 releasePublication.countDown()
@@ -198,21 +227,23 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val executions = AtomicInteger()
             val publishers = Executors.newFixedThreadPool(2)
             try {
-                val first = publishers.submit<String> {
-                    executor.withSemanticPublication {
-                        firstEntered.countDown()
-                        assertTrue(releaseFirst.await(5, TimeUnit.SECONDS))
-                        "first-publication"
+                val first =
+                    publishers.submit<String> {
+                        executor.withSemanticPublication {
+                            firstEntered.countDown()
+                            assertTrue(releaseFirst.await(5, TimeUnit.SECONDS))
+                            "first-publication"
+                        }
                     }
-                }
                 assertTrue(firstEntered.await(5, TimeUnit.SECONDS))
-                val second = publishers.submit<String> {
-                    executor.withSemanticPublication {
-                        secondEntered.countDown()
-                        assertTrue(releaseSecond.await(5, TimeUnit.SECONDS))
-                        "second-publication"
+                val second =
+                    publishers.submit<String> {
+                        executor.withSemanticPublication {
+                            secondEntered.countDown()
+                            assertTrue(releaseSecond.await(5, TimeUnit.SECONDS))
+                            "second-publication"
+                        }
                     }
-                }
                 assertTrue(secondEntered.await(5, TimeUnit.SECONDS))
                 val background = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) { executions.incrementAndGet() }
                 assertEquals("foreground", executor.compute(CangjieLspRequest.HOVER) { "foreground" }.get(5, TimeUnit.SECONDS))
@@ -242,13 +273,14 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val failure = IllegalStateException("publication-failure")
             val publishers = Executors.newSingleThreadExecutor()
             try {
-                val publication = publishers.submit<Unit> {
-                    executor.withSemanticPublication {
-                        publicationEntered.countDown()
-                        assertTrue(releasePublication.await(5, TimeUnit.SECONDS))
-                        throw failure
+                val publication =
+                    publishers.submit<Unit> {
+                        executor.withSemanticPublication {
+                            publicationEntered.countDown()
+                            assertTrue(releasePublication.await(5, TimeUnit.SECONDS))
+                            throw failure
+                        }
                     }
-                }
                 assertTrue(publicationEntered.await(5, TimeUnit.SECONDS))
                 val background = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) { executions.incrementAndGet() }
                 executor.executeNotification {}.get(5, TimeUnit.SECONDS)
@@ -276,13 +308,14 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val resumedExecutions = AtomicInteger()
             val publishers = Executors.newSingleThreadExecutor()
             try {
-                val publication = publishers.submit<String> {
-                    executor.withSemanticPublication {
-                        publicationEntered.countDown()
-                        assertTrue(releasePublication.await(5, TimeUnit.SECONDS))
-                        "publication-result"
+                val publication =
+                    publishers.submit<String> {
+                        executor.withSemanticPublication {
+                            publicationEntered.countDown()
+                            assertTrue(releasePublication.await(5, TimeUnit.SECONDS))
+                            "publication-result"
+                        }
                     }
-                }
                 assertTrue(publicationEntered.await(5, TimeUnit.SECONDS))
                 val cancelled = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) { cancelledExecutions.incrementAndGet() }
                 val resumed = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) { resumedExecutions.incrementAndGet() }
@@ -313,13 +346,14 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val executions = AtomicInteger()
             val publishers = Executors.newSingleThreadExecutor()
             try {
-                val publication = publishers.submit<String> {
-                    executor.withSemanticPublication {
-                        publicationEntered.countDown()
-                        assertTrue(releasePublication.await(5, TimeUnit.SECONDS))
-                        "publication-result"
+                val publication =
+                    publishers.submit<String> {
+                        executor.withSemanticPublication {
+                            publicationEntered.countDown()
+                            assertTrue(releasePublication.await(5, TimeUnit.SECONDS))
+                            "publication-result"
+                        }
                     }
-                }
                 assertTrue(publicationEntered.await(5, TimeUnit.SECONDS))
                 val cancelled = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) { executions.incrementAndGet() }
                 val shutdown = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) { executions.incrementAndGet() }
@@ -361,47 +395,53 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val project = context.environment.project
             val structure = context.projectStructureState
             val module = structure.allSourceLikeModules.filterIsInstance<CaSourceModule>().single()
-            val originalFile = ReadAction.compute<org.cangnova.cangjie.cfir.declarations.CfirFile, RuntimeException> {
-                requireNotNull(structure.openDocumentSnapshot(document.uri)).psiFile.getOrBuildCfirFile(module.getResolutionFacade(project))
-            }
+            val originalFile =
+                ReadAction.compute<org.cangnova.cangjie.cfir.declarations.CfirFile, RuntimeException> {
+                    requireNotNull(
+                        structure.openDocumentSnapshot(document.uri),
+                    ).psiFile.getOrBuildCfirFile(module.getResolutionFacade(project))
+                }
             val logs = SevereLogRecorder()
             try {
-                val background = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
-                    assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
-                    if (attempts.incrementAndGet() == 1) {
-                        events += "background-first"
-                        firstStarted.countDown()
-                        assertTrue(releaseFirst.await(5, TimeUnit.SECONDS))
-                        try {
-                            ProgressManager.checkCanceled()
-                            throw AssertionError("前台已到达，首个后台 attempt 必须由实际 PM 取消退出")
-                        } catch (cancelled: ProcessCanceledException) {
-                            events += "background-cancelled"
-                            throw cancelled
+                val background =
+                    executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
+                        assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
+                        if (attempts.incrementAndGet() == 1) {
+                            events += "background-first"
+                            firstStarted.countDown()
+                            assertTrue(releaseFirst.await(5, TimeUnit.SECONDS))
+                            try {
+                                ProgressManager.checkCanceled()
+                                throw AssertionError("前台已到达，首个后台 attempt 必须由实际 PM 取消退出")
+                            } catch (cancelled: ProcessCanceledException) {
+                                events += "background-cancelled"
+                                throw cancelled
+                            }
                         }
+                        events += "background-retry"
+                        val diagnostics = context.collectDiagnostics(document)
+                        assertTrue(diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" }, "重试必须重新读取完整真实诊断")
+                        executor.commitBackgroundPublication {
+                            events += "background-published"
+                            context.publishDiagnostics(document, diagnostics)
+                        }
+                        diagnostics
                     }
-                    events += "background-retry"
-                    val diagnostics = context.collectDiagnostics(document)
-                    assertTrue(diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" }, "重试必须重新读取完整真实诊断")
-                    executor.commitBackgroundPublication {
-                        events += "background-published"
-                        context.publishDiagnostics(document, diagnostics)
-                    }
-                    diagnostics
-                }
                 background.whenComplete { _, _ ->
                     completions.incrementAndGet()
                     events += "background-complete"
                     completed.countDown()
                 }
                 assertTrue(firstStarted.await(5, TimeUnit.SECONDS))
-                val hoverParams = HoverParams(TextDocumentIdentifier(document.uri), document.positionAt(document.text.lastIndexOf("broken()")))
-                val foreground = executor.compute(CangjieLspRequest.HOVER) {
-                    events += "hover-start"
-                    val hover = context.analysisFacade.hover(context.requestContext(), document, hoverParams)
-                    events += "hover-returned"
-                    hover
-                }
+                val hoverParams =
+                    HoverParams(TextDocumentIdentifier(document.uri), document.positionAt(document.text.lastIndexOf("broken()")))
+                val foreground =
+                    executor.compute(CangjieLspRequest.HOVER) {
+                        events += "hover-start"
+                        val hover = context.analysisFacade.hover(context.requestContext(), document, hoverParams)
+                        events += "hover-returned"
+                        hover
+                    }
                 foreground.whenComplete { _, _ -> events += "foreground-complete" }
                 releaseFirst.countDown()
                 val hover = requireNotNull(foreground.get(10, TimeUnit.SECONDS)) { "真实函数使用处必须恢复 hover" }
@@ -414,18 +454,38 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
                 assertFalse(background.isCancelled, "合作抢占不能取消原等待方，应由同一 future 完成重试")
                 assertEquals(2, attempts.get())
                 assertEquals(1, completions.get())
-                assertEquals(listOf("background-first", "background-cancelled", "hover-start", "hover-returned", "foreground-complete",
-                    "background-retry", "background-published", "background-complete"), events.toList())
-                val published = connection.awaitPublishedDiagnostics(document.uri) { report ->
-                    report.diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" }
-                }
+                assertEquals(
+                    listOf(
+                        "background-first",
+                        "background-cancelled",
+                        "hover-start",
+                        "hover-returned",
+                        "foreground-complete",
+                        "background-retry",
+                        "background-published",
+                        "background-complete",
+                    ),
+                    events.toList(),
+                )
+                val published =
+                    connection.awaitPublishedDiagnostics(document.uri) { report ->
+                        report.diagnostics.any { it.code?.left == "RETURN_TYPE_MISMATCH" }
+                    }
                 assertEquals(diagnosticFacts(diagnostics), diagnosticFacts(published.diagnostics))
                 val pull = connection.documentDiagnostic(connection.documentDiagnosticParams(document.uri))
                 assertTrue(pull.isRelatedFullDocumentDiagnosticReport)
-                assertEquals(diagnosticFacts(diagnostics), diagnosticFacts(pull.relatedFullDocumentDiagnosticReport.items),
-                    "抢占和提交不能丢失实际完整 CFIR 诊断")
+                assertEquals(
+                    diagnosticFacts(diagnostics),
+                    diagnosticFacts(pull.relatedFullDocumentDiagnosticReport.items),
+                    "抢占和提交不能丢失实际完整 CFIR 诊断",
+                )
                 ReadAction.run<RuntimeException> {
-                    assertSame(originalFile, requireNotNull(structure.openDocumentSnapshot(document.uri)).psiFile.getOrBuildCfirFile(module.getResolutionFacade(project)))
+                    assertSame(
+                        originalFile,
+                        requireNotNull(
+                            structure.openDocumentSnapshot(document.uri),
+                        ).psiFile.getOrBuildCfirFile(module.getResolutionFacade(project)),
+                    )
                 }
                 assertTrue(DiagnosticCollectionFailures.drain().isEmpty())
                 assertTrue(logs.records.isEmpty(), "平台合作抢占不能记录 SEVERE：${logs.records.map { it.message }}")
@@ -448,27 +508,29 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val closingExecutor = Executors.newSingleThreadExecutor()
             val logs = SevereLogRecorder()
             try {
-                val active = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
-                    assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
-                    firstStarted.countDown()
-                    try {
-                        releaseFirst.await()
-                    } catch (_: InterruptedException) {
-                        // close 已取消当前标准 indicator；线程中断只唤醒等待，取消仍由真实 PM 观察。
+                val active =
+                    executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
+                        assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
+                        firstStarted.countDown()
+                        try {
+                            releaseFirst.await()
+                        } catch (_: InterruptedException) {
+                            // close 已取消当前标准 indicator；线程中断只唤醒等待，取消仍由真实 PM 观察。
+                        }
+                        try {
+                            ProgressManager.checkCanceled()
+                            throw AssertionError("关闭中的真实后台动作必须观察 PM 取消")
+                        } catch (failure: ProcessCanceledException) {
+                            cancelled.countDown()
+                            throw failure
+                        }
                     }
-                    try {
-                        ProgressManager.checkCanceled()
-                        throw AssertionError("关闭中的真实后台动作必须观察 PM 取消")
-                    } catch (failure: ProcessCanceledException) {
-                        cancelled.countDown()
-                        throw failure
-                    }
-                }
                 assertTrue(firstStarted.await(5, TimeUnit.SECONDS))
-                val queued = executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
-                    queuedExecutions.incrementAndGet()
-                    throw AssertionError("关闭前仍在排队的后台动作不得执行")
-                }
+                val queued =
+                    executor.computeBackground(CangjieLspRequest.PUBLISH_DIAGNOSTICS) {
+                        queuedExecutions.incrementAndGet()
+                        throw AssertionError("关闭前仍在排队的后台动作不得执行")
+                    }
                 closingExecutor.submit { connection.server.close() }.get(10, TimeUnit.SECONDS)
                 assertTrue(cancelled.await(5, TimeUnit.SECONDS))
                 assertTrue(active.isCancelled)
@@ -496,30 +558,39 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val platformCancellations = AtomicInteger()
             val analysisCalls = AtomicInteger()
             val updatedText = oldDocument.text.replace("\"wrong\"", "42")
-            val params = InlayHintParams(TextDocumentIdentifier(oldDocument.uri), Range(oldDocument.positionAt(0), oldDocument.positionAt(oldDocument.text.length)))
+            val params =
+                InlayHintParams(
+                    TextDocumentIdentifier(oldDocument.uri),
+                    Range(oldDocument.positionAt(0), oldDocument.positionAt(oldDocument.text.length)),
+                )
             val logs = SevereLogRecorder()
             try {
-                val request = context.computeBackgroundDocumentRequest(CangjieLspRequest.INLAY_HINT, oldDocument) {
-                    attempts.incrementAndGet()
-                    assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
-                    started.countDown()
-                    assertTrue(release.await(5, TimeUnit.SECONDS))
-                    try {
-                        ProgressManager.checkCanceled()
-                    } catch (cancelled: ProcessCanceledException) {
-                        platformCancellations.incrementAndGet()
-                        throw cancelled
+                val request =
+                    context.computeBackgroundDocumentRequest(CangjieLspRequest.INLAY_HINT, oldDocument) {
+                        attempts.incrementAndGet()
+                        assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
+                        started.countDown()
+                        assertTrue(release.await(5, TimeUnit.SECONDS))
+                        try {
+                            ProgressManager.checkCanceled()
+                        } catch (cancelled: ProcessCanceledException) {
+                            platformCancellations.incrementAndGet()
+                            throw cancelled
+                        }
+                        analysisCalls.incrementAndGet()
+                        context.analysisFacade.inlayHints(context.requestContext(), oldDocument, params)
                     }
-                    analysisCalls.incrementAndGet()
-                    context.analysisFacade.inlayHints(context.requestContext(), oldDocument, params)
-                }
                 assertTrue(started.await(5, TimeUnit.SECONDS))
                 // 外层正式前台通知同步取得抢占资格，内部调用真实 didChange 处理器，避免靠网络时序抢窗口。
-                val changed = context.requestExecutor.executeNotification {
-                    connection.server.getTextDocumentService().didChange(DidChangeTextDocumentParams(
-                        VersionedTextDocumentIdentifier(oldDocument.uri, 2), listOf(TextDocumentContentChangeEvent(updatedText)),
-                    ))
-                }
+                val changed =
+                    context.requestExecutor.executeNotification {
+                        connection.server.getTextDocumentService().didChange(
+                            DidChangeTextDocumentParams(
+                                VersionedTextDocumentIdentifier(oldDocument.uri, 2),
+                                listOf(TextDocumentContentChangeEvent(updatedText)),
+                            ),
+                        )
+                    }
                 release.countDown()
                 changed.get(10, TimeUnit.SECONDS)
                 val failure = assertThrows(ExecutionException::class.java) { request.get(10, TimeUnit.SECONDS) }
@@ -550,27 +621,32 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val attempts = AtomicInteger()
             val platformCancellations = AtomicInteger()
             val analysisCalls = AtomicInteger()
-            val params = InlayHintParams(TextDocumentIdentifier(oldDocument.uri), Range(oldDocument.positionAt(0), oldDocument.positionAt(oldDocument.text.length)))
+            val params =
+                InlayHintParams(
+                    TextDocumentIdentifier(oldDocument.uri),
+                    Range(oldDocument.positionAt(0), oldDocument.positionAt(oldDocument.text.length)),
+                )
             val logs = SevereLogRecorder()
             try {
-                val request = context.computeBackgroundDocumentRequest(CangjieLspRequest.INLAY_HINT, oldDocument) {
-                    attempts.incrementAndGet()
-                    assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
-                    started.countDown()
-                    try {
-                        assertTrue(release.await(5, TimeUnit.SECONDS))
+                val request =
+                    context.computeBackgroundDocumentRequest(CangjieLspRequest.INLAY_HINT, oldDocument) {
+                        attempts.incrementAndGet()
+                        assertInstanceOf(EmptyProgressIndicator::class.java, ProgressManager.getInstance().progressIndicator)
+                        started.countDown()
                         try {
-                            ProgressManager.checkCanceled()
-                        } catch (cancelled: ProcessCanceledException) {
-                            platformCancellations.incrementAndGet()
-                            throw cancelled
+                            assertTrue(release.await(5, TimeUnit.SECONDS))
+                            try {
+                                ProgressManager.checkCanceled()
+                            } catch (cancelled: ProcessCanceledException) {
+                                platformCancellations.incrementAndGet()
+                                throw cancelled
+                            }
+                            analysisCalls.incrementAndGet()
+                            context.analysisFacade.inlayHints(context.requestContext(), oldDocument, params)
+                        } finally {
+                            ended.countDown()
                         }
-                        analysisCalls.incrementAndGet()
-                        context.analysisFacade.inlayHints(context.requestContext(), oldDocument, params)
-                    } finally {
-                        ended.countDown()
                     }
-                }
                 assertTrue(started.await(5, TimeUnit.SECONDS))
                 assertTrue(request.cancel(true))
                 release.countDown()
@@ -581,17 +657,28 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
                 assertEquals(1, attempts.get())
                 assertEquals(0, analysisCalls.get())
                 val updatedText = oldDocument.text.replace("\"wrong\"", "42")
-                context.requestExecutor.executeNotification {
-                    connection.server.getTextDocumentService().didChange(DidChangeTextDocumentParams(
-                        VersionedTextDocumentIdentifier(oldDocument.uri, 2), listOf(TextDocumentContentChangeEvent(updatedText)),
-                    ))
-                }.get(10, TimeUnit.SECONDS)
+                context.requestExecutor
+                    .executeNotification {
+                        connection.server.getTextDocumentService().didChange(
+                            DidChangeTextDocumentParams(
+                                VersionedTextDocumentIdentifier(oldDocument.uri, 2),
+                                listOf(TextDocumentContentChangeEvent(updatedText)),
+                            ),
+                        )
+                    }.get(10, TimeUnit.SECONDS)
                 val latest = requireNotNull(context.documentStore.get(oldDocument.uri))
                 assertNotSame(oldDocument, latest)
-                val hover = requireNotNull(context.requestExecutor.compute(CangjieLspRequest.HOVER) {
-                    context.analysisFacade.hover(context.requestContext(), latest,
-                        HoverParams(TextDocumentIdentifier(latest.uri), latest.positionAt(latest.text.lastIndexOf("broken()"))))
-                }.get(10, TimeUnit.SECONDS))
+                val hover =
+                    requireNotNull(
+                        context.requestExecutor
+                            .compute(CangjieLspRequest.HOVER) {
+                                context.analysisFacade.hover(
+                                    context.requestContext(),
+                                    latest,
+                                    HoverParams(TextDocumentIdentifier(latest.uri), latest.positionAt(latest.text.lastIndexOf("broken()"))),
+                                )
+                            }.get(10, TimeUnit.SECONDS),
+                    )
                 val contents = requireNotNull(hover.contents)
                 assertTrue(contents.isRight && contents.right.value.isNotBlank() && contents.right.value.contains("broken"))
                 assertLatestSource(connection, context, latest, updatedText)
@@ -605,7 +692,12 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
     }
 
     /** 完整 v2 诊断与实际 CFIR return literal 都来自最新文档，拒绝只有 documentStore 文本正确的假成功。 */
-    private fun assertLatestSource(connection: LspIntegrationTestConnection, context: CangjieServerContext, document: LspTextDocument, expectedText: String) {
+    private fun assertLatestSource(
+        connection: LspIntegrationTestConnection,
+        context: CangjieServerContext,
+        document: LspTextDocument,
+        expectedText: String,
+    ) {
         assertEquals(2, document.version)
         assertEquals(expectedText, document.text)
         assertSame(document, context.documentStore.get(document.uri))
@@ -620,8 +712,11 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
             val cfirFile = source.getOrBuildCfirFile(module.getResolutionFacade(context.environment.project))
             val function = cfirFile.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "broken" }
             val returned = requireNotNull(function.body).statements.filterIsInstance<CfirReturnExpression>().single()
-            assertEquals("42", assertInstanceOf(CfirLiteralExpression::class.java, returned.result).value.toString(),
-                "旧后台请求不能将 wrong 正文写回最新 CFIR")
+            assertEquals(
+                "42",
+                assertInstanceOf(CfirLiteralExpression::class.java, returned.result).value.toString(),
+                "旧后台请求不能将 wrong 正文写回最新 CFIR",
+            )
             assertSame(cfirFile, source.getOrBuildCfirFile(module.getResolutionFacade(context.environment.project)))
         }
         assertTrue(DiagnosticCollectionFailures.drain().isEmpty())
@@ -648,17 +743,35 @@ class LspBackgroundDiagnosticsSchedulingTest : AbstractLspIntegrationTest() {
     }
 
     /** JSON-RPC data 的载体类型可改变，正式协议解析后仍核查完整字段及诊断身份。 */
-    private fun diagnosticFacts(diagnostics: List<Diagnostic>): List<List<Any?>> = diagnostics.map { diagnostic ->
-        listOf(diagnostic.range, diagnostic.code, diagnostic.message, diagnostic.severity, diagnostic.source, diagnostic.tags,
-            requireNotNull(CangjieLspDiagnosticData.parse(diagnostic.data)))
-    }
+    private fun diagnosticFacts(diagnostics: List<Diagnostic>): List<List<Any?>> =
+        diagnostics.map { diagnostic ->
+            listOf(
+                diagnostic.range,
+                diagnostic.code,
+                diagnostic.message,
+                diagnostic.severity,
+                diagnostic.source,
+                diagnostic.tags,
+                requireNotNull(CangjieLspDiagnosticData.parse(diagnostic.data)),
+            )
+        }
 
     private class SevereLogRecorder : Handler() {
         val records = CopyOnWriteArrayList<LogRecord>()
         private val logger = Logger.getLogger(CangjieRequestExecutor::class.java.name)
-        init { logger.addHandler(this) }
-        override fun publish(record: LogRecord) { if (record.level.intValue() >= Level.SEVERE.intValue()) records += record }
+
+        init {
+            logger.addHandler(this)
+        }
+
+        override fun publish(record: LogRecord) {
+            if (record.level.intValue() >= Level.SEVERE.intValue()) records += record
+        }
+
         override fun flush() {}
-        override fun close() { logger.removeHandler(this) }
+
+        override fun close() {
+            logger.removeHandler(this)
+        }
     }
 }

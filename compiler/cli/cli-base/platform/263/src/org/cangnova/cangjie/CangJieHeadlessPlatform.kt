@@ -13,6 +13,7 @@ internal object CangJieHeadlessPlatform : CangJieHeadlessPlatformAdapter {
         object : TransferredWriteActionService {
             // Headless 没有 EDT 切换，保留调用者已有的写动作执行线程。
             override fun runOnEdtWithTransferredWriteActionAndWait(action: Runnable) = action.run()
+
             override fun runOnBackgroundThreadWithTransferredWriteActionAndWait(action: Runnable) = action.run()
         }
 }

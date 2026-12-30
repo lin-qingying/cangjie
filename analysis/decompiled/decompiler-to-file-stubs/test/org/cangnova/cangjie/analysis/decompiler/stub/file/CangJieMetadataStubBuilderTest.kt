@@ -1,6 +1,5 @@
 package org.cangnova.cangjie.analysis.decompiler.stub.file
 
-import PackageFormat.Package as CjoPackage
 import com.intellij.openapi.fileTypes.FileType
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
@@ -12,10 +11,10 @@ import com.intellij.util.indexing.FileContent
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.analysis.decompiler.stub.LoadedCjoPackage
 import org.cangnova.cangjie.cfir.common.DetachedCjoModuleData
-import org.cangnova.cangjie.cfir.session.DetachedCjoSession
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
+import org.cangnova.cangjie.cfir.session.DetachedCjoSession
 import org.cangnova.cangjie.lang.declarations.CangJieBuiltInFileType
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.stubs.CangJieCompiledFileErrors
@@ -34,6 +33,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readBytes
+import PackageFormat.Package as CjoPackage
 
 /**
  * 锁定 `.cjo` metadata stub builder 的项目无关契约。
@@ -137,24 +137,32 @@ class CangJieMetadataStubBuilderTest {
         val virtualFile = cjoVirtualFile(cjoPath)
         val pkg = CjoPackage.getRootAsPackage(ByteBuffer.wrap(bytes))
         val fqName = FqName("std.net")
-        val loadedPackage = LoadedCjoPackage(
-            binaryFile = virtualFile,
-            packageFqName = fqName,
-            pkg = pkg,
-            header = CjoPackageHeader.fromPackage(pkg),
-            cjoManager = CjoManager(CjoSearchPath { null }),
-            isVersionSupported = true,
-        )
-        val moduleData = DetachedCjoModuleData(
-            fqName,
-            DetachedCjoSession(fqName, LanguageVersionSettingsImpl.DEFAULT),
-        )
-        val builder = object : CangJieMetadataStubBuilder() {
-            override val supportedFileType: FileType get() = CangJieBuiltInFileType
-            override fun getStubVersion(): Int = 1
-            override fun readFile(virtualFile: VirtualFile, content: ByteArray?, project: Project?): FileWithMetadata =
-                FileWithMetadata.Compatible(loadedPackage, moduleData)
-        }
+        val loadedPackage =
+            LoadedCjoPackage(
+                binaryFile = virtualFile,
+                packageFqName = fqName,
+                pkg = pkg,
+                header = CjoPackageHeader.fromPackage(pkg),
+                cjoManager = CjoManager(CjoSearchPath { null }),
+                isVersionSupported = true,
+            )
+        val moduleData =
+            DetachedCjoModuleData(
+                fqName,
+                DetachedCjoSession(fqName, LanguageVersionSettingsImpl.DEFAULT),
+            )
+        val builder =
+            object : CangJieMetadataStubBuilder() {
+                override val supportedFileType: FileType get() = CangJieBuiltInFileType
+
+                override fun getStubVersion(): Int = 1
+
+                override fun readFile(
+                    virtualFile: VirtualFile,
+                    content: ByteArray?,
+                    project: Project?,
+                ): FileWithMetadata = FileWithMetadata.Compatible(loadedPackage, moduleData)
+            }
 
         val stub = builder.buildFileStub(binaryFileContent(virtualFile, bytes))
         val fileStub = assertInstanceOf(CangJieFileStubImpl::class.java, stub)
@@ -171,13 +179,18 @@ class CangJieMetadataStubBuilderTest {
         val cjoPath = locateStdlibFixtureRoot().resolve("std").resolve("std.core.cjo")
         val bytes = cjoPath.readBytes()
         val virtualFile = cjoVirtualFile(cjoPath)
-        val builder = object : CangJieMetadataStubBuilder() {
-            override val supportedFileType: FileType get() = CangJieBuiltInFileType
-            override fun getStubVersion(): Int = 1
-            override fun readFile(virtualFile: VirtualFile, content: ByteArray?, project: Project?): FileWithMetadata {
-                throw ProcessCanceledException()
+        val builder =
+            object : CangJieMetadataStubBuilder() {
+                override val supportedFileType: FileType get() = CangJieBuiltInFileType
+
+                override fun getStubVersion(): Int = 1
+
+                override fun readFile(
+                    virtualFile: VirtualFile,
+                    content: ByteArray?,
+                    project: Project?,
+                ): FileWithMetadata = throw ProcessCanceledException()
             }
-        }
 
         assertThrows(ProcessCanceledException::class.java) {
             builder.buildFileStub(binaryFileContent(virtualFile, bytes))
@@ -187,14 +200,23 @@ class CangJieMetadataStubBuilderTest {
     /**
      * 构造不依赖完整 IntelliJ Application 容器的轻量二进制 [FileContent]。
      */
-    private fun binaryFileContent(virtualFile: VirtualFile, bytes: ByteArray): FileContent =
+    private fun binaryFileContent(
+        virtualFile: VirtualFile,
+        bytes: ByteArray,
+    ): FileContent =
         object : UserDataHolderBase(), FileContent {
             override fun getFileType(): FileType = CangJieBuiltInFileType
+
             override fun getFile(): VirtualFile = virtualFile
+
             override fun getFileName(): String = virtualFile.name
+
             override fun getProject(): Project? = null
+
             override fun getContent(): ByteArray = bytes
+
             override fun getContentAsText(): CharSequence = ""
+
             override fun getPsiFile(): PsiFile = throw UnsupportedOperationException("Binary .cjo FileContent has no PSI file")
         }
 

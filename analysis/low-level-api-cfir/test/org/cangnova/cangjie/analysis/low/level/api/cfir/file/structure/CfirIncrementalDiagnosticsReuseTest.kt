@@ -77,7 +77,11 @@ class CfirIncrementalDiagnosticsReuseTest :
         val cfirFile = mainFile.getOrBuildCfirFile(facade)
         val firstCfir = cfirFile.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "first" }
         val secondCfir = cfirFile.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "second" }
-        val boxCfir = cfirFile.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirClass>().single { it.name.asString() == "Box" }
+        val boxCfir =
+            cfirFile.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirClass>().single {
+                it.name.asString() ==
+                    "Box"
+            }
         val boxMemberCfir = boxCfir.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "member" }
         val extendCfir = cfirFile.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirExtend>().single()
         val extendMemberCfir = extendCfir.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "extMember" }

@@ -5,5 +5,8 @@ package org.cangnova.cangjie.ide.completion.api
  * 取消或失败仍向调用方传播，不能用收尾通知把未完成请求伪装成完成。
  */
 interface CompletionResultSink {
-    fun consume(batch: List<CompletionSnapshot>, isLast: Boolean)
+    fun consume(
+        batch: List<CompletionSnapshot>,
+        isLast: Boolean,
+    )
 }

@@ -47,69 +47,81 @@ internal fun macroCjoTestDeclarations(
     require(parameterCounts.size == names.size)
     require(parameterCounts.all { it >= 0 })
     val parameters = mutableListOf<CjoPackageDeclaration>()
-    val functions = names.mapIndexed { functionIndex, name ->
-        val count = parameterCounts[functionIndex]
-        val references = List(count) { parameterIndex ->
-            val reference = (names.size + parameters.size + 1).toUInt()
-            parameters += CjoPackageDeclaration(
-                identifier = if (count == 2 && parameterIndex == 0) "attr" else "input$parameterIndex",
-                kind = DeclKind.FuncParam,
-                isTopLevel = false,
-                info = CjoParameterInfo(isNamed = false, isMember = false),
+    val functions =
+        names.mapIndexed { functionIndex, name ->
+            val count = parameterCounts[functionIndex]
+            val references =
+                List(count) { parameterIndex ->
+                    val reference = (names.size + parameters.size + 1).toUInt()
+                    parameters +=
+                        CjoPackageDeclaration(
+                            identifier = if (count == 2 && parameterIndex == 0) "attr" else "input$parameterIndex",
+                            kind = DeclKind.FuncParam,
+                            isTopLevel = false,
+                            info = CjoParameterInfo(isNamed = false, isMember = false),
+                        )
+                    reference
+                }
+            CjoPackageDeclaration(
+                identifier = name,
+                attributes = macroCjoTestAttributes(name in macroNames),
+                info =
+                    CjoFunctionInfo(
+                        body =
+                            CjoFunctionBodyInfo(
+                                parameterLists = listOf(references),
+                                desugaredParameterLists = listOf(emptyList()),
+                            ),
+                    ),
             )
-            reference
         }
-        CjoPackageDeclaration(
-            identifier = name,
-            attributes = macroCjoTestAttributes(name in macroNames),
-            info = CjoFunctionInfo(body = CjoFunctionBodyInfo(
-                parameterLists = listOf(references),
-                desugaredParameterLists = listOf(emptyList()),
-            )),
-        )
-    }
     return functions + parameters
 }
 
 /** 把实际 artifact resolver 的定义交给公共文件级导入解析链，验证宏调用形态。 */
 internal fun macroArtifactTestResolutionContext(definitions: List<MacroDefinitionEntry>): MacroResolutionContext {
     val session = object : CfirSession(CfirSession.Kind.Source) {}
-    val module = CfirSourceModuleData(
-        name = Name.identifier("macro-artifact-test"),
-        dependencies = emptyList(),
-        refinementDependencies = emptyList(),
-        targetPlatform = CangJiePlatforms.defaultCangJiePlatform,
-        platform = CfirPlatform.DEFAULT,
-    ).also {
-        it.bindSession(session)
-        session.register(CfirModuleData::class, it)
-    }
-    val file = buildFile {
-        source = null
-        moduleData = module
-        resolvePhase = CfirResolvePhase.RAW_CFIR
-        origin = CfirDeclarationOrigin.Library
-        attributes = CfirDeclarationAttributes.EMPTY
-        symbol = CfirFileSymbol()
-        name = "macro-artifact-test.cj"
-        sourceFile = null
-        sourceFileLinesMapping = null
-        packageDirective = buildPackageDirective {
-            packageFqName = FqName("app")
-            isMacroPackage = false
+    val module =
+        CfirSourceModuleData(
+            name = Name.identifier("macro-artifact-test"),
+            dependencies = emptyList(),
+            refinementDependencies = emptyList(),
+            targetPlatform = CangJiePlatforms.defaultCangJiePlatform,
+            platform = CfirPlatform.DEFAULT,
+        ).also {
+            it.bindSession(session)
+            session.register(CfirModuleData::class, it)
         }
-        imports += definitions.map { it.packageFqName }.distinct().map { packageName ->
-            buildImport {
-                importedFqName = packageName
-                isAllUnder = true
-                aliasName = null
-                aliasSource = null
-            }
+    val file =
+        buildFile {
+            source = null
+            moduleData = module
+            resolvePhase = CfirResolvePhase.RAW_CFIR
+            origin = CfirDeclarationOrigin.Library
+            attributes = CfirDeclarationAttributes.EMPTY
+            symbol = CfirFileSymbol()
+            name = "macro-artifact-test.cj"
+            sourceFile = null
+            sourceFileLinesMapping = null
+            packageDirective =
+                buildPackageDirective {
+                    packageFqName = FqName("app")
+                    isMacroPackage = false
+                }
+            imports +=
+                definitions.map { it.packageFqName }.distinct().map { packageName ->
+                    buildImport {
+                        importedFqName = packageName
+                        isAllUnder = true
+                        aliasName = null
+                        aliasSource = null
+                    }
+                }
         }
-    }
-    val pre = buildPreMacroRawFiles(
-        session,
-        listOf(PreMacroCfirFile(file, annotationMetadata = CfirAnnotationMetadataBuilder())),
-    )
+    val pre =
+        buildPreMacroRawFiles(
+            session,
+            listOf(PreMacroCfirFile(file, annotationMetadata = CfirAnnotationMetadataBuilder())),
+        )
     return bindMacroImports(pre, buildMacroSymbolIndex(pre, macroArtifactDefinitions = definitions)).forFile(file)
 }

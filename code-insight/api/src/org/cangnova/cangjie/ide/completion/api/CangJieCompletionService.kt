@@ -217,7 +217,10 @@ interface CangJieCompletionService {
     fun complete(request: CompletionRequest): List<CompletionSnapshot>
 
     /** 按实际产生次序交付快照；IDE 可以先展示局部/成员候选，再接收索引批次。 */
-    fun complete(request: CompletionRequest, sink: CompletionResultSink) {
+    fun complete(
+        request: CompletionRequest,
+        sink: CompletionResultSink,
+    ) {
         sink.consume(complete(request), isLast = true)
     }
 

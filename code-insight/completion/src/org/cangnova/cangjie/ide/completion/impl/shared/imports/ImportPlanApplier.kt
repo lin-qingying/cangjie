@@ -105,7 +105,10 @@ class PsiImportPlanApplier(
      * 与 Kotlin 的 import 更新一样修改真实 import-list PSI。ModCommand 交付的是可写副本，
      * 它可以没有 editor Document；补全与 Quick-Fix 必须共用该 PSI 修改协议。
      */
-    private fun insertImport(file: CjFile, path: ImportPath) {
+    private fun insertImport(
+        file: CjFile,
+        path: ImportPath,
+    ) {
         // 已有同包分组 import 时并入分组，而不是再写一行平行语句：
         // 仓颉的 `import a.{b, c}` 与两条独立的 `import a.b` / `import a.c` 语义等价，
         // 但前者是这个包在该文件里的既有书写形式，追加平行行会把它打散。
@@ -165,14 +168,18 @@ class PsiImportPlanApplier(
         val close = groupText.lastIndexOf('}')
         val local = path.fqName.pathSegments().last()
         check(open >= 0 && close >= open) { "已匹配的 import group 必须保留真实花括号结构" }
-        val members = groupText.substring(open + 1, close).split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val members =
+            groupText
+                .substring(open + 1, close)
+                .split(',')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
         if (members.any { it == local.asString() }) return
         val updated = groupText.substring(0, close) + ", " + local + groupText.substring(close)
         val replacement = CjPsiFactory(project).createFile(updated).importDirectives.single()
         group.replace(replacement)
     }
 }
-
 
 /**
  * 文件当前的导入绑定。
@@ -243,5 +250,13 @@ fun CjImportItem.toImportPath(): ImportPath? {
     // 早先把它丢弃会让「文件里已经 import a.b.*」这类事实在路径集合里完全消失，
     // 调用方因此无法判断包内声明是否已经可达。
     val fqName = importedFqName ?: return null
-    return ImportPath(fqName, isAllUnder, aliasName?.let { org.cangnova.cangjie.name.Name.identifier(it) }, organizationName)
+    return ImportPath(
+        fqName,
+        isAllUnder,
+        aliasName?.let {
+            org.cangnova.cangjie.name.Name
+                .identifier(it)
+        },
+        organizationName,
+    )
 }

@@ -69,9 +69,10 @@ class CangJieStandaloneDirectInheritorsProvider(
         }
         val baseShortName = baseDeclaration.name?.let(::normalizeSuperTypeShortName) ?: return true
 
-        val baseSymbolPointer = analyze(baseDeclaration) {
-            (baseDeclaration.symbol as? CaClassSymbol)?.createPointer()
-        } ?: return true
+        val baseSymbolPointer =
+            analyze(baseDeclaration) {
+                (baseDeclaration.symbol as? CaClassSymbol)?.createPointer()
+            } ?: return true
 
         val snapshot = getSnapshot()
         val candidateNames = expandAliasNames(baseShortName, snapshot.aliasesByExpandedShortName)
@@ -96,28 +97,32 @@ class CangJieStandaloneDirectInheritorsProvider(
                 if (candidate == baseDeclaration) continue
                 if (!includeLocalInheritors && CjPsiUtil.isLocal(candidate)) continue
 
-                val superNames = candidate.getSuperNames()
-                    .mapNotNull(::normalizeSuperTypeShortName)
+                val superNames =
+                    candidate
+                        .getSuperNames()
+                        .mapNotNull(::normalizeSuperTypeShortName)
                 if (superNames.none { it in candidateNames }) continue
 
-                val isDirectInheritor = analyze(candidate) {
-                    val baseSymbol = baseSymbolPointer.restoreSymbol(this) as? CaClassSymbol
-                        ?: return@analyze false
-                    when (candidate) {
-                        is CjExtend -> {
-                            val extendSymbol = candidate.symbol as? CaExtendSymbol ?: return@analyze false
-                            extendSymbol.superTypes.any { superType ->
-                                val superClass = superType.classLikeSymbol as? CaClassSymbol
-                                superClass != null && superClass.isEquivalentTo(baseSymbol)
+                val isDirectInheritor =
+                    analyze(candidate) {
+                        val baseSymbol =
+                            baseSymbolPointer.restoreSymbol(this) as? CaClassSymbol
+                                ?: return@analyze false
+                        when (candidate) {
+                            is CjExtend -> {
+                                val extendSymbol = candidate.symbol as? CaExtendSymbol ?: return@analyze false
+                                extendSymbol.superTypes.any { superType ->
+                                    val superClass = superType.classLikeSymbol as? CaClassSymbol
+                                    superClass != null && superClass.isEquivalentTo(baseSymbol)
+                                }
+                            }
+
+                            else -> {
+                                val candidateSymbol = candidate.symbol as? CaClassSymbol ?: return@analyze false
+                                candidateSymbol.isDirectSubClassOf(baseSymbol)
                             }
                         }
-
-                        else -> {
-                            val candidateSymbol = candidate.symbol as? CaClassSymbol ?: return@analyze false
-                            candidateSymbol.isDirectSubClassOf(baseSymbol)
-                        }
                     }
-                }
                 if (!isDirectInheritor) continue
                 if (!processor(candidate)) return false
             }
@@ -157,7 +162,8 @@ class CangJieStandaloneDirectInheritorsProvider(
             ProgressManager.checkCanceled()
             val vFile = file.virtualFile ?: continue
             file.collectDescendantsOfType<CjTypeStatement>().forEach { declaration ->
-                declaration.getSuperNames()
+                declaration
+                    .getSuperNames()
                     .mapNotNull(::normalizeSuperTypeShortName)
                     .forEach { superName ->
                         filesBySuperShortName.getOrPut(superName, ::linkedSetOf).add(vFile)

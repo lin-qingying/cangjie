@@ -106,9 +106,10 @@ internal class LLPsiBackedExtendProvider(
     override fun getAllExtends(): List<CfirExtend> = allBinaries
 
     override fun getExtendsForTarget(targetKey: CfirExtendTargetKey): List<CfirExtend> {
-        val binaries = byTargetCache.computeIfAbsent(targetKey) {
-            deduplicateBinaries(binaryProvider.getExtendsForTarget(it))
-        }
+        val binaries =
+            byTargetCache.computeIfAbsent(targetKey) {
+                deduplicateBinaries(binaryProvider.getExtendsForTarget(it))
+            }
         return binaries.map(::effective)
     }
 
@@ -116,18 +117,20 @@ internal class LLPsiBackedExtendProvider(
         targetKey: CfirExtendTargetKey,
         packageFqName: FqName,
     ): List<CfirExtend> {
-        val binaries = byTargetPackageCache.computeIfAbsent(targetKey to packageFqName) { (key, pkg) ->
-            deduplicateBinaries(binaryProvider.getExtendsForTarget(key, pkg))
-        }
+        val binaries =
+            byTargetPackageCache.computeIfAbsent(targetKey to packageFqName) { (key, pkg) ->
+                deduplicateBinaries(binaryProvider.getExtendsForTarget(key, pkg))
+            }
         return binaries.map(::effective)
     }
 
     override fun getExtendsForClass(classId: ClassId): List<CfirExtend> = getExtendsForTarget(CfirExtendTargetKey.ClassLike(classId))
 
     override fun getExtendsInPackage(packageFqName: FqName): List<CfirExtend> {
-        val binaries = byPackageCache.computeIfAbsent(packageFqName) {
-            deduplicateBinaries(binaryProvider.getExtendsInPackage(it))
-        }
+        val binaries =
+            byPackageCache.computeIfAbsent(packageFqName) {
+                deduplicateBinaries(binaryProvider.getExtendsInPackage(it))
+            }
         return binaries.map(::effective)
     }
 
@@ -146,6 +149,5 @@ internal class LLPsiBackedExtendProvider(
 
     override fun getContainingFile(extend: CfirExtend): CfirFile? = binaryProvider.getContainingFile(extend)
 
-    override fun getExtendByStructuralKey(key: String): CfirExtend? =
-        binaryProvider.getExtendByStructuralKey(key)?.let(::effective)
+    override fun getExtendByStructuralKey(key: String): CfirExtend? = binaryProvider.getExtendByStructuralKey(key)?.let(::effective)
 }

@@ -74,6 +74,7 @@ class LspMacroSemanticExpansionEnvironment(
         check(publicationExecutor == null || publicationExecutor === executor)
         publicationExecutor = executor
     }
+
     @Volatile
     private var options: LspMacroExpansionOptions = options
 
@@ -220,21 +221,22 @@ class LspMacroSemanticExpansionEnvironment(
      * 返回 `null` 表示屏障被放弃（例如容器不可用），框架按输入已变处理。
      */
     private inner class LspMacroExpansionBarrier : MacroExpansionBarrier {
-        override fun <T> publish(block: () -> T): T? = checkNotNull(publicationExecutor) {
-            "LSP macro publication requires its language server request executor"
-        }.withSemanticPublication {
-            var result: T? = null
-            try {
-                ApplicationManager.getApplication().invokeAndWait(
-                    Runnable { result = WriteAction.compute<T?, RuntimeException> { block() } },
-                )
-            } catch (failure: RuntimeException) {
-                // Headless Application 将等待中断包装为 RuntimeException；在宿主边界恢复正式取消合同。
-                val interrupted = failure.cause as? InterruptedException ?: throw failure
-                Thread.currentThread().interrupt()
-                throw ProcessCanceledException(interrupted)
+        override fun <T> publish(block: () -> T): T? =
+            checkNotNull(publicationExecutor) {
+                "LSP macro publication requires its language server request executor"
+            }.withSemanticPublication {
+                var result: T? = null
+                try {
+                    ApplicationManager.getApplication().invokeAndWait(
+                        Runnable { result = WriteAction.compute<T?, RuntimeException> { block() } },
+                    )
+                } catch (failure: RuntimeException) {
+                    // Headless Application 将等待中断包装为 RuntimeException；在宿主边界恢复正式取消合同。
+                    val interrupted = failure.cause as? InterruptedException ?: throw failure
+                    Thread.currentThread().interrupt()
+                    throw ProcessCanceledException(interrupted)
+                }
+                result
             }
-            result
-        }
     }
 }

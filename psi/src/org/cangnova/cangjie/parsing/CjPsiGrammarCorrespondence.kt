@@ -33,12 +33,21 @@ class CjPsiGrammarCorrespondence internal constructor(
         // 两个真实 parser 图只在本次对应中共享完整语法键；子键用规范 ID 表示，避免重复递归比较子树。
         val signatures = GrammarSignaturePool()
         val source = GrammarCapture(sourceFile, context, lexicalInput, GrammarTreeRole.SOURCE, originSourceView, signatures).capture()
-        val destination = GrammarCapture(targetFile, context, lexicalInput, GrammarTreeRole.COMPILED, originSourceView, signatures).capture()
+        val destination =
+            GrammarCapture(
+                targetFile,
+                context,
+                lexicalInput,
+                GrammarTreeRole.COMPILED,
+                originSourceView,
+                signatures,
+            ).capture()
         check(source.span == destination.span && source.kind == destination.kind)
         match(source, destination)
     }
 
     fun targetFor(element: PsiElement): PsiElement? = targets[element.node]?.psi
+
     fun originFor(element: PsiElement): PsiElement? = origins[element.node]?.psi
 
     /** 语法对应完成后不可变；不同 CFIR 产品登记来源时共享完整对应表，不再逐节点分配副本。 */
@@ -52,7 +61,10 @@ class CjPsiGrammarCorrespondence internal constructor(
 
     fun captureOriginalElements(): Map<PsiElement, PsiElement> = originalElements
 
-    private fun match(source: GrammarNode, target: GrammarNode) {
+    private fun match(
+        source: GrammarNode,
+        target: GrammarNode,
+    ) {
         check(source.kind == target.kind && source.span == target.span)
         if (source.psiClass != target.psiClass) return
         targets[source.node] = target.node
@@ -107,14 +119,23 @@ class CjPsiGrammarCorrespondence internal constructor(
     }
 }
 
-private data class TokenPosition(val ordinal: Int, val codeUnit: Int)
-private data class TokenSpan(val start: TokenPosition, val end: TokenPosition)
+private data class TokenPosition(
+    val ordinal: Int,
+    val codeUnit: Int,
+)
+
+private data class TokenSpan(
+    val start: TokenPosition,
+    val end: TokenPosition,
+)
+
 private data class OwnerGrammar(
     val token: CjSourceTokenId,
     val kind: CjmpModifierDeclarationKind,
     val scope: CjScopeKind,
     val parameterProjection: CjVariadicParameterRules.Result?,
 )
+
 private data class GrammarSignature(
     val kind: IElementType,
     val span: TokenSpan,
@@ -125,6 +146,7 @@ private data class GrammarSignature(
 /** 完整字段的 HashMap 相等性消解碰撞；ID 仅属于同次双树捕获，不能跨产品或按 hash 匹配。 */
 private class GrammarSignaturePool {
     private val identities = HashMap<GrammarSignature, Int>()
+
     fun intern(signature: GrammarSignature): Int = identities.getOrPut(signature) { identities.size }
 }
 
@@ -139,6 +161,7 @@ private class GrammarNode(
     val psiClass: Class<out PsiElement> = node.psi.javaClass
     private val errorWrapper = node.psi is PsiErrorElement
     val semanticChildren: List<GrammarNode>
+
     /**
      * 逐叶输入验证仍消费全部 trivia。签名区间由本树实际非空语法子节点确定，
      * 零宽诊断前的空白在 SDK 中改变父归属时，不改变声明头或正文的语法身份。
@@ -176,13 +199,14 @@ private class GrammarNode(
                 }
             }
             span = if (firstNonEmpty == null) rawSpan else TokenSpan(firstNonEmpty.start, lastNonEmpty!!.end)
-            val childSignatures = if (kind in BODY_CONTAINERS || semanticChildren.isEmpty()) {
-                emptyList()
-            } else {
-                ArrayList<Int>(semanticChildren.size).apply {
-                    for (i in semanticChildren.indices) add(semanticChildren[i].signature)
+            val childSignatures =
+                if (kind in BODY_CONTAINERS || semanticChildren.isEmpty()) {
+                    emptyList()
+                } else {
+                    ArrayList<Int>(semanticChildren.size).apply {
+                        for (i in semanticChildren.indices) add(semanticChildren[i].signature)
+                    }
                 }
-            }
             // 来源块可由独立 factory/fragment 生产后插入另一真实父节点；历史 entry context 不成为
             // 当前文法身份。两树仍在已匹配父节点下逐叶核验，owner/projection 保持；目标语义由完整新产品证明。
             signature = signatures.intern(GrammarSignature(kind, span, owner, childSignatures))
@@ -233,8 +257,10 @@ private class GrammarCapture(
         if (child == null) {
             val chars = actual.chars
             val length = chars.length
-            check(cursor + length <= context.inputEnd &&
-                regionMatchesCharSequence(input.source.text, cursor, chars, length)) {
+            check(
+                cursor + length <= context.inputEnd &&
+                    regionMatchesCharSequence(input.source.text, cursor, chars, length),
+            ) {
                 "A grammar leaf must consume its actual frozen source text."
             }
             cursor += length
@@ -251,27 +277,41 @@ private class GrammarCapture(
         check(cursor - beginning == actual.textLength)
         if (children.isEmpty() && actual.textLength != 0) requireLeafKind(actual, start, end)
         val binding = actual.declarationModifierBindingForOwnerOrNull()
-        val owner = binding?.let { binding ->
-            val it = binding.modifiers
-            if (role == GrammarTreeRole.COMPILED) check(actual.declarationModifiersFromActualRegion(file) === it)
-            else requireSourceModifierProducer(binding)
-            val parameterLists = children.filter { child -> child.kind == CjNodeTypes.VALUE_PARAMETER_LIST }
-            val parameters = parameterLists.flatMap { list ->
-                val owner = list.node
-                generateSequence(owner.firstChildNode) { child -> child.treeNext }
-                    .filter { child -> child.elementType == CjNodeTypes.VALUE_PARAMETER }
-                    .map { child -> child.findChildByType(CjTokens.ELLIPSIS) != null }.toList()
+        val owner =
+            binding?.let { binding ->
+                val it = binding.modifiers
+                if (role == GrammarTreeRole.COMPILED) {
+                    check(actual.declarationModifiersFromActualRegion(file) === it)
+                } else {
+                    requireSourceModifierProducer(binding)
+                }
+                val parameterLists = children.filter { child -> child.kind == CjNodeTypes.VALUE_PARAMETER_LIST }
+                val parameters =
+                    parameterLists.flatMap { list ->
+                        val owner = list.node
+                        generateSequence(owner.firstChildNode) { child -> child.treeNext }
+                            .filter { child -> child.elementType == CjNodeTypes.VALUE_PARAMETER }
+                            .map { child -> child.findChildByType(CjTokens.ELLIPSIS) != null }
+                            .toList()
+                    }
+                val projection =
+                    if (parameterLists.isEmpty()) {
+                        null
+                    } else {
+                        CjVariadicParameterRules.select(
+                            it.declarationKind,
+                            parameterLists.size,
+                            it.hasModifier(CjModifierKind.FOREIGN),
+                            parameters,
+                        )
+                    }
+                // 两棵真实树都消费本代冻结输入；历史keyword origin只证明源载体，不成为新输入的词元ID。
+                val carrierStart = checkNotNull(starts[binding.carrier])
+                check(carrierStart.codeUnit == 0)
+                val token = input.tokens[carrierStart.ordinal]
+                check(input.matchesParserKind(token, binding.carrier.elementType))
+                OwnerGrammar(token.id, it.declarationKind, it.scope, projection)
             }
-            val projection = if (parameterLists.isEmpty()) null else CjVariadicParameterRules.select(
-                it.declarationKind, parameterLists.size, it.hasModifier(CjModifierKind.FOREIGN), parameters,
-            )
-            // 两棵真实树都消费本代冻结输入；历史keyword origin只证明源载体，不成为新输入的词元ID。
-            val carrierStart = checkNotNull(starts[binding.carrier])
-            check(carrierStart.codeUnit == 0)
-            val token = input.tokens[carrierStart.ordinal]
-            check(input.matchesParserKind(token, binding.carrier.elementType))
-            OwnerGrammar(token.id, it.declarationKind, it.scope, projection)
-        }
         return GrammarNode(actual, actual.elementType, TokenSpan(start, end), owner, children, signatures)
     }
 
@@ -330,14 +370,22 @@ private class GrammarCapture(
     }
 }
 
-private fun regionMatchesCharSequence(source: String, offset: Int, target: CharSequence, length: Int): Boolean {
+private fun regionMatchesCharSequence(
+    source: String,
+    offset: Int,
+    target: CharSequence,
+    length: Int,
+): Boolean {
     for (i in 0 until length) {
         if (source[offset + i] != target[i]) return false
     }
     return true
 }
 
-private fun charsEqualsString(chars: CharSequence, expected: String): Boolean {
+private fun charsEqualsString(
+    chars: CharSequence,
+    expected: String,
+): Boolean {
     val length = expected.length
     if (chars.length != length) return false
     for (i in 0 until length) {

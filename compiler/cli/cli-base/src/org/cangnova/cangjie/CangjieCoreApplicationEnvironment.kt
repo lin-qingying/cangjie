@@ -31,7 +31,10 @@ class CangjieCoreApplicationEnvironment private constructor(
     override fun createLocalFileSystem(): CangJieLocalFileSystem = CangJieLocalFileSystem()
 
     /** 核心默认 Mock 文档服务没有重载协议，在原服务装配入口选择完整的文件文档实现。 */
-    override fun <T : Any> registerApplicationService(serviceInterface: Class<T>, serviceImplementation: T) {
+    override fun <T : Any> registerApplicationService(
+        serviceInterface: Class<T>,
+        serviceImplementation: T,
+    ) {
         if (serviceInterface == FileDocumentManager::class.java) {
             super.registerApplicationService(FileDocumentManager::class.java, CangJieCoreFileDocumentManager())
         } else {
@@ -58,8 +61,6 @@ class CangjieCoreApplicationEnvironment private constructor(
         fun create(
             parentDisposable: Disposable,
             environmentMode: CangJieCoreEnvironmentMode = CangJieCoreEnvironmentMode.UnitTest,
-        ): CangjieCoreApplicationEnvironment {
-            return CangjieCoreApplicationEnvironment(parentDisposable, environmentMode)
-        }
+        ): CangjieCoreApplicationEnvironment = CangjieCoreApplicationEnvironment(parentDisposable, environmentMode)
     }
 }

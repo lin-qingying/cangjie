@@ -16,8 +16,8 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.CfirCallableSi
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
-import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.name.CallableId
 
@@ -46,7 +46,7 @@ internal class CaCfirCallableSymbolPointer<S : CaCallableSymbol>(
                 callableId = cacheKey.callableId,
                 kind = cacheKey.kind,
                 signature = cacheKey.signature,
-            )
+            ),
         )
 }
 
@@ -73,7 +73,7 @@ internal class CaCfirExtendMemberCallableSymbolPointer<S : CaCallableSymbol>(
                 callableName = cacheKey.callableName,
                 kind = cacheKey.kind,
                 signature = cacheKey.signature,
-            )
+            ),
         )
 }
 
@@ -100,18 +100,21 @@ internal abstract class CaTopLevelCallableSymbolPointer<S : CaCallableSymbol>(
         require(analysisSession is CaCfirSession)
         val candidates = analysisSession.getCallableSymbols(callableId)
         if (candidates.isEmpty()) return null
-        val session = candidates.first().cfir.moduleData.session
+        val session =
+            candidates
+                .first()
+                .cfir.moduleData.session
         return analysisSession.chooseCandidateAndCreateSymbol(candidates, session)
     }
-
 
     /**
      * 从同 callableId 候选中选择匹配目标并构造公开符号。
      */
     protected abstract fun CaCfirSession.chooseCandidateAndCreateSymbol(
         candidates: Collection<CfirCallableSymbol<*>>,
-        cfirSession: CfirSession
+        cfirSession: CfirSession,
     ): S?
+
     /**
      * 判断另一个顶层 callable pointer 是否指向同一个 callable owner。
      */
@@ -138,20 +141,22 @@ internal class CaCfirTopLevelFunctionSymbolPointer(
      */
     override fun CaCfirSession.chooseCandidateAndCreateSymbol(
         candidates: Collection<CfirCallableSymbol<*>>,
-        cfirSession: CfirSession
+        cfirSession: CfirSession,
     ): CaNamedFunctionSymbol? {
         val function = candidates.findDeclarationWithSignatureBySymbols<CfirNamedFunction>(signature) ?: return null
         return cfirSymbolBuilder.functionBuilder.buildNamedFunctionSymbol(function.symbol)
-
     }
 
     /**
      * 判断另一个 pointer 是否指向同一个顶层函数符号。
      */
-    fun pointsToTheSameSymbolAs(other: CaSymbolPointer<CaSymbol>): Boolean = this === other ||
-        other is CaCfirTopLevelFunctionSymbolPointer &&
-        other.signature == signature &&
-        hasTheSameOwner(other)
+    fun pointsToTheSameSymbolAs(other: CaSymbolPointer<CaSymbol>): Boolean =
+        this === other ||
+            (
+                other is CaCfirTopLevelFunctionSymbolPointer &&
+                    other.signature == signature &&
+                    hasTheSameOwner(other)
+            )
 }
 
 /**
@@ -166,17 +171,21 @@ internal class CaCfirTopLevelPropertySymbolPointer(
         candidates: Collection<CfirCallableSymbol<*>>,
         cfirSession: CfirSession,
     ): CaPropertySymbol? {
-        val property = candidates
-            .map { it.cfir }
-            .filterIsInstance<CfirProperty>()
-            .singleOrNull()
-            ?: return null
+        val property =
+            candidates
+                .map { it.cfir }
+                .filterIsInstance<CfirProperty>()
+                .singleOrNull()
+                ?: return null
         return cfirSymbolBuilder.variableBuilder.buildPropertySymbol(property.symbol)
     }
 
-    fun pointsToTheSameSymbolAs(other: CaSymbolPointer<CaSymbol>): Boolean = this === other ||
-        other is CaCfirTopLevelPropertySymbolPointer &&
-        hasTheSameOwner(other)
+    fun pointsToTheSameSymbolAs(other: CaSymbolPointer<CaSymbol>): Boolean =
+        this === other ||
+            (
+                other is CaCfirTopLevelPropertySymbolPointer &&
+                    hasTheSameOwner(other)
+            )
 }
 
 @OptIn(CaImplementationDetail::class)

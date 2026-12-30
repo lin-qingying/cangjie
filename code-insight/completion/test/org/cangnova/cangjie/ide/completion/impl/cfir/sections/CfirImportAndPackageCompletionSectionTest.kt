@@ -12,21 +12,25 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @OptIn(CaExperimentalApi::class)
-class CfirImportAndPackageCompletionSectionTest : AbstractAnalysisApiExecutionTest(
-    "code-insight/completion/testData/sections",
-) {
+class CfirImportAndPackageCompletionSectionTest :
+    AbstractAnalysisApiExecutionTest(
+        "code-insight/completion/testData/sections",
+    ) {
     override val configurator = CaCfirStandaloneAnalysisApiTestConfigurator
 
     @Test
     fun importSubpackageCompletion(importSubpackageCompletion: CjFile) {
         val file = importSubpackageCompletion
-        val asSegment = PsiTreeUtil.findChildrenOfType(file, CjSimpleNameExpression::class.java)
-            .single { it.referencedName == "asTarget" }
-        val request = TestCompletionRequest(
-            position = asSegment,
-            positionElement = asSegment,
-            prefix = "as",
-        )
+        val asSegment =
+            PsiTreeUtil
+                .findChildrenOfType(file, CjSimpleNameExpression::class.java)
+                .single { it.referencedName == "asTarget" }
+        val request =
+            TestCompletionRequest(
+                position = asSegment,
+                positionElement = asSegment,
+                prefix = "as",
+            )
         val names = CfirCompletionService().complete(request).map { it.lookupString }.toSet()
 
         assertTrue("ast" in names, "import std.as 应补全直接子包 ast，实际 $names")
@@ -37,13 +41,16 @@ class CfirImportAndPackageCompletionSectionTest : AbstractAnalysisApiExecutionTe
     @Test
     fun packageQualifierMemberCompletion(packageQualifierMemberCompletion: CjFile) {
         val file = packageQualifierMemberCompletion
-        val target = PsiTreeUtil.findChildrenOfType(file, CjSimpleNameExpression::class.java)
-            .single { it.referencedName == "target" }
-        val request = TestCompletionRequest(
-            position = target,
-            positionElement = target,
-            prefix = "",
-        )
+        val target =
+            PsiTreeUtil
+                .findChildrenOfType(file, CjSimpleNameExpression::class.java)
+                .single { it.referencedName == "target" }
+        val request =
+            TestCompletionRequest(
+                position = target,
+                positionElement = target,
+                prefix = "",
+            )
         val names = CfirCompletionService().complete(request).map { it.lookupString }.toSet()
 
         assertTrue("println" in names, "core. 应补全 std.core 成员 println，实际 $names")

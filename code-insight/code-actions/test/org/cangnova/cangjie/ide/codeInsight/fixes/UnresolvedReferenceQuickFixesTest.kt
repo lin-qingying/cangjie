@@ -88,14 +88,15 @@ class UnresolvedReferenceQuickFixesTest :
         assertFalse("Rename reference to 'boolMarker'" in texts, "!Bool 不能满足外层 Int64 返回义务，actual=$texts")
     }
 
-    private fun renameFixes(file: CjFile): List<String> = analyzeForTest(file) {
-        with(QuickFixTestSupport) {
-            val diagnostics = collectCommonDiagnostics(file)
-            if (diagnostics.any { it is CaCfirDiagnostic.NotMemberOf }) {
-                fixesFor<CaCfirDiagnostic.NotMemberOf>(diagnostics, UnresolvedReferenceQuickFixFactories.renameMember)
-            } else {
-                fixesFor<CaCfirDiagnostic.UnresolvedReference>(diagnostics, UnresolvedReferenceQuickFixFactories.rename)
-            }.map { it.text }
+    private fun renameFixes(file: CjFile): List<String> =
+        analyzeForTest(file) {
+            with(QuickFixTestSupport) {
+                val diagnostics = collectCommonDiagnostics(file)
+                if (diagnostics.any { it is CaCfirDiagnostic.NotMemberOf }) {
+                    fixesFor<CaCfirDiagnostic.NotMemberOf>(diagnostics, UnresolvedReferenceQuickFixFactories.renameMember)
+                } else {
+                    fixesFor<CaCfirDiagnostic.UnresolvedReference>(diagnostics, UnresolvedReferenceQuickFixFactories.rename)
+                }.map { it.text }
+            }
         }
-    }
 }

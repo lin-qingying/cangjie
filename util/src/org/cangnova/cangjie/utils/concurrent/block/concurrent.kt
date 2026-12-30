@@ -57,7 +57,10 @@ class LockedClearableLazyValue<out T : Any>(
         }
     }
 
-    private inline fun <R> withLock(cancellable: Boolean, action: () -> R): R {
+    private inline fun <R> withLock(
+        cancellable: Boolean,
+        action: () -> R,
+    ): R {
         if (lock !is Lock) {
             return synchronized(lock, action)
         }
@@ -71,13 +74,14 @@ class LockedClearableLazyValue<out T : Any>(
         }
         while (true) {
             checkCanceledSafe()
-            val acquired = try {
-                lock.tryLock(LOCK_POLL_INTERVAL_MS, TimeUnit.MILLISECONDS)
-            } catch (e: InterruptedException) {
-                Thread.currentThread().interrupt()
-                checkCanceledSafe()
-                throw e
-            }
+            val acquired =
+                try {
+                    lock.tryLock(LOCK_POLL_INTERVAL_MS, TimeUnit.MILLISECONDS)
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    checkCanceledSafe()
+                    throw e
+                }
             if (acquired) {
                 try {
                     return action()

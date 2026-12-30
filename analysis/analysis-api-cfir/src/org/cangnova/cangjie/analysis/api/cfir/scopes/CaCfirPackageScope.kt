@@ -8,9 +8,9 @@ import org.cangnova.cangjie.analysis.api.lifetime.withValidityAssertion
 import org.cangnova.cangjie.analysis.api.scopes.CaScope
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassifierSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.scopes.impl.CfirPackageMemberScope
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -69,68 +69,74 @@ internal class CaCfirPackageScope(
      * 避免全量源码扫描），库侧与宏生成侧走 `libraryDeclarationsNamesProvider` 与
      * `macroGeneratedSourceDeclarationsNamesProvider`。
      */
-    override fun getPossibleCallableNames(): Set<Name> = withValidityAssertion {
-        val result = linkedSetOf<Name>()
-        if (isUseSiteSession) {
-            val declProvider = analysisSession.useSiteScopeDeclarationProvider
-            result.addAll(declProvider.getTopLevelCallableNamesInPackage(fqName))
-            result.addAll(declProvider.getTopLevelEnumConstructorNamesInPackage(fqName))
+    override fun getPossibleCallableNames(): Set<Name> =
+        withValidityAssertion {
+            val result = linkedSetOf<Name>()
+            if (isUseSiteSession) {
+                val declProvider = analysisSession.useSiteScopeDeclarationProvider
+                result.addAll(declProvider.getTopLevelCallableNamesInPackage(fqName))
+                result.addAll(declProvider.getTopLevelEnumConstructorNamesInPackage(fqName))
+            }
+            val symbolProvider = cfirSession.symbolProvider
+            symbolProvider.libraryDeclarationsNamesProvider
+                .getTopLevelCallableNamesInPackage(libraryLookupFqName)
+                ?.let(result::addAll)
+            symbolProvider.macroGeneratedSourceDeclarationsNamesProvider
+                .getTopLevelCallableNamesInPackage(fqName)
+                ?.let(result::addAll)
+            result
         }
-        val symbolProvider = cfirSession.symbolProvider
-        symbolProvider.libraryDeclarationsNamesProvider
-            .getTopLevelCallableNamesInPackage(libraryLookupFqName)
-            ?.let(result::addAll)
-        symbolProvider.macroGeneratedSourceDeclarationsNamesProvider
-            .getTopLevelCallableNamesInPackage(fqName)
-            ?.let(result::addAll)
-        result
-    }
 
     /**
      * 返回当前包中的顶层 class-like 名称（合并源码索引、库侧名称视图与宏生成视图）。
      */
-    override fun getPossibleClassifierNames(): Set<Name> = withValidityAssertion {
-        val result = linkedSetOf<Name>()
-        if (isUseSiteSession) {
-            result.addAll(analysisSession.useSiteScopeDeclarationProvider.getTopLevelCangJieClassLikeDeclarationNamesInPackage(fqName))
+    override fun getPossibleClassifierNames(): Set<Name> =
+        withValidityAssertion {
+            val result = linkedSetOf<Name>()
+            if (isUseSiteSession) {
+                result.addAll(analysisSession.useSiteScopeDeclarationProvider.getTopLevelCangJieClassLikeDeclarationNamesInPackage(fqName))
+            }
+            val symbolProvider = cfirSession.symbolProvider
+            symbolProvider.libraryDeclarationsNamesProvider
+                .getTopLevelClassifierNamesInPackage(libraryLookupFqName)
+                ?.let(result::addAll)
+            symbolProvider.macroGeneratedSourceDeclarationsNamesProvider
+                .getTopLevelClassifierNamesInPackage(fqName)
+                ?.let(result::addAll)
+            result
         }
-        val symbolProvider = cfirSession.symbolProvider
-        symbolProvider.libraryDeclarationsNamesProvider
-            .getTopLevelClassifierNamesInPackage(libraryLookupFqName)
-            ?.let(result::addAll)
-        symbolProvider.macroGeneratedSourceDeclarationsNamesProvider
-            .getTopLevelClassifierNamesInPackage(fqName)
-            ?.let(result::addAll)
-        result
-    }
 
     /**
      * 按名称过滤器查询包内 callable 符号。
      */
-    override fun callables(nameFilter: (Name) -> Boolean): Sequence<CaCallableSymbol> = withValidityAssertion {
-        firScope.getCallableSymbols(getPossibleCallableNames().filter(nameFilter), analysisSession.cfirSymbolBuilder)
-    }
+    override fun callables(nameFilter: (Name) -> Boolean): Sequence<CaCallableSymbol> =
+        withValidityAssertion {
+            firScope.getCallableSymbols(getPossibleCallableNames().filter(nameFilter), analysisSession.cfirSymbolBuilder)
+        }
 
     /**
      * 按名称集合查询包内 callable 符号。
      */
-    override fun callables(names: Collection<Name>): Sequence<CaCallableSymbol> = withValidityAssertion {
-        firScope.getCallableSymbols(names, analysisSession.cfirSymbolBuilder)
-    }
+    override fun callables(names: Collection<Name>): Sequence<CaCallableSymbol> =
+        withValidityAssertion {
+            firScope.getCallableSymbols(names, analysisSession.cfirSymbolBuilder)
+        }
 
     /**
      * 按名称过滤器查询包内 classifier 符号。
      */
-    override fun classifiers(nameFilter: (Name) -> Boolean): Sequence<CaClassifierSymbol> = withValidityAssertion {
-        firScope.getClassifierSymbols(getPossibleClassifierNames().filter(nameFilter), analysisSession.cfirSymbolBuilder)
-    }
+    override fun classifiers(nameFilter: (Name) -> Boolean): Sequence<CaClassifierSymbol> =
+        withValidityAssertion {
+            firScope.getClassifierSymbols(getPossibleClassifierNames().filter(nameFilter), analysisSession.cfirSymbolBuilder)
+        }
 
     /**
      * 按名称集合查询包内 classifier 符号。
      */
-    override fun classifiers(names: Collection<Name>): Sequence<CaClassifierSymbol> = withValidityAssertion {
-        firScope.getClassifierSymbols(names, analysisSession.cfirSymbolBuilder)
-    }
+    override fun classifiers(names: Collection<Name>): Sequence<CaClassifierSymbol> =
+        withValidityAssertion {
+            firScope.getClassifierSymbols(names, analysisSession.cfirSymbolBuilder)
+        }
 
     /**
      * 包作用域没有类型参数：类型参数只存在于泛型声明的声明体内。
@@ -146,53 +152,55 @@ internal class CaCfirPackageScope(
     /**
      * 查询当前包的直接子包符号（按组织命名空间严格隔离，合并源码包索引与二进制/宏包名视图）。
      */
-    override fun getPackageSymbols(nameFilter: (Name) -> Boolean): Sequence<CaPackageSymbol> = withValidityAssertion {
-        val childNames = linkedSetOf<Name>()
-        val targetOrg = organizationName?.asString()
-        if (isUseSiteSession) {
-            if (organizationName == null) {
-                analysisSession.useSitePackageProvider.getSubpackageNames(fqName).forEach { childNames.add(it) }
-            } else {
-                // 组织限定包：从源码声明索引中精确筛出同组织的后代包文件并提取直接子包段。
-                val parentSegments = fqName.pathSegments()
-                analysisSession.useSiteScopeDeclarationProvider
-                    .getPackageFiles(fqName, organizationName, includeSubpackages = true)
-                    .forEach { file ->
-                        val segments = file.packageFqName.pathSegments()
-                        if (segments.size > parentSegments.size &&
-                            segments.subList(0, parentSegments.size) == parentSegments
-                        ) {
-                            childNames.add(segments[parentSegments.size])
+    override fun getPackageSymbols(nameFilter: (Name) -> Boolean): Sequence<CaPackageSymbol> =
+        withValidityAssertion {
+            val childNames = linkedSetOf<Name>()
+            val targetOrg = organizationName?.asString()
+            if (isUseSiteSession) {
+                if (organizationName == null) {
+                    analysisSession.useSitePackageProvider.getSubpackageNames(fqName).forEach { childNames.add(it) }
+                } else {
+                    // 组织限定包：从源码声明索引中精确筛出同组织的后代包文件并提取直接子包段。
+                    val parentSegments = fqName.pathSegments()
+                    analysisSession.useSiteScopeDeclarationProvider
+                        .getPackageFiles(fqName, organizationName, includeSubpackages = true)
+                        .forEach { file ->
+                            val segments = file.packageFqName.pathSegments()
+                            if (segments.size > parentSegments.size &&
+                                segments.subList(0, parentSegments.size) == parentSegments
+                            ) {
+                                childNames.add(segments[parentSegments.size])
+                            }
                         }
+                }
+            }
+            val parentSegments = fqName.pathSegments()
+
+            fun collectDirectChildren(packageNames: Set<String>?) {
+                packageNames?.forEach { rawPackageName ->
+                    val atIndex = rawPackageName.indexOf('@')
+                    val pkgOrg = if (atIndex >= 0) rawPackageName.substring(atIndex + 1) else null
+                    // 组织命名空间必须精确匹配：无组织作用域不得混入 `@org` 包，组织作用域不得混入无组织或其他组织包。
+                    if (pkgOrg != targetOrg) return@forEach
+                    val normalized = if (atIndex >= 0) rawPackageName.substring(0, atIndex) else rawPackageName
+                    if (normalized.isBlank()) return@forEach
+                    val segments = FqName(normalized).pathSegments()
+                    if (segments.size > parentSegments.size &&
+                        segments.subList(0, parentSegments.size) == parentSegments
+                    ) {
+                        childNames.add(segments[parentSegments.size])
                     }
+                }
             }
-        }
-        val parentSegments = fqName.pathSegments()
-        fun collectDirectChildren(packageNames: Set<String>?) {
-            packageNames?.forEach { rawPackageName ->
-                val atIndex = rawPackageName.indexOf('@')
-                val pkgOrg = if (atIndex >= 0) rawPackageName.substring(atIndex + 1) else null
-                // 组织命名空间必须精确匹配：无组织作用域不得混入 `@org` 包，组织作用域不得混入无组织或其他组织包。
-                if (pkgOrg != targetOrg) return@forEach
-                val normalized = if (atIndex >= 0) rawPackageName.substring(0, atIndex) else rawPackageName
-                if (normalized.isBlank()) return@forEach
-                val segments = FqName(normalized).pathSegments()
-                if (segments.size > parentSegments.size &&
-                    segments.subList(0, parentSegments.size) == parentSegments
-                ) {
-                    childNames.add(segments[parentSegments.size])
+            val symbolProvider = cfirSession.symbolProvider
+            collectDirectChildren(symbolProvider.libraryDeclarationsNamesProvider.getPackageNames())
+            collectDirectChildren(symbolProvider.macroGeneratedSourceDeclarationsNamesProvider.getPackageNames())
+            sequence {
+                for (name in childNames) {
+                    if (nameFilter(name)) {
+                        yield(analysisSession.cfirSymbolBuilder.createPackageSymbol(fqName.child(name), organizationName))
+                    }
                 }
             }
         }
-        val symbolProvider = cfirSession.symbolProvider
-        collectDirectChildren(symbolProvider.libraryDeclarationsNamesProvider.getPackageNames())
-        collectDirectChildren(symbolProvider.macroGeneratedSourceDeclarationsNamesProvider.getPackageNames())
-        sequence {
-            for (name in childNames) {
-                if (nameFilter(name)) {
-                    yield(analysisSession.cfirSymbolBuilder.createPackageSymbol(fqName.child(name), organizationName))
-                }
-            }
-        }
-    }
 }

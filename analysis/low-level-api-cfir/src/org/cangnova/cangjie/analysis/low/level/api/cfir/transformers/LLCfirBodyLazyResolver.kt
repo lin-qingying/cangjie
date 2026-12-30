@@ -1274,20 +1274,23 @@ private fun <T : CfirDeclaration> StateKeeperScope<T, CfirDesignation>.preserveP
     val state = declaration.partialBodyAnalysisState ?: return null
     // 仓颉默认父委托属于编译器拥有的正文首槽；源码重解析不会生成它。
     // 恢复局部结果前保留该槽位，确保已分析 CFIR 语句的索引和身份仍属于同一正文结构。
-    val implicitDelegation = if (declaration is CfirConstructor) {
-        oldBody.statements.firstOrNull()?.takeIf {
-            it.delegatedConstructorCallOrNull()?.origin == CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper
+    val implicitDelegation =
+        if (declaration is CfirConstructor) {
+            oldBody.statements.firstOrNull()?.takeIf {
+                it.delegatedConstructorCallOrNull()?.origin == CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper
+            }
+        } else {
+            null
         }
-    } else {
-        null
-    }
 
     builder.postProcess {
         val newBody = bodySupplier(declaration)
         if (newBody != null && implicitDelegation != null) {
             val rebuiltDelegation = newBody.statements.firstOrNull()?.delegatedConstructorCallOrNull()
-            check(rebuiltDelegation == null ||
-                    rebuiltDelegation.origin == CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper) {
+            check(
+                rebuiltDelegation == null ||
+                    rebuiltDelegation.origin == CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper,
+            ) {
                 "A rebuilt body cannot replace the retained implicit constructor delegation with a source delegation"
             }
             if (rebuiltDelegation == null) {
@@ -1369,10 +1372,12 @@ private class LLCfirCodeFragmentContext(
  * 顶层函数、属性、类型声明与 extend 不参与文件级初始化数据流，避免文件容器 BODY_RESOLVE 触发整文件正文级联解析。
  */
 private val CfirDeclaration.isUsedInFileControlFlowGraphBuilder: Boolean
-    get() = this is CfirControlFlowGraphOwner && when (this) {
-        is CfirPatternVariable -> initializer != null
-        else -> false
-    }
+    get() =
+        this is CfirControlFlowGraphOwner &&
+            when (this) {
+                is CfirPatternVariable -> initializer != null
+                else -> false
+            }
 
 /**
  * 判断声明是否会参与 class 级 CFG 构建。
@@ -1381,9 +1386,11 @@ private val CfirDeclaration.isUsedInFileControlFlowGraphBuilder: Boolean
  * 类级初始化检查语义完整；排除普通成员函数、属性访问器、析构器与嵌套类型，避免类级 CFG 触发全类方法体解析。
  */
 private val CfirDeclaration.isUsedInClassControlFlowGraphBuilder: Boolean
-    get() = this is CfirControlFlowGraphOwner && when (this) {
-        is CfirConstructor -> true
-        is CfirFieldVariable -> true
-        is CfirPatternVariable -> initializer != null
-        else -> false
-    }
+    get() =
+        this is CfirControlFlowGraphOwner &&
+            when (this) {
+                is CfirConstructor -> true
+                is CfirFieldVariable -> true
+                is CfirPatternVariable -> initializer != null
+                else -> false
+            }

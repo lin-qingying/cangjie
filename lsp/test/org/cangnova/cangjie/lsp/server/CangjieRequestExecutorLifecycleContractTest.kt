@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import java.util.concurrent.CancellationException
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
@@ -104,14 +104,15 @@ class CangjieRequestExecutorLifecycleContractTest {
         val events = CopyOnWriteArrayList<String>()
         val deferred = AtomicReference<CompletableFuture<Unit>>()
         CangjieRequestExecutor().use { executor ->
-            executor.compute(CangjieLspRequest.REFERENCES) {
-                events += "current-start"
-                val notification = executor.deferNotification { events += "deferred" }
-                deferred.set(notification)
-                assertTrue(!notification.isDone, "worker 内提交的 deferred notification 必须等待当前动作退出")
-                assertEquals(listOf("current-start"), events)
-                events += "current-end"
-            }.get(5, TimeUnit.SECONDS)
+            executor
+                .compute(CangjieLspRequest.REFERENCES) {
+                    events += "current-start"
+                    val notification = executor.deferNotification { events += "deferred" }
+                    deferred.set(notification)
+                    assertTrue(!notification.isDone, "worker 内提交的 deferred notification 必须等待当前动作退出")
+                    assertEquals(listOf("current-start"), events)
+                    events += "current-end"
+                }.get(5, TimeUnit.SECONDS)
             deferred.get().get(5, TimeUnit.SECONDS)
             assertEquals(listOf("current-start", "current-end", "deferred"), events)
         }
@@ -126,9 +127,11 @@ class CangjieRequestExecutorLifecycleContractTest {
         val executor = CangjieRequestExecutor()
         try {
             executor.compute(CangjieLspRequest.REFERENCES) {
-                deferred.set(executor.deferNotification {
-                    throw AssertionError("关闭时尚未执行的 deferred notification 不得访问已释放的分析环境")
-                })
+                deferred.set(
+                    executor.deferNotification {
+                        throw AssertionError("关闭时尚未执行的 deferred notification 不得访问已释放的分析环境")
+                    },
+                )
                 started.countDown()
                 try {
                     release.await()

@@ -17,8 +17,8 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getResolutionFacade
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.resolveToCfirSymbol
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
-import org.cangnova.cangjie.analysis.macro.expansion.MacroSemanticExpansionService
 import org.cangnova.cangjie.analysis.macro.expansion.MacroSemanticExpansionEnvironment
+import org.cangnova.cangjie.analysis.macro.expansion.MacroSemanticExpansionService
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.toSymbol
@@ -83,8 +83,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -405,8 +405,13 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
             .addModule(name = "provider", rootRelativePath = "provider", packageSearchPaths = listOf(out.toString()))
             .addModule(name = "consumer", rootRelativePath = "consumer", requiredModuleNames = listOf("provider"))
             .fileFromTestData("provider/src/Host.cj", "realSemantics/patternArtifacts/macro-host/Host.cj")
-            .file("provider/src/Ordinary.cj", "package sample.patternmacro\npublic func ordinarySibling(): Int64 { return ordinaryHelper() }\npublic func ordinaryHelper(): Int64 { return 1 }")
-            .fileFromTestData("consumer/src/Consumer.cj", "realSemantics/patternArtifacts/macro-consumer/Consumer.cj")
+            .file(
+                "provider/src/Ordinary.cj",
+                (
+                    "package sample.patternmacro\npublic func ordinarySibling(): Int64 { return " +
+                        "ordinaryHelper() }\npublic func ordinaryHelper(): Int64 { return 1 }"
+                ),
+            ).fileFromTestData("consumer/src/Consumer.cj", "realSemantics/patternArtifacts/macro-consumer/Consumer.cj")
             .build()
             .use { fixture ->
                 repeat(2) { iteration ->
@@ -443,8 +448,11 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
                                 repeat(8) {
                                     expansion.request(ll)
                                     assertSame(snapshot, ll.macroSemanticSnapshot, "同 revision 在途重复 request 不得撤销已发布 snapshot")
-                                    assertEquals(storeVersion, ll.macroSemanticSnapshotModificationTracker.modificationCount,
-                                        "重复 request 不得推进实际 snapshot store 版本")
+                                    assertEquals(
+                                        storeVersion,
+                                        ll.macroSemanticSnapshotModificationTracker.modificationCount,
+                                        "重复 request 不得推进实际 snapshot store 版本",
+                                    )
                                     assertEquals(1L, expansion.metrics(module).constructionsStarted)
                                     assertEquals(0L, expansion.metrics(module).published)
                                 }
@@ -463,11 +471,23 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
                             val ordinaryPath = "provider/src/Ordinary.cj"
                             assertNoErrors(session, fixture, ordinaryPath)
                             val ordinaryLocation = location(fixture, ordinaryPath, "return ordinaryHelper()", "ordinaryHelper")
-                            val ordinaryDefinition = session.definition(DefinitionParams(TextDocumentIdentifier(ordinaryLocation.uri), ordinaryLocation.range.start))
-                            val ordinaryLocations = if (ordinaryDefinition.isLeft) ordinaryDefinition.left
-                                else ordinaryDefinition.right.map { Location(it.targetUri, it.targetRange) }
-                            val expectedOrdinaryDefinition = location(fixture, ordinaryPath,
-                                "public func ordinaryHelper(): Int64 { return 1 }", "public func ordinaryHelper(): Int64 { return 1 }")
+                            val ordinaryDefinition =
+                                session.definition(
+                                    DefinitionParams(TextDocumentIdentifier(ordinaryLocation.uri), ordinaryLocation.range.start),
+                                )
+                            val ordinaryLocations =
+                                if (ordinaryDefinition.isLeft) {
+                                    ordinaryDefinition.left
+                                } else {
+                                    ordinaryDefinition.right.map { Location(it.targetUri, it.targetRange) }
+                                }
+                            val expectedOrdinaryDefinition =
+                                location(
+                                    fixture,
+                                    ordinaryPath,
+                                    "public func ordinaryHelper(): Int64 { return 1 }",
+                                    "public func ordinaryHelper(): Int64 { return 1 }",
+                                )
                             assertEquals(listOf(expectedOrdinaryDefinition), ordinaryLocations, "普通文件正文的引用仍能通过真实 LSP 定义入口恢复")
                             val producer =
                                 location(
@@ -483,11 +503,18 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
                                     host.collectDescendantsOfType<CjMacroExpression>().single { it.text.startsWith("@EmitGlobals") }
                                 }
                             readAnalyze(host) {
-                                val choice = getTopLevelClassLikeSymbols(FqName("sample.patternmacro"), Name.identifier("VisibilityChoice")).single()
+                                val choice =
+                                    getTopLevelClassLikeSymbols(
+                                        FqName("sample.patternmacro"),
+                                        Name.identifier("VisibilityChoice"),
+                                    ).single()
                                 val choicePsi = assertInstanceOf(org.cangnova.cangjie.psi.CjEnum::class.java, choice.psi)
                                 val rawSymbol = choicePsi.resolveToCfirSymbol(module.getResolutionFacade(environment.project))
-                                assertSame(rawSymbol, choicePsi.resolveToCfirSymbol(module.getResolutionFacade(environment.project)),
-                                    "identity 宏保留的规范 enum PSI 必须能以 RAW 阶段重复恢复同一声明身份")
+                                assertSame(
+                                    rawSymbol,
+                                    choicePsi.resolveToCfirSymbol(module.getResolutionFacade(environment.project)),
+                                    "identity 宏保留的规范 enum PSI 必须能以 RAW 阶段重复恢复同一声明身份",
+                                )
                                 val leaves =
                                     uses.keys.map { name ->
                                         val leaf =
@@ -623,8 +650,10 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
                         assertProviderExportsReachConsumer(fixture, hostPath, consumerPath, freshModule)
                         val freshSnapshot = requireNotNull(freshSession.macroSemanticSnapshot)
                         assertNotSame(oldSnapshot, freshSnapshot)
-                        assertEquals(updatedHost.replace("\r\n", "\n"),
-                            ReadAction.compute<String, RuntimeException> { currentFile(fixture, hostPath).text })
+                        assertEquals(
+                            updatedHost.replace("\r\n", "\n"),
+                            ReadAction.compute<String, RuntimeException> { currentFile(fixture, hostPath).text },
+                        )
                         readAnalyze(currentFile(fixture, hostPath)) {
                             for ((name, pointer) in pointers) {
                                 val restored = assertInstanceOf(CaPatternBindingSymbol::class.java, restoreSymbol(pointer))
@@ -700,22 +729,25 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
         val point = project.extensionArea.getExtensionPoint(MacroSemanticExpansionEnvironment.extensionPointName)
         val base = point.extensions.single()
         assertInstanceOf(LspMacroSemanticExpansionEnvironment::class.java, base, "必须委托真实已接线的 LSP 宏环境")
-        val wrapper = object : MacroSemanticExpansionEnvironment by base {
-            override fun barrier(): MacroExpansionBarrier = object : MacroExpansionBarrier {
-                override fun <T> publish(block: () -> T): T? {
-                    val result = base.barrier().publish(block)
-                    if (result != null) {
-                        nativeConstructions.lastOrNull { construction ->
-                            val sourceModule = construction.session.caModule as? CaSourceModule
-                            construction.session.project === project && construction.session.isValid &&
-                                sourceModule?.name == "provider" && construction.outcome == null &&
-                                construction.session.macroSemanticSnapshot != null
-                        }?.let { gate.pauseAfterPublished(it.session) }
+        val wrapper =
+            object : MacroSemanticExpansionEnvironment by base {
+                override fun barrier(): MacroExpansionBarrier =
+                    object : MacroExpansionBarrier {
+                        override fun <T> publish(block: () -> T): T? {
+                            val result = base.barrier().publish(block)
+                            if (result != null) {
+                                nativeConstructions
+                                    .lastOrNull { construction ->
+                                        val sourceModule = construction.session.caModule as? CaSourceModule
+                                        construction.session.project === project && construction.session.isValid &&
+                                            sourceModule?.name == "provider" && construction.outcome == null &&
+                                            construction.session.macroSemanticSnapshot != null
+                                    }?.let { gate.pauseAfterPublished(it.session) }
+                            }
+                            return result
+                        }
                     }
-                    return result
-                }
             }
-        }
         point.unregisterExtension(base)
         MacroSemanticExpansionEnvironment.registerExtension(project, wrapper)
         assertSame(wrapper, MacroSemanticExpansionEnvironment.getInstance(project))
@@ -782,22 +814,44 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
             originalHost = providerModule.psiRoots.filterIsInstance<CjFile>().single { it.name == "Host.cj" }
             nativeSession = providerModule.getResolutionFacade(project).sessionProvider.getResolvableSession(providerModule)
             assertNull(nativeSession.macroSemanticSnapshot, "创建与 raw 查询共用读锁，真实 native 发布不能提前进入写屏障")
-            val enumSymbol = requireNotNull(nativeSession.symbolProvider.getClassLikeSymbolByClassId(
-                org.cangnova.cangjie.name.ClassId(packageName, Name.identifier("ColumnFlag"))))
-            rawConstructor = assertInstanceOf(org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol::class.java,
-                nativeSession.symbolProvider.getTopLevelCallableSymbols(packageName, constructorName).single())
+            val enumSymbol =
+                requireNotNull(
+                    nativeSession.symbolProvider.getClassLikeSymbolByClassId(
+                        org.cangnova.cangjie.name
+                            .ClassId(packageName, Name.identifier("ColumnFlag")),
+                    ),
+                )
+            rawConstructor =
+                assertInstanceOf(
+                    org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol::class.java,
+                    nativeSession.symbolProvider.getTopLevelCallableSymbols(packageName, constructorName).single(),
+                )
             val rawEnum = assertInstanceOf(org.cangnova.cangjie.cfir.declarations.CfirEnum::class.java, enumSymbol.cfir)
-            firstEnumTag = org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagImpl(enumSymbol.classId)
-            secondEnumTag = org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagImpl(enumSymbol.classId)
+            firstEnumTag =
+                org.cangnova.cangjie.cfir.symbols
+                    .ConeClassLikeLookupTagImpl(enumSymbol.classId)
+            secondEnumTag =
+                org.cangnova.cangjie.cfir.symbols
+                    .ConeClassLikeLookupTagImpl(enumSymbol.classId)
             assertNotSame(firstEnumTag, secondEnumTag)
             assertEquals(firstEnumTag, secondEnumTag, "相同 ClassId 的不同动态 tag 都必须参加失效")
             assertSame(enumSymbol, firstEnumTag.toSymbol(nativeSession))
             // 与 raw copier 相同的直接绑定入口也必须被登记。
-            secondEnumTag.boundSymbol = org.cangnova.cangjie.utils.WeakPair(nativeSession, enumSymbol)
-            assertSame(rawConstructor, rawEnum.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor>().single().symbol)
+            secondEnumTag.boundSymbol =
+                org.cangnova.cangjie.utils
+                    .WeakPair(nativeSession, enumSymbol)
+            assertSame(
+                rawConstructor,
+                rawEnum.declarations
+                    .filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor>()
+                    .single()
+                    .symbol,
+            )
             assertSame(rawConstructor, nativeSession.symbolProvider.getTopLevelCallableSymbols(packageName, constructorName).single())
-            assertTrue(nativeSession.symbolProvider.getTopLevelCallableSymbols(packageName, generatedName).isEmpty(),
-                "raw 负缓存必须在真实 EmitGlobals 发布前建立")
+            assertTrue(
+                nativeSession.symbolProvider.getTopLevelCallableSymbols(packageName, generatedName).isEmpty(),
+                "raw 负缓存必须在真实 EmitGlobals 发布前建立",
+            )
             assertNull(nativeSession.macroSemanticSnapshot)
         }
         val expansion = MacroSemanticExpansionService.getInstance(project)
@@ -806,27 +860,45 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
         assertPublishedNativeSnapshot(fixture, "provider/src/Host.cj", providerModule, nativeSession, expansion)
         ReadAction.run<RuntimeException> {
             assertTrue(nativeSession.isValid)
-            assertSame(nativeSession, providerModule.getResolutionFacade(project).sessionProvider.getResolvableSession(providerModule),
-                "本回归不能靠换 session 丢弃 raw 缓存")
+            assertSame(
+                nativeSession,
+                providerModule.getResolutionFacade(project).sessionProvider.getResolvableSession(providerModule),
+                "本回归不能靠换 session 丢弃 raw 缓存",
+            )
             val snapshot = requireNotNull(nativeSession.macroSemanticSnapshot)
             val semantic = requireNotNull(snapshot.fileForSource(originalHost))
-            val semanticEnum = semantic.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirEnum>()
-                .single { it.name.asString() == "ColumnFlag" }
-            val semanticConstructor = semanticEnum.declarations.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor>().single().symbol
+            val semanticEnum =
+                semantic.declarations
+                    .filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirEnum>()
+                    .single { it.name.asString() == "ColumnFlag" }
+            val semanticConstructor =
+                semanticEnum.declarations
+                    .filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor>()
+                    .single()
+                    .symbol
             assertSame(semanticEnum.symbol, firstEnumTag.toSymbol(nativeSession), "真实发布撤销旧 raw 正绑定")
             assertSame(semanticEnum.symbol, secondEnumTag.toSymbol(nativeSession), "相等 tag 的直接复制绑定同样失效")
-            assertNotNull(snapshot.containerFile(requireNotNull(firstEnumTag.toSymbol(nativeSession)).cfir),
-                "重查后的 symbol 必须属于当前 snapshot，不能给旧 raw symbol 补授容器")
+            assertNotNull(
+                snapshot.containerFile(requireNotNull(firstEnumTag.toSymbol(nativeSession)).cfir),
+                "重查后的 symbol 必须属于当前 snapshot，不能给旧 raw symbol 补授容器",
+            )
             val published = nativeSession.symbolProvider.getTopLevelCallableSymbols(packageName, constructorName).single()
             assertSame(semanticConstructor, published, "相同 CallableId 的查询必须返回当前 semantic enum 的实际构造项")
             assertNotSame(rawConstructor, published, "发布后不能复用 raw 另一棵树的构造项")
             assertSame(published, nativeSession.symbolProvider.getTopLevelCallableSymbols(packageName, constructorName).single())
-            assertTrue(nativeSession.symbolProvider.getTopLevelCallableSymbols(packageName, generatedName).isNotEmpty(),
-                "先前 generatedCount 负缓存不能遮蔽真实 native 生成叶")
+            assertTrue(
+                nativeSession.symbolProvider.getTopLevelCallableSymbols(packageName, generatedName).isNotEmpty(),
+                "先前 generatedCount 负缓存不能遮蔽真实 native 生成叶",
+            )
             readAnalyze(originalHost) {
-                val diagnostics = originalHost.collectDiagnostics(org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                assertTrue(diagnostics.none { it.factoryName.startsWith("UNRESOLVED") },
-                    "原始源码入口的完整诊断必须读取当前 PUBLISHED 语义树：${diagnostics.map { it.factoryName }}")
+                val diagnostics =
+                    originalHost.collectDiagnostics(
+                        org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS,
+                    )
+                assertTrue(
+                    diagnostics.none { it.factoryName.startsWith("UNRESOLVED") },
+                    "原始源码入口的完整诊断必须读取当前 PUBLISHED 语义树：${diagnostics.map { it.factoryName }}",
+                )
             }
         }
     }
@@ -841,29 +913,38 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
         val host = currentFile(fixture, "provider/src/Host.cj")
         assertNotNull(requireNotNull(nativeSession.macroSemanticSnapshot).fileForSource(host))
         readAnalyze(host) {
-            val ordinary = assertInstanceOf(org.cangnova.cangjie.psi.CjEnum::class.java,
-                getTopLevelClassLikeSymbols(FqName("sample.patternmacro"), Name.identifier("ColumnFlag")).single().psi)
+            val ordinary =
+                assertInstanceOf(
+                    org.cangnova.cangjie.psi.CjEnum::class.java,
+                    getTopLevelClassLikeSymbols(FqName("sample.patternmacro"), Name.identifier("ColumnFlag")).single().psi,
+                )
             assertTrue(ordinary.text.startsWith("protected enum ColumnFlag"), "本例 enum 不经 Keep 替换，仍必须属于实际 semantic file")
             val raw = ordinary.resolveToCfirSymbol(module.getResolutionFacade(environment.project))
             assertSame(raw, ordinary.resolveToCfirSymbol(module.getResolutionFacade(environment.project)))
             val bare = host.collectDescendantsOfType<CjSimpleNameExpression>().filter { it.referencedName == "Unsigned" }
             assertEquals(2, bare.size)
             bare.forEach { reference ->
-                val symbol = assertInstanceOf(org.cangnova.cangjie.analysis.api.symbols.CaEnumConstructorSymbol::class.java,
-                    reference.resolveToSymbols().single())
+                val symbol =
+                    assertInstanceOf(
+                        org.cangnova.cangjie.analysis.api.symbols.CaEnumConstructorSymbol::class.java,
+                        reference.resolveToSymbols().single(),
+                    )
                 assertEquals("Unsigned", (symbol.psi as org.cangnova.cangjie.psi.CjEnumConstructor).name)
             }
         }
         val declaration = location(fixture, "provider/src/Host.cj", "protected enum ColumnFlag {\n    | Unsigned\n}", "Unsigned")
-        val uses = listOf(
-            location(fixture, "provider/src/Host.cj", "case Unsigned => true", "Unsigned"),
-            location(fixture, "provider/src/Host.cj", "definition.hasFlag(Unsigned)", "Unsigned"),
-        )
+        val uses =
+            listOf(
+                location(fixture, "provider/src/Host.cj", "case Unsigned => true", "Unsigned"),
+                location(fixture, "provider/src/Host.cj", "definition.hasFlag(Unsigned)", "Unsigned"),
+            )
         assertProtocol(session, uses, declaration, declaration)
         val diagnostics = session.documentDiagnostic(session.documentDiagnosticParams(fixture.uri("provider/src/Host.cj")))
         assertTrue(diagnostics.isRelatedFullDocumentDiagnosticReport)
-        assertTrue(diagnostics.relatedFullDocumentDiagnosticReport.items.none { it.code?.left?.startsWith("UNRESOLVED") == true },
-            "真实 PUBLISHED 后 ordinary protected enum 不能出现裸构造项误报")
+        assertTrue(
+            diagnostics.relatedFullDocumentDiagnosticReport.items.none { it.code?.left?.startsWith("UNRESOLVED") == true },
+            "真实 PUBLISHED 后 ordinary protected enum 不能出现裸构造项误报",
+        )
     }
 
     /** 先证明真实 provider 导出了逐叶符号，再证明 consumer 当前依赖视图能恢复同一身份。 */

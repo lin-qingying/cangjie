@@ -20,7 +20,10 @@ data class MacroExpressionHeadSyntax(
 /** 使用与 parser 相同的 lexer 获取宏头部，而不根据 JVM 字符类别猜测标识符。 */
 object MacroExpressionHeadScanner {
     /** 从原始 Tokens payload 采集调用头；字符串和转义 token 不产生宏调用，区间保留宿主坐标。 */
-    fun scanPayload(text: CharSequence, baseOffset: Int = 0): List<MacroExpressionHeadSyntax> {
+    fun scanPayload(
+        text: CharSequence,
+        baseOffset: Int = 0,
+    ): List<MacroExpressionHeadSyntax> {
         val tokens = MacroPayloadTokenizer.tokenize(text)
         val heads = mutableListOf<MacroExpressionHeadSyntax>()
         var previous: MacroPayloadToken? = null
@@ -31,12 +34,13 @@ object MacroExpressionHeadScanner {
                 if (head != null) {
                     fun MacroExpressionTextRange.inHost(): MacroExpressionTextRange =
                         MacroExpressionTextRange(startOffset + baseOffset, endOffset + baseOffset)
-                    heads += head.copy(
-                        annotationStartOffset = head.annotationStartOffset + baseOffset,
-                        nameRange = head.nameRange.inHost(),
-                        segmentRanges = head.segmentRanges.map { it.inHost() },
-                        attrRange = head.attrRange?.inHost(),
-                    )
+                    heads +=
+                        head.copy(
+                            annotationStartOffset = head.annotationStartOffset + baseOffset,
+                            nameRange = head.nameRange.inHost(),
+                            segmentRanges = head.segmentRanges.map { it.inHost() },
+                            attrRange = head.attrRange?.inHost(),
+                        )
                 }
             }
             previous = token
@@ -44,7 +48,10 @@ object MacroExpressionHeadScanner {
         return heads
     }
 
-    fun scan(text: CharSequence, startOffset: Int): MacroExpressionHeadSyntax? {
+    fun scan(
+        text: CharSequence,
+        startOffset: Int,
+    ): MacroExpressionHeadSyntax? {
         require(startOffset in 0..text.length)
         val lexer = CangJieLexer()
         lexer.start(text, startOffset, text.length, 0)

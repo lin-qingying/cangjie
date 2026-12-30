@@ -57,18 +57,20 @@ class CfirImportAndPackageCompletionSection :
         val nameFilter: (Name) -> Boolean = { name ->
             prefix.isEmpty() || name.asString().startsWith(prefix)
         }
-        val origin = if (contextKind == CompletionPositionKind.IMPORT) {
-            CompletionOrigin.IMPORT
-        } else {
-            CompletionOrigin.PACKAGE
-        }
+        val origin =
+            if (contextKind == CompletionPositionKind.IMPORT) {
+                CompletionOrigin.IMPORT
+            } else {
+                CompletionOrigin.PACKAGE
+            }
 
         return analyze(file) {
-            val packageScope = if (organizationName != null) {
-                getPackageSymbol(parentFqName, organizationName)?.packageScope
-            } else {
-                getPackageScope(parentFqName)
-            } ?: return@analyze emptyList()
+            val packageScope =
+                if (organizationName != null) {
+                    getPackageSymbol(parentFqName, organizationName)?.packageScope
+                } else {
+                    getPackageScope(parentFqName)
+                } ?: return@analyze emptyList()
             val visibilityChecker = createUseSiteVisibilityChecker(file.symbol, null, request.completionPosition)
             buildList {
                 // 1. 直接子包候选（`import` 与 `package` 均提供）。
@@ -142,25 +144,27 @@ class CfirImportAndPackageCompletionSection :
         contextKind: CompletionPositionKind,
     ): PackagePrefix? {
         val simpleName = PsiTreeUtil.getParentOfType(position, CjSimpleNameExpression::class.java, false)
-        val dotPrefixSegments = simpleName?.let { selector ->
-            val parentDot = selector.parent as? CjDotQualifiedExpression
-            if (parentDot != null && parentDot.selectorExpression === selector) {
-                extractSegments(parentDot.receiverExpression)
-            } else {
-                emptyList()
-            }
-        } ?: extractSegmentsFromIncompleteDot(position)
+        val dotPrefixSegments =
+            simpleName?.let { selector ->
+                val parentDot = selector.parent as? CjDotQualifiedExpression
+                if (parentDot != null && parentDot.selectorExpression === selector) {
+                    extractSegments(parentDot.receiverExpression)
+                } else {
+                    emptyList()
+                }
+            } ?: extractSegmentsFromIncompleteDot(position)
 
         if (contextKind == CompletionPositionKind.PACKAGE) {
             val directive = PsiTreeUtil.getParentOfType(position, CjPackageDirective::class.java, false)
             val organizationName = directive?.organizationName
-            val adjustedSegments = if (organizationName != null &&
-                dotPrefixSegments.firstOrNull() == organizationName.asString()
-            ) {
-                dotPrefixSegments.drop(1)
-            } else {
-                dotPrefixSegments
-            }
+            val adjustedSegments =
+                if (organizationName != null &&
+                    dotPrefixSegments.firstOrNull() == organizationName.asString()
+                ) {
+                    dotPrefixSegments.drop(1)
+                } else {
+                    dotPrefixSegments
+                }
             val fqName = if (adjustedSegments.isEmpty()) FqName.ROOT else FqName.fromSegments(adjustedSegments)
             return PackagePrefix(organizationName, fqName)
         }
@@ -175,21 +179,28 @@ class CfirImportAndPackageCompletionSection :
     private fun collectEnclosingImportGroupPrefix(position: PsiElement): Pair<Name?, List<String>> {
         val importItem = PsiTreeUtil.getParentOfType(position, CjImportItem::class.java, false)
         val start = importItem?.parent ?: position
-        val allEnclosingGroups = generateSequence(PsiTreeUtil.getParentOfType(start, CjImportGroup::class.java, false)) { group ->
-            PsiTreeUtil.getParentOfType(group, CjImportGroup::class.java, true)
-        }.toList().asReversed()
+        val allEnclosingGroups =
+            generateSequence(PsiTreeUtil.getParentOfType(start, CjImportGroup::class.java, false)) { group ->
+                PsiTreeUtil.getParentOfType(group, CjImportGroup::class.java, true)
+            }.toList().asReversed()
         // 若光标正位于某个 CjImportGroup 的前缀路径（importedReference / organizationReference）中，
         // 则该 group 本身尚未进入 `{ ... }` 项列表，不得把其自身（含 dummy）拼入父前缀。
-        val activeGroups = allEnclosingGroups.filter { group ->
-            val inPrefixRef = group.importedReference?.let { PsiTreeUtil.isAncestor(it, position, false) } == true
-            val inOrgRef = group.organizationReference?.let { PsiTreeUtil.isAncestor(it, position, false) } == true
-            !inPrefixRef && !inOrgRef
-        }
-        val organizationName = importItem?.organizationName
-            ?: allEnclosingGroups.firstNotNullOfOrNull { it.organizationName }
-        val segments = activeGroups.flatMap { group ->
-            group.localFqName?.pathSegments()?.map { it.asString() }.orEmpty()
-        }
+        val activeGroups =
+            allEnclosingGroups.filter { group ->
+                val inPrefixRef = group.importedReference?.let { PsiTreeUtil.isAncestor(it, position, false) } == true
+                val inOrgRef = group.organizationReference?.let { PsiTreeUtil.isAncestor(it, position, false) } == true
+                !inPrefixRef && !inOrgRef
+            }
+        val organizationName =
+            importItem?.organizationName
+                ?: allEnclosingGroups.firstNotNullOfOrNull { it.organizationName }
+        val segments =
+            activeGroups.flatMap { group ->
+                group.localFqName
+                    ?.pathSegments()
+                    ?.map { it.asString() }
+                    .orEmpty()
+            }
         return organizationName to segments
     }
 
@@ -203,11 +214,12 @@ class CfirImportAndPackageCompletionSection :
         }
     }
 
-    private fun extractSegments(expression: CjExpression?): List<String> = when (expression) {
-        is CjDotQualifiedExpression -> extractSegments(expression.receiverExpression) + extractSegments(expression.selectorExpression)
-        is CjSimpleNameExpression -> listOfNotNull(expression.referencedName?.takeIf(String::isNotBlank))
-        else -> emptyList()
-    }
+    private fun extractSegments(expression: CjExpression?): List<String> =
+        when (expression) {
+            is CjDotQualifiedExpression -> extractSegments(expression.receiverExpression) + extractSegments(expression.selectorExpression)
+            is CjSimpleNameExpression -> listOfNotNull(expression.referencedName?.takeIf(String::isNotBlank))
+            else -> emptyList()
+        }
 
     companion object {
         const val ID: String = "cfir.importAndPackage"

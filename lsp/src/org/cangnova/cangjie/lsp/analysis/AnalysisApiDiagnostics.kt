@@ -24,19 +24,20 @@ internal object AnalysisApiDiagnostics {
         source: String,
         diagnostics: Collection<CaDiagnosticWithPsi<*>>,
         showDiagnosticFactoryNames: Boolean = false,
-    ): List<Diagnostic> {
-        return diagnostics.flatMap { diagnostic ->
+    ): List<Diagnostic> =
+        diagnostics.flatMap { diagnostic ->
             val diagnosticData = CangjieLspDiagnosticData.create(document, diagnostic)
             diagnostic.lspRanges(document).map { range ->
                 Diagnostic().apply {
                     this.range = range
-                    this.message = Either.forLeft(
-                        if (showDiagnosticFactoryNames) {
-                            diagnostic.getDefaultMessageWithFactoryName()
-                        } else {
-                            diagnostic.defaultMessage
-                        },
-                    )
+                    this.message =
+                        Either.forLeft(
+                            if (showDiagnosticFactoryNames) {
+                                diagnostic.getDefaultMessageWithFactoryName()
+                            } else {
+                                diagnostic.defaultMessage
+                            },
+                        )
                     this.severity = diagnostic.severity.toLspSeverity()
                     this.source = source
                     this.code = Either.forLeft(diagnostic.factoryName)
@@ -48,7 +49,6 @@ internal object AnalysisApiDiagnostics {
                 }
             }
         }
-    }
 
     /**
      * 将诊断有效范围映射为 LSP 文档范围。
@@ -77,15 +77,14 @@ internal object AnalysisApiDiagnostics {
         }
     }
 
-    /**
-     * 将 Analysis API 严重级别映射为 LSP 严重级别。
-     */
     /** 弃用警告的 factory 名称（与共享诊断工厂一致）。 */
     private const val DEPRECATED_WARNING_FACTORY: String = "DEPRECATED_WARNING"
 
-    private fun CaSeverity.toLspSeverity(): DiagnosticSeverity = when (this) {
-        CaSeverity.ERROR -> DiagnosticSeverity.Error
-        CaSeverity.WARNING -> DiagnosticSeverity.Warning
-        CaSeverity.INFO -> DiagnosticSeverity.Information
-    }
+    /** 将 Analysis API 严重级别映射为 LSP 严重级别。 */
+    private fun CaSeverity.toLspSeverity(): DiagnosticSeverity =
+        when (this) {
+            CaSeverity.ERROR -> DiagnosticSeverity.Error
+            CaSeverity.WARNING -> DiagnosticSeverity.Warning
+            CaSeverity.INFO -> DiagnosticSeverity.Information
+        }
 }

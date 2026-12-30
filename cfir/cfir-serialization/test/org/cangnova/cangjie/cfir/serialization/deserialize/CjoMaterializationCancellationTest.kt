@@ -24,9 +24,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** 通过真实 Core ProgressManager 验证共享 CJO 事务锁的取消、发布与回滚重入协议。 */
-class CjoMaterializationCancellationTest :
-    CjParsingTestCase("", "cj", CangJieFileType.INSTANCE, CangJieParserDefinition()) {
+class CjoMaterializationCancellationTest : CjParsingTestCase("", "cj", CangJieFileType.INSTANCE, CangJieParserDefinition()) {
     @BeforeEach fun setUpFixture() = setUp()
+
     @AfterEach fun tearDownFixture() = tearDown()
 
     /** 等待线程取消时，原事务仍持锁；被取消线程不能执行读取或污染下一轮发布。 */
@@ -41,34 +41,36 @@ class CjoMaterializationCancellationTest :
         val publications = AtomicInteger()
         val executor = Executors.newFixedThreadPool(2)
         try {
-            val holder = executor.submit<Int> {
-                materialization.read {
-                    materialization.onCompletion(publish = { publications.incrementAndGet() }, fail = {})
-                    holderEntered.countDown()
-                    check(releaseHolder.await(10, TimeUnit.SECONDS)) { "test must release the original CJO transaction" }
-                    42
+            val holder =
+                executor.submit<Int> {
+                    materialization.read {
+                        materialization.onCompletion(publish = { publications.incrementAndGet() }, fail = {})
+                        holderEntered.countDown()
+                        check(releaseHolder.await(10, TimeUnit.SECONDS)) { "test must release the original CJO transaction" }
+                        42
+                    }
                 }
-            }
             assertTrue(holderEntered.await(5, TimeUnit.SECONDS), "持锁线程必须先进入真实 materialization.read")
             val indicator = EmptyProgressIndicator()
-            val reader = executor.submit<ProcessCanceledException?> {
-                try {
-                    ProgressManager.getInstance().runProcess(
-                        {
-                            readerThread.set(Thread.currentThread())
-                            readerAttempted.countDown()
-                            materialization.read {
-                                readerActionRan.set(true)
-                                materialization.onCompletion(publish = { publications.incrementAndGet() }, fail = {})
-                            }
-                        },
-                        indicator,
-                    )
-                    null
-                } catch (failure: ProcessCanceledException) {
-                    failure
+            val reader =
+                executor.submit<ProcessCanceledException?> {
+                    try {
+                        ProgressManager.getInstance().runProcess(
+                            {
+                                readerThread.set(Thread.currentThread())
+                                readerAttempted.countDown()
+                                materialization.read {
+                                    readerActionRan.set(true)
+                                    materialization.onCompletion(publish = { publications.incrementAndGet() }, fail = {})
+                                }
+                            },
+                            indicator,
+                        )
+                        null
+                    } catch (failure: ProcessCanceledException) {
+                        failure
+                    }
                 }
-            }
             assertTrue(readerAttempted.await(5, TimeUnit.SECONDS))
             val waitingThread = kotlin.test.assertNotNull(readerThread.get())
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
@@ -86,10 +88,11 @@ class CjoMaterializationCancellationTest :
             releaseHolder.countDown()
             assertEquals(42, holder.get(5, TimeUnit.SECONDS))
             assertEquals(1, publications.get())
-            val next = materialization.read {
-                materialization.onCompletion(publish = { publications.incrementAndGet() }, fail = {})
-                84
-            }
+            val next =
+                materialization.read {
+                    materialization.onCompletion(publish = { publications.incrementAndGet() }, fail = {})
+                    84
+                }
             assertEquals(84, next)
             assertEquals(2, publications.get(), "锁释放后的新读者必须能够正常提交自己的产品")
         } finally {
@@ -107,24 +110,25 @@ class CjoMaterializationCancellationTest :
         var published = false
         var rollbackReentered = false
         var failureSeen: Throwable? = null
-        val cancellation = assertFailsWith<ProcessCanceledException> {
-            ProgressManager.getInstance().runProcess(
-                {
-                    materialization.read {
-                        materialization.onCompletion(
-                            publish = { published = true },
-                            fail = { failure ->
-                                failureSeen = failure
-                                materialization.read { rollbackReentered = true }
-                            },
-                        )
-                        indicator.cancel()
-                        ProgressManager.checkCanceled()
-                    }
-                },
-                indicator,
-            )
-        }
+        val cancellation =
+            assertFailsWith<ProcessCanceledException> {
+                ProgressManager.getInstance().runProcess(
+                    {
+                        materialization.read {
+                            materialization.onCompletion(
+                                publish = { published = true },
+                                fail = { failure ->
+                                    failureSeen = failure
+                                    materialization.read { rollbackReentered = true }
+                                },
+                            )
+                            indicator.cancel()
+                            ProgressManager.checkCanceled()
+                        }
+                    },
+                    indicator,
+                )
+            }
         assertFalse(published)
         assertTrue(rollbackReentered, "回滚期间的持锁重入不能再次被取消拦截")
         assertTrue(failureSeen === cancellation)

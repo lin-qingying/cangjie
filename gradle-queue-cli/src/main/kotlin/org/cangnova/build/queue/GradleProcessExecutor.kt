@@ -29,7 +29,12 @@ import kotlin.io.path.name
  *
  * Unix 直接执行 gradlew 本身。
  */
-internal data class ExecResult(val exitCode: Int, val pid: Long, val stdout: String?, val stderr: String?)
+internal data class ExecResult(
+    val exitCode: Int,
+    val pid: Long,
+    val stdout: String?,
+    val stderr: String?,
+)
 
 internal class GradleProcessExecutor(
     private val projectDir: Path,
@@ -39,17 +44,17 @@ internal class GradleProcessExecutor(
     private val execDir: Path? = null,
     private val forceNoDaemon: Boolean = false,
 ) {
-
     fun exec(
         args: List<String>,
         envExtra: Map<String, String> = emptyMap(),
         inheritIO: Boolean = true,
     ): ExecResult {
         val gradlew = findGradlew()
-        val gradlewArgs = buildList<String> {
-            if (forceNoDaemon) add("--no-daemon")
-            addAll(args)
-        }
+        val gradlewArgs =
+            buildList<String> {
+                if (forceNoDaemon) add("--no-daemon")
+                addAll(args)
+            }
         val cmd = buildCommand(gradlew, gradlewArgs)
         logCommand(cmd, forceNoDaemon)
 
@@ -68,10 +73,16 @@ internal class GradleProcessExecutor(
 
     // ---------- Windows/Unix 命令构造 ----------
 
-    private fun buildCommand(gradlew: Path, args: List<String>): List<String> {
+    private fun buildCommand(
+        gradlew: Path,
+        args: List<String>,
+    ): List<String> {
         val isWindows = gradlew.name.endsWith(".bat", ignoreCase = true)
-        return if (isWindows) buildWindowsCommand(gradlew, args)
-        else buildUnixCommand(gradlew, args)
+        return if (isWindows) {
+            buildWindowsCommand(gradlew, args)
+        } else {
+            buildUnixCommand(gradlew, args)
+        }
     }
 
     /**
@@ -82,25 +93,31 @@ internal class GradleProcessExecutor(
      * 即：/s /c 后跟一个元素。该元素首尾必须带双引号，cmd.exe 会由 /s 剥掉这一对后作为
      * 真正要执行的命令行继续解析，从而保证路径/参数里的引号语义稳定。
      */
-    private fun buildWindowsCommand(gradlew: Path, args: List<String>): List<String> {
-        val inner = buildString {
-            append('"')                               // 左首引号（被 /s 剥掉）
-            append(quoteCmdArg(gradlew.toString()))   // bat 路径（必要时自动带引号）
-            for (a in args) {
-                append(' ')
-                append(quoteCmdArg(a))
+    private fun buildWindowsCommand(
+        gradlew: Path,
+        args: List<String>,
+    ): List<String> {
+        val inner =
+            buildString {
+                append('"') // 左首引号（被 /s 剥掉）
+                append(quoteCmdArg(gradlew.toString())) // bat 路径（必要时自动带引号）
+                for (a in args) {
+                    append(' ')
+                    append(quoteCmdArg(a))
+                }
+                append('"') // 右尾引号（被 /s 剥掉）
             }
-            append('"')                               // 右尾引号（被 /s 剥掉）
-        }
         return listOf("cmd.exe", "/s", "/c", inner)
     }
 
-    private fun buildUnixCommand(gradlew: Path, args: List<String>): List<String> {
-        return ArrayList<String>(args.size + 1).apply {
+    private fun buildUnixCommand(
+        gradlew: Path,
+        args: List<String>,
+    ): List<String> =
+        ArrayList<String>(args.size + 1).apply {
             add(gradlew.toString())
             addAll(args)
         }
-    }
 
     /**
      * 给 cmd 子进程的"一段命令片段"加引号：
@@ -108,8 +125,9 @@ internal class GradleProcessExecutor(
      * - 片段内原有的 `"` 加倍成 `""`（cmd 的经典转义）。
      */
     private fun quoteCmdArg(arg: String): String {
-        val needsQuote = arg.isEmpty() ||
-            arg.any { it.isWhitespace() || it == '&' || it == '|' || it == '^' || it == '<' || it == '>' || it == '(' || it == ')' }
+        val needsQuote =
+            arg.isEmpty() ||
+                arg.any { it.isWhitespace() || it == '&' || it == '|' || it == '^' || it == '<' || it == '>' || it == '(' || it == ')' }
         val escaped = if ('"' in arg) arg.replace("\"", "\"\"") else arg
         return if (needsQuote) "\"$escaped\"" else escaped
     }
@@ -119,24 +137,33 @@ internal class GradleProcessExecutor(
     private fun pumpWithCapture(process: Process): ExecResult {
         val outBuf = StringBuilder()
         val errBuf = StringBuilder()
-        val outThread = Thread {
-            BufferedReader(InputStreamReader(process.inputStream, StandardCharsets.UTF_8)).useLines { seq ->
-                seq.forEach { line ->
-                    println(line)
-                    synchronized(outBuf) { outBuf.append(line).append('\n') }
+        val outThread =
+            Thread {
+                BufferedReader(InputStreamReader(process.inputStream, StandardCharsets.UTF_8)).useLines { seq ->
+                    seq.forEach { line ->
+                        println(line)
+                        synchronized(outBuf) { outBuf.append(line).append('\n') }
+                    }
                 }
+            }.apply {
+                isDaemon = true
+                start()
             }
-        }.apply { isDaemon = true; start() }
-        val errThread = Thread {
-            BufferedReader(InputStreamReader(process.errorStream, StandardCharsets.UTF_8)).useLines { seq ->
-                seq.forEach { line ->
-                    System.err.println(line)
-                    synchronized(errBuf) { errBuf.append(line).append('\n') }
+        val errThread =
+            Thread {
+                BufferedReader(InputStreamReader(process.errorStream, StandardCharsets.UTF_8)).useLines { seq ->
+                    seq.forEach { line ->
+                        System.err.println(line)
+                        synchronized(errBuf) { errBuf.append(line).append('\n') }
+                    }
                 }
+            }.apply {
+                isDaemon = true
+                start()
             }
-        }.apply { isDaemon = true; start() }
         val exitCode = process.waitFor()
-        outThread.join(2000); errThread.join(2000)
+        outThread.join(2000)
+        errThread.join(2000)
         return ExecResult(
             exitCode = exitCode,
             pid = process.pid(),
@@ -145,7 +172,10 @@ internal class GradleProcessExecutor(
         )
     }
 
-    private fun logCommand(cmd: List<String>, forceNoDaemon: Boolean) {
+    private fun logCommand(
+        cmd: List<String>,
+        forceNoDaemon: Boolean,
+    ) {
         System.err.println(
             buildString {
                 append("[GradleQueue] exec: ")
@@ -163,8 +193,10 @@ internal class GradleProcessExecutor(
             ?: error("Cannot find gradlew.bat or gradlew under $projectDir")
     }
 
-    private fun isRunnable(p: Path): Boolean {
-        return if (p.name.endsWith(".bat", ignoreCase = true)) p.exists()
-        else p.isExecutable() || Files.isExecutable(p)
-    }
+    private fun isRunnable(p: Path): Boolean =
+        if (p.name.endsWith(".bat", ignoreCase = true)) {
+            p.exists()
+        } else {
+            p.isExecutable() || Files.isExecutable(p)
+        }
 }

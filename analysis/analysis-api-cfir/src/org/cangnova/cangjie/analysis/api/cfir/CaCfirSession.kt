@@ -1,30 +1,27 @@
 package org.cangnova.cangjie.analysis.api.cfir
 
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-
 import com.intellij.openapi.project.Project
 import org.cangnova.cangjie.analysis.api.CaImplementationDetail
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirAnalysisScopeProvider
+import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirCDocProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirCInteropComponent
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirCompletionCandidateChecker
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirCompletionExtensionCandidateChecker
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirDataFlowProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirDefaultImportsProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirDiagnosticProvider
-import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirCDocProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirEvaluator
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirExpressionInformationProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirExpressionTypeProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirImportOptimizer
-import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirMacroExpansionMappingProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirInternalCacheStorage
+import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirMacroExpansionMappingProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirOriginalPsiProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirReferenceShortener
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirRenderer
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirResolver
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirScopeProvider
-import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirTypeScopeProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirSignatureSubstitutor
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirSourceProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirSubstitutorProvider
@@ -34,6 +31,7 @@ import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirTypeCreator
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirTypeInformationProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirTypeProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirTypeRelationChecker
+import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirTypeScopeProvider
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirVisibilityChecker
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbolProvider
 import org.cangnova.cangjie.analysis.api.impl.base.CaBaseSession
@@ -48,11 +46,12 @@ import org.cangnova.cangjie.analysis.api.platform.packages.CangJieCompositePacka
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProvider
 import org.cangnova.cangjie.analysis.api.platform.packages.createPackageProvider
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaResolutionScope
-import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
-import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaBuiltinsModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.LLResolutionFacade
 import org.cangnova.cangjie.cfir.ScopeSession
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.session.CfirSession
 
 /**
@@ -78,40 +77,40 @@ internal class CaCfirSession private constructor(
     val resolutionFacade: LLResolutionFacade,
     token: CaLifetimeToken,
     analysisSessionProvider: () -> CaCfirSession,
-    useSiteScope: CaResolutionScope
+    useSiteScope: CaResolutionScope,
 ) : CaBaseSession(
-    token = token,
-    resolver = CaCfirResolver(analysisSessionProvider),
-    symbolRelationProvider = CaCfirSymbolRelationProvider(analysisSessionProvider),
-    symbolProvider = CaCfirSymbolProvider(analysisSessionProvider),
-    symbolInformationProvider = CaCfirSymbolInformationProvider(analysisSessionProvider),
-    diagnosticProvider = CaCfirDiagnosticProvider(analysisSessionProvider),
-    scopeProvider = CaCfirScopeProvider(analysisSessionProvider),
-    typeScopeProvider = CaCfirTypeScopeProvider(analysisSessionProvider),
-    analysisScopeProvider = CaCfirAnalysisScopeProvider(analysisSessionProvider,useSiteScope),
-    defaultImportProvider = CaCfirDefaultImportsProvider( ),
-    completionCandidateChecker = CaCfirCompletionCandidateChecker(analysisSessionProvider),
-    completionExtensionCandidateChecker = CaCfirCompletionExtensionCandidateChecker(analysisSessionProvider),
-    expressionTypeProvider = CaCfirExpressionTypeProvider(analysisSessionProvider),
-    macroExpansionMappingProvider = CaCfirMacroExpansionMappingProvider(analysisSessionProvider),
-    expressionInformationProvider = CaCfirExpressionInformationProvider(analysisSessionProvider),
-    evaluator = CaCfirEvaluator(analysisSessionProvider),
-    dataFlowProvider = CaCfirDataFlowProvider(analysisSessionProvider),
-    typeProvider = CaCfirTypeProvider(analysisSessionProvider),
-    typeInformationProvider = CaCfirTypeInformationProvider(analysisSessionProvider),
-    typeRelationChecker = CaCfirTypeRelationChecker(analysisSessionProvider),
-    typeCreator = CaCfirTypeCreator(analysisSessionProvider),
-    substitutorProvider = CaCfirSubstitutorProvider(analysisSessionProvider),
-    signatureSubstitutor = CaCfirSignatureSubstitutor(analysisSessionProvider),
-    referenceShortener = CaCfirReferenceShortener(analysisSessionProvider),
-    importOptimizer = CaCfirImportOptimizer(analysisSessionProvider),
-    renderer = CaCfirRenderer(analysisSessionProvider),
-    visibilityChecker = CaCfirVisibilityChecker(analysisSessionProvider),
-    originalPsiProvider = CaCfirOriginalPsiProvider(analysisSessionProvider),
-    sourceProvider = CaCfirSourceProvider(analysisSessionProvider),
-    cInteropComponent = CaCfirCInteropComponent(analysisSessionProvider),
-    cDocProvider = CaCfirCDocProvider(analysisSessionProvider),
-) {
+        token = token,
+        resolver = CaCfirResolver(analysisSessionProvider),
+        symbolRelationProvider = CaCfirSymbolRelationProvider(analysisSessionProvider),
+        symbolProvider = CaCfirSymbolProvider(analysisSessionProvider),
+        symbolInformationProvider = CaCfirSymbolInformationProvider(analysisSessionProvider),
+        diagnosticProvider = CaCfirDiagnosticProvider(analysisSessionProvider),
+        scopeProvider = CaCfirScopeProvider(analysisSessionProvider),
+        typeScopeProvider = CaCfirTypeScopeProvider(analysisSessionProvider),
+        analysisScopeProvider = CaCfirAnalysisScopeProvider(analysisSessionProvider, useSiteScope),
+        defaultImportProvider = CaCfirDefaultImportsProvider(),
+        completionCandidateChecker = CaCfirCompletionCandidateChecker(analysisSessionProvider),
+        completionExtensionCandidateChecker = CaCfirCompletionExtensionCandidateChecker(analysisSessionProvider),
+        expressionTypeProvider = CaCfirExpressionTypeProvider(analysisSessionProvider),
+        macroExpansionMappingProvider = CaCfirMacroExpansionMappingProvider(analysisSessionProvider),
+        expressionInformationProvider = CaCfirExpressionInformationProvider(analysisSessionProvider),
+        evaluator = CaCfirEvaluator(analysisSessionProvider),
+        dataFlowProvider = CaCfirDataFlowProvider(analysisSessionProvider),
+        typeProvider = CaCfirTypeProvider(analysisSessionProvider),
+        typeInformationProvider = CaCfirTypeInformationProvider(analysisSessionProvider),
+        typeRelationChecker = CaCfirTypeRelationChecker(analysisSessionProvider),
+        typeCreator = CaCfirTypeCreator(analysisSessionProvider),
+        substitutorProvider = CaCfirSubstitutorProvider(analysisSessionProvider),
+        signatureSubstitutor = CaCfirSignatureSubstitutor(analysisSessionProvider),
+        referenceShortener = CaCfirReferenceShortener(analysisSessionProvider),
+        importOptimizer = CaCfirImportOptimizer(analysisSessionProvider),
+        renderer = CaCfirRenderer(analysisSessionProvider),
+        visibilityChecker = CaCfirVisibilityChecker(analysisSessionProvider),
+        originalPsiProvider = CaCfirOriginalPsiProvider(analysisSessionProvider),
+        sourceProvider = CaCfirSourceProvider(analysisSessionProvider),
+        cInteropComponent = CaCfirCInteropComponent(analysisSessionProvider),
+        cDocProvider = CaCfirCDocProvider(analysisSessionProvider),
+    ) {
     /**
      * 当前会话的 use-site 模块。
      */
@@ -122,13 +121,13 @@ internal class CaCfirSession private constructor(
      * 当前 use-site 模块对应的 CFIR session。
      */
     internal val cfirSession: CfirSession
-        get() = when (useSiteModule) {
-            // CJO 的 provider 查询和指针恢复属于静态声明 session，不能触发源码库视图解析。
-            is CaLibraryModule, is CaBuiltinsModule -> resolutionFacade.getSessionFor(useSiteModule)
-            else -> resolutionFacade.useSiteCfirSession
-        }
+        get() =
+            when (useSiteModule) {
+                // CJO 的 provider 查询和指针恢复属于静态声明 session，不能触发源码库视图解析。
+                is CaLibraryModule, is CaBuiltinsModule -> resolutionFacade.getSessionFor(useSiteModule)
 
-
+                else -> resolutionFacade.useSiteCfirSession
+            }
 
     /**
      * 当前 use-site 范围内的声明 provider。
@@ -140,22 +139,24 @@ internal class CaCfirSession private constructor(
      */
     val useSitePackageProvider: CangJiePackageProvider
 
-
     init {
-        useSiteScopeDeclarationProvider = CangJieCompositeDeclarationProvider.create(
-            buildList {
-                add(project.createDeclarationProvider(useSiteScope, useSiteModule))
+        useSiteScopeDeclarationProvider =
+            CangJieCompositeDeclarationProvider.create(
+                buildList {
+                    add(project.createDeclarationProvider(useSiteScope, useSiteModule))
 //                extensionTools.mapTo(this) { it.declarationProvider }
-            }
-        )
+                },
+            )
 
-        useSitePackageProvider = CangJieCompositePackageProvider.create(
-            buildList {
-                add(project.createPackageProvider(useSiteScope))
+        useSitePackageProvider =
+            CangJieCompositePackageProvider.create(
+                buildList {
+                    add(project.createPackageProvider(useSiteScope))
 //                extensionTools.mapTo(this) { it.packageProvider }
-            }
-        )
+                },
+            )
     }
+
     /**
      * public symbol 的构造统一委托给 CangJie 风格的 builder。
      *
@@ -179,7 +180,6 @@ internal class CaCfirSession private constructor(
     internal val cacheStorage by lazy {
         CaCfirInternalCacheStorage(this)
     }
-
 
     companion object {
         /**
@@ -210,7 +210,7 @@ internal class CaCfirSession private constructor(
 //                    extensionTools,
                     token,
                     analysisSessionProvider,
-                    resolutionScope
+                    resolutionScope,
                 )
             }
         }

@@ -306,17 +306,20 @@ fun addStdlibClasspathRoots(configuration: CompilerConfiguration) {
  * build/resources/test 是该 fixture 的构建副本，不能再作为第二个 SDK 加入模块图。
  */
 fun resolveStdlibRoots(): List<File> {
-    val configured = System.getProperty("cangjie.stdlib.module")?.takeIf(String::isNotBlank)
-        ?: System.getenv("CANGJIE_STDLIB_MODULE")?.takeIf(String::isNotBlank)
-    val roots = if (configured == null) {
-        listOf(File("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative"))
-    } else {
-        configured.split(File.pathSeparator).map { path ->
-            require(path.isNotBlank()) { "标准库配置不能包含空搜索根：$configured" }
-            File(path.trim())
+    val configured =
+        System.getProperty("cangjie.stdlib.module")?.takeIf(String::isNotBlank)
+            ?: System.getenv("CANGJIE_STDLIB_MODULE")?.takeIf(String::isNotBlank)
+    val roots =
+        if (configured == null) {
+            listOf(File("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative"))
+        } else {
+            configured.split(File.pathSeparator).map { path ->
+                require(path.isNotBlank()) { "标准库配置不能包含空搜索根：$configured" }
+                File(path.trim())
+            }
         }
-    }
-    return roots.map { normalizeStdlibRoot(it.absoluteFile.normalize()) }
+    return roots
+        .map { normalizeStdlibRoot(it.absoluteFile.normalize()) }
         .distinctBy { it.path }
         .onEach { root ->
             require(root.isDirectory && root.resolve("std/std.core.cjo").isFile) {

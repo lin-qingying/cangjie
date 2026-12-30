@@ -117,15 +117,17 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
     @Test
     fun `import path completion lists exported package members`() {
         val lib = "package sample.lib\npublic func helper(): Int64 { return 1 }"
-        val main = """
+        val main =
+            """
             package sample.app
             import sample.lib.
             func use(): Int64 { return 1 }
-        """.trimIndent()
-        val fixture = LspWorkspaceFixtureBuilder()
-            .source("lib.cj", lib)
-            .source("main.cj", main)
-            .build()
+            """.trimIndent()
+        val fixture =
+            LspWorkspaceFixtureBuilder()
+                .source("lib.cj", lib)
+                .source("main.cj", main)
+                .build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
                 val uri = fixture.uri("src/main.cj")
@@ -230,7 +232,8 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
      */
     @Test
     fun `prefix completion filters case sensitively and stays silent in comments and strings`() {
-        val source = """
+        val source =
+            """
             package sample.prefix
             public class Widget { public func render(): Int64 { return 1 } }
             public func buildWidget(name!: String): Widget { return Widget() }
@@ -243,7 +246,7 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
                 // comment token
                 let text = "string token"
             }
-        """.trimIndent()
+            """.trimIndent()
         val fixture = LspWorkspaceFixtureBuilder().source("main.cj", source).build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
@@ -325,20 +328,23 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
      */
     @Test
     fun `completion at at sign answers without failing the request`() {
-        val sources = listOf(
-            "annotation" to """
-                package sample.anno
-                @
-                public func fresh(): Int64 { return 1 }
-            """.trimIndent(),
-            "expression" to """
-                package sample.anno
-                public func use(): Int64 {
-                    let b = @
-                    return 1
-                }
-            """.trimIndent(),
-        )
+        val sources =
+            listOf(
+                "annotation" to
+                    """
+                    package sample.anno
+                    @
+                    public func fresh(): Int64 { return 1 }
+                    """.trimIndent(),
+                "expression" to
+                    """
+                    package sample.anno
+                    public func use(): Int64 {
+                        let b = @
+                        return 1
+                    }
+                    """.trimIndent(),
+            )
         sources.forEach { (label, source) ->
             val fixture = LspWorkspaceFixtureBuilder().source("main.cj", source).build()
             fixture.use {
@@ -349,9 +355,10 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
                     val marker = if (label == "annotation") "@\npublic" else "@\n"
                     val offset = text.indexOf('@') + 1
                     val position = LspTextDocument(uri, "cangjie", 1, text).positionAt(offset)
-                    val result = runCatching {
-                        session.completion(CompletionParams(TextDocumentIdentifier(uri), position))
-                    }
+                    val result =
+                        runCatching {
+                            session.completion(CompletionParams(TextDocumentIdentifier(uri), position))
+                        }
                     assertTrue(
                         result.isSuccess,
                         "$label 上下文的 `@` 补全不得失败（当前 StackOverflowError/Internal error）：${result.exceptionOrNull()}",
@@ -387,14 +394,15 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
      */
     @Test
     fun `enum entry completion through instance receiver uses EnumMember kind`() {
-        val source = """
+        val source =
+            """
             package sample.enumkind
             public enum Mode { | Fast | Slow }
             public func use(mode: Mode): Int64 {
                 let value = mode.
                 return 1
             }
-        """.trimIndent()
+            """.trimIndent()
         val fixture = LspWorkspaceFixtureBuilder().source("main.cj", source).build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
@@ -420,13 +428,14 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
      */
     @Test
     fun `named argument position offers parameter names`() {
-        val source = """
+        val source =
+            """
             package sample.named
             public func buildWidget(name!: String, count!: Int64): Int64 { return count }
             public func consume(): Int64 {
                 return buildWidget(name: )
             }
-        """.trimIndent()
+            """.trimIndent()
         val fixture = LspWorkspaceFixtureBuilder().source("main.cj", source).build()
         fixture.use {
             createSession(fixture.initializeParams()).use { session ->
@@ -434,10 +443,11 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
                 val text = fixture.text("src/main.cj")
                 session.openDocument(uri, text)
                 val items = itemsAt(session, uri, text, "buildWidget(name: )", "buildWidget(name: ".length)
-                val named = items.filter {
-                    it.kind == org.eclipse.lsp4j.CompletionItemKind.Property &&
-                        (it.label == "name" || it.label == "count")
-                }
+                val named =
+                    items.filter {
+                        it.kind == org.eclipse.lsp4j.CompletionItemKind.Property &&
+                            (it.label == "name" || it.label == "count")
+                    }
                 assertEquals(
                     setOf("name", "count"),
                     named.map { it.label }.toSet(),
@@ -518,7 +528,8 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
 
     private companion object {
         /** 带父类/接口与可选链接收者的成员补全源码。 */
-        val KIND_SOURCE: String = """
+        val KIND_SOURCE: String =
+            """
             package sample.kinds
 
             public interface Drawable { func draw(): Unit }
@@ -538,10 +549,11 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
                 let inherited = widget.baseMethod()
                 let opt = maybe?.render()
             }
-        """.trimIndent()
+            """.trimIndent()
 
         /** 覆盖成员、枚举、类型、表达式四个补全上下文的单一源码。 */
-        val COMPLETION_SOURCE: String = """
+        val COMPLETION_SOURCE: String =
+            """
             package sample.comp
 
             public class Widget {
@@ -575,6 +587,6 @@ class CangjieRealSemanticsCompletionCoverageTest : AbstractLspIntegrationTest() 
                 let expanded = 
                 let text = "abc"
             }
-        """.trimIndent()
+            """.trimIndent()
     }
 }

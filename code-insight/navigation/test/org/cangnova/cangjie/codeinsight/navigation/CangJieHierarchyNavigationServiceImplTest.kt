@@ -26,9 +26,10 @@ import org.junit.jupiter.api.Test
  * - 向下 Go to Implementations：直接/传递子类、`type` 别名链、`extend T <: I` 及其子类传播、函数重载隔离、存在性早停。
  */
 @OptIn(CaExperimentalApi::class)
-class CangJieHierarchyNavigationServiceImplTest : AbstractAnalysisApiExecutionTest(
-    "code-insight/navigation/testData/hierarchy",
-) {
+class CangJieHierarchyNavigationServiceImplTest :
+    AbstractAnalysisApiExecutionTest(
+        "code-insight/navigation/testData/hierarchy",
+    ) {
     override val configurator = CaCfirStandaloneAnalysisApiTestConfigurator
 
     @Test
@@ -67,12 +68,14 @@ class CangJieHierarchyNavigationServiceImplTest : AbstractAnalysisApiExecutionTe
 
         // 2. 向上：成员函数 / 属性 / 属性访问器 / extend 实现 / redef 静态方法
         val greeterGreet = findFunc(greeter, "greet")
-        val baseGreetString = baseGreeter.declarations
-            .filterIsInstance<CjNamedFunction>()
-            .single { it.name == "greet" && it.valueParameters.singleOrNull()?.name == "name" }
-        val baseGreetCount = baseGreeter.declarations
-            .filterIsInstance<CjNamedFunction>()
-            .single { it.name == "greet" && it.valueParameters.singleOrNull()?.name == "count" }
+        val baseGreetString =
+            baseGreeter.declarations
+                .filterIsInstance<CjNamedFunction>()
+                .single { it.name == "greet" && it.valueParameters.singleOrNull()?.name == "name" }
+        val baseGreetCount =
+            baseGreeter.declarations
+                .filterIsInstance<CjNamedFunction>()
+                .single { it.name == "greet" && it.valueParameters.singleOrNull()?.name == "count" }
         val leafGreet = findFunc(leafGreeter, "greet")
         val extendGreet = findFunc(extendDecl, "greet")
 
@@ -168,10 +171,11 @@ class CangJieHierarchyNavigationServiceImplTest : AbstractAnalysisApiExecutionTe
 
         // 5. 早停契约验证：processor 返回 false 时必须立即终止
         var visitedCount = 0
-        val completed = service.processOverridingMembers(greeterGreet, scope, deep = true) {
-            visitedCount++
-            false
-        }
+        val completed =
+            service.processOverridingMembers(greeterGreet, scope, deep = true) {
+                visitedCount++
+                false
+            }
         assertFalse(completed, "processor 返回 false 时应早停返回 false")
         assertEquals(1, visitedCount, "命中第一个后即应停止回调")
     }
@@ -204,12 +208,18 @@ class CangJieHierarchyNavigationServiceImplTest : AbstractAnalysisApiExecutionTe
         return result
     }
 
-    private inline fun <reified T : CjTypeStatement> findType(file: CjFile, name: String): T =
-        PsiTreeUtil.findChildrenOfType(file, T::class.java).single { it.name == name }
+    private inline fun <reified T : CjTypeStatement> findType(
+        file: CjFile,
+        name: String,
+    ): T = PsiTreeUtil.findChildrenOfType(file, T::class.java).single { it.name == name }
 
-    private fun findFunc(owner: CjTypeStatement, name: String): CjNamedFunction =
-        owner.declarations.filterIsInstance<CjNamedFunction>().single { it.name == name }
+    private fun findFunc(
+        owner: CjTypeStatement,
+        name: String,
+    ): CjNamedFunction = owner.declarations.filterIsInstance<CjNamedFunction>().single { it.name == name }
 
-    private fun findProp(owner: CjTypeStatement, name: String): CjProperty =
-        owner.declarations.filterIsInstance<CjProperty>().single { it.name == name }
+    private fun findProp(
+        owner: CjTypeStatement,
+        name: String,
+    ): CjProperty = owner.declarations.filterIsInstance<CjProperty>().single { it.name == name }
 }

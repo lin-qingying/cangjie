@@ -121,7 +121,10 @@ class LspTextEditsComputerTest {
     /**
      * 把编辑应用到文本（按起始 offset 倒序，避免前序编辑影响后序坐标）。
      */
-    private fun apply(text: String, edits: List<TextEdit>): String {
+    private fun apply(
+        text: String,
+        edits: List<TextEdit>,
+    ): String {
         var result = text
         edits
             .sortedByDescending { LspTextDocument.offsetAt(text, it.range.start) }
@@ -136,6 +139,5 @@ class LspTextEditsComputerTest {
     /**
      * 构造测试用文档快照。
      */
-    private fun document(text: String): LspTextDocument =
-        LspTextDocument("file:///edit.cj", "cangjie", 1, text)
+    private fun document(text: String): LspTextDocument = LspTextDocument("file:///edit.cj", "cangjie", 1, text)
 }

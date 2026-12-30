@@ -17,6 +17,7 @@ import kotlin.test.assertTrue
 /** 公共修饰符写入器必须直接生成可重新解析的源码，不能依赖 IDE 格式化补分隔空白。 */
 class ModifierEditingTest : CjParsingTestCase("", "cj", CangJieFileType.INSTANCE, CangJieParserDefinition()) {
     @BeforeEach fun setUpFixture() = setUp()
+
     @AfterEach fun tearDownFixture() = tearDown()
 
     @Test

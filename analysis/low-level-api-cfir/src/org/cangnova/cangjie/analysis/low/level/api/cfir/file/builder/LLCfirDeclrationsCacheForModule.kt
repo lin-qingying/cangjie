@@ -17,8 +17,8 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveCompo
 import org.cangnova.cangjie.analysis.low.level.api.cfir.statistics.LLStatisticsOnlyApi
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
+import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
@@ -163,21 +163,24 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
         return ModuleFileCacheVersion(rawFilesVersion.get(), publication.modificationCount, publication.snapshot != null)
     }
 
-    override fun getExtendSourcesVersion(): ModuleExtendSourcesVersion = synchronized(cacheWriteLock) {
-        val publication = moduleComponents.macroSemanticSnapshotStore.publicationState()
-        ModuleExtendSourcesVersion(rawExtendSourcesVersion.get(), publication.modificationCount, publication.snapshot != null)
-    }
+    override fun getExtendSourcesVersion(): ModuleExtendSourcesVersion =
+        synchronized(cacheWriteLock) {
+            val publication = moduleComponents.macroSemanticSnapshotStore.publicationState()
+            ModuleExtendSourcesVersion(rawExtendSourcesVersion.get(), publication.modificationCount, publication.snapshot != null)
+        }
 
     override fun getExtendSourcesSnapshot(): ModuleExtendSourcesSnapshot {
         // 发布锁只捕获表与计数；一致性验证和声明读取在锁外完成，不能在叶子锁内调用解析器。
-        val (publication, rawSnapshot) = synchronized(cacheWriteLock) {
-            moduleComponents.macroSemanticSnapshotStore.publicationState() to
-                (rawExtendSourcesVersion.get() to cjFileToSource.values.distinct())
-        }
-        val files = publication.snapshot?.files ?: rawSnapshot.second.map { source ->
-            requireConsistentOrInvalidateStaleSession(source)
-            source.cfirFile
-        }
+        val (publication, rawSnapshot) =
+            synchronized(cacheWriteLock) {
+                moduleComponents.macroSemanticSnapshotStore.publicationState() to
+                    (rawExtendSourcesVersion.get() to cjFileToSource.values.distinct())
+            }
+        val files =
+            publication.snapshot?.files ?: rawSnapshot.second.map { source ->
+                requireConsistentOrInvalidateStaleSession(source)
+                source.cfirFile
+            }
         return ModuleExtendSourcesSnapshot(
             ModuleExtendSourcesVersion(rawSnapshot.first, publication.modificationCount, publication.snapshot != null),
             files.filter { it.hasTopLevelExtends() },
@@ -202,7 +205,10 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
      *
      * 宏语义快照属于 provider 的 expanded 视图，不能替换这份按 PSI 身份映射的源树。
      */
-    override fun fileCached(file: CjFile, createValue: () -> LLCfirFileSourceGeneration): CfirFile {
+    override fun fileCached(
+        file: CjFile,
+        createValue: () -> LLCfirFileSourceGeneration,
+    ): CfirFile {
         val suppliedProduct = file.compilationParsingResultOrNull()
         // 目标树的请求只属于该产品；已经退休的目标不能以 origin 身份命中新一代缓存。
         if (suppliedProduct != null && !suppliedProduct.isCurrent()) throw LLCfirSourcePsiInvalidatedException()
@@ -214,27 +220,28 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
         }
 
         val fileLock = fileCreationLocks.computeIfAbsent(origin) { Any() }
-        val entry = synchronized(fileLock) {
-            cjFileToSource[origin]?.let { return@synchronized it }
-            val epochBefore = invalidateEpoch.get()
-            val created = createValue()
-            check(created.product.originFile === origin)
-            created.requireConsistentInput(moduleComponents.session)
-            created.registerDeclarationOwners()
-            synchronized(cacheWriteLock) {
-                if (invalidateEpoch.get() != epochBefore) {
-                    // 构建期间发生了全局 raw 失效，不污染已清空的表；直接返回当前最新或本次构建结果。
-                    cjFileToSource[origin] ?: created
-                } else {
-                    // 先写 product.file 再写 origin，保证无锁读路径看到 origin 时 product.file 已可见。
-                    cjFileToSource[created.product.file] = created
-                    cjFileToSource[origin] = created
-                    rawFilesVersion.incrementAndGet()
-                    if (created.cfirFile.hasTopLevelExtends()) rawExtendSourcesVersion.incrementAndGet()
-                    created
+        val entry =
+            synchronized(fileLock) {
+                cjFileToSource[origin]?.let { return@synchronized it }
+                val epochBefore = invalidateEpoch.get()
+                val created = createValue()
+                check(created.product.originFile === origin)
+                created.requireConsistentInput(moduleComponents.session)
+                created.registerDeclarationOwners()
+                synchronized(cacheWriteLock) {
+                    if (invalidateEpoch.get() != epochBefore) {
+                        // 构建期间发生了全局 raw 失效，不污染已清空的表；直接返回当前最新或本次构建结果。
+                        cjFileToSource[origin] ?: created
+                    } else {
+                        // 先写 product.file 再写 origin，保证无锁读路径看到 origin 时 product.file 已可见。
+                        cjFileToSource[created.product.file] = created
+                        cjFileToSource[origin] = created
+                        rawFilesVersion.incrementAndGet()
+                        if (created.cfirFile.hasTopLevelExtends()) rawExtendSourcesVersion.incrementAndGet()
+                        created
+                    }
                 }
             }
-        }
         return validateAndExtractCfirFile(entry, suppliedProduct)
     }
 
@@ -300,14 +307,18 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
         return cjFileToSource[psiFile]?.compilationElement(element, moduleComponents.session)
     }
 
-    override fun getFileSourceForModification(originFile: CjFile): LLCfirFileSourceGeneration? = synchronized(cacheWriteLock) {
-        cjFileToSource[originFile]?.also {
-            check(it.product.originFile === originFile)
-            it.requireConsistentConfiguration(moduleComponents.session)
+    override fun getFileSourceForModification(originFile: CjFile): LLCfirFileSourceGeneration? =
+        synchronized(cacheWriteLock) {
+            cjFileToSource[originFile]?.also {
+                check(it.product.originFile === originFile)
+                it.requireConsistentConfiguration(moduleComponents.session)
+            }
         }
-    }
 
-    override fun replaceFileSource(previous: LLCfirFileSourceGeneration, next: LLCfirFileSourceGeneration): Unit =
+    override fun replaceFileSource(
+        previous: LLCfirFileSourceGeneration,
+        next: LLCfirFileSourceGeneration,
+    ): Unit =
         synchronized(cacheWriteLock) {
             check(previous.cfirFile === next.cfirFile && previous.product.originFile === next.product.originFile)
             check(cjFileToSource[previous.product.originFile] === previous && cjFileToSource[previous.product.file] === previous)
@@ -321,10 +332,11 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
         }
 
     override fun originalSource(source: AbstractCjSourceElement): AbstractCjSourceElement? {
-        val syntax = when (source) {
-            is org.cangnova.cangjie.source.CjSourceElement -> source
-            is org.cangnova.cangjie.source.CjOffsetsOnlySourceElement -> source.sourceAnchor ?: return null
-        }
+        val syntax =
+            when (source) {
+                is org.cangnova.cangjie.source.CjSourceElement -> source
+                is org.cangnova.cangjie.source.CjOffsetsOnlySourceElement -> source.sourceAnchor ?: return null
+            }
         val file = syntax.psi?.containingFile as? CjFile ?: return null
         val snapshot = moduleComponents.macroSemanticSnapshotStore.snapshot
         if (snapshot?.fileForSource(file) != null) {
@@ -379,24 +391,26 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
     private fun CfirFile.containsDeclarationInSkeleton(declaration: CfirDeclaration): Boolean {
         val targetPsi = declaration.psi ?: return false
         var found = false
-        accept(object : CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                if (found) return
-                if (element === declaration) {
-                    found = true
-                    return
+        accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (found) return
+                    if (element === declaration) {
+                        found = true
+                        return
+                    }
+                    // 只访问目标声明的源码祖先路径，避免扫描兄弟声明正在解析的可变正文。
+                    if (element is CfirDeclaration && element !== this@containsDeclarationInSkeleton) {
+                        val sourcePsi = element.psi
+                        if (sourcePsi != null && !PsiTreeUtil.isAncestor(sourcePsi, targetPsi, false)) return
+                    }
+                    if (element is CfirBlock || element is CfirLazyBlock || element is CfirExpression || element is CfirLazyExpression) {
+                        return
+                    }
+                    element.acceptChildren(this)
                 }
-                // 只访问目标声明的源码祖先路径，避免扫描兄弟声明正在解析的可变正文。
-                if (element is CfirDeclaration && element !== this@containsDeclarationInSkeleton) {
-                    val sourcePsi = element.psi
-                    if (sourcePsi != null && !PsiTreeUtil.isAncestor(sourcePsi, targetPsi, false)) return
-                }
-                if (element is CfirBlock || element is CfirLazyBlock || element is CfirExpression || element is CfirLazyExpression) {
-                    return
-                }
-                element.acceptChildren(this)
-            }
-        })
+            },
+        )
         return found
     }
 

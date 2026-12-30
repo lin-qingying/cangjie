@@ -19,9 +19,10 @@ import org.junit.jupiter.api.Test
  * 不为字段/属性插入括号，且在完整补全管线中稳定排在同名或同前缀顶层声明之前。
  */
 @OptIn(CaExperimentalApi::class)
-class CfirImplicitMemberCompletionSectionTest : AbstractAnalysisApiExecutionTest(
-    "code-insight/completion/testData/sections",
-) {
+class CfirImplicitMemberCompletionSectionTest :
+    AbstractAnalysisApiExecutionTest(
+        "code-insight/completion/testData/sections",
+    ) {
     override val configurator = CaCfirStandaloneAnalysisApiTestConfigurator
 
     @Test

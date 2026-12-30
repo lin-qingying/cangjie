@@ -7,23 +7,22 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFileSystemItem
 import com.intellij.psi.PsiManager
-import com.intellij.psi.PsiReference
 import com.intellij.psi.PsiPolyVariantReferenceBase
+import com.intellij.psi.PsiReference
 import com.intellij.psi.ResolveResult
 import com.intellij.psi.impl.cache.CacheManager
 import com.intellij.psi.impl.source.tree.LeafPsiElement
-import org.cangnova.cangjie.psi.CangJieResolveResult
 import com.intellij.psi.search.GlobalSearchScope
 import com.intellij.psi.search.LocalSearchScope
 import com.intellij.psi.search.SearchScope
 import com.intellij.psi.search.UsageSearchContext
 import com.intellij.psi.search.searches.ReferencesSearch
-import com.intellij.openapi.util.TextRange
 import com.intellij.util.IncorrectOperationException
 import com.intellij.util.Processor
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleProvider
@@ -31,6 +30,7 @@ import org.cangnova.cangjie.idea.references.CangJieReferenceSearchSupport
 import org.cangnova.cangjie.lang.CangJieFileType
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
+import org.cangnova.cangjie.psi.CangJieResolveResult
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjEnum
 import org.cangnova.cangjie.psi.CjFile
@@ -90,11 +90,12 @@ class CangJieReferencesSearchExecutor :
             is GlobalSearchScope -> {
                 // `std.core.Option` 可以通过 `?T` 语法糖隐式使用，文件中不一定包含标识符文本 `Option`，
                 // 因此不能用 WordIndex 按 `Option` 过滤掉只含 `?` 的文件，改走全源码集合并由文本含 `?` 快速剪枝。
-                val wordIndexFiles = if (searchOptionSugar) {
-                    null
-                } else {
-                    findCandidateFilesViaWordIndex(target.project, effectiveScope, baseSearchNames)
-                }
+                val wordIndexFiles =
+                    if (searchOptionSugar) {
+                        null
+                    } else {
+                        findCandidateFilesViaWordIndex(target.project, effectiveScope, baseSearchNames)
+                    }
                 if (wordIndexFiles != null) {
                     for (virtualFile in wordIndexFiles) {
                         ProgressManager.checkCanceled()
@@ -111,10 +112,12 @@ class CangJieReferencesSearchExecutor :
                         }
                     }
                 } else {
-                    val sourceItems = target.project.getService(CaModuleProvider::class.java)
-                        ?.snapshot
-                        ?.allSourceFiles
-                        .orEmpty()
+                    val sourceItems =
+                        target.project
+                            .getService(CaModuleProvider::class.java)
+                            ?.snapshot
+                            ?.allSourceFiles
+                            .orEmpty()
 
                     for (item in sourceItems) {
                         ProgressManager.checkCanceled()
@@ -260,11 +263,12 @@ class CangJieReferencesSearchExecutor :
             // `?T` 语法糖在源码上不挂接 `PsiReference`（避免光标放在 `T` 或 `?` 上误跳转到 `Option`），
             // 仅在主动查找 `std.core.Option` 的使用者时，以 `?` 记号范围向 Find Usages 产出命中。
             val questionMark = element.node.findChildByType(org.cangnova.cangjie.lexer.CjTokens.QUEST)
-            val range = if (questionMark != null) {
-                TextRange.from(questionMark.startOffset - element.textRange.startOffset, questionMark.textLength)
-            } else {
-                TextRange.from(0, minOf(1, element.textLength))
-            }
+            val range =
+                if (questionMark != null) {
+                    TextRange.from(questionMark.startOffset - element.textRange.startOffset, questionMark.textLength)
+                } else {
+                    TextRange.from(0, minOf(1, element.textLength))
+                }
             if (!consumer.process(OptionSugarUsageReference(element, range, target))) {
                 return false
             }
@@ -294,19 +298,25 @@ class CangJieReferencesSearchExecutor :
         return true
     }
 
-    private fun CjFile.mayContainTargetOrOptionSugar(names: Set<String>, searchOptionSugar: Boolean): Boolean {
+    private fun CjFile.mayContainTargetOrOptionSugar(
+        names: Set<String>,
+        searchOptionSugar: Boolean,
+    ): Boolean {
         if (mayContainAnyName(names)) return true
         return searchOptionSugar && text.contains('?')
     }
 
     private fun isStdCoreOptionTarget(target: PsiElement): Boolean {
-        val declaration = CangJieReferenceProvidersService.getInstance(target.project)
-            .getNamedDeclarationTarget(target) as? CjEnum
-            ?: (target.originalElement as? CjEnum)
-            ?: return false
+        val declaration =
+            CangJieReferenceProvidersService
+                .getInstance(target.project)
+                .getNamedDeclarationTarget(target) as? CjEnum
+                ?: (target.originalElement as? CjEnum)
+                ?: return false
         if (declaration.name != "Option") return false
-        val fqName = declaration.fqName
-            ?: CangJieReferenceProvidersService.getInstance(target.project).getDeclarationFqName(declaration)
+        val fqName =
+            declaration.fqName
+                ?: CangJieReferenceProvidersService.getInstance(target.project).getDeclarationFqName(declaration)
         return fqName == STD_CORE_OPTION_FQ_NAME
     }
 
@@ -327,16 +337,17 @@ class CangJieReferencesSearchExecutor :
         val files = LinkedHashSet<VirtualFile>()
         for (name in baseSearchNames) {
             ProgressManager.checkCanceled()
-            val matched = try {
-                cacheManager.getVirtualFilesWithWord(
-                    name,
-                    UsageSearchContext.IN_CODE,
-                    scope,
-                    true,
-                )
-            } catch (_: UnsupportedOperationException) {
-                return null
-            }
+            val matched =
+                try {
+                    cacheManager.getVirtualFilesWithWord(
+                        name,
+                        UsageSearchContext.IN_CODE,
+                        scope,
+                        true,
+                    )
+                } catch (_: UnsupportedOperationException) {
+                    return null
+                }
             files.addAll(matched)
         }
         return files
@@ -356,9 +367,7 @@ class CangJieReferencesSearchExecutor :
     /**
      * 通过文件文本快速判断文件中是否可能出现任一搜索名。
      */
-    private fun CjFile.mayContainAnyName(names: Set<String>): Boolean {
-        return names.any(text::contains)
-    }
+    private fun CjFile.mayContainAnyName(names: Set<String>): Boolean = names.any(text::contains)
 
     private companion object {
         private val STD_CORE_OPTION_FQ_NAME = FqName("std.core.Option")
@@ -374,8 +383,7 @@ private class OptionSugarUsageReference(
     rangeInElement: TextRange,
     private val optionTarget: PsiElement,
 ) : PsiPolyVariantReferenceBase<CjOptionType>(element, rangeInElement, true) {
-    override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> =
-        arrayOf(CangJieResolveResult(optionTarget))
+    override fun multiResolve(incompleteCode: Boolean): Array<ResolveResult> = arrayOf(CangJieResolveResult(optionTarget))
 
     override fun resolve(): PsiElement = optionTarget
 

@@ -74,7 +74,5 @@ class CjVarOrEnumPattern : CjCasePattern<CangJieVarOrEnumPatternStub>, PsiNameId
     /**
      * 歧义模式在决议为绑定变量时，use-scope 由所属模式宿主统一裁剪，避免退化为全项目搜索。
      */
-    override fun getUseScope(): SearchScope {
-        return computeCangJiePatternUseScope(this, super.getUseScope())
-    }
+    override fun getUseScope(): SearchScope = computeCangJiePatternUseScope(this, super.getUseScope())
 }

@@ -23,21 +23,22 @@ class ModCommandDataTest {
      */
     @Test
     fun `all variants round trip through json`() {
-        val values: List<ModCommandData> = listOf(
-            ModCommandData.Nothing,
-            ModCommandData.Composite(
-                listOf(
-                    ModCommandData.UpdateFileText(uri, 2, "old", "new"),
-                    ModCommandData.CreateFile("file:///workspace/new.cj", ModCommandData.CreateFile.Content.Text("content")),
-                    ModCommandData.CreateFile("file:///workspace/dir", ModCommandData.CreateFile.Content.Directory),
-                    ModCommandData.CreateFile("file:///workspace/bin", ModCommandData.CreateFile.Content.Binary("AQID")),
-                    ModCommandData.DeleteFile(uri),
-                    ModCommandData.MoveFile(uri, "file:///workspace/moved.cj"),
-                    ModCommandData.Navigate(uri, 3, 1, 4, 2),
-                    ModCommandData.DisplayMessage("done", ModDisplayMessage.MessageKind.INFORMATION),
+        val values: List<ModCommandData> =
+            listOf(
+                ModCommandData.Nothing,
+                ModCommandData.Composite(
+                    listOf(
+                        ModCommandData.UpdateFileText(uri, 2, "old", "new"),
+                        ModCommandData.CreateFile("file:///workspace/new.cj", ModCommandData.CreateFile.Content.Text("content")),
+                        ModCommandData.CreateFile("file:///workspace/dir", ModCommandData.CreateFile.Content.Directory),
+                        ModCommandData.CreateFile("file:///workspace/bin", ModCommandData.CreateFile.Content.Binary("AQID")),
+                        ModCommandData.DeleteFile(uri),
+                        ModCommandData.MoveFile(uri, "file:///workspace/moved.cj"),
+                        ModCommandData.Navigate(uri, 3, 1, 4, 2),
+                        ModCommandData.DisplayMessage("done", ModDisplayMessage.MessageKind.INFORMATION),
+                    ),
                 ),
-            ),
-        )
+            )
 
         values.forEach { value ->
             assertEquals(value, ModCommandData.parse(value.toJson()), "JSON 往返不一致：$value")
@@ -52,7 +53,10 @@ class ModCommandDataTest {
         val data = ModCommandData.UpdateFileText(uri, null, "a", "b")
 
         assertEquals(data, ModCommandData.parse(data.toJson().toString()))
-        assertEquals(data, ModCommandData.parse(mapOf("kind" to "updateFileText", "documentUri" to uri, "oldText" to "a", "newText" to "b")))
+        assertEquals(
+            data,
+            ModCommandData.parse(mapOf("kind" to "updateFileText", "documentUri" to uri, "oldText" to "a", "newText" to "b")),
+        )
         assertNull(ModCommandData.parse(null))
         assertNull(ModCommandData.parse("not json"))
         assertNull(ModCommandData.parse("{}"))
@@ -86,13 +90,14 @@ class ModCommandDataTest {
      */
     @Test
     fun `resource operations determine document changes requirement`() {
-        val composite = ModCommandData.Composite(
-            listOf(
-                ModCommandData.CreateFile("file:///a", ModCommandData.CreateFile.Content.Directory),
-                ModCommandData.DeleteFile("file:///b"),
-                ModCommandData.MoveFile("file:///c", "file:///d"),
-            ),
-        )
+        val composite =
+            ModCommandData.Composite(
+                listOf(
+                    ModCommandData.CreateFile("file:///a", ModCommandData.CreateFile.Content.Directory),
+                    ModCommandData.DeleteFile("file:///b"),
+                    ModCommandData.MoveFile("file:///c", "file:///d"),
+                ),
+            )
 
         assertEquals(setOf("create", "delete", "rename"), composite.requiredResourceOperations())
         assertTrue(composite.requiresDocumentChanges())
@@ -116,20 +121,29 @@ class ModCommandDataTest {
         assertTrue(ModCommandData.UpdateFileText(uri, 1, "old", "new").isApplicableTo(store))
         assertFalse(ModCommandData.UpdateFileText(uri, 2, "old", "new").isApplicableTo(store))
         assertFalse(ModCommandData.UpdateFileText(uri, 1, "stale", "new").isApplicableTo(store))
-        assertFalse(ModCommandData.UpdateFileText(uri, 1, "old", "new").copy(documentVersion = null).copy(oldText = "stale").isApplicableTo(store), "无版本号时仍需校验旧文本")
+        assertFalse(
+            ModCommandData
+                .UpdateFileText(uri, 1, "old", "new")
+                .copy(documentVersion = null)
+                .copy(oldText = "stale")
+                .isApplicableTo(store),
+            "无版本号时仍需校验旧文本",
+        )
 
-        val chained = ModCommandData.Composite(
-            listOf(
-                ModCommandData.UpdateFileText(uri, 1, "old", "new"),
-                ModCommandData.UpdateFileText(uri, 1, "new", "newer"),
-            ),
-        )
-        val disconnected = ModCommandData.Composite(
-            listOf(
-                ModCommandData.UpdateFileText(uri, 1, "old", "new"),
-                ModCommandData.UpdateFileText(uri, 1, "old", "newer"),
-            ),
-        )
+        val chained =
+            ModCommandData.Composite(
+                listOf(
+                    ModCommandData.UpdateFileText(uri, 1, "old", "new"),
+                    ModCommandData.UpdateFileText(uri, 1, "new", "newer"),
+                ),
+            )
+        val disconnected =
+            ModCommandData.Composite(
+                listOf(
+                    ModCommandData.UpdateFileText(uri, 1, "old", "new"),
+                    ModCommandData.UpdateFileText(uri, 1, "old", "newer"),
+                ),
+            )
         assertTrue(chained.isApplicableTo(store))
         assertFalse(disconnected.isApplicableTo(store))
     }

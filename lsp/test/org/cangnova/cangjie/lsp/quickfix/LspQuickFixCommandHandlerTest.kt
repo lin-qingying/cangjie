@@ -1,10 +1,6 @@
 package org.cangnova.cangjie.lsp.quickfix
 
 import com.intellij.modcommand.ModDisplayMessage
-import java.lang.reflect.Proxy
-import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ExecutionException
-import java.util.concurrent.TimeUnit
 import org.cangnova.cangjie.lsp.state.LspDocumentStore
 import org.eclipse.lsp4j.ApplyWorkspaceEditParams
 import org.eclipse.lsp4j.ApplyWorkspaceEditResponse
@@ -12,12 +8,16 @@ import org.eclipse.lsp4j.ShowDocumentParams
 import org.eclipse.lsp4j.TextDocumentEdit
 import org.eclipse.lsp4j.TextDocumentItem
 import org.eclipse.lsp4j.jsonrpc.ResponseErrorException
+import org.eclipse.lsp4j.services.LanguageClient
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import org.eclipse.lsp4j.services.LanguageClient
+import java.lang.reflect.Proxy
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
 
 /**
  * quick-fix 命令执行器的单元测试。
@@ -110,9 +110,11 @@ class LspQuickFixCommandHandlerTest {
         val client = fakeClient(captured)
         val handler = handler(store = store, client = client)
 
-        val result = handler.applyModCommand(
-            arguments(ModCommandData.UpdateFileText(uri, 1, "abc", "abd")),
-        ).get(1, TimeUnit.SECONDS)
+        val result =
+            handler
+                .applyModCommand(
+                    arguments(ModCommandData.UpdateFileText(uri, 1, "abc", "abd")),
+                ).get(1, TimeUnit.SECONDS)
 
         assertTrue(result is ApplyWorkspaceEditResponse)
         assertEquals(1, captured.size, "必须恰好发起一次 workspace/applyEdit")
@@ -122,11 +124,12 @@ class LspQuickFixCommandHandlerTest {
         val textDocumentEdit = documentChanges.single().left as TextDocumentEdit
         assertEquals(1, textDocumentEdit.textDocument.version)
         val textEdit = textDocumentEdit.edits.single().left
-        val applied = "abc".replaceRange(
-            textEdit.range.start.character,
-            textEdit.range.end.character,
-            textEdit.newText,
-        )
+        val applied =
+            "abc".replaceRange(
+                textEdit.range.start.character,
+                textEdit.range.end.character,
+                textEdit.newText,
+            )
         assertEquals("abd", applied)
     }
 
@@ -136,15 +139,18 @@ class LspQuickFixCommandHandlerTest {
     @Test
     fun `display message completes without apply edit capability`() {
         val captured = mutableListOf<ApplyWorkspaceEditParams>()
-        val handler = handler(
-            store = store("current"),
-            client = fakeClient(captured),
-            supportsApplyEdit = { false },
-        )
+        val handler =
+            handler(
+                store = store("current"),
+                client = fakeClient(captured),
+                supportsApplyEdit = { false },
+            )
 
-        val result = handler.applyModCommand(
-            arguments(ModCommandData.DisplayMessage("hello", ModDisplayMessage.MessageKind.INFORMATION)),
-        ).get(1, TimeUnit.SECONDS)
+        val result =
+            handler
+                .applyModCommand(
+                    arguments(ModCommandData.DisplayMessage("hello", ModDisplayMessage.MessageKind.INFORMATION)),
+                ).get(1, TimeUnit.SECONDS)
 
         assertEquals(true, result)
         assertTrue(captured.isEmpty(), "DisplayMessage 不应触发 applyEdit")
@@ -159,20 +165,22 @@ class LspQuickFixCommandHandlerTest {
         supportsApplyEdit: () -> Boolean = { true },
         supportsDocumentChanges: () -> Boolean = { true },
         supportsResourceOperation: (String) -> Boolean = { true },
-    ): LspQuickFixCommandHandler = LspQuickFixCommandHandler(
-        documentStore = store,
-        clientProvider = { client },
-        supportsApplyEdit = supportsApplyEdit,
-        supportsDocumentChanges = supportsDocumentChanges,
-        supportsResourceOperation = supportsResourceOperation,
-    )
+    ): LspQuickFixCommandHandler =
+        LspQuickFixCommandHandler(
+            documentStore = store,
+            clientProvider = { client },
+            supportsApplyEdit = supportsApplyEdit,
+            supportsDocumentChanges = supportsDocumentChanges,
+            supportsResourceOperation = supportsResourceOperation,
+        )
 
     /**
      * 构造只有一个打开文档的文档存储。
      */
-    private fun store(text: String): LspDocumentStore = LspDocumentStore().apply {
-        open(TextDocumentItem(uri, "cangjie", 1, text))
-    }
+    private fun store(text: String): LspDocumentStore =
+        LspDocumentStore().apply {
+            open(TextDocumentItem(uri, "cangjie", 1, text))
+        }
 
     /**
      * 把命令数据编码为 executeCommand 实参形态。
@@ -187,9 +195,10 @@ class LspQuickFixCommandHandlerTest {
         arguments: List<Any>,
         expectedMessage: String,
     ) {
-        val exception = assertThrows(ExecutionException::class.java) {
-            handler.applyModCommand(arguments).get(1, TimeUnit.SECONDS)
-        }
+        val exception =
+            assertThrows(ExecutionException::class.java) {
+                handler.applyModCommand(arguments).get(1, TimeUnit.SECONDS)
+            }
         val error = exception.cause as ResponseErrorException
         val message = error.responseError.message
         assertTrue(message.contains(expectedMessage), "期望错误消息含 `$expectedMessage`，实际：$message")
@@ -209,12 +218,29 @@ class LspQuickFixCommandHandlerTest {
                     CompletableFuture.completedFuture(ApplyWorkspaceEditResponse(true))
                 }
 
-                "showMessage" -> CompletableFuture.completedFuture(null)
-                "showDocument" -> CompletableFuture.completedFuture(null)
-                "toString" -> "FakeLanguageClient"
-                "hashCode" -> System.identityHashCode(captured)
-                "equals" -> false
-                else -> throw UnsupportedOperationException("Unexpected client call: ${method.name}")
+                "showMessage" -> {
+                    CompletableFuture.completedFuture(null)
+                }
+
+                "showDocument" -> {
+                    CompletableFuture.completedFuture(null)
+                }
+
+                "toString" -> {
+                    "FakeLanguageClient"
+                }
+
+                "hashCode" -> {
+                    System.identityHashCode(captured)
+                }
+
+                "equals" -> {
+                    false
+                }
+
+                else -> {
+                    throw UnsupportedOperationException("Unexpected client call: ${method.name}")
+                }
             }
         } as LanguageClient
 }
