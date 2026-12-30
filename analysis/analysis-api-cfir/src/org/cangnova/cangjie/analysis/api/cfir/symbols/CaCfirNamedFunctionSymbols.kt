@@ -14,6 +14,7 @@ import org.cangnova.cangjie.analysis.api.cfir.psiBasedDefaultCaModality
 import org.cangnova.cangjie.analysis.api.cfir.psiBasedVisibility
 import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirMemberFunctionSymbolPointer
 import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirTopLevelFunctionSymbolPointer
+import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirTopLevelMacroSymbolPointer
 import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.createOwnerPointer
 import org.cangnova.cangjie.analysis.api.cfir.visibilityByModifiers
 import org.cangnova.cangjie.analysis.api.impl.base.util.callableId
@@ -631,12 +632,20 @@ internal class CaCfirMacroSymbol private constructor(
     override val modalityExplicitness: CaModifierExplicitness
         get() = withValidityAssertion { status.asPublicModalityExplicitness() }
 
-    /**
-     * macro 当前没有稳定 pointer。
-     */
-    override fun createPointer(): CaSymbolPointer<CaFunctionSymbol> = withValidityAssertion {
-        error("Macro symbol cannot create a stable pointer")
-    }
+    /** 源码宏保存真实 PSI 指针；库宏保留顶层 callable 身份和完整签名。 */
+    @OptIn(CaImplementationDetail::class)
+    override fun createPointer(): CaSymbolPointer<CaMacroSymbol> =
+        withValidityAssertion {
+            psiBasedSymbolPointerOfTypeIfSource<CaMacroSymbol> { psi ->
+                (psi as? CjMacroDeclaration)?.symbol
+            }?.let { return it }
+            require(location == CaSymbolLocation.TOP_LEVEL) { "Unsupported library macro location: $location" }
+            CaCfirTopLevelMacroSymbolPointer(
+                cfirSymbol.callableId,
+                CfirCallableSignature.createSignature(cfirSymbol),
+                this,
+            )
+        }
 
     /**
      * macro 是否为 static。

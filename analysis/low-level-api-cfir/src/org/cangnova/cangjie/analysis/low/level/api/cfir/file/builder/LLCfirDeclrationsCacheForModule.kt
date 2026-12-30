@@ -45,6 +45,9 @@ internal abstract class ModuleFileCache {
      */
     abstract val moduleComponents: LLCfirModuleResolveComponents
 
+    /** RAW 表整体清空的代次，符号缓存不能只按宏发布代次判断声明仍然有效。 */
+    abstract val rawInvalidationCount: Long
+
     /** 文件集合及宏语义视图的版本；查询派生索引不需要为缓存命中枚举全部源树。 */
     abstract fun getFileSetVersion(): ModuleFileCacheVersion
 
@@ -153,6 +156,8 @@ internal class ModuleFileCacheImpl(override val moduleComponents: LLCfirModuleRe
 
     /** 每次 `invalidateRawCfirFiles` 递增，防止并发构建将失效前的旧结果写回已清空的表。 */
     private val invalidateEpoch = AtomicLong(0L)
+
+    override val rawInvalidationCount: Long get() = invalidateEpoch.get()
 
     /** 防止同一失活 session 在并发读请求里重复调度写动作失效。 */
     private val staleSessionInvalidationScheduled = AtomicBoolean(false)

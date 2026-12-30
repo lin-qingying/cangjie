@@ -5,7 +5,7 @@
 
 package dep
 
-import ohos.labels.*
+import <!UNRESOLVED_IMPORT!>ohos<!>.labels.*
 
 @!APILevel[since: "9"]
 public func f9(): Unit {

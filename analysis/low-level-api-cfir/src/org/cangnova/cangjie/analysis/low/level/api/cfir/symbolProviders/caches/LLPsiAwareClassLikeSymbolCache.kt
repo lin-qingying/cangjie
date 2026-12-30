@@ -52,7 +52,7 @@ internal open class LLPsiAwareClassLikeSymbolCache<E : PsiElement, V : CfirClass
     constructor(
         session: LLCfirSession,
         computeSymbolByClassId: (ClassId, CONTEXT) -> V,
-        modificationCount: () -> Long = { 0L },
+        modificationCount: () -> LLCfirSymbolGeneration = { LLCfirSymbolGeneration() },
         computeSymbolByPsi: (E, CONTEXT) -> V,
     ) : this(
         LLCfirGenerationAwareCache<ClassId, V, CONTEXT>(session, modificationCount) { classId, context ->

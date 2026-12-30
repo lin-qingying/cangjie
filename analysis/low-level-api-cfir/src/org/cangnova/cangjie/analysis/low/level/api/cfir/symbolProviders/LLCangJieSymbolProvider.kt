@@ -5,6 +5,7 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclarationProvider
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProvider
+import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.LLCfirSymbolGeneration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
@@ -43,7 +44,7 @@ internal abstract class LLCangJieSymbolProvider(session: CfirSession) :
     abstract val declarationProvider: CangJieDeclarationProvider
 
     /** 库声明在 session 内固定；源码提供器以实际宏快照发布版本标识其声明代次。 */
-    internal open val sourceDeclarationGeneration: Long get() = 0L
+    internal open val sourceDeclarationGeneration: LLCfirSymbolGeneration get() = LLCfirSymbolGeneration()
 
     /**
      * 当前符号提供器使用的平台包索引。

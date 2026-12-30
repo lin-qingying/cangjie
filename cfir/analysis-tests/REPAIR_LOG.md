@@ -11917,3 +11917,11 @@ ExtendsImplementsInterfaceDuplicated）集合差 **ADDED=0、REMOVED=12**（本�
 
 - 后续验证：58607 正式回归 XML 为 resolution.common 14/0/0/0、cfir:resolve 463/0/0/0。
 - 最终源码审查：Bohr 批准属性状态、运算符、receiver 依赖、Candidate/Trial/FULL 四项。Candidate 的外层固定权接线仅用于真实 PCLA 会话；独立试算会话保留普通 setBaseSystem，零前缀不被重新扩大。最新补跑分析矩阵仍待终态。
+
+## 2026-12-30：平台发布整合的真实宏输入与构造诊断
+
+- 触发数据：`macro/llt/APILevelChecker/level/dep_err.cj`、`level_v1/dep_err.cj`、`index.cj`，以及 `missingMacroArtifactWithoutSourceRoot.cj`、`sameProjectMacroPackageExpressionAutoCompileDisabled.cj`；均保留原仓颉源码。
+- 官方证据：安装的 `cjc 1.1.3` 对两个 `dep_err.cj` 均报告 `package_search_error`，第 8 行的 `ohos.labels` 不存在；实际编译同名 `index.mac.cj` 后，`index.cj` 报两个 `sema_use_expr_without_import`，嵌套表达式的诊断附带第 9–12 行完整宏来源，另一处指向第 15 行。
+- 根因与修复：同名 `.mac.cj` 未装配进测试模块，导致真实宏包变成未解析导入。附加源 provider 现在将真实源码交给既有宏配置器和官方编译流程。缺失包诊断和宏展开来源范围按官方证据更新。
+- 构造协议：未知包返回 `MACRO_UNDEFINED_PACKAGE` 并阻断构造；禁用自动编译的已知源码宏包返回 `MACRO_ARTIFACT_UNAVAILABLE`。二者都不是已执行编译器后的编译失败。测试 facade 保留真实构造结果，对预期 Failed 分支核验无 ordinary 输出、全部错误诊断及其原始位置，不注册 RAW 文件、不执行 ordinary resolve、不吞异常。
+- 验证：PSI 与 LightTree 五份数据共 10 项通过，无错误或跳过。生产构造结果分类保持原有严格协议。

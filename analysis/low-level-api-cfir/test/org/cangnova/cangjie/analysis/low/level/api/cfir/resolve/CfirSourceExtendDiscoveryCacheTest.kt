@@ -204,7 +204,7 @@ class CfirSourceExtendDiscoveryCacheTest :
         }
         assertSame(extend, provider.getAllExtends().single())
         val completeIndexVersion = provider.modificationCount
-        assertTrue(completeIndexVersion > targetIndexVersion)
+        assertEquals(targetIndexVersion, completeIndexVersion, "全集与已完成目标包含相同模型时，不能重复发布")
         repeat(5) {
             assertSame(extend, provider.getAllExtends().single())
             assertSame(extend, provider.getExtendsForClass(receiver.symbol.classId).single())

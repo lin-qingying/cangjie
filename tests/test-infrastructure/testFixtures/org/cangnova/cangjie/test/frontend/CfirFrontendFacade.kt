@@ -18,6 +18,8 @@ import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionResult
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagnostic
 import org.cangnova.cangjie.CjSourceFile
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.config.classpathRoots
@@ -30,6 +32,8 @@ import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.parsing.cjmpParsingContext
 import org.cangnova.cangjie.test.CfirParser
 import org.cangnova.cangjie.test.directives.CfirDiagnosticsDirectives
+import org.cangnova.cangjie.test.directives.MacroConstructionDirectives
+import org.cangnova.cangjie.test.codeMetaInfo.model.ParsedCodeMetaInfo
 import org.cangnova.cangjie.test.directives.model.singleValue
 import org.cangnova.cangjie.test.model.DependencyDescription
 import org.cangnova.cangjie.test.model.DependencyKind.Source
@@ -46,6 +50,7 @@ import org.cangnova.cangjie.test.services.getCjFilesForSourceFiles
 import org.cangnova.cangjie.test.services.getCjSourceFilesForSourceFiles
 import org.cangnova.cangjie.test.services.service
 import org.cangnova.cangjie.test.services.sourceFileProvider
+import org.cangnova.cangjie.test.services.globalMetadataInfoHandler
 import org.cangnova.cangjie.utils.DFS
 import java.io.File
 
@@ -84,7 +89,7 @@ open class CfirFrontendFacade(
     /**
      * 执行 `analyze` 对应的CFIR 前端测试流程，维持测试框架的阶段契约。
      */
-    override fun analyze(module: TestModule): CfirOutputArtifact {
+    override fun analyze(module: TestModule): CfirOutputArtifact? {
         val sortedModules = sortDependsOnTopologically(module)
         val (moduleDataMap, moduleDataProvider) = initializeModuleData(sortedModules)
 
@@ -108,7 +113,7 @@ open class CfirFrontendFacade(
                 librarySession = librarySession,
                 extensionRegistrars = extensionRegistrars,
                 sessionFactoryContext = sessionFactoryContext,
-            )
+            ) ?: return null
         }
 
         return CfirOutputArtifactImpl(firOutputPartForDependsOnModules)
@@ -206,7 +211,7 @@ open class CfirFrontendFacade(
         librarySession: CfirSession,
         extensionRegistrars: List<CfirExtensionRegistrar>,
         sessionFactoryContext: CfirDefaultSessionFactory.Context,
-    ): CfirOutputPartForDependsOnModule {
+    ): CfirOutputPartForDependsOnModule? {
         val project = testServices.compilerConfigurationProvider.getProject(module)
         val parser = module.directives[CfirDiagnosticsDirectives.CFIR_PARSER].lastOrNull() ?: CfirParser.LightTree
 
@@ -253,6 +258,35 @@ open class CfirFrontendFacade(
             lightTreeFiles = lightTreeFiles.values,
             parser = parser,
         )
+        if (MacroConstructionDirectives.EXPECT_MACRO_CONSTRUCTION_FAILURE in module.directives) {
+            val result = firAnalyzerFacade.runConstruction()
+            require(result is MacroConstructionResult.Failed && !firAnalyzerFacade.hasFrontendOutput) {
+                "Expected a failed macro construction with no ordinary frontend output, got $result"
+            }
+            require(result.registry.parsingFailures.isEmpty()) { "Unexpected macro fragment parsing failure" }
+            require(result.registry.diagnostics.isNotEmpty()) { "Expected macro construction diagnostics" }
+            val usedFiles =
+                when (parser) {
+                    CfirParser.LightTree -> lightTreeFiles
+                    CfirParser.Psi -> cjFiles
+                }
+            for (diagnostic in result.registry.diagnostics) {
+                require(diagnostic.severity == MacroConstructionDiagnostic.Severity.ERROR) {
+                    "Unexpected construction diagnostic severity: $diagnostic"
+                }
+                val surfaceId = checkNotNull(diagnostic.originSurfaceId) { "Diagnostic has no actual source surface: $diagnostic" }
+                val originFile = checkNotNull(result.registry.originFileForSurface(surfaceId))
+                val surface = checkNotNull(result.registry.originSurface(surfaceId))
+                val range = checkNotNull(surface.sourceRange)
+                val testFile = usedFiles.entries.single { originFile.matchesTestSourceFile(it.value) }.key
+                testServices.globalMetadataInfoHandler.addMetadataInfosForFile(
+                    testFile,
+                    listOf(ParsedCodeMetaInfo(range.startOffset, range.endOffset, mutableListOf(), diagnostic.kind.name, null)),
+                )
+            }
+            // null 是生产管线的真实失败输出；测试运行器仍逐文件比较全部诊断元信息。
+            return null
+        }
         val firFiles = firAnalyzerFacade.runResolution()
 
         val usedFilesMap = when (parser) {

@@ -21,6 +21,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveCompo
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.LLCfirGenerationAwareCache
+import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.LLCfirSymbolGeneration
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.LLPsiAwareClassLikeSymbolCache
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.tolerateMissingCachedSymbol
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.CfirElementFinder
@@ -360,8 +361,12 @@ internal class LLCangJieSourceSymbolProvider(
             computeClassLikeSymbolByPsi(declaration)
         }
 
-    override val sourceDeclarationGeneration: Long
-        get() = moduleComponents.macroSemanticSnapshotStore.modificationCount
+    override val sourceDeclarationGeneration: LLCfirSymbolGeneration
+        get() =
+            LLCfirSymbolGeneration(
+                moduleComponents.macroSemanticSnapshotStore.modificationCount,
+                moduleComponents.cache.rawInvalidationCount,
+            )
 
     /**
      * 根据 [classId] 查询当前源码模块中的 class-like 符号。
@@ -771,30 +776,12 @@ internal class LLCangJieSourceSymbolProvider(
      * 因此与顶层函数/属性一样必须能从包级 callable 入口取到；
      * 已编译库侧由 [LLCangJieStubBasedLibrarySymbolProvider] 以同样的投影暴露。
      */
-    private class EnumConstructorCache(
-        val macroPublication: Long,
-        val cache: CfirCache<CallableId, List<CfirEnumConstructorSymbol>, Collection<CjEnumConstructor>?>,
-    )
-
-    private val enumConstructorCacheLock = Any()
-
-    @Volatile private var currentEnumConstructorCache: EnumConstructorCache? = null
-
-    /** raw 与每次真实宏发布/失效属于不同符号域，不能复用之前的构造器或空查询结果。 */
-    private fun enumConstructorCache(): CfirCache<CallableId, List<CfirEnumConstructorSymbol>, Collection<CjEnumConstructor>?> {
-        val publication = moduleComponents.macroSemanticSnapshotStore.publicationState().modificationCount
-        currentEnumConstructorCache?.takeIf { it.macroPublication == publication }?.let { return it.cache }
-        return synchronized(enumConstructorCacheLock) {
-            currentEnumConstructorCache?.takeIf { it.macroPublication == publication }?.cache
-                ?: session.cfirCachesFactory
-                    .createCache<CallableId, List<CfirEnumConstructorSymbol>, Collection<CjEnumConstructor>?> {
-                        callableId,
-                        context,
-                        ->
-                        loadEnumConstructorsByCallableId(callableId, context)
-                    }.also { currentEnumConstructorCache = EnumConstructorCache(publication, it) }
-        }
-    }
+    private val enumConstructorCache =
+        LLCfirGenerationAwareCache<CallableId, List<CfirEnumConstructorSymbol>, Collection<CjEnumConstructor>?>(
+            session,
+            { sourceDeclarationGeneration },
+            ::loadEnumConstructorsByCallableId,
+        )
 
     /**
      * 按 [callableId] 在当前源码模块中加载同名枚举项符号。
@@ -832,7 +819,7 @@ internal class LLCangJieSourceSymbolProvider(
     private fun getTopLevelEnumConstructorSymbols(
         callableId: CallableId,
         constructors: Collection<CjEnumConstructor>?,
-    ): List<CfirEnumConstructorSymbol> = enumConstructorCache().getValue(callableId, constructors)
+    ): List<CfirEnumConstructorSymbol> = enumConstructorCache.getValue(callableId, constructors)
 
     /**
      * 判断当前源码模块包索引中是否存在 [fqName] 包。

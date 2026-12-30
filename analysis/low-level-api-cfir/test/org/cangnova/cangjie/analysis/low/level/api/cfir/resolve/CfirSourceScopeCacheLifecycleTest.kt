@@ -129,7 +129,9 @@ class CfirSourceScopeCacheLifecycleTest : AbstractAnalysisApiExecutionTest(
         assertSame(oldStatic, static())
         assertSame(oldAlias, aliasScope())
         val before = sourceProvider.modificationCount
-        assertSame(extend, sourceProvider.getAllExtends().single())
+        val allExtends = sourceProvider.getAllExtends()
+        assertEquals(2, allExtends.size, "全量查询必须发现另一个真实源码文件的 UInt8 扩展")
+        assertSame(extend, allExtends.single { it === extend })
         assertTrue(sourceProvider.modificationCount > before, "必须实际触发第二次 SOURCE 索引发布")
 
         val currentRaw = raw()

@@ -5,15 +5,18 @@ import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirCallableSymbolCacheKey
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirExtendMemberCallableSymbolCacheKey
+import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirMacroSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.restoreCallablePublicSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.restoreExtendMemberCallablePublicSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaMacroSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
 import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.CfirCallableSignature
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
@@ -209,3 +212,27 @@ internal inline fun <reified D : CfirCallableDeclaration> Collection<CfirCallabl
  */
 internal fun CaCfirSession.getCallableSymbols(callableId: CallableId) =
     cfirSession.symbolProvider.getTopLevelCallableSymbols(callableId.packageName, callableId.callableName)
+
+/** 顶层宏按完整 callable 签名恢复；同名函数和其它宏重载不能替代原声明。 */
+@OptIn(CaImplementationDetail::class)
+internal class CaCfirTopLevelMacroSymbolPointer(
+    callableId: CallableId,
+    private val signature: CfirCallableSignature,
+    originalSymbol: CaMacroSymbol?,
+) : CaTopLevelCallableSymbolPointer<CaMacroSymbol>(callableId, originalSymbol) {
+    override fun CaCfirSession.chooseCandidateAndCreateSymbol(
+        candidates: Collection<CfirCallableSymbol<*>>,
+        cfirSession: CfirSession,
+    ): CaMacroSymbol? {
+        val macro = candidates.findDeclarationWithSignatureBySymbols<CfirMacroDeclaration>(signature) ?: return null
+        return CaCfirMacroSymbol(macro.symbol, this)
+    }
+
+    fun pointsToTheSameSymbolAs(other: CaSymbolPointer<CaSymbol>): Boolean =
+        this === other ||
+            (
+                other is CaCfirTopLevelMacroSymbolPointer &&
+                    other.signature == signature &&
+                    hasTheSameOwner(other)
+            )
+}
