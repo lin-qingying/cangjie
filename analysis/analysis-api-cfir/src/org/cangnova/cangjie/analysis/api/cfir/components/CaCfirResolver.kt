@@ -26,10 +26,10 @@ package org.cangnova.cangjie.analysis.api.cfir.components
 
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.components.resolver.resolveSymbol
+import org.cangnova.cangjie.analysis.api.cfir.components.resolver.mapArgumentExpressionToParameter
 import org.cangnova.cangjie.analysis.api.cfir.components.resolver.unwrapDuplicateDiagnostic
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CJ_DIAGNOSTIC_CONVERTER
 import org.cangnova.cangjie.analysis.api.cfir.references.CaCfirReference
-import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.components.asSignature
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnostic
 import org.cangnova.cangjie.analysis.api.diagnostics.CaSeverity
@@ -72,11 +72,8 @@ import org.cangnova.cangjie.cfir.diagnostic.ConeDiagnosticWithCandidates
 import org.cangnova.cangjie.cfir.diagnostics.CfirDiagnosticHolder
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
-import org.cangnova.cangjie.cfir.expressions.CfirNamedArgumentExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedArgumentList
-import org.cangnova.cangjie.cfir.psi
-import org.cangnova.cangjie.cfir.realPsi
 import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
 import org.cangnova.cangjie.cfir.references.CfirReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedErrorReference
@@ -634,10 +631,9 @@ internal class CaCfirResolver(
         val parameterIndexes = valueParameters.withIndex().associate { (index, parameter) -> parameter.symbol to index }
         return buildMap {
             for ((argument, parameter) in argumentMapping) {
-                val psiExpression = argument.toPublicArgumentPsi() ?: continue
                 val index = parameterIndexes[parameter.symbol] ?: continue
                 val payloadType = payloadTypes.getOrNull(index) ?: continue
-                put(psiExpression, payloadType)
+                mapArgumentExpressionToParameter(argument, payloadType, this, analysisSession.project)
             }
         }
     }
@@ -686,20 +682,12 @@ internal class CaCfirResolver(
 
         return buildMap {
             for ((argument, parameter) in argumentMapping) {
-                // 命名实参在 CFIR 里是 `name: value` 节点，其 PSI 是 `CjValueArgument` 而不是表达式；
-                // 公开映射按**值表达式**取键（期望类型与补全都按值表达式查），因此先拆到值表达式。
-                // 不拆的后果是命名实参被整段静默跳过——实测：只剩命名实参的调用映射为空。
-                val valueArgument = (argument as? CfirNamedArgumentExpression)?.expression ?: argument
-                val psiExpression = valueArgument.toPublicArgumentPsi() ?: continue
                 val parameterIndex = valueParametersBySymbol[parameter.symbol] ?: continue
                 val parameterSignature = signature.valueParameters.getOrNull(parameterIndex) ?: continue
-                put(psiExpression, parameterSignature)
+                mapArgumentExpressionToParameter(argument, parameterSignature, this, analysisSession.project)
             }
         }
     }
-
-    private fun CfirExpression.toPublicArgumentPsi(): CjExpression? =
-        (realPsi ?: psi)?.restoreCurrentCompiledPsi(analysisSession.project) as? CjExpression
 
     /**
      * 将 CFIR receiver 表达式转换为公开 receiver value。
