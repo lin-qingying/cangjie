@@ -513,7 +513,7 @@ public struct String <: std.core.Collection<UInt8> & std.core.Comparable<std.cor
     public operator const func [](range: std.core.Range<Int64>): std.core.String { /* compiled code */ }
 
     @Frozen
-    public static func join(strArray: std.core.Array<std.core.String>, delimiter!: std.core.String): std.core.String { /* compiled code */ }
+    public static func join(strArray: std.core.Array<std.core.String>, delimiter!: std.core.String = COMPILED_CODE /* compiled code */): std.core.String { /* compiled code */ }
 
     @Frozen
     private func indexOfString(str: std.core.String, startIndex!: Int64 = COMPILED_CODE /* compiled code */, fromLast!: Bool = COMPILED_CODE /* compiled code */): Int64 { /* compiled code */ }
@@ -799,7 +799,7 @@ public class StringBuilder <: std.core.Object & std.core.ToString {
     public func toString(): std.core.String { /* compiled code */ }
 
     @Frozen
-    public func reset(capacity!: std.core.Option<Int64>): Unit { /* compiled code */ }
+    public func reset(capacity!: std.core.Option<Int64> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
     @Frozen
     public func append(r: Rune): Unit { /* compiled code */ }

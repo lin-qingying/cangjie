@@ -13,6 +13,7 @@ import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -131,6 +132,65 @@ class CaLightDeclarationRendererTest {
         val second = cache.getOrPut(cacheKey) { first }
 
         assertSame(first, second)
+    }
+
+    /** 局部与匿名声明没有稳定 ID 时，导出树仍须保留名字和匿名身份。 */
+    @Test
+    fun declarationsWithoutIdsKeepNamesAndAnonymousIdentity() {
+        val token = TestLifetimeToken()
+
+        fun callable(name: String?) =
+            CaLightCallableDeclarationImpl(
+                name = name,
+                module = null,
+                annotations = emptyList(),
+                origin = sourceOrigin("local callable", containingFile = null, sourceElement = null),
+                token = token,
+                callableId = null,
+                signature = null,
+            )
+
+        val localClass =
+            CaLightClassLikeDeclarationImpl(
+                name = "Local",
+                module = null,
+                annotations = emptyList(),
+                origin = sourceOrigin("local class", containingFile = null, sourceElement = null),
+                token = token,
+                classId = null,
+                typeParameters = listOf(Name.identifier("K"), Name.identifier("V")),
+                superTypes = emptyList(),
+                members = listOf(callable("first"), callable(null)),
+            )
+        assertEquals(
+            listOf("class Local<K, V>", "  callable first", "  callable <anonymous>").joinToString("\n"),
+            CaLightDeclarationRenderer.renderTree(listOf(localClass)),
+        )
+        assertEquals("", CaLightDeclarationRenderer.renderTree(emptyList()))
+    }
+
+    /** 无名扩展保留稳定 extendId，渲染不会要求尚未恢复的目标 classId。 */
+    @Test
+    fun anonymousExtendRetainsStableIdentity() {
+        val token = TestLifetimeToken()
+        val declaration =
+            CaLightExtendDeclarationImpl(
+                name = null,
+                module = null,
+                annotations = emptyList(),
+                origin = sourceOrigin("anonymous extend", containingFile = null, sourceElement = null),
+                token = token,
+                extendId = "local-extend-1",
+                targetClassId = null,
+                extendedType = TestType("Display", token),
+                typeParameters = listOf(Name.identifier("T")),
+                superTypes = emptyList(),
+                members = emptyList(),
+            )
+        assertEquals("extend local-extend-1<T>", CaLightDeclarationRenderer.renderTree(listOf(declaration)))
+        assertTrue(declaration.annotations.isEmpty())
+        assertEquals("Display", declaration.extendedType.presentation)
+        assertTrue(declaration.superTypes.isEmpty())
     }
 
     /**

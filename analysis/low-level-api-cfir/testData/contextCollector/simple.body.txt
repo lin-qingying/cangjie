@@ -1,9 +1,47 @@
 Tower Data Context:
     Element 0
+        Scope: CfirExplicitStarImportingScope
+            Opaque scope
+    Element 1
+        Scope: CfirPackageMemberScope
+            Functions:
+                CfirNamedFunctionSymbol internal? func readLocal(value: R|Int64|): R|Int64| {
+    local? let local: R|Int64| = ...
+        initializer:
+            FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
+                receiver:
+                    NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
+                arguments:
+                    INT(1)
+            }
+    RETURN {
+        NAMED_ACCESS(local -> CfirPatternBindingSymbol(local))
+    }
+}
+    Element 2
+        Scope: CfirFileDeclaredTopLevelScope
+            Functions:
+                CfirNamedFunctionSymbol internal? func readLocal(value: R|Int64|): R|Int64| {
+    local? let local: R|Int64| = ...
+        initializer:
+            FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
+                receiver:
+                    NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
+                arguments:
+                    INT(1)
+            }
+    RETURN {
+        NAMED_ACCESS(local -> CfirPatternBindingSymbol(local))
+    }
+}
+    Element 3
+        Scope: CfirBuiltinPrimitiveScope
+            Opaque scope
+    Element 4
         Scope: CfirLocalScope
             Variables:
                 CfirValueParameterSymbol value: R|Int64|
-    Element 1
+    Element 5
         Scope: CfirLocalScope
             Variables:
                 CfirPatternBindingSymbol <element: CfirPatternBindingVariable>

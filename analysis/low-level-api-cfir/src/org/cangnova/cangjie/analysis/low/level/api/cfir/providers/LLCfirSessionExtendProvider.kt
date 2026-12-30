@@ -332,7 +332,6 @@ internal class LLCfirSessionExtendProvider(
                 // 避免定向查询未命中（如 stdlib 类型）无意义递增 modificationCount 导致 scope 缓存失效。
                 val needsRebuild =
                     !hasBuiltIndexForCurrentFiles ||
-                        query == IndexQuery.All ||
                         resolvedTargetExtends.any { it !in indexedExtends }
                 if (needsRebuild) {
                     // 一次重建实际收录所有完整头，不能只记录本次命中的目标。

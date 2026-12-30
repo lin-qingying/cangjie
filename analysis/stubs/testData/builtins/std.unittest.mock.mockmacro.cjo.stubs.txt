@@ -39,7 +39,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.mockmacro, fa
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=collection]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=enumerate]
-  CangJieStub$FUNC[hasEmptyBlockBody=false]
+  CangJieStub$MACRO
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -58,7 +58,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.mockmacro, fa
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$FUNC[hasEmptyBlockBody=false]
+  CangJieStub$MACRO
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST

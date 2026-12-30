@@ -42,6 +42,9 @@ internal abstract class LLCangJieSymbolProvider(session: CfirSession) :
      */
     abstract val declarationProvider: CangJieDeclarationProvider
 
+    /** 库声明在 session 内固定；源码提供器以实际宏快照发布版本标识其声明代次。 */
+    internal open val sourceDeclarationGeneration: Long get() = 0L
+
     /**
      * 当前符号提供器使用的平台包索引。
      *

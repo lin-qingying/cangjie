@@ -17,12 +17,14 @@ import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExec
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.cjTestModuleStructure
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
+import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrorsDefaultMessages
 import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
+import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
@@ -384,6 +386,11 @@ class SourcePostSemaDiagnosticsTest : AbstractAnalysisApiExecutionTest(
     /** 标准库宏注解（`@Test`）名位于宏命名空间，不能被报成 NOT_A_TYPE。 */
     @Test
     fun macroAnnotationType(mainFile: CjFile) {
+        val session = mainFile.getResolvableSessionForTest()
+        for (name in listOf("Test", "TestCase")) {
+            val macros = session.symbolProvider.getTopLevelCallableSymbols(FqName("std.unittest.testmacro"), Name.identifier(name))
+            assertTrue(macros.isNotEmpty(), "标准库宏 $name 必须由实际 CJO 命名空间提供")
+        }
         assertNoDiagnostics(mainFile)
     }
 
@@ -421,7 +428,10 @@ class SourcePostSemaDiagnosticsTest : AbstractAnalysisApiExecutionTest(
             diagnostics.isEmpty(),
             "Expected no diagnostics but got: " +
                 diagnostics.joinToString { diagnostic ->
-                    "${diagnostic.factoryName}@${diagnostic.textRanges.firstOrNull()}"
+                    val cfirDiagnostic = diagnostic as CjDiagnostic
+                    "${diagnostic.factoryName}@${diagnostic.textRanges.firstOrNull()}: " +
+                        requireNotNull(CfirErrorsDefaultMessages(cfirDiagnostic))
+                            .render(cfirDiagnostic)
                 },
         )
     }

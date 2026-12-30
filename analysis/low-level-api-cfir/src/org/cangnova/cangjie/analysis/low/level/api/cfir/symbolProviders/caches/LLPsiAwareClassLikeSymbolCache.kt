@@ -10,7 +10,6 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLModule
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.hasPsi
 import org.cangnova.cangjie.cfir.caches.CfirCache
 import org.cangnova.cangjie.cfir.caches.CfirCacheInternals
-import org.cangnova.cangjie.cfir.caches.cfirCachesFactory
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.name.ClassId
 
@@ -53,12 +52,13 @@ internal open class LLPsiAwareClassLikeSymbolCache<E : PsiElement, V : CfirClass
     constructor(
         session: LLCfirSession,
         computeSymbolByClassId: (ClassId, CONTEXT) -> V,
+        modificationCount: () -> Long = { 0L },
         computeSymbolByPsi: (E, CONTEXT) -> V,
     ) : this(
-        session.cfirCachesFactory.createCache<ClassId, V, CONTEXT> { classId, context ->
+        LLCfirGenerationAwareCache<ClassId, V, CONTEXT>(session, modificationCount) { classId, context ->
             computeSymbolByClassId(classId, context)
         },
-        session.cfirCachesFactory.createCache<E, V, CONTEXT> { declaration, context ->
+        LLCfirGenerationAwareCache<E, V, CONTEXT>(session, modificationCount) { declaration, context ->
             computeSymbolByPsi(declaration, context)
         },
     )

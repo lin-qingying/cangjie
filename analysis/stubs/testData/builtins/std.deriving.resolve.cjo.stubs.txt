@@ -711,7 +711,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.resolve, facadeFqN
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=resolve]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Scope]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -721,6 +721,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.resolve, facadeFqN
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=resolve]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ScopeKind]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]

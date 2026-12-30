@@ -1,3 +1,4 @@
-callInfoClass: null
+callInfoClass: CaBaseErrorCallInfo
 callsSize: 0
-NO_CALL
+diagnosticFactory: UNRESOLVED_REFERENCE
+diagnosticMessage: Unresolved reference: 'missingFunction'.

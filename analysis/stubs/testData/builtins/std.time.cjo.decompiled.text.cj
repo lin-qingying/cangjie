@@ -232,7 +232,7 @@ public struct DateTime <: std.core.ToString & std.core.Hashable & std.core.Compa
     internal init(secs: Int64, nanos: UInt32, tz: std.time.TimeZone) { /* compiled code */ }
 
     @Frozen
-    public static func now(timeZone!: std.time.TimeZone): std.time.DateTime { /* compiled code */ }
+    public static func now(timeZone!: std.time.TimeZone = COMPILED_CODE /* compiled code */): std.time.DateTime { /* compiled code */ }
 
     public static func nowUTC(): std.time.DateTime { /* compiled code */ }
 
@@ -240,9 +240,9 @@ public struct DateTime <: std.core.ToString & std.core.Hashable & std.core.Compa
 
     public static func ofEpoch(second!: Int64, nanosecond!: Int64): std.time.DateTime { /* compiled code */ }
 
-    public static func of(year!: Int64, month!: Int64, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */, timeZone!: std.time.TimeZone): std.time.DateTime { /* compiled code */ }
+    public static func of(year!: Int64, month!: Int64, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */, timeZone!: std.time.TimeZone = COMPILED_CODE /* compiled code */): std.time.DateTime { /* compiled code */ }
 
-    public static func of(year!: Int64, month!: std.time.Month, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */, timeZone!: std.time.TimeZone): std.time.DateTime { /* compiled code */ }
+    public static func of(year!: Int64, month!: std.time.Month, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */, timeZone!: std.time.TimeZone = COMPILED_CODE /* compiled code */): std.time.DateTime { /* compiled code */ }
 
     public static func ofUTC(year!: Int64, month!: Int64, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */): std.time.DateTime { /* compiled code */ }
 

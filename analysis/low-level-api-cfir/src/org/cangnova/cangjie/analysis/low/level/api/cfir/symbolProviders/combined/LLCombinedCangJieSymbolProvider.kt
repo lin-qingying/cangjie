@@ -66,6 +66,14 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
      */
     private val packageProvider: CangJiePackageProvider,
 ) : LLSelectingCombinedSymbolProvider<LLCangJieSymbolProvider>(session, project, providers) {
+    /** 合并缓存与各源码 owner 的发布代次共同寻址，库侧固定代次不改变其身份。 */
+    private data class SymbolQueryKey<K>(
+        val key: K,
+        val sourceGenerations: List<Long>,
+    )
+
+    private fun <K> queryKey(key: K): SymbolQueryKey<K> = SymbolQueryKey(key, providers.map { it.sourceDeclarationGeneration })
+
     /**
      * 聚合底层 provider 的名称集合 provider。
      */
@@ -75,11 +83,12 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
     /**
      * class-like 查询缓存。
      */
-    private val classifierCache = NullableCaffeineCache<ClassId, CfirClassLikeSymbol<*>> {
-        it
-            .maximumSize(500)
-            .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderClassCacheStatsCounter)
-    }
+    private val classifierCache =
+        NullableCaffeineCache<SymbolQueryKey<ClassId>, CfirClassLikeSymbol<*>> {
+            it
+                .maximumSize(500)
+                .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderClassCacheStatsCounter)
+        }
 
     /**
      * 顶层函数查询缓存。
@@ -88,7 +97,7 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
         Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofSeconds(5))
             .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderCallableCacheStatsCounter)
-            .build<CallableId, List<CfirNamedFunctionSymbol>>()
+            .build<SymbolQueryKey<CallableId>, List<CfirNamedFunctionSymbol>>()
 
     /**
      * 顶层属性查询缓存。
@@ -97,7 +106,7 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
         Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofSeconds(5))
             .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderCallableCacheStatsCounter)
-            .build<CallableId, List<CfirPropertySymbol>>()
+            .build<SymbolQueryKey<CallableId>, List<CfirPropertySymbol>>()
 
     /**
      * 顶层宏 callable 查询缓存。
@@ -106,7 +115,7 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
         Caffeine.newBuilder()
             .expireAfterAccess(Duration.ofSeconds(5))
             .withStatsCounter(LLStatisticsService.getInstance(project)?.symbolProviders?.combinedSymbolProviderCallableCacheStatsCounter)
-            .build<CallableId, List<CfirCallableSymbol<*>>>()
+            .build<SymbolQueryKey<CallableId>, List<CfirCallableSymbol<*>>>()
 
     /**
      * 按 class id 查询 class-like symbol。
@@ -114,7 +123,7 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
     override fun getClassLikeSymbolByClassId(classId: ClassId): CfirClassLikeSymbol<*>? {
         if (!symbolNamesProvider.mayHaveTopLevelClassifier(classId)) return null
 
-        return classifierCache.getOrPut(classId) { computeClassLikeSymbolByClassId(it) }
+        return classifierCache.getOrPut(queryKey(classId)) { computeClassLikeSymbolByClassId(it.key) }
     }
 
     /**
@@ -213,11 +222,11 @@ internal class LLCombinedCangJieSymbolProvider private constructor(
      */
     private inline fun <A : CjCallableDeclaration, S : CfirCallableSymbol<*>> getCallablesFromCache(
         callableId: CallableId,
-        cache: Cache<CallableId, List<S>>,
+        cache: Cache<SymbolQueryKey<CallableId>, List<S>>,
         crossinline getCallables: (CallableId) -> Collection<A>,
         crossinline provide: LLCangJieSymbolProvider.(MutableList<S>, CallableId, Collection<A>) -> Unit,
     ): List<S> =
-        cache.getOrPut(callableId) {
+        cache.getOrPut(queryKey(callableId)) {
             buildList {
                 getCallables(callableId)
                     .groupBy { getModule(it) }

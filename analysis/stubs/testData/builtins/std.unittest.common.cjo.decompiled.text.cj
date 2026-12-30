@@ -336,7 +336,7 @@ public let optionsInfo: std.collection.HashMap<std.core.String, std.unittest.com
 
 public func registerOptionValidator(name: std.core.String, validator: (std.core.Any) -> std.unittest.common.OptionValidity): Unit { /* compiled code */ }
 
-public func setOptionInfo(name: std.core.String, types: std.core.Array<std.core.String>, description!: std.core.Option<std.core.String>): Unit { /* compiled code */ }
+public func setOptionInfo(name: std.core.String, types: std.core.Array<std.core.String>, description!: std.core.Option<std.core.String> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
 public func setOrUpdateOptionInfo(name: std.core.String, description: std.core.Option<std.core.String>, ty: std.core.String, typeDescription: std.core.String): Unit { /* compiled code */ }
 

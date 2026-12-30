@@ -88,6 +88,7 @@ dependencies {
     testFixturesApi(project(":analysis:analysis-api-cfir"))
     testFixturesApi(project(":analysis:analysis-api-impl-base"))
     testFixturesApi(project(":analysis:analysis-api-standalone"))
+    testFixturesApi(project(":analysis:macro-expansion"))
     testFixturesApi(project(":analysis:cj-references"))
     testFixturesApi(project(":code-insight:editor"))
     testFixturesApi(project(":code-insight:highlighting"))

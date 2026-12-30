@@ -163,7 +163,7 @@ class CfirSourceExtendDiscoveryCacheTest :
         assertEquals(1, newDiscovery.enumerations)
     }
 
-    /** 生产查询覆盖负结果、目标结果和全量结果；新 raw 文件必须撤销先前完成版本。 */
+    /** 生产查询覆盖负结果、目标结果和全量结果；无扩展 raw 文件的物化不改变扩展来源版本。 */
     @Test
     fun realSessionQueriesObserveFileSetChanges(
         mainFile: CjFile,
@@ -219,7 +219,7 @@ class CfirSourceExtendDiscoveryCacheTest :
         assertTrue(cache.getFileSetVersion() != discoveredFilesVersion, "新增 raw 文件必须使已有完成版本失效")
         assertSame(extend, provider.getAllExtends().single())
         val expandedIndexVersion = provider.modificationCount
-        assertTrue(expandedIndexVersion > completeIndexVersion, "生产查询必须消费新增文件后的版本")
+        assertEquals(completeIndexVersion, expandedIndexVersion, "仅物化无扩展的 helper 不能撤销已经完成的扩展索引")
         val expandedFilesVersion = cache.getFileSetVersion()
         repeat(5) {
             assertSame(extend, provider.getAllExtends().single())

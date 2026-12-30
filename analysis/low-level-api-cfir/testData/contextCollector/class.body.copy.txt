@@ -1,14 +1,36 @@
 Tower Data Context:
     Element 0
+        Scope: CfirExplicitStarImportingScope
+            Opaque scope
+    Element 1
+        Scope: CfirPackageMemberScope
+    Element 2
+        Scope: CfirFileDeclaredTopLevelScope
+            Classifiers:
+                CfirClassSymbol internal? class Box<T> {
+    public abstract? prop value: R|T|
+    init(value: R|T|) {
+        <element: CfirLazyBlock>
+    }
+    public func unwrap(): R|T| {
+        RETURN {
+            NAMED_ACCESS(value -> CfirPropertySymbol(value))
+        }
+    }
+}
+    Element 3
+        Scope: CfirBuiltinPrimitiveScope
+            Opaque scope
+    Element 4
         Scope: CfirClassStaticScope
         Static scope owner symbol: CfirClassSymbol public? open? class Object <: R|Any| {
     init()
 }
-    Element 1
+    Element 5
         Scope: CfirClassStaticScope
-    Element 2
+    Element 6
         Scope: CfirTypeParameterScopeImpl
-    Element 3
+    Element 7
         Implicit receiver:
             CfirClassSymbol internal? class Box<T> <: R|Object| {
     public abstract? prop value: R|T|
@@ -22,9 +44,9 @@ Tower Data Context:
     }
 }
             Type: sample/lowlevel/contextcollector/generated/Box<T>.This
-    Element 4
+    Element 8
         Scope: CfirLocalScope
-    Element 5
+    Element 9
         Scope: CfirLocalScope
 
 FILE: class.cj

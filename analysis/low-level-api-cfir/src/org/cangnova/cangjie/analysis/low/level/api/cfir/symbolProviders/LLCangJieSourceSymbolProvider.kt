@@ -3,7 +3,10 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders
 
 import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiManager
+import com.intellij.psi.search.DelegatingGlobalSearchScope
 import com.intellij.psi.search.GlobalSearchScope
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieCompositeDeclarationProvider
@@ -11,11 +14,13 @@ import org.cangnova.cangjie.analysis.api.platform.declarations.CangJieDeclaratio
 import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTracker
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJieCompositePackageProvider
 import org.cangnova.cangjie.analysis.api.platform.packages.createPackageProvider
+import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
 import org.cangnova.cangjie.analysis.api.util.withPsiEntry
 import org.cangnova.cangjie.analysis.api.util.withVirtualFileEntry
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
+import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.LLCfirGenerationAwareCache
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.LLPsiAwareClassLikeSymbolCache
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.caches.tolerateMissingCachedSymbol
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.CfirElementFinder
@@ -105,6 +110,10 @@ internal class LLCangJieSourceSymbolProvider(
 
     private val exportInventories = java.util.concurrent.ConcurrentHashMap<CfirImportNamespaceContext, ExportInventory>()
 
+    private val projectStructureProvider by lazy {
+        CangJieProjectStructureProvider.getInstance(moduleComponents.module.project)
+    }
+
     private fun exportInventoryStamp(): ExportInventoryStamp {
         val tracker =
             checkNotNull(CaModificationTracker.getInstance(moduleComponents.module.project)) {
@@ -127,6 +136,8 @@ internal class LLCangJieSourceSymbolProvider(
                 declarationProvider
                     .getPackageFiles(context.packageFqName, context.organizationName)
                     .filterNot { it.isCompiled }
+                    // 导出清单只物化有导入的文件；包中其它声明保持自己的惰性解析生命周期。
+                    .filter { it.importDirectives.isNotEmpty() }
                     .flatMap { file -> moduleComponents.cfirFileBuilder.getOrBuildFileForResolution(file).imports }
                     .filter { it.isReexportingSourceImport() }
             // 注册表和宏发布可能在清单准备期间换代；成功且属于同代才登记，取消与失败没有完成资格。
@@ -272,7 +283,15 @@ internal class LLCangJieSourceSymbolProvider(
      * 触发 `Modules are inconsistent`（跨模块源码依赖场景必然出现）。
      */
     private val searchScope: GlobalSearchScope
-        get() = moduleComponents.module.baseContentScope
+        get() =
+            object : DelegatingGlobalSearchScope(moduleComponents.module.baseContentScope) {
+                /** 目录根可覆盖另一个模块的具体文件根；声明仍必须交给实际所属模块构建。 */
+                override fun contains(file: VirtualFile): Boolean {
+                    if (!super.contains(file)) return false
+                    val psiFile = PsiManager.getInstance(moduleComponents.module.project).findFile(file) ?: return false
+                    return projectStructureProvider.getModule(psiFile, moduleComponents.module) == moduleComponents.module
+                }
+            }
 
     /**
      * 聚合当前内容范围内可用的仓颉声明索引。
@@ -333,9 +352,16 @@ internal class LLCangJieSourceSymbolProvider(
      * class-like 符号缓存，支持按 [ClassId] 与按 PSI 两种命中路径。
      */
     private val classLikeCache =
-        LLPsiAwareClassLikeSymbolCache(session, ::computeClassLikeSymbolByClassId) { declaration: CjClassLikeDeclaration, _ ->
+        LLPsiAwareClassLikeSymbolCache(
+            session,
+            ::computeClassLikeSymbolByClassId,
+            modificationCount = { sourceDeclarationGeneration },
+        ) { declaration: CjClassLikeDeclaration, _ ->
             computeClassLikeSymbolByPsi(declaration)
         }
+
+    override val sourceDeclarationGeneration: Long
+        get() = moduleComponents.macroSemanticSnapshotStore.modificationCount
 
     /**
      * 根据 [classId] 查询当前源码模块中的 class-like 符号。
@@ -561,7 +587,7 @@ internal class LLCangJieSourceSymbolProvider(
      * 顶层 callable 缓存，缓存键为 [CallableId]，上下文为可选的已知声明文件集合。
      */
     private val callableCache: CfirCache<CallableId, List<CfirCallableSymbol<*>>, Collection<CjFile>?> =
-        session.cfirCachesFactory.createCache { callableId, context ->
+        LLCfirGenerationAwareCache(session, { sourceDeclarationGeneration }) { callableId, context ->
             computeCallableSymbolsByCallableId<CfirCallableSymbol<*>>(callableId, context)
         }
 
@@ -605,7 +631,7 @@ internal class LLCangJieSourceSymbolProvider(
      * 顶层函数缓存，缓存键为 [CallableId]，上下文为可选的已知声明文件集合。
      */
     private val functionCache: CfirCache<CallableId, List<CfirNamedFunctionSymbol>, Collection<CjFile>?> =
-        session.cfirCachesFactory.createCache { callableId, context ->
+        LLCfirGenerationAwareCache(session, { sourceDeclarationGeneration }) { callableId, context ->
             computeCallableSymbolsByCallableId<CfirNamedFunctionSymbol>(callableId, context)
         }
 
@@ -662,7 +688,7 @@ internal class LLCangJieSourceSymbolProvider(
      * 顶层属性缓存，缓存键为 [CallableId]，上下文为可选的已知声明文件集合。
      */
     private val propertyCache: CfirCache<CallableId, List<CfirPropertySymbol>, Collection<CjFile>?> =
-        session.cfirCachesFactory.createCache { callableId, context ->
+        LLCfirGenerationAwareCache(session, { sourceDeclarationGeneration }) { callableId, context ->
             computeCallableSymbolsByCallableId<CfirPropertySymbol>(callableId, context)
         }
 

@@ -1287,7 +1287,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1295,7 +1295,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=BenchTableProperties]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1303,6 +1304,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=PrettyTable]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[foreign]
@@ -1493,7 +1495,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1510,7 +1512,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1527,6 +1530,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public redef static]
@@ -1880,7 +1884,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TestSuiteId]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1897,7 +1901,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1914,6 +1919,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/TestSuite, fqName=std.unittest.TestSuite, name=TestSuite, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
@@ -3175,7 +3181,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=StepInfo]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -3183,6 +3189,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/TestCaseResult, fqName=std.unittest.TestCaseResult, name=TestCaseResult, superNames=[ResultContainer]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
@@ -5008,7 +5015,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5018,6 +5025,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=common]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Configuration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$FUNCTION_TYPE
@@ -5062,7 +5070,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5072,6 +5080,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=common]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Configuration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$FUNCTION_TYPE
@@ -5101,7 +5110,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5111,6 +5120,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=common]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Configuration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$FUNCTION_TYPE
@@ -5305,7 +5315,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5315,7 +5325,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=common]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Configuration]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5323,6 +5334,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Measurement]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$FUNCTION_TYPE
@@ -5367,7 +5379,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5377,7 +5389,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=common]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Configuration]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5385,6 +5398,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Measurement]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$FUNCTION_TYPE
@@ -5414,7 +5428,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5424,7 +5438,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=common]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Configuration]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5432,6 +5447,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Measurement]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$FUNCTION_TYPE
@@ -6609,7 +6625,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -6626,6 +6642,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=AssertionCtx]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/AssertionCtx, fqName=std.unittest.AssertionCtx, name=AssertionCtx, superNames=[]]
@@ -6864,7 +6881,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -6881,7 +6898,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -6889,6 +6907,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
@@ -6922,7 +6941,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
       CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -6939,6 +6958,57 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=AssertionCtx]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+    CangJieStub$TYPE_REFERENCE
+      CangJieStub$BASIC_TYPE[basicType=Unit]
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[public]
+    CangJieStub$TYPE_PARAMETER_LIST
+      CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
+    CangJieStub$VALUE_PARAMETER_LIST
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+        CangJieStub$TYPE_REFERENCE
+          CangJieStub$USER_TYPE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+        CangJieStub$TYPE_REFERENCE
+          CangJieStub$USER_TYPE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+        CangJieStub$TYPE_REFERENCE
+          CangJieStub$USER_TYPE
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+        CangJieStub$TYPE_REFERENCE
+          CangJieStub$USER_TYPE
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+        CangJieStub$TYPE_REFERENCE
+          CangJieStub$USER_TYPE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=Option]
+            CangJieStub$TYPE_ARGUMENT_LIST
+              CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
+                CangJieStub$TYPE_REFERENCE
+                  CangJieStub$USER_TYPE
+                    CangJieStub$USER_TYPE
+                      CangJieStub$USER_TYPE
+                        CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                      CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
+                    CangJieStub$REFERENCE_EXPRESSION[referencedName=AssertionCtx]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
   CangJieStub$FUNC[hasEmptyBlockBody=false]
@@ -6973,57 +7043,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
       CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
-          CangJieStub$USER_TYPE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=Option]
-            CangJieStub$TYPE_ARGUMENT_LIST
-              CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
-                CangJieStub$TYPE_REFERENCE
-                  CangJieStub$USER_TYPE
-                    CangJieStub$USER_TYPE
-                      CangJieStub$USER_TYPE
-                        CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                      CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
-                    CangJieStub$REFERENCE_EXPRESSION[referencedName=AssertionCtx]
-    CangJieStub$TYPE_REFERENCE
-      CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC[hasEmptyBlockBody=false]
-    CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[public]
-    CangJieStub$TYPE_PARAMETER_LIST
-      CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
-    CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-        CangJieStub$TYPE_REFERENCE
-          CangJieStub$USER_TYPE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-        CangJieStub$TYPE_REFERENCE
-          CangJieStub$USER_TYPE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-        CangJieStub$TYPE_REFERENCE
-          CangJieStub$USER_TYPE
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-        CangJieStub$TYPE_REFERENCE
-          CangJieStub$USER_TYPE
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
-        CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -7040,6 +7061,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=AssertionCtx]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
   CangJieStub$FUNC[hasEmptyBlockBody=false]
@@ -9575,7 +9597,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -9596,7 +9618,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -9604,7 +9627,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -9612,7 +9636,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Baseline]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -9632,6 +9657,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=Float64]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/PrettyTable, fqName=std.unittest.PrettyTable, name=PrettyTable, superNames=[Object, PrettyPrintable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
@@ -9843,7 +9869,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -9853,6 +9879,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=common]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Color]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
       CangJieStub$FUNC[hasEmptyBlockBody=false]
@@ -11750,7 +11777,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -11767,6 +11794,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=AssertionCtx]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$USER_TYPE
         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
@@ -11818,7 +11846,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Any]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -11835,6 +11863,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=AssertionCtx]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
   CangJieStub$FUNC[hasEmptyBlockBody=false]
@@ -12027,7 +12056,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -12044,7 +12073,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -12070,6 +12100,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
   CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/unittest/NearEquatable, fqName=std.unittest.NearEquatable, name=NearEquatable, superNames=[]]
@@ -14131,7 +14162,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -14143,6 +14174,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=UInt64]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -15197,7 +15229,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -15214,6 +15246,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=AssertionCtx]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Nothing]
   CangJieStub$FUNC[hasEmptyBlockBody=false]
@@ -15244,7 +15277,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -15261,6 +15294,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=AssertionCtx]
+        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
   CangJieStub$VARIABLE[hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=true, isVar=false, patternKind=BINDING]
@@ -15419,7 +15453,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=CaseOrBench]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -15438,6 +15472,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=common]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Configuration]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -15491,7 +15526,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TestCaseId]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -15508,6 +15543,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
@@ -15753,7 +15789,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -15770,6 +15806,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/WorkerTestFilter, fqName=std.unittest.WorkerTestFilter, name=WorkerTestFilter, superNames=[Object, FrameworkTestFilter]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
@@ -16062,7 +16099,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -16090,6 +16127,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                                 CangJieStub$REFERENCE_EXPRESSION[referencedName=UTProgress]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$FUNCTION_TYPE
@@ -18238,7 +18276,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -18246,6 +18284,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=random]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Random]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/MutatingRandomValueStream, fqName=std.unittest.MutatingRandomValueStream, name=MutatingRandomValueStream, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[private]
@@ -18350,7 +18389,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -18363,6 +18402,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/CovRandomSource, fqName=std.unittest.CovRandomSource, name=CovRandomSource, superNames=[Object, RandomSource]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
@@ -18407,7 +18447,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -18415,16 +18455,19 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Mutator]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt64]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -22017,7 +22060,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -22029,7 +22072,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=Int64]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -22041,6 +22085,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=Int64]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
       CangJieStub$FUNC[hasEmptyBlockBody=false]
@@ -22792,7 +22837,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -22804,6 +22849,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=Float64]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -24515,7 +24561,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -24527,6 +24573,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=UInt64]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/TestProgressCollector, fqName=std.unittest.TestProgressCollector, name=TestProgressCollector, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[private]
@@ -29667,7 +29714,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -29675,6 +29722,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
@@ -29704,7 +29752,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -29712,6 +29760,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
@@ -30899,7 +30948,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TestCaseReportInfo]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -30918,6 +30967,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest, facadeFqName=std.
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=unittest]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=common]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=PrettyText]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/unittest/ProjectTextReport, fqName=std.unittest.ProjectTextReport, name=ProjectTextReport, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]

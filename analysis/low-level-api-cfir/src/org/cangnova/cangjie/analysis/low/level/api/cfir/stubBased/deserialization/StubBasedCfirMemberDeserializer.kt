@@ -25,6 +25,7 @@ import org.cangnova.cangjie.cfir.declarations.builder.buildConstructedClassTypeP
 import org.cangnova.cangjie.cfir.declarations.builder.buildConstructor
 import org.cangnova.cangjie.cfir.declarations.builder.buildEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.builder.buildFieldVariable
+import org.cangnova.cangjie.cfir.declarations.builder.buildMacroDeclaration
 import org.cangnova.cangjie.cfir.declarations.builder.buildNamedFunction
 import org.cangnova.cangjie.cfir.declarations.builder.buildPrimaryConstructor
 import org.cangnova.cangjie.cfir.declarations.builder.buildProperty
@@ -60,6 +61,7 @@ import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirMacroDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
@@ -827,6 +829,29 @@ internal class StubBasedCfirMemberDeserializer(
         if (status.isStatic) {
             containingClassForStaticMemberAttr = c.dispatchReceiver?.lookupTag
         }
+    }
+
+    /** 宏 stub 保留 CJO 的宏身份，使用与函数相同的签名子上下文和参数 owner 协议。 */
+    fun loadMacro(
+        macro: org.cangnova.cangjie.psi.CjMacroDeclaration,
+        existingSymbol: CfirMacroDeclarationSymbol,
+        session: CfirSession,
+    ) = buildMacroDeclaration {
+        val local = c.childContext(macro, containingDeclarationSymbol = existingSymbol)
+        moduleData = c.moduleData
+        origin = initialOrigin
+        source = CjRealPsiSourceElement(macro)
+        attributes = CfirDeclarationAttributes.EMPTY
+        returnTypeRef = requireNotNull(macro.typeReference) { "Compiled macro must have its return type" }.toTypeRef(local)
+        name = macro.nameAsSafeName
+        status = macro.buildResolvedStatus()
+        isLocal = false
+        symbol = existingSymbol
+        resolvePhase = CfirResolvePhase.ANALYZED_DEPENDENCIES
+        typeParameters += local.typeDeserializer.ownTypeParameters.map { it.cfir }
+        valueParameters += local.memberDeserializer.valueParameters(macro.valueParameters, existingSymbol)
+        annotations += c.annotationDeserializer.loadAnnotations(macro, existingSymbol)
+        deprecationsProvider = EmptyDeprecationsProvider
     }
 
     /**

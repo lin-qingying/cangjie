@@ -428,7 +428,7 @@ extend std.ast.ExtendDecl <: AstExt {
     public func appendConstraints(constraints: std.core.Iterable<std.ast.GenericConstraint>): Unit { /* compiled code */ }
 }
 
-public func joinTokens(prefix!: std.ast.ToTokens, postfix!: std.ast.ToTokens, delimiter!: std.ast.ToTokens, ifEmpty!: std.ast.ToTokens): std.ast.Tokens { /* compiled code */ }
+public func joinTokens(prefix!: std.ast.ToTokens = COMPILED_CODE /* compiled code */, postfix!: std.ast.ToTokens = COMPILED_CODE /* compiled code */, delimiter!: std.ast.ToTokens = COMPILED_CODE /* compiled code */, ifEmpty!: std.ast.ToTokens = COMPILED_CODE /* compiled code */): std.ast.Tokens { /* compiled code */ }
 
 extend std.deriving.api.QualifiedName {
     public func toType(genericArgs: std.core.Array<std.ast.TypeNode>): std.ast.TypeNode { /* compiled code */ }

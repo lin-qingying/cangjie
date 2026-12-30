@@ -8,7 +8,9 @@ import java.io.BufferedInputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.file.FileSystemLoopException
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.DosFileAttributes
@@ -51,6 +53,24 @@ class CangJieLocalVirtualFile internal constructor(
     override fun getModificationStamp(): Long = stamp
 
     override fun isInLocalFileSystem(): Boolean = true
+
+    /** 目录链接必须报告真实目标，平台递归访问器据此识别回环并保留正常链接的子树。 */
+    override fun getCanonicalPath(): String? = canonicalNioPath()?.toString()?.replace(File.separatorChar, '/')
+
+    override fun getCanonicalFile(): VirtualFile? =
+        canonicalNioPath()?.let { path ->
+            if (path == nioPath) this else localFileSystem.findFileByNioFile(path)
+        }
+
+    /** 缺失或回环的链接没有目标；其它 I/O 失败保留原始错误，不伪造可访问的路径。 */
+    private fun canonicalNioPath(): Path? =
+        try {
+            nioPath.toRealPath()
+        } catch (_: NoSuchFileException) {
+            null
+        } catch (_: FileSystemLoopException) {
+            null
+        }
 
     override fun getParent(): VirtualFile? = nioPath.parent?.let(localFileSystem::parentFile)
 

@@ -5839,7 +5839,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection, facadeFqName=st
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=V]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -5852,6 +5852,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.collection, facadeFqName=st
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$USER_TYPE
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=K]
+            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=key]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]

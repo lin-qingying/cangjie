@@ -99,7 +99,7 @@ internal sealed class FileStructureElementDiagnosticRetriever(
      * 才需要在此一并完成 `BODY_RESOLVE`。
      *
      * 仓颉的文件级扩展检查需要完整使用图；这项要求来自官方 `PostTypeCheck`，并非 Kotlin
-     * retriever 的递归解析行为。默认导入使用检查与显式 `runExtraCheckers` 的文件检查
+     * retriever 的递归解析行为。显式 `runExtraCheckers` 的文件检查
      * （如 `CfirUnusedImportChecker`、`CfirDceUnusedDeclarationChecker`）必须遍历整文件全部
      * 声明体才能得到完整引用图，因此在此处递归确保整文件所有子声明（含 class/extend 成员体）
      * 已完成 `BODY_RESOLVE`。
@@ -117,9 +117,7 @@ internal sealed class FileStructureElementDiagnosticRetriever(
                 else -> return
             }
 
-        if (declaration is CfirFile &&
-            (filter.runExtraCheckers || (filter.runDefaultCheckers && declaration.imports.isNotEmpty()))
-        ) {
+        if (declaration is CfirFile && filter.runExtraCheckers) {
             forceFullTreeBodyResolve(declaration)
             // internal import 在 noSubPackage 模式下按整个包统计使用，其他文件正文也必须完整。
             if (declaration.requiresPackageImportUsageCheck(moduleComponents.session)) {

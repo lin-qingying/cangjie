@@ -467,7 +467,7 @@ internal class PredicateMatcher<T> <: std.unittest.mock.TypedMatcher<T> & std.un
 
     private let listener: std.core.Option<std.unittest.mock.ListenerInternal>
 
-    internal PredicateMatcher(predicate: (T) -> Bool, expectedBooleanValue!: Bool = COMPILED_CODE /* compiled code */, listener!: std.core.Option<std.unittest.mock.ListenerInternal>) { /* compiled code */ }
+    internal PredicateMatcher(predicate: (T) -> Bool, expectedBooleanValue!: Bool = COMPILED_CODE /* compiled code */, listener!: std.core.Option<std.unittest.mock.ListenerInternal> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 public class AnyMatcher <: std.unittest.mock.ArgumentMatcher {
@@ -523,7 +523,7 @@ internal class Cardinality {
 
     internal let max: std.core.Option<Int64>
 
-    internal Cardinality(min!: Int64, max!: std.core.Option<Int64>) { /* compiled code */ }
+    internal Cardinality(min!: Int64, max!: std.core.Option<Int64> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 internal enum CardinalityCheck {

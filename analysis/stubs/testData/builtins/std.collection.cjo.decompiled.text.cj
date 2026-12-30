@@ -853,7 +853,7 @@ internal struct TreeMapEntryView<K, V> <: std.collection.MapEntryView<K, V> {
 
     internal var _key: std.core.Option<K>
 
-    internal init(map: std.collection.TreeMap<K, V>, curNode: std.collection.SearchResult<K, V>, key!: std.core.Option<K>) { /* compiled code */ }
+    internal init(map: std.collection.TreeMap<K, V>, curNode: std.collection.SearchResult<K, V>, key!: std.core.Option<K> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     public prop key: K {
         get() { /* compiled code */ }

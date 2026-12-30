@@ -1,15 +1,40 @@
 Tower Data Context:
     Element 0
+        Scope: CfirExplicitStarImportingScope
+            Opaque scope
+    Element 1
+        Scope: CfirPackageMemberScope
+    Element 2
+        Scope: CfirFileDeclaredTopLevelScope
+            Functions:
+                CfirNamedFunctionSymbol internal? func makePrinter(offset: R|Int64|): R|(Int64) -> Int64| {
+    RETURN {
+        LAMBDA(value: R|Int64|) {
+            RETURN {
+                FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
+                    receiver:
+                        NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
+                    arguments:
+                        NAMED_ACCESS(offset -> CfirValueParameterSymbol(offset))
+                }
+            }
+        }
+    }
+}
+    Element 3
+        Scope: CfirBuiltinPrimitiveScope
+            Opaque scope
+    Element 4
         Scope: CfirLocalScope
             Variables:
                 CfirValueParameterSymbol offset: R|Int64|
-    Element 1
+    Element 5
         Scope: CfirLocalScope
-    Element 2
+    Element 6
         Scope: CfirLocalScope
             Variables:
                 CfirValueParameterSymbol value: R|Int64|
-    Element 3
+    Element 7
         Scope: CfirLocalScope
 
 FILE: lambdaArguments.cj

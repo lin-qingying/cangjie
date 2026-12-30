@@ -115,7 +115,8 @@ class CfirIndexCompletionSectionTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun indexSectionWorksInFileWithMainFunction(mainFile: CjFile) {
-        val snapshots = section.collectCandidates(mainFile.requestAtReference(TARGET))
+        // 索引召回消费用户已输入的前缀；main 的存在不能改变同一补全请求的输入合同。
+        val snapshots = section.collectCandidates(mainFile.requestAtReference(TARGET, prefix = TARGET))
         val candidate = snapshots.single { it.lookupString == TARGET }
 
         assertEquals(CompletionItemKind.TOP_LEVEL, candidate.kind)
