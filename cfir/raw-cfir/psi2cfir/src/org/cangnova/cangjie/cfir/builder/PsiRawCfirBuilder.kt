@@ -65,6 +65,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirPackageDirective
 import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
 import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirResourceVariable
 import org.cangnova.cangjie.cfir.declarations.CfirTypeConstraintDiagnosticData
 import org.cangnova.cangjie.cfir.declarations.CfirTypeConstraintReference
