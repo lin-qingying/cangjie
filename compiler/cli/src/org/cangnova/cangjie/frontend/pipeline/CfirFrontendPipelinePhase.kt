@@ -89,6 +89,18 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
         configuration.initializeCfirFrontendMacroCompilationConfiguration()
 
         val (environment, sourcesProvider) = createEnvironmentAndSources(configuration, rootDisposable) ?: return null
+        // Core application 的 VFS 可跨编译调用复用；先发布磁盘新代，再让 PSI 捕获本轮输入。
+        for (root in configuration.cangjieSourceRoots) {
+            val path =
+                File(root.path)
+                    .absoluteFile
+                    .normalize()
+                    .path
+            environment.knownFileSystems
+                .filter { it.protocol == StandardFileSystems.FILE_PROTOCOL }
+                .firstNotNullOfOrNull { it.refreshAndFindFileByPath(path) }
+                ?.refresh(false, true)
+        }
         val sources = sourcesProvider()
 
         if (sources.allSources.isEmpty()) {

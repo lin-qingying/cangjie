@@ -1656,10 +1656,10 @@ class CjoDeclarationCompletionLifecycleTest {
         assertNull(failedCapture)
         // 精确拒绝原因来自原 materialize 的事务入口，排除 wrongContext/域漂移造成的伪负控。
         assertEquals("Imported content materialization is forbidden in a read-only input region", failure.message)
-        // internal 成员在实际 JVM ABI 中带模块后缀，栈帧须按真实入口名核验。
+        // internal 成员携带构建模块后缀；核验原事务入口，不把 Gradle 模块名当业务协议。
         assertTrue(failure.stackTrace.any {
             it.className == CfirDeserializationContext::class.java.name &&
-                it.methodName == "materialize" + '$' + "cfir_serialization"
+                it.methodName.substringBefore('$') == "materialize"
         })
         assertTrue(failure.stackTrace.any {
             it.className.endsWith("CfirExportAnalysisInputPreparation" + '$' + "Domain") && it.methodName == "validate"

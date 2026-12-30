@@ -32,3 +32,13 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
+
+tasks.withType<Test>().configureEach {
+    // 标准库 fixture 按仓库根解析，不能取 CLI 模块的工作目录。
+    systemProperty(
+        "cangjie.stdlib.module",
+        rootProject.layout.projectDirectory
+            .dir("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative")
+            .asFile.absolutePath,
+    )
+}

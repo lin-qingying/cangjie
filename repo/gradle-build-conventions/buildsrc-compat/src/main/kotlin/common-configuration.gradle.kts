@@ -5,6 +5,11 @@
 project.configureJvmToolchain(JdkMajorVersion.JDK_21_0)
 project.configureIntellijPlatformCompilation()
 
+tasks.withType<Test>().configureEach {
+    // 所有测试输入都以本仓库根为锚；模块工作目录不能改变标准库与源码 fixture 的身份。
+    systemProperty("cangjie.test.project.root", rootProject.layout.projectDirectory.asFile.absolutePath)
+}
+
 repositories {
     // 优先走 Google Maven Central 官方只读镜像与 JetBrains 缓存代理，
     // 规避 GitHub Actions 多 job 并发拉取直连 repo.maven.apache.org 时触发 HTTP 429 限流。

@@ -110,6 +110,7 @@ object CommonDeclarationCheckers : DeclarationCheckers() {
             CfirFileFunctionGroupPreCheckChecker,
             CfirConditionalCompilationChecker,
             CfirImportsChecker,
+            CfirUnusedImportChecker,
             CfirFeaturesDirectiveChecker,
             CfirIntrinsicDuplicateChecker,
             CfirPlatformAnnotationMacroOrderChecker,

@@ -311,7 +311,10 @@ fun resolveStdlibRoots(): List<File> {
             ?: System.getenv("CANGJIE_STDLIB_MODULE")?.takeIf(String::isNotBlank)
     val roots =
         if (configured == null) {
-            listOf(File("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative"))
+            val repositoryRoot = checkNotNull(System.getProperty("cangjie.test.project.root")) {
+                "测试宿主必须提供 cangjie.test.project.root，以确定唯一标准库 fixture 来源"
+            }
+            listOf(File(repositoryRoot, "cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative"))
         } else {
             configured.split(File.pathSeparator).map { path ->
                 require(path.isNotBlank()) { "标准库配置不能包含空搜索根：$configured" }

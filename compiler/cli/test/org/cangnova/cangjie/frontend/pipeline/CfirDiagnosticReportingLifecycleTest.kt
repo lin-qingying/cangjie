@@ -10,6 +10,7 @@ import org.cangnova.cangjie.cfir.diagnostics.Severity
 import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.config.addCangJieSourceRoot
+import org.cangnova.cangjie.config.addClasspathRoot
 import org.cangnova.cangjie.config.diagnosticsCollector
 import org.cangnova.cangjie.config.messageCollector
 import org.cangnova.cangjie.config.moduleName
@@ -28,6 +29,7 @@ import org.cangnova.cangjie.phaser.CompilerPhase
 import org.cangnova.cangjie.phaser.PhaseConfig
 import org.cangnova.cangjie.phaser.PhaserState
 import org.cangnova.cangjie.source.CjOffsetsOnlySourceElement
+import org.cangnova.cangjie.test.services.resolveStdlibRoots
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -499,6 +501,8 @@ class CfirDiagnosticReportingLifecycleTest {
                     useLightTree = lightTree
                     messageCollector = messages
                     diagnosticsCollector = DiagnosticsCollectorImpl()
+                    // 真实语义诊断依赖标准库；与 Analysis 测试共用唯一 SDK fixture。
+                    resolveStdlibRoots().forEach { addClasspathRoot(it.path) }
                     paths.forEach { addCangJieSourceRoot(it.toString()) }
                 }
             test(FrontendRun(configuration, messages, paths, ReportingPipeline(disposable)))
